@@ -17,8 +17,8 @@
 ## Chapter listesi
 | # | Ad | Oynanabilir |
 |---|---|---|
-| P | **Prolog: "Üç Yüz"**. (a) Leyla, Pera'da bir bürodan evrak çalar (sosyal gizliliğe giriş) · (b) Hilmi, atölyesinde bir silahı onarır ve çatıdan ilk atışı yapar (nişancılığa giriş) · (c) Haldun ve Selim Galata'da kaçak sevkiyat yapar, baskın olur, **Selim yakalanır** | Sırayla Leyla, Hilmi, Haldun+Selim |
-| 1 | Galata Rıhtımı | Haldun |
+| P | **Prolog: "16 Mart"**. Açılış sinematiği "Üç Yüz" üç kahramanı tek bir gecede tanıtır (Leyla, Selim, Hilmi, Haldun). Oynanış **sadece Haldun** ile (yanında yapay zekâ kontrollü Selim): Galata rıhtımında son sevkiyat, temel sistemlerin öğretimi. Kapanış: baskın, Hasan ölür, **Selim yakalanır**, Hilmi tutuklanır | Haldun (+ yapay zekâ Selim) |
+| 1 | Galata'nın Gecesi (Karaköy ve Galata sokakları) | Haldun |
 | 2 | Pera'da Bir Gece | Leyla (+Haldun) |
 | 3 | Bekirağa Bölüğü | Haldun + Leyla → Hilmi'yi kurtar |
 | 4 | Kapalıçarşı | 3'lü |
@@ -54,7 +54,7 @@
 ### C. Senden / dışarıdan gerekenler
 | # | Gerekli | Kimden |
 |---|---|---|
-| C1 | **Unity 6 LTS kurulu bir bilgisayar** (Windows, orta seviye ekran kartı yeterli) | **Sen**: ben kod yazarım, Unity'de açıp test eden sen olursun |
+| C1 | **Unity 6.3 LTS kurulu Mac** | **Sen**: ben kod yazarım, Unity'de açıp test eden sen olursun |
 | C2 | Git ile repoyu bilgisayarına çekme (GitHub Desktop yeterli) | Sen (kurulumunu adım adım anlatırım) |
 | C3 | Asset satın alma kararları (Synty paketleri vb.) | Sen, **sonra** (grafik aşamasında) |
 | C4 | Seslendirme sanatçıları (Türkçe, 4 ana karakter + kötüler) | Dışarıdan, ileride |

@@ -62,7 +62,8 @@
 ## 2.2 Mekânlar
 | Mekân | Atmosfer | Chapter |
 |---|---|---|
-| Galata Rıhtımı | Vinçler, mavnalar, hamallar, vapur düdükleri, yağmur | Prolog, Ch1 |
+| Galata Rıhtımı | Vinçler, mavnalar, hamallar, vapur düdükleri, yağmur | Prolog |
+| Karaköy ve Galata sokakları | Sokağa çıkma yasağı, gaz lambaları, Yüksekkaldırım merdivenleri, Galata Kulesi | Ch1 |
 | Pera (Cadde-i Kebir) | Elçilikler, oteller, kafeler, tramvay. İşgal subaylarının eğlence yeri | Prolog, Ch2 |
 | Kapalıçarşı | Kubbeli sokaklar, hanlar, çatılar, kalabalık, muhbirler | Prolog, Ch4 |
 | Bekirağa Bölüğü | Sultanahmet'te taş hapishane. Altında eski sarnıçlar | Ch3 |
@@ -253,72 +254,100 @@
 
 ---
 
-## PROLOG — "ÜÇ YÜZ"
-**Tarih:** 15 Mart 1920 akşamı → 16 Mart 1920 şafak
-**Bölümler:** P1 Leyla "Mürekkep" · P2 Hilmi "Saat" · P3 Haldun ve Selim "Rıhtım"
-**Amaç:** Üç karakteri ve dünyayı tanıtmak, temel mekanikleri öğretmek, Selim'in yakalanmasıyla hikâyeyi ateşlemek.
+## PROLOG — "16 MART"
+**Tarih:** 15 Mart 1920 gece → 16 Mart 1920 şafak
+**Yapı:** Açılış sinematiği "Üç Yüz" (üç karakter) → oynanış "Rıhtım" (**sadece Haldun**, yanında yapay zekâ kontrollü Selim) → kapanış sinematiği "16 Mart"
+**Amaç:** İlk 3 dakikada oyuncuyu yakalamak. Üç kahramanı tek bir gecenin içinde tanıtmak. Oyunun temel sistemlerini **tek karakterle**, sırayla ve hikâyenin içinde öğretmek. Selim'in yakalanmasıyla hikâyeyi ateşlemek.
+**Süre hedefi:** Sinematikler ~5 dk + oynanış 20–25 dk
 
-### Açılış sinematiği: "Son Gece"
-15 Mart 1920, gece. Kamera Boğaz'ın üstünden süzülür. Limanda yatan yabancı savaş gemilerinin projektörleri suyu tarar. Galata Kulesi'nin ışığı yanar söner. Bir vapur düdüğü. Kapalıçarşı'nın kubbeleri. Pera'nın ışıklı caddesi. Anlatıcı yok. Sadece şehrin sesi ve uzaklardan bir gramofonda çalan bir şarkı. Ekrana yazı gelir: *"İstanbul, 15 Mart 1920. Şehir, işgal edilmeden önceki son gecesini yaşıyor. Henüz bilmiyor."*
+### Açılış sinematiği: "Üç Yüz" (~2:30)
+**Fikir:** Tek bir gece, tek bir mektup, tek bir saat. Mektup Leyla'dan çıkar, Selim'in elinde şehri baştan başa geçer, Hilmi'nin elinde yanar ve Haldun'a bir saat olarak ulaşır. Saatin tik takları sahneler arasındaki ritmi verir. Kamera hiç durmaz ve sonunda **kesinti olmadan izometrik oyun kamerasına iner.**
 
-### P1 — Leyla: "Mürekkep" (Pera, gece)
-**Sinematik giriş:** İşgal yönetiminin Pera'daki sivil irtibat bürosu. Mesai bitmiş, daktilolar susmuş. Leyla paltosunu giyer, gülümseyerek çıkar ama tuvalete gider ve orada bekler. Koridordan Yüzbaşı Crane geçer, Leyla'yı görür. Kısa bir konuşma: Crane kibarca onun Fransızcasını över, bir Yunan şiirinden alıntı yapar. Leyla şiirin devamını söyler. Crane gülümser: *"İyi geceler, Matmazel. Geç kalmayın."* Bir şey sezmiştir ama bir şey yapmaz. Bu, kedi-fare ilişkisinin ilk hamlesidir.
-**Oynanış (öğretici: sosyal gizlilik, kılık, belge okuma):**
-1. Leyla mesai sonrası binada kalır. Gece bekçisi ve iki nöbetçi tur atıyor. **Görüş konileri, çömelme, saklanma** öğretilir.
-2. Sarhoş bir memurun masasından **arşiv anahtarı** alınır: sohbete tutma mekaniğinin ilk kullanımı. Leyla daktilo kılığında olduğu için normal görevliler ona aldırmaz.
-3. Arşivde Leyla **yarın sabahın tutuklama listesini** bulur. 140 isim var. Aralarında *"Hilmi Usta, saatçi, Kapalıçarşı"* ve *"Rıhtım hamal kâhyası (isim bilinmiyor)"*. Leyla isimleri ezberleyip bir mektup kâğıdına şifreli olarak yazar. **Belge okuma** mekaniği öğretilir.
-4. Çıkışta Crane'in ofisinin ışığı hâlâ yanmaktadır. Leyla, oyuncunun planıyla, onun görüşünden kaçarak binayı terk eder.
-**Sinematik kapanış:** Gece yarısı, Tünel'in önündeki tramvay durağı. Gazete satan bir genç bağırır: *"Son baskı! Son baskı!"* Bu Selim'dir. Leyla gazete alır, parayla birlikte şifreli mektubu da avucuna bırakır. Selim göz kırpar, karanlığa koşar. Leyla şehrin üstündeki savaş gemilerine bakar. İlk kez korkmuştur.
+1. **Siyah ekran.** Sadece bir cep saatinin tik takı. Bir yazı: *"İstanbul. 15 Mart 1920. Gece."*
+2. **Kapalıçarşı, bir saatçi dükkânı.** Yakın çekim: yaşlı ve nasırlı eller bir cep saatini kuruyor. Duvarda genç bir askerin fotoğrafı. Bir çan sesi.
+3. **Kamera kubbelerin arasından gökyüzüne yükselir.** Şehrin üstünden geniş, epik bir süzülüş. Haliç'te yatan yabancı savaş gemilerinin projektörleri minareleri, kubbeleri ve Galata Kulesi'ni tarıyor. Uzaktan cızırtılı bir gramofonda bir şarkı çalıyor. Bir projektör ışığı Pera'nın ışıklı caddesine düşer.
+4. **Pera, irtibat bürosunun önü.** Leyla merdivenlerden iner. Kapıda Yüzbaşı Crane sigara içiyor.
+   - **Crane:** *"Geç saatlere kadar çalışıyorsunuz, Matmazel."* Bir Yunan şiirinden ilk dizeyi söyler.
+   - **Leyla:** dizenin devamını söyler, gülümser ve yürür.
+   - Crane arkasından bakar ve defterine bir şey yazar.
+   - **Donmuş kare + isim kartı:** *LEYLA — Tercüman. Ve daha fazlası.*
+5. **Tünel'in önündeki tramvay durağı.** Gazete satan bir genç bağırıyor: *"Son baskı!"* Leyla gazeteyi alırken avucuna katlanmış bir mektup bırakır. Genç göz kırpar.
+   - **Donmuş kare:** *SELİM — Gazeteci. Kurye. Haylaz.*
+6. **Çatı koşusu (hızlı ve enerjik).** Selim Galata'nın ve Eminönü'nün çatılarında koşar, bir sokağın üstünden atlar, kiremitler kayar, bir devriyenin fenerinin hemen üstünden geçer. Saatin tik takı hızlanır.
+7. **Saatçi dükkânı.** Selim nefes nefese mektubu uzatır. Hilmi okur ve mektubu lamba alevinde yakar.
+   - **Selim:** *"Usta, adın listede! Kaç!"*
+   - **Hilmi** (cep saatini Selim'in avucuna koyarak): *"Ağabeyine ver. Saat beşte rıhtımda kimse kalmasın."*
+   - **Donmuş kare:** *HİLMİ USTA — Saatçi. Eskiden başka şeyler yapardı.*
+8. **Galata rıhtımı, yağmur başlıyor.** Selim iskeleye kayarak iner. Bir adam sırtını dönmüş, hamallara işaret veriyor. Selim saati uzatır. Adam döner, saate bakar: 04.31.
+   - **Haldun:** *"Yirmi dokuz dakika."*
+   - **Donmuş kare:** *HALDUN — Hamal kâhyası. Eskiden yüzbaşı.*
+9. **Kamera Haldun'un omzunun üstünden yükselir,** yağmurun içinden geriye ve yukarıya çekilir ve izometrik oyun açısında durur. Arayüz yavaşça belirir. **Oyun başlamıştır, yükleme ekranı yoktur.**
 
-### P2 — Hilmi: "Saat" (Kapalıçarşı, gece yarısı)
-**Sinematik giriş:** Kapalıçarşı kapanmış. Hilmi'nin dükkânında yüzlerce saat tıkırdıyor. Hilmi masa lambasının altında bir tüfek mekanizmasını onarıyor. Duvarda genç bir askerin, Mehmet'in fotoğrafı. Kapı çalınır: Selim, nefes nefese, mektubu uzatır. Hilmi gözlüğünü düzeltip okur, sonra sakin sakin mektubu lamba alevinde yakar.
-**Diyalog vuruşu:** Selim: *"Usta, gitmen lazım, adın listede!"* Hilmi: *"Arka odada on iki tüfek var, evlat. Ben gidersem onlar kalır. Onlar kalırsa sizin adlarınız çıkar."*
-**Oynanış (öğretici: nişancılık, Plan Modu girişi):**
-1. Hilmi arka odadaki tüfek mekanizmalarını iki çantaya koyar. Selim çantaları çarşının çatılarından Galata'ya taşıyacaktır.
-2. Hilmi **çarşının kubbeli çatılarına** çıkar. Gece devriyesi ve fenerli bekçiler sokaklarda. Hilmi Mauser'iyle Selim'in yolunu açar. **Uzak mesafe atış, mermi kısıtı ve sesin yayılması** öğretilir. Hilmi sadece zorunlu kalırsa ateş etmelidir: her atış sesi diğer devriyeleri çeker.
-3. Bir noktada iki devriye birbirini görmektedir. Hilmi'nin atışı ile Selim'in sapanla dikkat dağıtmasının aynı anda yapılması gerekir. **Plan Modu** burada öğretilir.
-4. Selim çarşıdan çıkar. Hilmi dükkâna geri döner.
-**Sinematik kapanış:** Hilmi dükkânda, şafağa bir saat var. Arka odadaki son izleri temizlemiş, Mauser'i Selim'e verip Haldun'a göndermiştir. Cebinden oğlunun saatini çıkarır, kurar, kulağına götürür. Selim gitmeden önce Hilmi ona bir saat uzatır: *"Ağabeyine ver. Saat beşte rıhtımdan çekilsinler. Beşi bir geçe orada kimse kalmasın."* Selim koşar. Hilmi kapıyı kilitlemez. Sabah ezanı okunurken kapı tekmelenir, askerler içeri dolar. Hilmi saatini kurmaya devam eder. *"Hoş geldiniz. Biraz geç kaldınız."*
+### Oynanış: "Rıhtım" (Haldun · yapay zekâ kontrollü Selim)
+**Durum:** 04.31. Baskına 29 dakika var. Son tüfek sandıkları Yorgo'nun motorlu kayığına yüklenmeli ve hamallar dağıtılmalı. Rıhtımda erken gelen bir keşif devriyesi ve fenerli liman bekçileri var.
+**Zaman:** Liman saat kulesi her beş dakikada bir çalar. Bu katı bir süre sınırı değildir, hikâyenin ritmini verir: her çanla devriyeler biraz daha artar.
+**Öğretim felsefesi:** Her bölüm **tek bir yeni şey** öğretir. Öğretim yazıyla değil Çavuş Hasan'ın ve Selim'in fısıltılarıyla yapılır (*"Yüzbaşım, fenerin ışığına girme"*). İsteyen oyuncu için ekran ipuçları ayrıca açılabilir.
 
-### P3 — Haldun ve Selim: "Rıhtım" (Galata, şafak)
-**Sinematik giriş:** Galata rıhtımı, 16 Mart, saat 04.20. Yağmur. Hamallar un çuvallarını mavnalara taşıyor. Çuvalların içinde tüfekler var. Haldun kâhya kulübesinde Çavuş Hasan'la sevkiyat listesine bakıyor. Yorgo motorlu kayığını iskeleye bağlamış, sabırsızlanıyor. Selim koşarak gelir, Hilmi'nin saatini ve Mauser'i uzatır. *"Abi, baskın var! Saat beşte! Usta söyledi!"* Haldun saate bakar: 04.31. *"Yirmi dokuz dakika."*
-**Oynanış (öğretici: çoklu karakter kontrolü, ceset saklama, liderlik):**
-1. Haldun ve Selim **birlikte** kontrol edilir. Amaç kalan sandıkları Yorgo'nun kayığına yüklemek. Rıhtımda erken gelen bir keşif devriyesi ve fenerli liman bekçileri vardır. **Sandık taşıma, ceset taşıma ve saklama, nara ile dikkat dağıtma** öğretilir.
-2. Çavuş Hasan (yapay zekâ kontrollü) hamalları yönetir. Oyuncu onu koruyacak şekilde yolu açar.
-3. Saat 04.55: son sandık yüklenir. Haldun Selim'e emreder: *"Kayığa bin. Yorgo'yla git."* Selim itiraz eder ama biner.
-**Sinematik kapanış: "16 Mart"**
-Saat tam 05.00. Rıhtımın iki ucundan kamyonlar ve süngülü askerler dolar. Projektörler yanar. Hamallar dağılır. Çavuş Hasan sevkiyat defterini yakmak için kulübeye koşar ve vurulur. Kayıktan bunu gören Selim, Haldun'un emrine rağmen iskeleye atlar ve Hasan'a koşar. Haldun bağırır: *"SELİM!"* Haldun, Selim'e doğru koşarken etrafı sarılır. Hasan son nefesinde Haldun'a bakar: *"Git, Yüzbaşım... Bu sefer git."* Selim askerlerin arasında yere yatırılır, kollarına kelepçe takılır. Kardeşler son kez göz göze gelir. Haldun denize atlar. Yorgo'nun kayığı karanlığa kaybolur. Kamera kardeşi götürülen Haldun'un sudaki yüzünde durur. Vapur düdüğü. Siyah ekran:
-*"16 Mart 1920. İstanbul işgal edildi. O sabah yüzlerce kişi tutuklandı."*
-Oyunun adı ekrana gelir: **İSTANBUL GÖLGELERİ**
+| # | Bölüm | Öğretilen | Hikâye anı |
+|---|---|---|---|
+| 1 | **Kâhya kulübesinden çıkış** | Kamera, tıkla-yürü, çömelme | Hasan kulübede defteri tutuyor: *"Yüzbaşım, sandıklar hazır. Ama yolda iki asker var."* |
+| 2 | **Fenerli bekçi** | Görüş konisi, düz ve çizgili bölge, sarı dolum | Selim fısıldar: *"Abi, çizgili yerde eğilirsen görmez."* |
+| 3 | **İlk kayıt** | Hızlı kayıt / yükleme | Hasan: *"Her işe başlamadan derin bir nefes, Yüzbaşım."* (F5 ipucu) |
+| 4 | **Nara** | Ses halkası, dikkat dağıtma, muhafızın araştırmaya gelmesi | Haldun bir hamala bağırır gibi yapar, bekçi sese döner |
+| 5 | **Etkisiz hâle getirme** | Arkadan yaklaşma, bayıltma ya da öldürme (kanca) | İlk kez seçim: öldürmeden de geçilebilir |
+| 6 | **Cesedi saklamak** | Ceset taşıma, saklama yerleri, ceset bulunursa alarm | Bayılan askeri bir kömür çuvalının arkasına ya da kayığa saklamak |
+| 7 | **Sandık ve vinç** | Ağır nesne taşıma, çevresel etkileşim | Vinçte asılı bir yük: istenirse altından geçen devriyenin üstüne bırakılabilir (ilk "kaza") |
+| 8 | **İki kişilik plan** | **Plan Modu** (basit hâli): Selim'e tek bir emir verilir | Birbirini gören iki asker. Selim sapanla birinin dikkatini dağıtırken Haldun ötekini indirir |
+| 9 | **Son sandık** | Her şeyin birlikte kullanılması | 04.55: son sandık kayıkta. Haldun: *"Kayığa bin, Selim. Yorgo'yla git."* Selim söylenerek biner |
 
-**Açılan yetenekler:** Leyla: stiletto, sohbete tutma, belge okuma · Hilmi: Mauser · Haldun: kanca, nara, taşıma · Selim: sapan, çatıda koşma
-**Seçim:** Yok (sadece Leyla'nın Crane'le konuşmasında ton seçimi: *nazik / alaycı*. Bu, Ch2'de Crane'in Leyla'ya tavrını değiştirir).
+**Yapay zekâ kontrollü Selim:** Haldun'u takip eder, saklanır, fısıldar. Sadece 8. bölümde ve sonrasında oyuncu ona Plan Modu'nda tek bir emir verebilir. Böylece oyuncu, ilerideki çok karakterli oynanışın tadını ilk kez alır, ama kontrol karmaşası yaşamaz.
+
+### Kapanış sinematiği: "16 Mart" (~2:30)
+1. **Saat tam 05.00.** Liman saat kulesi çalar. Bir an sessizlik, sonra rıhtımın iki ucundan kamyonlar ve süngülü askerler dolar. Projektörler yanar. Hamallar dağılır.
+2. Çavuş Hasan sevkiyat defterini yakmak için kulübeye koşar. Bir el silah sesi.
+3. Kayıktan bunu gören Selim, Haldun'un emrine rağmen iskeleye atlar ve Hasan'a koşar. **Haldun:** *"SELİM!"*
+4. **Paralel kurgu: sabah ezanı.**
+   - *Kapalıçarşı:* Hilmi'nin kapısı tekmelenir. Askerler içeri dolar. Hilmi saatini kurmaya devam eder: *"Hoş geldiniz. Biraz geç kaldınız."*
+   - *Cihangir:* Leyla perdenin aralığından aşağıdaki sokakta kamyonların geçişini izler. Elinde yakılmamış bir sigara.
+5. **Rıhtım.** Hasan son nefesinde Haldun'a bakar: *"Git, Yüzbaşım... Bu sefer git."* Selim askerlerin arasında yere yatırılır, kollarına kelepçe takılır. Kardeşler son kez göz göze gelir.
+6. Haldun denize atlar. Su altından görülen projektör ışıkları. Yorgo'nun kayığı karanlığa kaybolur. Kamera kardeşi götürülen Haldun'un sudaki yüzünde durur. Bir vapur düdüğü.
+7. **Siyah ekran:** *"16 Mart 1920. İstanbul işgal edildi. O sabah yüzlerce kişi tutuklandı."*
+8. Oyunun adı belirir: **İSTANBUL GÖLGELERİ**
+
+**Açılan yetenekler:** Haldun: kanca, kapış (bayıltma), nara, ceset ve sandık taşıma, Plan Modu (temel)
+**Seçim:** Yok. (5. bölümde öldürmek ya da bayıltmak oyuncuya kalır, ama bu hikâyeyi değiştirmez. Yalnızca rozetleri etkiler.)
 
 ---
 
-## CHAPTER 1 — "ISLAK RIHTIM"
-**Tarih:** 17 Mart 1920, gece · **Mekân:** Galata Rıhtımı (işgal altında) · **Oynanabilir:** Haldun (tek başına)
-**Amaç (hikâye):** Haldun'un yalnızlığı, suçluluğu ve kararlılığı. Selim'in izini sürmek için ilk ipucu.
-**Amaç (oynanış):** Tek karakterle temel gizlilik ustalığı. Işık ve karanlık mekaniği.
+## CHAPTER 1 — "GALATA'NIN GECESİ"
+**Tarih:** 17 Mart 1920, gece · **Mekân:** Karaköy ve Galata sokakları, Kuledibi, Galata karakolu, Liman İdaresi binası, Yüksekkaldırım merdivenleri · **Oynanabilir:** Haldun (tek başına)
+**Amaç (hikâye):** Haldun'un yalnızlığı, suçluluğu ve kararlılığı. Hasan'ın naaşı ve Selim'in izi.
+**Amaç (oynanış):** Prologda öğrenilenlerin tek karakterle ustalaşılması. Yeni mekanikler: ışık ve karanlık, fener söndürme, ilk **elit düşman** (subay), ilk **yoklama**.
+**Neden farklı bir mekân:** Prolog rıhtımda geçti. Chapter 1 şehrin içine, işgalin ilk gecesine girer: sokağa çıkma yasağı, boş sokaklar, karakol önünde sıraya dizilmiş tutuklular, duvarlarda yeni yapıştırılmış işgal bildirileri.
 
 ### Açılış sinematiği: "Kâhya Odası"
-Yorgo'nun kayığı, Haliç'in bir köşesinde. Haldun ıslak, titriyor, gözleri boş. Yorgo ona bir şişe rakı uzatır, Haldun almaz. *"Hasan'ı orada bırakamam. Ve Selim'in nereye götürüldüğünü bilen biri var."* Yorgo: *"Rıhtım şimdi askerle dolu, Haldun."* Haldun ayağa kalkar: *"O zaman gece gideriz."*
-Kısa bir geri dönüş: Gazze, 1917. Genç yüzbaşı Haldun haritaya eğilmiş, Çavuş Hasan bir uyarıyı söylüyor, Haldun başını sallıyor: *"Abartıyorlar. Plan değişmiyor."* Ses kesilir.
+Yorgo'nun kayığı, Haliç'in bir köşesinde. Haldun ıslak, titriyor, gözleri boş. Yorgo ona bir şişe rakı uzatır, Haldun almaz.
+- **Haldun:** *"Hasan'ı köpekler gibi gömmelerine izin vermem. Ve Selim'in nereye götürüldüğünü bilen biri var."*
+- **Yorgo:** *"Bu gece sokağa çıkma yasağı var, Haldun. Galata askerle dolu."*
+- **Haldun** (ayağa kalkarak): *"O zaman karanlık bizim."*
+Kısa bir geri dönüş: Gazze, 1917. Genç yüzbaşı Haldun haritaya eğilmiş. Çavuş Hasan bir uyarıyı söylüyor. Haldun başını sallıyor: *"Abartıyorlar. Plan değişmiyor."* Ses kesilir.
 
 ### Oynanış akışı
-1. **Rıhtıma sızma:** Rıhtım işgal kuvvetlerinin kontrolünde. Fenerli liman bekçileri ve köpekler var. Haldun karanlıkta ilerlemeli. Fenerleri söndürmek yeni karanlık alanlar açar ama bekçiler sönen feneri fark edip yakmaya gelir. **Bölüme özel mekanik: ışık ve karanlık.**
-2. **Hasan'ın naaşı:** Hasan'ın cesedi bir depoda, üstü örtülü. Haldun onu taşıyıp Yorgo'nun kayığına götürmelidir (isteğe bağlı ama hikâye açısından önemli). Ceset taşırken Haldun yavaşlar. **Sessiz bir duygusal an:** Haldun Hasan'ın gözlerini kapatır, tek kelime etmez.
-3. **Sevkiyat sandıkları:** Baskında yüklenemeyen üç tüfek sandığı gümrük deposunda mühürlü. Haldun onları vinç ve mavna yardımıyla suya indirip Yorgo'ya ulaştırır. Asılı bir yük çevresel öldürme fırsatıdır.
-4. **Liman müdürlüğü:** Baskında tutuklananların nereye götürüldüğünü gösteren **sevk defteri** liman müdürlüğündeki işgal subayının odasında. Defter Fransızca yazılmış. Haldun okuyamaz, ama sayfayı yırtıp alır.
-5. **Kaçış:** Defter alındıktan sonra subay kayboluşu fark eder (yoklama mekaniğinin ilk ipucu). Haldun alarm yayılmadan Yorgo'nun kayığına ulaşmalıdır.
+1. **Karaköy iskelesinden çıkış:** Yorgo Haldun'u karanlık bir iskeleye bırakır. Sokağa çıkma yasağı yüzünden sokaklar boş: her figür tehlike. **Gaz lambaları ve fenerler** sokakları ışık adalarına böler. **Bölüme özel mekanik: ışık ve karanlık.** Fener söndürmek karanlık bir yol açar, ama bekçiler sönen feneri fark edip yakmaya gelir. Bu da bir dikkat dağıtma aracıdır.
+2. **Galata karakolu:** Hasan'ın naaşı karakolun avlusunda, sabah toplu mezara götürülecek başka cesetlerle birlikte. Avluda ilk kez bir **subay (elit)** var. Sadece Haldun'un kancası ona işler, ama subay tek başına durmaz, iki askeriyle birlikte. Naaşı almak **isteğe bağlıdır**. Haldun onu karakolun arka kapısında bekleyen Nuri Baba'nın el arabasına taşır (yavaş ve tehlikeli). **Sessiz bir duygusal an:** Haldun Hasan'ın gözlerini kapatır, tek kelime etmez.
+3. **Duvardaki bildiriler:** Yol boyunca Haldun işgal bildirilerinin önünden geçer (çevresel anlatım). Oyuncu bir bildirinin yanında durursa Haldun'un iç sesi: *"Bir gecede şehrin sahibi değişti."*
+4. **Liman İdaresi binası:** Rıhtımın ucundaki taş bina. İşgal subayı tutuklananların sevk defterini burada tutuyor. Binada **yoklama** vardır: nöbetçi çavuş her birkaç dakikada bir adamlarını sayar, eksik olanı aramaya gönderir. Haldun sevk defterinin ilgili sayfasını yırtıp alır. Defter Fransızca yazılmış, Haldun okuyamaz.
+5. **Kaçış: Yüksekkaldırım merdivenleri.** Sayfa alındıktan sonra subay kaybolan sayfayı fark eder ve devriyeler artar. Haldun dik merdivenlerden Kuledibi'ne çıkıp Galata Kulesi'nin gölgesinden geçerek kendi mahallesindeki bir eve sığınır. Galata Kulesi'nin dibinde bölümün en görsel anı yaşanır: kuleyi tarayan bir savaş gemisi projektörü.
 
 ### Kapanış sinematiği: "Fransızca"
-Kayıkta Haldun yırtık sayfaya bakar. Yorgo omzunun üstünden: *"Fransızca. Ben de okuyamam."* Haldun sayfada tek bir şeyi tanır: Selim'in adını değil, bir damgayı: *"Bureau de Liaison Civile — Péra"*. Leyla'nın çalıştığı büro. Haldun, Selim'in son taşıdığı mektubu hatırlar. *"Mektubu yazan kadın. Onu bulmam lazım."*
+Nuri Baba'nın kahvehanesinin arka odası. Haldun yırtık sayfaya bakar. Nuri Baba omzunun üstünden: *"Frenkçe. Ben de okuyamam."* Haldun sayfada tek bir şeyi tanır: Selim'in adını değil, bir damgayı: *"Bureau de Liaison Civile — Péra"*. Selim'in son taşıdığı mektubu hatırlar.
+- **Haldun:** *"Mektubu yazan kadın. Onu bulmam lazım."*
+- **Nuri Baba:** *"Pera'daki tercüman hanım. Adı Leyla. Dikkat et, Haldun, dili bıçaktan keskindir."*
 
 ### Sığınak (ilk kez): Nuri Baba'nın kahvehanesi
-Nuri Baba Haldun'u arka odaya alır. Hasan'ın cenazesi gizlice kılınır. Nuri Baba Haldun'a Pera'daki "tercüman hanımın" Şebeke'den olduğunu, adının Leyla olduğunu söyler. *"Dikkat et Haldun, dili bıçaktan keskindir."*
+Hasan'ın naaşı alındıysa cenazesi gizlice kılınır. Haldun mezarın başında tek başına durur. Sığınak sistemi burada açılır: Nuri Baba'nın gazetesi, teçhizat masası, harita.
 
-**Açılan:** Haldun, fener söndürme etkileşimi · Sığınak sistemi açılır
+**Açılan:** Fener söndürme etkileşimi · Sığınak sistemi
 **Seçim:** Hasan'ın naaşını almak (isteğe bağlı) → `HASAN_GOMULDU`. Epilogda Haldun'un Hasan'ın mezarını ziyaret sahnesi açılır. Haldun ile Hilmi arasındaki ilişkiye +1.
 
 ---
@@ -335,7 +364,7 @@ Leyla'nın Cihangir'deki küçük dairesi. Leyla pencereden caddeyi izliyor. Eli
 ### Oynanış akışı
 1. **Pera Caddesi (sivil bölge):** Leyla caddede serbestçe dolaşabilir, Haldun'a ise sadece hamal olarak servis yollarından erişim var. Zaptiyeler şüpheli davranışı yakalar, sivil ajanlar kılığı görebilir, otelin kapıcısı muhbirdir. **Sivil bölge kuralları** öğretilir: koşmak, çömelmek ve silah çekmek şüphelidir.
 2. **Kılık:** Leyla önce otelin çamaşırhanesinden bir **garson kızı üniforması** ele geçirir. Bu, **kılık değiştirme** mekaniğinin girişidir.
-3. **Balo salonu:** Leyla garson kılığında salonda dolaşır, subayların sohbetlerine kulak verir (diyalog ipuçları). Crane buradadır. Leyla onun yakınından geçerken Crane onu tanıyabilir. Oyuncu Crane'in görüş alanından kaçınmalıdır. Kaçınamazsa kısa bir sahne olur: Crane ona bakar, bir an duraksar, sonra dikkati başka yere kayar (Prolog'daki ton seçimine göre: nazik konuştuysa *"Pardon, sizi birine benzettim"*, alaycı konuştuysa Leyla'yı takip etmesi için bir ajan görevlendirir ve zorluk artar).
+3. **Balo salonu:** Leyla garson kılığında salonda dolaşır, subayların sohbetlerine kulak verir (diyalog ipuçları). Crane buradadır. Leyla onun yakınından geçerken Crane onu tanıyabilir. Oyuncu Crane'in görüş alanından kaçınmalıdır. Kaçınamazsa kısa bir konuşma sahnesi açılır: Crane onu prologdaki büro kapısından hatırlar ve sohbet açar. **Ton seçimi:** Leyla *nazik* cevap verirse Crane *"Pardon, sizi birine benzettim"* der ve uzaklaşır. *Alaycı* cevap verirse Crane eğlenir ama şüphelenir ve Leyla'yı takip etmesi için bir ajan görevlendirir (bölümün geri kalanı zorlaşır, ama Crane–Leyla ilişkisine özel sahneler açılır).
 4. **Mutfak ve servis yolları:** Haldun hamal olarak mutfağa girer. Mutfak şefinin yardımcısını bayıltıp kileri kullanır. Yükleri taşırken bir asansör kuyusuna ulaşır. Leyla'nın üst kata çıkması için **servis asansörünü** kontrol eden kişidir. **Senkron oynanış:** Leyla salondaki muhafızı sohbete tutarken Haldun asansörü çalıştırır.
 5. **İrtibat subayının odası:** Üst kat. Kapıda nöbetçi, koridorda devriye. Leyla odaya girer, kasadaki sevk dosyasını okur.
    - **Bulduğu:** Selim'in adı yoktur. Ama Hilmi Usta'nın adı vardır: *"Bekirağa Bölüğü, sorgu bekliyor."*
@@ -637,7 +666,7 @@ Tren şafakta, kıyıdan uzaklaşıp doğuya doğru ilerliyor. Vagonun içinde 4
 ## 7.2 Leyla: Yalnız intikamdan seçilmiş adalete
 | Bölüm | Duygusal durum | Değişim anı |
 |---|---|---|
-| Prolog | Kendinden emin, korkusunu esprisinin arkasına saklıyor | Selim'e mektubu verdikten sonra savaş gemilerine bakarken ilk kez korkar |
+| Prolog (sinematik) | Kendinden emin, korkusunu esprisinin arkasına saklıyor | Kapanışta perdenin aralığından kamyonları izlerken ilk kez korkar |
 | Ch2 | Suçluluk (mektubunu taşıyan çocuk yakalandı). Haldun'a karşı savunmacı | S.B. notunu görür. Sırrını saklar ve yalan söyler |
 | Ch3 | Hemşire geçmişi geri döner, eski yaralar | Hilmi'nin yaralarını sararken yumuşar. Hilmi onun "titreyen ellerini" fark eder |
 | Ch4 | Suçlanır, öfkelenir | Hilmi'nin hikâyesinden sonra Sadık Bey'i itiraf eder. İlk kez birine güvenir |
@@ -696,7 +725,7 @@ Tren şafakta, kıyıdan uzaklaşıp doğuya doğru ilerliyor. Vagonun içinde 4
 ## 8.2 Küçük seçimler
 | Chapter | Seçim | Seçenekler | Sonuç |
 |---|---|---|---|
-| Prolog | Leyla'nın Crane'e tonu | Nazik / Alaycı | Ch2'de Crane'in tavrı: nazikse görmezden gelir, alaycıysa Leyla'ya bir takipçi ajan verir (Ch2 zorlaşır) |
+| Ch2 | Leyla'nın baloda Crane'e tonu | Nazik / Alaycı | Ch2'de Crane'in tavrı: nazikse görmezden gelir, alaycıysa Leyla'ya bir takipçi ajan verir (Ch2 zorlaşır) |
 | Ch1 | Hasan'ın naaşı | Al / Bırak | Alırsa: epilogda mezar ziyareti ve kahvehane duvarında fotoğraf, Haldun–Hilmi +1 |
 | Ch2 | Crane'in ofisi | Sahte iz bırak / Defter sayfasını kopyala | Sahte iz: Ch3'te daha az nöbetçi, Ch4'te +1 ajan. Defter: Crane'in Defteri arayüzü erken açılır |
 | Ch2 sığınak | Haldun'un liderlik tonu | Otoriter / Uzlaşmacı | Haldun–Leyla ilişkisi ±1 |
@@ -750,16 +779,14 @@ Ana sonun üstüne bayraklara göre farklı sahneler eklenir:
 
 | # | Ad | Chapter | Tür | Süre | İçerik |
 |---|---|---|---|---|---|
-| 1 | Son Gece | Prolog | TS | 1:30 | Şehrin üstünde süzülen kamera, savaş gemileri, açılış yazısı |
-| 2 | Büro Koridoru | Prolog P1 | TS | 1:00 | Leyla ile Crane'in ilk karşılaşması, şiir |
-| 3 | Son Baskı | Prolog P1 | OD | 0:40 | Tramvay durağı, mektup Selim'e geçer |
-| 4 | Saatçi | Prolog P2 | TS | 1:15 | Hilmi'nin dükkânı, Selim'in gelişi, mektubun yakılması |
-| 5 | Hoş Geldiniz | Prolog P2 | TS | 1:00 | Hilmi'nin tutuklanması, ezan, saat |
-| 6 | Yirmi Dokuz Dakika | Prolog P3 | OD | 0:45 | Rıhtım, Selim'in uyarısı |
-| 7 | **16 Mart** | Prolog P3 | TS | 2:30 | Baskın, Hasan'ın ölümü, Selim'in yakalanması, Haldun'un denize atlaması, oyun adı |
-| 8 | Kâhya Odası | Ch1 | TS | 1:30 | Yorgo'nun kayığı. Gazze geri dönüşü |
-| 9 | Hasan | Ch1 | OD | 0:30 | Haldun Hasan'ın gözlerini kapatır |
-| 10 | Fransızca | Ch1 | OD | 0:45 | Damga, Leyla'ya giden ipucu |
+| 1 | **Üç Yüz** | Prolog | TS | 2:30 | Tek gece, tek mektup, tek saat. Şehrin üstünde epik süzülüş, Leyla–Crane, Selim'in çatı koşusu, Hilmi, Haldun. Donmuş kare isim kartları. Kesintisiz geçişle oyun kamerasına iniş |
+| 2 | Oynanış fısıltıları | Prolog | OD | — | Hasan ve Selim'in öğretici fısıltıları (oyun içi konuşma sistemi) |
+| 3 | Son Sandık | Prolog | OD | 0:30 | "Kayığa bin, Selim." |
+| 4 | **16 Mart** | Prolog | TS | 2:30 | Baskın, Hasan'ın ölümü. Paralel kurgu: Hilmi'nin tutuklanması, Leyla perdenin ardında. Selim'in yakalanması, Haldun'un denize atlaması, oyunun adı |
+| 5 | Kâhya Odası | Ch1 | TS | 1:30 | Yorgo'nun kayığı. Gazze geri dönüşü |
+| 6 | Hasan | Ch1 | OD | 0:30 | Haldun Hasan'ın gözlerini kapatır |
+| 7 | Kulenin Gölgesi | Ch1 | OD | 0:20 | Galata Kulesi'ni tarayan projektör |
+| 8 | Fransızca | Ch1 | OD | 0:45 | Damga, Leyla'nın adı |
 | 11 | Tanışma | Ch2 | TS | 2:00 | Haldun Leyla'nın kapısında, plan, ilk sürtüşme |
 | 12 | Baloda Crane | Ch2 | OD | 0:40 | Seçime bağlı kısa karşılaşma |
 | 13 | S.B. | Ch2 | RP | 0:30 | Leyla notu okur, el yazısını tanır |
@@ -824,7 +851,7 @@ Ana sonun üstüne bayraklara göre farklı sahneler eklenir:
 Kayıt sisteminin ve senaryonun kullanacağı resmî liste:
 | Bayrak | Tip | Belirlendiği yer | Kullanıldığı yer |
 |---|---|---|---|
-| `CRANE_TON` | `nazik` / `alayci` | Prolog P1 | Ch2 |
+| `CRANE_TON` | `nazik` / `alayci` | Ch2 (balo) | Ch2, Crane sahneleri |
 | `HASAN_GOMULDU` | bool | Ch1 | Epilog, ilişki |
 | `CH2_OFIS` | `sahte_iz` / `crane_sayfa` | Ch2 | Ch3, Ch4, Defter arayüzü |
 | `HALDUN_LIDERLIK` | `otoriter` / `uzlasmaci` | Ch2 sığınak | İlişki |
