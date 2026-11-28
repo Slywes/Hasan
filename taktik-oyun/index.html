@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gölge Çetesi</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="top">
+    <div id="objective"><span class="lbl">GÖREV</span> <span id="objText"></span></div>
+    <div id="status">
+      <span id="alarmBadge" class="badge calm"></span>
+      <span id="planBadge" class="badge plan" style="display:none">PLAN MODU · Space ile uygula</span>
+      <span id="clock" class="badge"></span>
+    </div>
+    <div id="sysbtns">
+      <span id="saveInfo"></span>
+      <button id="btnSave">Kaydet <kbd>F5</kbd></button>
+      <button id="btnLoad">Yükle <kbd>F9</kbd></button>
+      <button id="btnCones">Koniler <kbd>V</kbd></button>
+      <button id="btnHelp">Yardım <kbd>H</kbd></button>
+    </div>
+  </div>
+
+  <div id="hint" style="display:none"></div>
+  <div id="toasts"></div>
+  <div id="hud"></div>
+
+  <div id="overlay">
+    <div class="panel" id="panel-start">
+      <h1>Gölge Çetesi</h1>
+      <p class="sub">Bölüm 1 · Liman Deposu</p>
+      <p>Liman ağasının deposunda, onu hapse gönderecek bir <b>belge</b> saklanıyor. Belgeyi al ve üç kişi birlikte
+        kuzeydoğudaki çıkışa ulaşın. Gerçek zamanlı oynanıyor. Hata yaparsan son kayda dön.</p>
+      <div class="crew">
+        <div style="--c:#e07b39"><b>Demir</b><small>Kas · Öncü</small>Balta (elitleri de öldürür) · Islık (muhafızları çeker) · Cesedi hızlı taşır</div>
+        <div style="--c:#b264d8"><b>Nazlı</b><small>Gölge · Sızmacı</small>Bıçak (hızlı, sessiz) · Taş at (bakışını çevirir) · En hızlı ama en kırılgan</div>
+        <div style="--c:#36b3a8"><b>Kartal</b><small>Nişancı · Teknisyen</small>Tüfek (3 mermi, gürültülü) · Maymuncuk (kilitli kapılar)</div>
+      </div>
+      <div class="controls" id="controlsA"></div>
+      <button id="btnStart" class="big">Göreve Başla</button>
+    </div>
+    <div class="panel" id="panel-help" style="display:none">
+      <h2>Nasıl Oynanır</h2>
+      <div class="controls" id="controlsB"></div>
+      <h3>Görüş konileri</h3>
+      <ul class="rules">
+        <li><b>Düz renkli bölge:</b> burada her durumda görülürsün.</li>
+        <li><b>Çizgili bölge:</b> çömelirsen (<kbd>C</kbd>) görünmezsin. Saldırmak seni ayağa kaldırır.</li>
+        <li><b>Sandık arkası:</b> çömelen karakteri gizler. Binalar görüşü tamamen keser.</li>
+        <li><b>Çalılar:</b> içinde çömelen görünmez. Çalıya bırakılan ceset de gizlenir.</li>
+        <li>Seni gören muhafızın konisi <b style="color:#ffd628">sarıya</b> dolar. Sarı sana ulaşırsa <b style="color:#ff5a50">alarm</b> çalar. Zaman yavaşlar, kaçmak için fırsatın var.</li>
+        <li>Mavi daire, eylemin <b>sesinin</b> nereye kadar duyulacağını gösterir. Duyan gelip bakar.</li>
+        <li><b>Elit muhafız</b> (siyah palto, altın kenar) sadece Demir'in baltasıyla ölür. Taşa ve tüfeğe aldırmaz.</li>
+      </ul>
+      <button id="btnHelpClose" class="big">Devam</button>
+    </div>
+    <div class="panel" id="panel-end" style="display:none">
+      <h2 id="endTitle"></h2>
+      <div id="endBody"></div>
+      <div class="row">
+        <button id="btnEndLoad" class="big">Son kayda dön <kbd>F9</kbd></button>
+        <button id="btnRestart" class="big alt">Baştan başla <kbd>R</kbd></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const rows = [
+        ['Sol tık', 'Karakter seç / yürü / hedef seç'],
+        ['1 2 3 · Tab', 'Karakter seç'],
+        ['Q', 'Saldırı yeteneği'],
+        ['W', 'Özel yetenek'],
+        ['C', 'Çömel / kalk'],
+        ['E', 'Ceset taşı / bırak'],
+        ['Space', 'Plan Modu: durdur, herkese 1 emir ver, aynı anda uygula'],
+        ['F5 · K', 'Hızlı kayıt'],
+        ['F9 · L', 'Hızlı yükle'],
+        ['Sağ tık', 'İptal · sürükle: kamerayı kaydır'],
+        ['Oklar · Tekerlek', 'Kamera · yakınlaştır'],
+        ['F', 'Kamerayı seçili karaktere odakla'],
+        ['V', 'Tüm koniler / sadece seçili'],
+      ];
+      const html = rows.map(r => `<div><kbd>${r[0]}</kbd><span>${r[1]}</span></div>`).join('');
+      document.getElementById('controlsA').innerHTML = html;
+      document.getElementById('controlsB').innerHTML = html;
+    })();
+  </script>
+  <script src="js/level.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
