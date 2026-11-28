@@ -90,6 +90,7 @@
 - **Karşı-casusluk bürosu, Pera.** Başında **Yüzbaşı Edmund Crane**.
 - Görevi şehirdeki direniş ağlarını ortaya çıkarmak ve Anadolu'ya giden kaçakçılığı durdurmak.
 - Crane'in yöntemi kaba kuvvet değil, sabır: muhbir ağı, belge, örüntü.
+- **Temsil kuralı (karar):** İşgal kuvvetleri **genel** tutulur. Oyunda belirli bir ülkenin bayrağı, arması ya da ulusal üniforma işareti kullanılmaz. Diyaloglarda "işgal kuvvetleri", "müttefik karargâhı", "irtibat bürosu" gibi genel ifadeler geçer. Üniformalar dönemin genel haki askerî kıyafetidir ve kendi kurgusal arma/rozet tasarımımız kullanılır.
 
 ## 3.3 Sadık Bey'in ağı
 - Sadık Bey'in ticaret imparatorluğu (tütün, kahve, gemi kiralama) ve ona bağlı kabadayılar.
