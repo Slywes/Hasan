@@ -1,0 +1,515 @@
+<title>İstanbul Gölgeleri Panoları</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Josefin+Sans:wght@400;600;700&display=swap">
+<style>
+  /* Layout: tek sütunlu "sanat yönetmeni dosyası" — her pano tam genişlik, altında yönetmen notları */
+  :root {
+    --ink: #0e1320;          /* gece laciverti, zemin */
+    --panel: #161d2c;
+    --line: #2a3349;
+    --paper: #ecdfc6;        /* sepya kâğıt, metin */
+    --muted: #9ba4b6;
+    --lamp: #f2b84b;         /* fener sarısı, vurgu */
+    --fez: #b2372f;
+    --display: "Limelight", "Didot", Georgia, serif;
+    --body: "Josefin Sans", "Futura", "Century Gothic", system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  html, body { background: var(--ink); color: var(--paper); }
+  body { font-family: var(--body); font-size: 16px; line-height: 1.55;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding-block: 40px 72px; display: grid; gap: 56px; }
+  header { display: grid; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 28px; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--lamp); font-weight: 700; }
+  h1 { font-family: var(--display); font-weight: 400; font-size: clamp(38px, 7vw, 76px); line-height: 1; margin: 0; letter-spacing: .02em; text-wrap: balance; }
+  header p { margin: 0; max-width: 64ch; color: var(--muted); }
+  section { display: grid; gap: 16px; }
+  .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; }
+  h2 { font-family: var(--display); font-weight: 400; font-size: clamp(24px, 3.6vw, 34px); margin: 0; letter-spacing: .02em; }
+  .tag { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  canvas { display: block; width: 100%; height: auto; border-radius: 4px; background: #000; box-shadow: 0 20px 50px -24px rgba(0,0,0,.8); }
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 28px; margin: 0; padding: 0; list-style: none; }
+  .notes li { position: relative; padding-left: 18px; color: var(--muted); min-width: 0; }
+  .notes li::before { content: ""; position: absolute; left: 0; top: .62em; width: 7px; height: 7px; background: var(--lamp); transform: rotate(45deg); }
+  .notes b { color: var(--paper); font-weight: 600; }
+  .cast { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .cast.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .who { border-top: 3px solid var(--c); padding-top: 10px; min-width: 0; }
+  .who h3 { margin: 0; font-size: 19px; font-weight: 700; }
+  .who .role { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--c); font-weight: 700; margin: 2px 0 6px; }
+  .who p { margin: 0; color: var(--muted); font-size: 14px; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .sw { border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: var(--panel); }
+  .sw i { display: block; height: 74px; background: var(--c); }
+  .sw div { padding: 8px 10px 10px; }
+  .sw b { display: block; font-size: 15px; }
+  .sw code { font: 600 12px ui-monospace, monospace; color: var(--muted); }
+  .sw small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 18px; }
+  @media (max-width: 720px) { .cast { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 420px) { .cast, .cast.two { grid-template-columns: 1fr; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Sanat yönü · Atmosfer panoları v0.1</span>
+    <h1>İstanbul Gölgeleri</h1>
+    <p>1920, işgal altındaki İstanbul. Bu panolar son grafik değil. Oyunun renk, ışık ve kompozisyon dilini, karakterlerin siluetini ve izometrik oyun bakışını göstermek için kodla çizilmiş low-poly taslaklar.</p>
+  </header>
+
+  <section>
+    <div class="head"><h2>Galata Rıhtımı · Gece</h2><span class="tag">Prolog · Chapter 1 · oyun kamerası</span></div>
+    <canvas id="c-galata" data-w="1600" data-h="900" aria-label="Gece Galata rıhtımı: izometrik iskele, vapur, vinç, fenerli muhafız ve sandık arkasında çömelmiş Rıza"></canvas>
+    <ul class="notes">
+      <li><b>Oyundaki izometrik açının aynısı.</b> Arka planda karşı kıyının cami siluetleri ve Galata Kulesi var.</li>
+      <li><b>Işık oynanışın parçası:</b> fenerin aydınlattığı yer tehlikeli, karanlık sığınak.</li>
+      <li><b>Görüş konisi:</b> düz bölge görür. Çizgili bölgede çömelmiş Rıza görünmez.</li>
+      <li><b>Vinçte asılı sandık:</b> çevresel "kaza" fırsatı. Halatı kes, devriyenin üstüne düşsün.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="head"><h2>Pera Caddesi · Alacakaranlık</h2><span class="tag">Chapter 2 · sivil bölge</span></div>
+    <canvas id="c-pera" data-w="1600" data-h="900" aria-label="Alacakaranlıkta Pera caddesi: cumbalı evler, tramvay, gaz lambaları, devriye askerleri ve kalabalığın içinde yürüyen Leyla"></canvas>
+    <ul class="notes">
+      <li><b>Cumbalı ahşap evler, kargir apartmanlar:</b> modüler kitin ilk parçaları.</li>
+      <li><b>Sıcak pencere ışıkları</b> ile soğuk mor gökyüzü arasındaki kontrast: Pera'nın ikili hayatı.</li>
+      <li><b>Sivil bölge:</b> Leyla devriyelerin yanından geçer. Şüpheli bir hareket yaparsa oyun değişir.</li>
+      <li><b>Tramvay:</b> hareketli siper ve zamanlama aracı. Geçerken bir devriyenin görüşünü keser.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="head"><h2>Kadro</h2><span class="tag">silüet ve renk kimliği</span></div>
+    <canvas id="c-kadro" data-w="1600" data-h="900" aria-label="Dört oynanabilir karakter yan yana: Rıza, Leyla, Kâmil Usta ve Selim"></canvas>
+    <div class="cast">
+      <div class="who" style="--c:#e07b39"><h3>Rıza</h3><div class="role">Yüzbaşı · Lider</div><p>Hamal semeri, kanca, turuncu kuşak. En geniş silüet. Uzaktan bile "ağır" okunmalı.</p></div>
+      <div class="who" style="--c:#b98ad6"><h3>Leyla</h3><div class="role">Gölge · İstihbarat</div><p>Çan şapka, kısa saç, uzun palto, kırmızı fular. Dik ve kendinden emin bir duruş.</p></div>
+      <div class="who" style="--c:#3fb6a8"><h3>Kâmil Usta</h3><div class="role">Nişancı · Teknisyen</div><p>Fes, gözlük, kır sakal, sırtında Mauser. Sakin ve dengeli bir silüet.</p></div>
+      <div class="who" style="--c:#6fa0e0"><h3>Selim</h3><div class="role">Kurye</div><p>Kasket, kısa ceket, gazete çantası. En ince ve en hareketli silüet.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Karşı Taraf</h2><span class="tag">sıcak ihanet · soğuk akıl</span></div>
+    <canvas id="c-kotu" data-w="1600" data-h="800" aria-label="Kötüler: solda sıcak ışıkta Sadık Bey, sağda soğuk ışıkta Yüzbaşı Crane"></canvas>
+    <div class="cast two">
+      <div class="who" style="--c:#c9a227"><h3>Sadık Bey</h3><div class="role">Hain · Tüccar</div><p>Kürk yakalı palto, fes, baston, altın köstek. Sıcak ve yağlı lamba ışığında. Zengin ve korkak.</p></div>
+      <div class="who" style="--c:#8fb0d0"><h3>Yüzbaşı Crane</h3><div class="role">Karşı-casus</div><p>Trençkot, subay kasketi, elinde not defteri. Soğuk pencere ışığında. Uzun, düz ve metodik bir silüet.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Renk ve Işık</h2><span class="tag">oyunun paleti</span></div>
+    <div class="swatches">
+      <div class="sw" style="--c:#121a33"><i></i><div><b>Gece laciverti</b><code>#121A33</code><small>Ana gölge rengi, güvenli karanlık</small></div></div>
+      <div class="sw" style="--c:#f2b84b"><i></i><div><b>Fener sarısı</b><code>#F2B84B</code><small>Işık, tehlike, sıcak pencereler</small></div></div>
+      <div class="sw" style="--c:#ecdfc6"><i></i><div><b>Sepya kâğıt</b><code>#ECDFC6</code><small>Arayüz, gazete, belgeler</small></div></div>
+      <div class="sw" style="--c:#b2372f"><i></i><div><b>Fes bordosu</b><code>#B2372F</code><small>Dönem vurgusu, tramvay, fular</small></div></div>
+      <div class="sw" style="--c:#5f6345"><i></i><div><b>İşgal hakisi</b><code>#5F6345</code><small>Düşman üniformaları</small></div></div>
+      <div class="sw" style="--c:#2c5a73"><i></i><div><b>Haliç mavisi</b><code>#2C5A73</code><small>Su, sis, soğuk sabah</small></div></div>
+      <div class="sw" style="--c:#5ad2a0"><i></i><div><b>Görüş konisi</b><code>#5AD2A0</code><small>Sakin muhafız (sarı: fark ediyor, kırmızı: alarm)</small></div></div>
+    </div>
+  </section>
+
+  <footer>Kodla çizilmiş taslaklardır. Gerçek konsept çizimler ve 3D modeller grafik aşamasında, bu dil temel alınarak üretilecek.</footer>
+</div>
+
+<script>
+(function () {
+  // ---------- yardımcılar ----------
+  function rng(seed) {
+    return function () {
+      seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shade(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    if (a >= 0) { r += (255 - r) * a; g += (255 - g) * a; b += (255 - b) * a; }
+    else { r *= 1 + a; g *= 1 + a; b *= 1 + a; }
+    return 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')';
+  }
+  function mix(h1, h2, t) {
+    const a = parseInt(h1.slice(1), 16), b = parseInt(h2.slice(1), 16);
+    const r = ((a >> 16) * (1 - t) + (b >> 16) * t) | 0, g = (((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t) | 0, bl = ((a & 255) * (1 - t) + (b & 255) * t) | 0;
+    return '#' + ((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1);
+  }
+  function poly(g, p, fill) {
+    g.beginPath(); g.moveTo(p[0], p[1]);
+    for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
+    g.closePath(); g.fillStyle = fill; g.fill();
+  }
+  function ngon(g, cx, cy, r, n, fill, rot) {
+    const p = [];
+    for (let i = 0; i < n; i++) { const a = (rot || 0) + i / n * Math.PI * 2; p.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+    poly(g, p, fill);
+  }
+  function line(g, x1, y1, x2, y2, col, w) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+  function glow(g, x, y, r, col, a) {
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0));
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore();
+  }
+  const LAMP = 'rgba(242,184,75,A)';
+
+  // ---------- low-poly figür ----------
+  function figure(g, x, y, s, o) {
+    g.save(); g.translate(x, y);
+    g.scale(o.flip ? -s : s, s * (o.crouch ? 0.68 : 1));
+    const T = o.trousers || '#2b2b33', C = o.coat, K = o.skin || '#d6a47a';
+    const hem = o.hemY == null ? -66 : o.hemY, hw = o.hem || 30, sw = o.sh || 26, bw = o.belly || hw;
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, 0, 46, 9, 0, 0, 7); g.fill();
+    if (o.ring) { g.strokeStyle = o.ring; g.lineWidth = 3; g.globalAlpha = .7; g.beginPath(); g.ellipse(0, 0, 58, 13, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
+    if (o.semer) {
+      poly(g, [-36, -150, 32, -158, 42, -112, 36, -84, -32, -82, -42, -114], shade(o.semer, -.15));
+      poly(g, [-36, -150, 32, -158, 28, -142, -32, -138], shade(o.semer, .18));
+    }
+    if (o.rifle) { line(g, -34, -46, 34, -182, '#4a3220', 7); line(g, 24, -162, 40, -196, '#6b6f78', 3); }
+    // bacaklar ve ayakkabı
+    poly(g, [-16, 0, -3, 0, -2, hem + 2, -17, hem + 2], shade(T, .06));
+    poly(g, [3, 0, 16, 0, 17, hem + 2, 2, hem + 2], shade(T, -.18));
+    poly(g, [-21, 0, -2, 0, -3, -8, -18, -8], '#15110d');
+    poly(g, [2, 0, 23, 0, 19, -8, 3, -8], '#15110d');
+    // gövde (iki yüzlü)
+    poly(g, [-hw, hem, 0, hem, 0, -142, -sw, -142, -bw, -105], shade(C, .1));
+    poly(g, [0, hem, hw, hem, bw, -105, sw, -142, 0, -142], shade(C, -.2));
+    if (o.belt) poly(g, [-bw, -104, bw, -104, bw, -96, -bw, -96], shade(o.belt, -.1));
+    if (o.sash) { poly(g, [-bw - 1, -98, 0, -98, 0, -84, -bw, -86], shade(o.sash, .05)); poly(g, [0, -98, bw + 1, -98, bw, -86, 0, -84], shade(o.sash, -.2)); }
+    if (o.fur) poly(g, [-sw - 6, -146, sw + 6, -146, sw + 2, -126, 0, -118, -sw - 2, -126], o.fur);
+    poly(g, [-9, -142, 9, -142, 0, -114], o.shirt || '#d9d0bd');
+    if (o.chain) { g.strokeStyle = '#d8b24a'; g.lineWidth = 2; g.beginPath(); g.moveTo(-14, -104); g.quadraticCurveTo(0, -92, 14, -104); g.stroke(); }
+    // kollar ve eller
+    poly(g, [-sw, -142, -sw - 13, -136, -bw - 11, -84, -bw + 1, -84, -sw + 6, -126], shade(C, .02));
+    poly(g, [sw, -142, sw + 13, -136, bw + 11, -84, bw - 1, -84, sw - 6, -126], shade(C, -.3));
+    ngon(g, -bw - 5, -79, 6, 6, K); ngon(g, bw + 5, -79, 6, 6, shade(K, -.15));
+    if (o.satchel) { line(g, -sw + 2, -140, bw + 6, -78, '#3b2a1c', 4); poly(g, [bw - 4, -86, bw + 22, -86, bw + 20, -58, bw - 2, -58], '#5b4330'); poly(g, [bw - 2, -92, bw + 18, -92, bw + 16, -84, bw, -84], '#e6dcc4'); }
+    if (o.bag) poly(g, [-bw - 14, -80, -bw + 4, -80, -bw + 2, -62, -bw - 12, -62], o.bag);
+    if (o.notebook) { poly(g, [-bw - 16, -92, -bw, -92, -bw, -70, -bw - 16, -70], '#e6dcc4'); poly(g, [-bw - 16, -92, -bw - 12, -92, -bw - 12, -70, -bw - 16, -70], '#7a2a24'); }
+    if (o.cane) { line(g, bw + 5, -80, bw + 16, 0, '#2a1a10', 4); ngon(g, bw + 5, -84, 5, 6, '#d8b24a'); }
+    if (o.hook) {
+      line(g, bw + 5, -92, bw + 5, -70, '#6b4a2a', 6);
+      g.strokeStyle = '#9aa0a8'; g.lineWidth = 4; g.beginPath(); g.moveTo(bw + 5, -70); g.lineTo(bw + 5, -54); g.arc(bw - 4, -54, 9, 0, Math.PI * .9); g.stroke();
+    }
+    if (o.lantern) { line(g, bw + 5, -80, bw + 5, -66, '#222', 2); ngon(g, bw + 5, -58, 8, 6, '#ffd77a'); }
+    // boyun, baş
+    poly(g, [-6, -142, 6, -142, 5, -151, -5, -151], shade(K, -.25));
+    if (o.scarf) { poly(g, [-13, -147, 13, -147, 11, -136, -11, -136], o.scarf); poly(g, [4, -138, 13, -138, 16, -108, 9, -110], shade(o.scarf, -.15)); }
+    if (o.bob) { poly(g, [-19, -172, -19, -148, -10, -146, -12, -170], o.bob); poly(g, [19, -172, 19, -148, 10, -146, 12, -170], shade(o.bob, -.2)); }
+    const hx = [0, -180, 13.9, -172, 13.9, -156, 0, -148, -13.9, -156, -13.9, -172];
+    poly(g, hx, K);
+    poly(g, [0, -180, 13.9, -172, 13.9, -156, 0, -148], shade(K, -.16));
+    if (o.beard) poly(g, [-13, -160, 13, -160, 9, -145, 0, -140, -9, -145], o.beard);
+    if (o.stache) poly(g, [-9, -158, 9, -158, 7, -154, -7, -154], o.stache);
+    if (o.glasses) { g.strokeStyle = '#1b1b1b'; g.lineWidth = 1.6; g.beginPath(); g.arc(-6, -166, 4, 0, 7); g.moveTo(10, -166); g.arc(6, -166, 4, 0, 7); g.stroke(); }
+    const hc = o.hatColor || '#2a2a2a';
+    switch (o.hat) {
+      case 'fez':
+        poly(g, [-11, -176, 0, -176, 0, -198, -9, -197], hc); poly(g, [0, -176, 11, -176, 9, -197, 0, -198], shade(hc, -.22));
+        line(g, 0, -198, 11, -186, '#161616', 2); break;
+      case 'cap':
+        poly(g, [-17, -172, -13, -183, 14, -184, 19, -174], shade(hc, .05)); poly(g, [-17, -172, 19, -174, 27, -168, -15, -166], shade(hc, -.2)); break;
+      case 'cloche':
+        poly(g, [-20, -163, -18, -178, -8, -188, 8, -188, 18, -178, 20, -163, 12, -168, -12, -168], hc);
+        poly(g, [0, -188, 8, -188, 18, -178, 20, -163, 12, -168, 0, -168], shade(hc, -.2));
+        if (o.hatBand) poly(g, [-19, -172, 19, -172, 19, -168, -19, -168], o.hatBand); break;
+      case 'officer':
+        poly(g, [-17, -175, -19, -190, 19, -192, 17, -175], hc); poly(g, [0, -175, 17, -175, 19, -192, 0, -191], shade(hc, -.2));
+        poly(g, [-17, -180, 17, -180, 17, -176, -17, -176], shade(hc, -.4)); poly(g, [-2, -176, 22, -175, 24, -170, 0, -172], '#151515'); break;
+      case 'newsboy':
+        poly(g, [-20, -171, -17, -186, 0, -191, 17, -186, 21, -174, 28, -169, 8, -167, -18, -167], hc);
+        poly(g, [0, -191, 17, -186, 21, -174, 28, -169, 8, -167, 0, -168], shade(hc, -.2)); break;
+    }
+    g.restore();
+  }
+
+  // ---------- izometrik yardımcılar ----------
+  let OX = 0, OY = 0;
+  const TW = 64, TH = 32;
+  function iso(x, y, z) { return [OX + (x - y) * TW / 2, OY + (x + y) * TH / 2 - (z || 0)]; }
+  function polyP(g, pts, fill) { const f = []; pts.forEach(p => f.push(p[0], p[1])); poly(g, f, fill); }
+  function isoBox(g, x, y, w, d, h, col, zb) {
+    zb = zb || 0;
+    polyP(g, [iso(x, y + d, zb), iso(x + w, y + d, zb), iso(x + w, y + d, zb + h), iso(x, y + d, zb + h)], shade(col, -.12));
+    polyP(g, [iso(x + w, y, zb), iso(x + w, y + d, zb), iso(x + w, y + d, zb + h), iso(x + w, y, zb + h)], shade(col, -.34));
+    polyP(g, [iso(x, y, zb + h), iso(x + w, y, zb + h), iso(x + w, y + d, zb + h), iso(x, y + d, zb + h)], shade(col, .1));
+    const a = iso(x, y + d, zb + h * .5), b = iso(x + w, y + d, zb + h * .5);
+    line(g, a[0], a[1], b[0], b[1], 'rgba(0,0,0,.25)', 1.5);
+  }
+  function dome(g, cx, base, r, col) {
+    const p = [cx - r, base];
+    for (let i = 0; i <= 8; i++) { const a = Math.PI + i / 8 * Math.PI; p.push(cx + Math.cos(a) * r, base + Math.sin(a) * r); }
+    poly(g, p, col);
+    line(g, cx, base - r, cx, base - r - r * .35, col, 3);
+  }
+  function minaret(g, x, base, top, col) {
+    poly(g, [x - 5, base, x + 5, base, x + 4, top, x - 4, top], col);
+    poly(g, [x - 8, top + (base - top) * .3, x + 8, top + (base - top) * .3, x + 7, top + (base - top) * .3 + 5, x - 7, top + (base - top) * .3 + 5], col);
+    poly(g, [x - 5, top, x + 5, top, x, top - 30], col);
+  }
+  function mosque(g, cx, base, k, col) {
+    poly(g, [cx - 70 * k, base, cx + 70 * k, base, cx + 70 * k, base - 46 * k, cx - 70 * k, base - 46 * k], col);
+    dome(g, cx - 52 * k, base - 30 * k, 24 * k, col); dome(g, cx + 52 * k, base - 30 * k, 24 * k, col);
+    poly(g, [cx - 42 * k, base - 46 * k, cx + 42 * k, base - 46 * k, cx + 42 * k, base - 62 * k, cx - 42 * k, base - 62 * k], col);
+    dome(g, cx, base - 62 * k, 46 * k, col);
+    minaret(g, cx - 96 * k, base, base - 170 * k, col); minaret(g, cx + 96 * k, base, base - 170 * k, col);
+    minaret(g, cx - 128 * k, base, base - 130 * k, col); minaret(g, cx + 128 * k, base, base - 130 * k, col);
+  }
+
+  // ---------- 1: Galata Rıhtımı ----------
+  function drawGalata(g) {
+    const R = rng(7), W = 1600, H = 900;
+    let gr = g.createLinearGradient(0, 0, 0, 480);
+    gr.addColorStop(0, '#080c1b'); gr.addColorStop(.62, '#1a1f43'); gr.addColorStop(1, '#3c2e56');
+    g.fillStyle = gr; g.fillRect(0, 0, W, 480);
+    for (let i = 0; i < 110; i++) { g.fillStyle = 'rgba(240,230,200,' + (.15 + R() * .6).toFixed(2) + ')'; g.fillRect(R() * W, R() * 320, 2, 2); }
+    glow(g, 1310, 130, 160, 'rgba(240,226,190,A)', .18);
+    ngon(g, 1310, 130, 44, 9, '#efe2bd', .3);
+    poly(g, [1310, 86, 1344, 102, 1354, 130, 1344, 158, 1310, 174], '#d9caa2');
+    // karşı kıyı
+    poly(g, [560, 480, 680, 430, 900, 414, 1150, 404, 1400, 418, 1600, 406, 1600, 480], '#141a36');
+    for (let x = 600; x < 1600; x += 22 + R() * 26) {
+      const h = 12 + R() * 34; poly(g, [x, 482, x + 20, 482, x + 20, 470 - h, x, 470 - h], '#121731');
+      if (R() < .55) { g.fillStyle = 'rgba(242,184,75,.8)'; g.fillRect(x + 6, 474 - h * .6, 3, 3); }
+    }
+    mosque(g, 1090, 412, 1, '#0f142b');
+    mosque(g, 740, 432, .55, '#11162e');
+    // Galata tepesi ve kulesi
+    poly(g, [0, 480, 0, 300, 120, 282, 330, 300, 470, 384, 560, 480], '#10152c');
+    for (let x = 20; x < 520; x += 26 + R() * 20) {
+      const base = x < 330 ? 300 + (x - 120) * .05 : 300 + (x - 330) * .6, h = 18 + R() * 30;
+      poly(g, [x, base + 40, x + 22, base + 40, x + 22, base - h, x, base - h], '#141a33');
+      if (R() < .5) { g.fillStyle = 'rgba(242,184,75,.85)'; g.fillRect(x + 7, base - h * .5, 4, 4); }
+    }
+    poly(g, [204, 300, 256, 300, 254, 176, 206, 176], '#1d2346');
+    poly(g, [230, 300, 256, 300, 254, 176, 230, 176], '#161b38');
+    poly(g, [198, 184, 262, 184, 262, 175, 198, 175], '#0d1124');
+    poly(g, [198, 176, 230, 176, 230, 104], '#262d57'); poly(g, [230, 176, 262, 176, 230, 104], '#1b2145');
+    g.fillStyle = 'rgba(242,184,75,.9)'; g.fillRect(222, 212, 5, 8); g.fillRect(236, 250, 5, 8); g.fillRect(214, 192, 4, 6);
+    glow(g, 230, 196, 50, LAMP, .25);
+    // su
+    for (let y = 480; y < H; y += 36) for (let x = -144; x < W; x += 72) {
+      const t = (y - 480) / 420, base = mix('#1d3a56', '#0b1524', t), j = (R() - .5) * .14;
+      const ox = (y / 36 % 2) * 36;
+      poly(g, [x + ox, y, x + ox + 72, y, x + ox + 36, y + 36], shade(base.slice(0, 7), j));
+      poly(g, [x + ox + 72, y, x + ox + 108, y + 36, x + ox + 36, y + 36], shade(base.slice(0, 7), j - .08));
+    }
+    for (let i = 0; i < 26; i++) { const y = 490 + i * 9, w = 70 - i * 2.2; g.fillStyle = 'rgba(240,226,190,' + (.32 - i * .011).toFixed(3) + ')'; g.fillRect(1310 - w / 2 + (R() - .5) * 20, y, w, 2); }
+    gr = g.createLinearGradient(0, 430, 0, 540); gr.addColorStop(0, 'rgba(140,150,200,0)'); gr.addColorStop(.5, 'rgba(140,150,200,.14)'); gr.addColorStop(1, 'rgba(140,150,200,0)');
+    g.fillStyle = gr; g.fillRect(0, 430, W, 110);
+    // vapur
+    [[392, 330, 24], [360, 292, 30], [318, 258, 36], [262, 232, 42]].forEach(([x, y, r], i) => { g.globalAlpha = .32 - i * .05; ngon(g, x, y, r, 7, '#9aa0b4', i); g.globalAlpha = 1; });
+    poly(g, [380, 440, 420, 440, 420, 362, 380, 362], '#151515'); poly(g, [380, 372, 420, 372, 420, 384, 380, 384], '#9c2f2a');
+    poly(g, [300, 470, 480, 470, 480, 440, 300, 440], '#a59f8f');
+    poly(g, [228, 522, 566, 522, 566, 470, 228, 470], '#bdb6a3'); poly(g, [440, 522, 566, 522, 566, 470, 440, 470], '#a39c8a');
+    for (let x = 244; x < 556; x += 26) { g.fillStyle = R() < .7 ? 'rgba(242,184,75,.95)' : '#2a2f3e'; g.fillRect(x, 486, 12, 14); }
+    poly(g, [150, 522, 646, 522, 612, 580, 188, 580], '#101012'); poly(g, [156, 532, 640, 532, 636, 541, 160, 541], '#9c2f2a');
+    for (let x = 200; x < 600; x += 34) { g.fillStyle = 'rgba(242,184,75,.7)'; g.beginPath(); g.arc(x, 556, 3.5, 0, 7); g.fill(); }
+    line(g, 260, 470, 250, 390, '#222', 3); line(g, 250, 390, 540, 440, 'rgba(30,30,30,.7)', 1.5);
+    // iskele
+    OX = 800; OY = 470;
+    for (let x = 0; x < 12; x++) polyP(g, [iso(x, 8, 0), iso(x + 1, 8, 0), iso(x + 1, 8, -24), iso(x, 8, -24)], x % 2 ? '#3b2a1d' : '#352518');
+    for (let y = 0; y < 8; y++) polyP(g, [iso(12, y, 0), iso(12, y + 1, 0), iso(12, y + 1, -24), iso(12, y, -24)], y % 2 ? '#2a1e14' : '#261b12');
+    for (let x = 0; x <= 12; x += 2) { const p = iso(x, 8, -24); poly(g, [p[0] - 4, p[1], p[0] + 4, p[1], p[0] + 4, p[1] + 34, p[0] - 4, p[1] + 34], '#1d150e'); }
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 12; x++) {
+      const c = (x + y) % 2 ? '#6e4c33' : '#644530';
+      polyP(g, [iso(x, y, 0), iso(x + 1, y, 0), iso(x + 1, y + 1, 0), iso(x, y + 1, 0)], shade(c, (R() - .5) * .12));
+    }
+    for (let x = 0; x <= 12; x++) { const a = iso(x, 0, 0), b = iso(x, 8, 0); line(g, a[0], a[1], b[0], b[1], 'rgba(0,0,0,.16)', 1); }
+    // görüş konisi
+    const gx = 8.2, gy = 3.1, fa = 2.68, fov = 1.4, rad = 5.6, near = 2.6;
+    const fan = (r) => { const p = [iso(gx, gy, 0)]; for (let i = 0; i <= 24; i++) { const a = fa - fov / 2 + fov * i / 24; p.push(iso(gx + Math.cos(a) * r, gy + Math.sin(a) * r, 0)); } return p; };
+    polyP(g, fan(near), 'rgba(90,210,160,.34)');
+    const band = []; for (let i = 0; i <= 24; i++) { const a = fa - fov / 2 + fov * i / 24; band.push(iso(gx + Math.cos(a) * rad, gy + Math.sin(a) * rad, 0)); }
+    for (let i = 24; i >= 0; i--) { const a = fa - fov / 2 + fov * i / 24; band.push(iso(gx + Math.cos(a) * near, gy + Math.sin(a) * near, 0)); }
+    g.save(); g.beginPath(); band.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
+    g.fillStyle = 'rgba(90,210,160,.08)'; g.fill(); g.clip();
+    g.strokeStyle = 'rgba(110,225,175,.5)'; g.lineWidth = 2.5;
+    for (let k = -900; k < 900; k += 12) { g.beginPath(); g.moveTo(400 + k, 900); g.lineTo(900 + k, 400); g.stroke(); }
+    g.restore();
+    g.strokeStyle = 'rgba(110,225,175,.6)'; g.lineWidth = 1.5; g.beginPath(); fan(rad).forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke();
+    // nesneler (derinlik sıralı)
+    const objs = [];
+    const box = (x, y, h, col, zb) => objs.push({ d: x + y + 1, f: () => isoBox(g, x, y, 1, 1, h, col, zb) });
+    box(2, 2, 30, '#8a6038'); box(2, 2, 26, '#7d5733', 30); box(3, 2, 30, '#8f653c'); box(2, 3, 30, '#86603a');
+    box(8.6, 5.4, 30, '#8a6038'); box(9.6, 5.4, 30, '#80592f');
+    box(0.4, 0.3, 22, '#5e6b5e'); box(4.6, 6.5, 24, '#6f5636');
+    [[5.3, 6.1], [6.1, 6.6]].forEach(([x, y]) => objs.push({ d: x + y, f: () => {
+      const p = iso(x, y, 0); poly(g, [p[0] - 13, p[1], p[0] + 13, p[1], p[0] + 13, p[1] - 34, p[0] - 13, p[1] - 34], '#5a3a22');
+      poly(g, [p[0], p[1], p[0] + 13, p[1], p[0] + 13, p[1] - 34, p[0], p[1] - 34], '#4a2f1b');
+      g.fillStyle = '#6d4a2c'; g.beginPath(); g.ellipse(p[0], p[1] - 34, 13, 6, 0, 0, 7); g.fill();
+      line(g, p[0] - 13, p[1] - 10, p[0] + 13, p[1] - 10, '#2a2a2a', 2); line(g, p[0] - 13, p[1] - 25, p[0] + 13, p[1] - 25, '#2a2a2a', 2);
+    } }));
+    [[3, 0.2], [7, 0.2]].forEach(([x, y]) => objs.push({ d: x + y, f: () => { const p = iso(x, y, 0); poly(g, [p[0] - 6, p[1], p[0] + 6, p[1], p[0] + 6, p[1] - 16, p[0] - 6, p[1] - 16], '#222'); } }));
+    // vinç + asılı sandık
+    objs.push({ d: 11.6, f: () => {
+      const b = iso(11.2, 0.4, 0), t = iso(11.2, 0.4, 300), tip = iso(5.8, 1.2, 330);
+      line(g, b[0] - 8, b[1], t[0] - 4, t[1], '#2b2f38', 7); line(g, b[0] + 8, b[1], t[0] + 4, t[1], '#20242c', 7);
+      for (let i = 1; i < 8; i++) { const a = iso(11.2, 0.4, i * 36); line(g, a[0] - 7, a[1], a[0] + 7, a[1] - 30, '#2b2f38', 2); }
+      line(g, t[0], t[1], tip[0], tip[1], '#2b2f38', 6); line(g, t[0], t[1] - 30, tip[0], tip[1], '#2b2f38', 2);
+      const hang = iso(6.3, 1.7, 196); line(g, tip[0], tip[1], hang[0], hang[1], '#c9c3b5', 1.5);
+      isoBox(g, 5.8, 1.2, 1, 1, 34, '#9a6b3c', 160);
+    } });
+    // fener direkleri
+    const lamps = [[1, 6.6], [10.8, 4.6]];
+    lamps.forEach(([x, y]) => objs.push({ d: x + y, f: () => { const p = iso(x, y, 0); line(g, p[0], p[1], p[0], p[1] - 118, '#1f1f22', 5); ngon(g, p[0], p[1] - 126, 9, 6, '#ffd47a'); } }));
+    // muhafız ve Rıza
+    objs.push({ d: gx + gy, f: () => { const p = iso(gx, gy, 0); figure(g, p[0], p[1], .44, { coat: '#5f6345', trousers: '#4a4c36', hat: 'officer', hatColor: '#4f5236', rifle: true, lantern: true, flip: true }); } });
+    objs.push({ d: 4.6 + 3.6, f: () => { const p = iso(4.6, 3.6, 0); figure(g, p[0], p[1], .44, { coat: '#5b3f2c', trousers: '#3a3630', sh: 32, hem: 34, belly: 36, semer: '#7a5a3a', hat: 'cap', hatColor: '#2e2a26', stache: '#2a1d14', sash: '#e07b39', hook: true, crouch: true, ring: '#e07b39' }); } });
+    objs.sort((a, b) => a.d - b.d).forEach(o => o.f());
+    // ışıklar
+    lamps.forEach(([x, y]) => { const p = iso(x, y, 0); glow(g, p[0], p[1] - 126, 150, LAMP, .5); glow(g, p[0], p[1] - 10, 110, LAMP, .18); });
+    { const p = iso(gx, gy, 0); glow(g, p[0] - 16, p[1] - 26, 90, LAMP, .45); }
+    glow(g, 400, 500, 260, LAMP, .1);
+    // yağmur ve vinyet
+    g.strokeStyle = 'rgba(180,190,230,.16)'; g.lineWidth = 1.2;
+    for (let i = 0; i < 300; i++) { const x = R() * 1700, y = R() * H; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 7, y + 24); g.stroke(); }
+    gr = g.createRadialGradient(800, 520, 300, 800, 450, 1000); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.6)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  }
+
+  // ---------- 2: Pera Caddesi ----------
+  function drawPera(g) {
+    const R = rng(21), W = 1600, H = 900, B = 640;
+    let gr = g.createLinearGradient(0, 0, 0, 470);
+    gr.addColorStop(0, '#241d3d'); gr.addColorStop(.55, '#7b4256'); gr.addColorStop(1, '#e28a52');
+    g.fillStyle = gr; g.fillRect(0, 0, W, 470);
+    glow(g, 1150, 420, 380, 'rgba(255,170,90,A)', .25);
+    poly(g, [0, 470, 0, 420, 300, 400, 700, 412, 1000, 396, 1300, 408, 1600, 398, 1600, 470], '#6a4458');
+    poly(g, [1166, 410, 1194, 410, 1192, 330, 1168, 330], '#5d3c50'); poly(g, [1162, 332, 1198, 332, 1180, 290], '#5d3c50');
+    mosque(g, 520, 412, .45, '#6a4458');
+    const pal = ['#c99a5b', '#b86e5a', '#8b9a72', '#d8c4a0', '#7c8aa0', '#a8705a'];
+    const lit = [];
+    function win(x, y, w, h, on) {
+      if (on) { const gg = g.createLinearGradient(0, y, 0, y + h); gg.addColorStop(0, '#ffd47e'); gg.addColorStop(1, '#e0913d'); g.fillStyle = gg; lit.push([x + w / 2, y + h / 2]); }
+      else g.fillStyle = '#1e2438';
+      g.fillRect(x, y, w, h);
+      line(g, x + w / 2, y, x + w / 2, y + h, 'rgba(40,25,20,.7)', 2); line(g, x, y + h * .45, x + w, y + h * .45, 'rgba(40,25,20,.7)', 2);
+      g.fillStyle = 'rgba(30,20,20,.55)'; g.fillRect(x - 3, y + h, w + 6, 4);
+    }
+    let x = -30;
+    while (x < W + 40) {
+      const w = 170 + R() * 110, h = 290 + R() * 150, col = pal[(R() * pal.length) | 0], dusk = mix(col, '#3a2a40', .35);
+      const top = B - h;
+      poly(g, [x - 12, top, x + w + 12, top, x + w - 18, top - 44, x + 18, top - 44], shade('#8a3f2c', -.3));
+      poly(g, [x + w * .5, top, x + w + 12, top, x + w - 18, top - 44, x + w * .5, top - 44], shade('#8a3f2c', -.45));
+      poly(g, [x + w * .7, top - 30, x + w * .7 + 16, top - 30, x + w * .7 + 16, top - 70, x + w * .7, top - 70], '#4a2c28');
+      poly(g, [x, B, x + w, B, x + w, top, x, top], shade(dusk, -.1));
+      poly(g, [x + w - 10, B, x + w, B, x + w, top, x + w - 10, top], shade(dusk, -.35));
+      poly(g, [x - 8, top, x + w + 8, top, x + w + 8, top + 10, x - 8, top + 10], shade(dusk, -.5));
+      const cx0 = x + w * .16, cx1 = x + w * .84, cy0 = top + 46, cy1 = top + h * .5;
+      poly(g, [cx0 - 6, cy1, cx1 + 6, cy1, cx1, cy1 + 22, cx0, cy1 + 22], 'rgba(0,0,0,.35)');
+      for (let k = cx0; k < cx1; k += 34) poly(g, [k, cy1, k + 14, cy1, k + 7, cy1 + 16], shade(dusk, -.45));
+      poly(g, [cx0 - 6, cy1, cx1 + 6, cy1, cx1 + 6, cy0, cx0 - 6, cy0], shade(dusk, .04));
+      poly(g, [cx1 - 4, cy1, cx1 + 6, cy1, cx1 + 6, cy0, cx1 - 4, cy0], shade(dusk, -.25));
+      const n = Math.max(2, Math.round((cx1 - cx0) / 46));
+      for (let i = 0; i < n; i++) { const ww = (cx1 - cx0) / n; win(cx0 + i * ww + 8, cy0 + 16, ww - 16, cy1 - cy0 - 34, R() < .55); }
+      for (let i = 0; i < 3; i++) { const ww = w / 3; win(x + i * ww + ww * .25, cy1 + 48, ww * .5, Math.min(70, B - cy1 - 130), R() < .4); }
+      poly(g, [x + w * .12, B, x + w * .3, B, x + w * .3, B - 92, x + w * .12, B - 92], '#2a1c18');
+      win(x + w * .42, B - 86, w * .46, 62, R() < .7);
+      poly(g, [x + w * .38, B - 92, x + w * .92, B - 92, x + w * .96, B - 108, x + w * .34, B - 108], R() < .5 ? '#7b2b26' : '#2f4a45');
+      x += w + (R() < .25 ? 16 : 0);
+    }
+    lit.forEach(([lx, ly]) => glow(g, lx, ly, 46, LAMP, .22));
+    poly(g, [0, B, W, B, W, B + 28, 0, B + 28], '#5b5049'); poly(g, [0, B + 24, W, B + 24, W, B + 30, 0, B + 30], '#3b332e');
+    poly(g, [0, B + 30, W, B + 30, W, H, 0, H], '#2c2725');
+    for (let y = B + 34; y < H; y += 20) for (let cx = -20 + (y % 40 ? 0 : 18); cx < W; cx += 38) {
+      const j = (R() - .5) * .18; poly(g, [cx + 2, y + 2, cx + 35, y + 1, cx + 34, y + 17, cx + 1, y + 18], shade('#3a3531', j));
+    }
+    line(g, 0, 770, W, 770, '#8f8984', 4); line(g, 0, 820, W, 820, '#8f8984', 4);
+    g.strokeStyle = '#1a1418'; g.lineWidth = 2;
+    [[455, 30], [470, 26]].forEach(([y, sag]) => { g.beginPath(); g.moveTo(0, y); g.quadraticCurveTo(400, y + sag, 800, y); g.quadraticCurveTo(1200, y + sag, 1600, y); g.stroke(); });
+    // tramvay
+    const tx = 870;
+    line(g, tx + 230, 586, tx + 300, 462, '#1a1418', 4);
+    poly(g, [tx, 600, tx + 460, 600, tx + 470, 588, tx - 10, 588], '#3a302c');
+    poly(g, [tx, 600, tx + 460, 600, tx + 460, 690, tx, 690], '#e3d6b8');
+    for (let i = 0; i < 7; i++) { const wx = tx + 20 + i * 62; g.fillStyle = i === 3 ? '#1e2438' : '#ffcf73'; g.fillRect(wx, 614, 44, 50); lit.push([wx + 22, 640]); glow(g, wx + 22, 640, 50, LAMP, .2); }
+    poly(g, [tx, 690, tx + 460, 690, tx + 460, 760, tx, 760], '#9c2f2a');
+    poly(g, [tx + 380, 690, tx + 460, 690, tx + 460, 760, tx + 380, 760], '#7f2420');
+    poly(g, [tx - 10, 760, tx + 470, 760, tx + 470, 772, tx - 10, 772], '#1b1513');
+    [[tx + 70], [tx + 390]].forEach(([wx]) => { ngon(g, wx, 774, 22, 8, '#1a1a1a'); ngon(g, wx, 774, 9, 8, '#5a5a5a'); });
+    g.fillStyle = '#ecdfc6'; g.font = '700 22px "Josefin Sans", sans-serif'; g.fillText('TÜNEL — ŞİŞLİ', tx + 150, 732);
+    // fenerler
+    [280, 1530].forEach(lx => { poly(g, [lx - 3, 664, lx + 3, 664, lx + 3, 476, lx - 3, 476], '#17130f'); ngon(g, lx, 466, 12, 6, '#ffd47a'); glow(g, lx, 466, 190, LAMP, .45); glow(g, lx, 660, 140, LAMP, .14); });
+    // insanlar
+    figure(g, 150, 664, .92, { coat: '#3b3a44', hat: 'fez', hatColor: '#9c2f2a', stache: '#2a1d14' });
+    figure(g, 1440, 664, .88, { coat: '#453d34', hat: 'fez', hatColor: '#8a2a26', beard: '#4a4038', flip: true });
+    figure(g, 1365, 664, .84, { coat: '#5a4a5e', hemY: -34, hem: 34, hat: 'cloche', hatColor: '#3b3040', bob: '#2a1f22', flip: true });
+    figure(g, 470, 700, 1.06, { coat: '#4a2a55', hemY: -32, hem: 34, sh: 24, hat: 'cloche', hatColor: '#221a2a', hatBand: '#c9a227', bob: '#1d1416', scarf: '#b2372f', bag: '#2a1a14', ring: '#b98ad6' });
+    figure(g, 690, 740, 1.02, { coat: '#5f6345', trousers: '#4a4c36', hat: 'officer', hatColor: '#4f5236', rifle: true, flip: true });
+    figure(g, 772, 748, 1.02, { coat: '#5f6345', trousers: '#4a4c36', hat: 'officer', hatColor: '#4f5236', rifle: true, flip: true });
+    gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(60,30,60,.0)'); gr.addColorStop(1, 'rgba(20,10,30,.45)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    gr = g.createRadialGradient(800, 500, 300, 800, 450, 1000); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.5)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  }
+
+  // ---------- 3: Kadro ----------
+  function sunburst(g, cx, cy, n, col) {
+    for (let i = 0; i < n; i++) {
+      const a0 = Math.PI + i / n * Math.PI, a1 = Math.PI + (i + .5) / n * Math.PI;
+      poly(g, [cx, cy, cx + Math.cos(a0) * 1400, cy + Math.sin(a0) * 1400, cx + Math.cos(a1) * 1400, cy + Math.sin(a1) * 1400], col);
+    }
+  }
+  function drawKadro(g) {
+    const W = 1600, H = 900;
+    let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#121828'); gr.addColorStop(1, '#262f48');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    sunburst(g, 800, 860, 28, 'rgba(242,184,75,.045)');
+    gr = g.createLinearGradient(0, 760, 0, H); gr.addColorStop(0, '#1b2236'); gr.addColorStop(1, '#0e1320');
+    g.fillStyle = gr; g.fillRect(0, 780, W, 120);
+    line(g, 0, 780, W, 780, 'rgba(242,184,75,.35)', 2);
+    const cast = [
+      [230, 3.15, '#e07b39', { coat: '#5b3f2c', trousers: '#3a3630', sh: 32, hem: 34, belly: 36, semer: '#7a5a3a', hat: 'cap', hatColor: '#2e2a26', stache: '#2a1d14', sash: '#e07b39', hook: true }],
+      [620, 3.05, '#b98ad6', { coat: '#4a2a55', hemY: -32, hem: 34, sh: 24, hat: 'cloche', hatColor: '#221a2a', hatBand: '#c9a227', bob: '#1d1416', scarf: '#b2372f', bag: '#2a1a14' }],
+      [1000, 3.1, '#3fb6a8', { coat: '#2f4f50', trousers: '#2a2a2a', hat: 'fez', hatColor: '#b2372f', beard: '#a9a59c', glasses: true, rifle: true, shirt: '#cfc6b3' }],
+      [1375, 2.85, '#6fa0e0', { coat: '#35496b', trousers: '#2d2f38', sh: 22, hem: 24, belly: 23, hat: 'newsboy', hatColor: '#4a4a52', satchel: true }],
+    ];
+    cast.forEach(([cx, s, col, o]) => {
+      const tpl = 'rgba(' + parseInt(col.slice(1, 3), 16) + ',' + parseInt(col.slice(3, 5), 16) + ',' + parseInt(col.slice(5, 7), 16) + ',A)';
+      glow(g, cx, 430, 260, tpl, .16);
+      o.ring = col; figure(g, cx, 830, s, o);
+    });
+  }
+
+  // ---------- 4: Kötüler ----------
+  function drawKotu(g) {
+    const W = 1600, H = 800;
+    let gr = g.createLinearGradient(0, 0, 900, 0); gr.addColorStop(0, '#3e2516'); gr.addColorStop(1, '#1a110c');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    gr = g.createLinearGradient(700, 0, W, 0); gr.addColorStop(0, '#0c121b'); gr.addColorStop(1, '#1a2a3c');
+    g.fillStyle = gr; poly(g, [880, 0, W, 0, W, H, 720, H], gr);
+    glow(g, 360, 260, 420, 'rgba(255,170,80,A)', .32);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { g.fillStyle = 'rgba(160,195,230,.12)'; g.fillRect(1160 + i * 86, 120 + j * 120, 70, 100); }
+    glow(g, 1300, 300, 380, 'rgba(140,180,230,A)', .16);
+    line(g, 880, 0, 720, H, 'rgba(242,184,75,.4)', 2);
+    gr = g.createLinearGradient(0, 690, 0, H); gr.addColorStop(0, 'rgba(0,0,0,.2)'); gr.addColorStop(1, 'rgba(0,0,0,.6)');
+    g.fillStyle = gr; g.fillRect(0, 690, W, 110);
+    figure(g, 520, 740, 3.0, { coat: '#2a2530', hemY: -40, hem: 40, sh: 30, belly: 46, fur: '#7a5c40', hat: 'fez', hatColor: '#9c2f2a', stache: '#1a1410', cane: true, chain: true, ring: '#c9a227' });
+    figure(g, 1090, 740, 3.25, { coat: '#8a7a55', hemY: -30, hem: 32, sh: 27, belly: 28, belt: '#6a5c3c', hat: 'officer', hatColor: '#5f5a40', notebook: true, skin: '#e2b896', flip: true, ring: '#8fb0d0' });
+  }
+
+  // ---------- çizim ve boyutlandırma ----------
+  const boards = { 'c-galata': drawGalata, 'c-pera': drawPera, 'c-kadro': drawKadro, 'c-kotu': drawKotu };
+  function paint(cv) {
+    const vw = +cv.dataset.w, vh = +cv.dataset.h, dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cssW = cv.clientWidth || cv.parentElement.clientWidth;
+    cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssW * vh / vw * dpr);
+    const g = cv.getContext('2d');
+    g.setTransform(cv.width / vw, 0, 0, cv.height / vh, 0, 0);
+    boards[cv.id](g);
+  }
+  const all = Object.keys(boards).map(id => document.getElementById(id));
+  const go = () => all.forEach(paint);
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(go);
+  go();
+  let tmr = null;
+  window.addEventListener('resize', () => { clearTimeout(tmr); tmr = setTimeout(go, 120); });
+})();
+</script>
