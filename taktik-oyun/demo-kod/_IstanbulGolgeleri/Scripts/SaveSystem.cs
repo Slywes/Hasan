@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace IstanbulGolgeleri
+{
+    [Serializable]
+    public class UnitSave
+    {
+        public string name;
+        public Vector3 pos;
+        public float yaw;
+        public int hp;
+        public bool crouched;
+        public float shoutCd;
+        public List<string> carrying = new List<string>();
+    }
+
+    [Serializable]
+    public class EnemySave
+    {
+        public string id;
+        public Vector3 pos;
+        public float yaw;
+        public int state;
+        public int routeIndex;
+        public bool arrived;
+        public float waitTimer;
+        public bool dead, unconscious, hidden, sunk, accident, discovered;
+        public float wakeTimer;
+        public string carriedBy;
+        public float detect;
+        public Vector3 lastKnown;
+        public Vector3 investigatePoint;
+        public float lookTimer;
+        public float baseYaw;
+    }
+
+    [Serializable]
+    public class InteractableSave
+    {
+        public string id;
+        public bool flag;
+    }
+
+    [Serializable]
+    public class SaveData
+    {
+        public int version = 1;
+        public bool alarm;
+        public float alarmTimer;
+        public bool alerted;
+        public bool hasDocument;
+        public float playTime;
+        public int alarmCount;
+        public int takedownCount;
+        public List<UnitSave> units = new List<UnitSave>();
+        public List<EnemySave> enemies = new List<EnemySave>();
+        public List<InteractableSave> interactables = new List<InteractableSave>();
+    }
+
+    /// <summary>
+    /// Hızlı kayıt: dünyanın anlık görüntüsü JSON olarak alınır ve geri yüklenir.
+    /// İleride oyun sonu tekrarı için olay kaydı da buraya eklenecek.
+    /// </summary>
+    public static class SaveSystem
+    {
+        public static string Capture(GameManager gm)
+        {
+            var d = new SaveData
+            {
+                alarm = gm.AlarmActive, alarmTimer = gm.AlarmTimer, alerted = gm.Alerted, hasDocument = gm.HasDocument,
+                playTime = gm.PlayTime, alarmCount = gm.AlarmCount, takedownCount = gm.TakedownCount
+            };
+            foreach (var p in gm.Players) if (p != null) d.units.Add(p.Capture());
+            foreach (var e in gm.Enemies) if (e != null) d.enemies.Add(e.Capture());
+            foreach (var it in UnityEngine.Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                d.interactables.Add(new InteractableSave { id = it.id, flag = it.StateFlag });
+            return JsonUtility.ToJson(d);
+        }
+
+        public static void Restore(GameManager gm, string json)
+        {
+            SaveData d = JsonUtility.FromJson<SaveData>(json);
+            if (d == null) return;
+            gm.ApplyGlobalState(d.alarm, d.alarmTimer, d.alerted, d.hasDocument, d.playTime, d.alarmCount, d.takedownCount);
+
+            // Önce muhafızlar (taşınan cesetler oyuncuya sonra bağlanır)
+            var enemies = UnityEngine.Object.FindObjectsByType<Enemy>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var s in d.enemies)
+                foreach (var e in enemies)
+                    if (e.id == s.id) { e.Restore(s); break; }
+
+            foreach (var s in d.units)
+            {
+                var p = gm.FindPlayer(s.name);
+                if (p != null) p.Restore(s, gm);
+            }
+
+            var items = UnityEngine.Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var s in d.interactables)
+                foreach (var it in items)
+                    if (it.id == s.id) { it.StateFlag = s.flag; break; }
+        }
+    }
+}

@@ -1,0 +1,436 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.SceneManagement;
+
+namespace IstanbulGolgeleri.EditorTools
+{
+    /// <summary>
+    /// "İstanbul Gölgeleri → Rıhtım Testi Haritasını Kur" menüsü.
+    /// Gri kutu test haritasını sıfırdan kurar: rıhtım, depo (çatı kesmeli), sandıklar, çuval yığınları,
+    /// su kenarı, fenerler, vinçte asılı sandık, 6 muhafız, Haldun, kamera, yönetici ve arayüz.
+    /// </summary>
+    public static class TestMapBuilder
+    {
+        const string Root = "Assets/_IstanbulGolgeleri";
+        const string ScenePath = Root + "/Scenes/RihtimTesti.unity";
+        const int IgnoreRaycast = 2;
+
+        static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
+
+        [MenuItem("İstanbul Gölgeleri/Rıhtım Testi Haritasını Kur", priority = 1)]
+        public static void Build()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EnsureFolder(Root, "Scenes");
+            EnsureFolder(Root, "Materials");
+            mats.Clear();
+
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // ---------------- Işık ve atmosfer ----------------
+            var sun = new GameObject("Ay Isigi").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = new Color(0.62f, 0.7f, 1f);
+            sun.intensity = 0.45f;
+            sun.shadows = LightShadows.Soft;
+            sun.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.22f, 0.25f, 0.36f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Exponential;
+            RenderSettings.fogColor = new Color(0.1f, 0.12f, 0.2f);
+            RenderSettings.fogDensity = 0.008f;
+
+            Transform world = new GameObject("Dunya").transform;
+
+            // ---------------- Zemin ve su ----------------
+            Box(world, "Rihtim_Zemin", new Vector3(0f, -0.5f, 0f), new Vector3(60f, 1f, 40f), "Zemin", new Color(0.42f, 0.32f, 0.22f));
+            Box(world, "Iskele", new Vector3(8f, -0.5f, 26f), new Vector3(6f, 1f, 12f), "Zemin", new Color(0.42f, 0.32f, 0.22f));
+            var water = Box(world, "Deniz", new Vector3(0f, -1.3f, 20f), new Vector3(160f, 0.2f, 120f), "Su", new Color(0.08f, 0.17f, 0.27f));
+            Object.DestroyImmediate(water.GetComponent<Collider>());
+            water.transform.position = new Vector3(0f, -1.3f, 40f);
+
+            // su kenarı saklanma hacimleri (ceset buraya bırakılırsa batar)
+            Hiding(world, "SuKenari_Kuzey_Bati", new Vector3(-17.5f, 0.5f, 19.4f), new Vector3(25f, 1f, 1.2f), HidingKind.Water, "Su kenarı");
+            Hiding(world, "SuKenari_Kuzey_Dogu", new Vector3(21.5f, 0.5f, 19.4f), new Vector3(17f, 1f, 1.2f), HidingKind.Water, "Su kenarı");
+            Hiding(world, "SuKenari_Iskele_Bati", new Vector3(5.4f, 0.5f, 26f), new Vector3(0.8f, 1f, 12f), HidingKind.Water, "Su kenarı");
+            Hiding(world, "SuKenari_Iskele_Dogu", new Vector3(10.6f, 0.5f, 26f), new Vector3(0.8f, 1f, 12f), HidingKind.Water, "Su kenarı");
+
+            // ---------------- Binalar ----------------
+            BuildWarehouse(world);
+            Box(world, "Gumruk_Binasi", new Vector3(9f, 3f, -14f), new Vector3(10f, 6f, 8f), "Duvar", new Color(0.72f, 0.66f, 0.56f));
+            Box(world, "Han", new Vector3(23f, 2.5f, -13f), new Vector3(10f, 5f, 10f), "Duvar2", new Color(0.62f, 0.52f, 0.44f));
+            Box(world, "Kulube", new Vector3(-24f, 1.5f, 14f), new Vector3(4f, 3f, 4f), "Ahsap", new Color(0.36f, 0.26f, 0.18f));
+
+            // ---------------- Sandıklar (alçak siper 1.1 m, yüksek yığın 2.4 m) ----------------
+            Vector3[] lowCrates =
+            {
+                new Vector3(-5f, 0f, -1f), new Vector3(-3.6f, 0f, -1f), new Vector3(6f, 0f, 4f), new Vector3(7.4f, 0f, 4f),
+                new Vector3(13f, 0f, 0f), new Vector3(-12f, 0f, 8f), new Vector3(-12f, 0f, 9.4f), new Vector3(1f, 0f, 10f),
+                new Vector3(18f, 0f, 9f), new Vector3(-20f, 0f, 2f), new Vector3(24f, 0f, 2f), new Vector3(-1f, 0f, -6f),
+                new Vector3(11f, 0f, 22f), new Vector3(5.8f, 0f, 29f)
+            };
+            int ci = 0;
+            foreach (var p in lowCrates) Crate(world, "Sandik_" + (ci++), p, 1.1f);
+            Vector3[] tallStacks = { new Vector3(-8f, 0f, 12f), new Vector3(16f, 0f, 12f), new Vector3(3f, 0f, -3f), new Vector3(-16f, 0f, -2f), new Vector3(20f, 0f, -4f) };
+            foreach (var p in tallStacks) Crate(world, "SandikYigini_" + (ci++), p, 2.4f, 1.6f);
+
+            // ---------------- Çuval yığınları (gizlenme) ----------------
+            Sacks(world, "Cuval_1", new Vector3(-22f, 0f, 6f));
+            Sacks(world, "Cuval_2", new Vector3(-2f, 0f, 14f));
+            Sacks(world, "Cuval_3", new Vector3(14f, 0f, 6f));
+            Sacks(world, "Cuval_4", new Vector3(-6f, 0f, -12f));
+            Sacks(world, "Cuval_5", new Vector3(26f, 0f, 14f));
+
+            // ---------------- Fenerler ----------------
+            Vector3[] lamps = { new Vector3(-18f, 0f, 16f), new Vector3(-4f, 0f, 16f), new Vector3(12f, 0f, 16f), new Vector3(8f, 0f, 30f), new Vector3(-14f, 0f, -5f), new Vector3(9f, 0f, -9.3f), new Vector3(24f, 0f, -7.3f) };
+            int li = 0;
+            foreach (var p in lamps) Lamp(world, "Fener_" + (li++), p);
+
+            // ---------------- Vinç ve asılı sandık (çevresel kaza) ----------------
+            BuildCrane(world);
+
+            // ---------------- Kayık ve çıkış ----------------
+            var boat = Box(world, "Yorgo'nun_Kayigi", new Vector3(13f, -0.7f, 30f), new Vector3(2.6f, 1f, 6f), "Ahsap", new Color(0.33f, 0.22f, 0.14f));
+            Object.DestroyImmediate(boat.GetComponent<Collider>());
+            var exit = new GameObject("Cikis_Bolgesi");
+            exit.transform.SetParent(world);
+            exit.transform.position = new Vector3(9.5f, 0.5f, 30.5f);
+            exit.layer = IgnoreRaycast;
+            var ec = exit.AddComponent<BoxCollider>(); ec.isTrigger = true; ec.size = new Vector3(3f, 1f, 3f);
+            exit.AddComponent<ExitZone>();
+            var exitMark = Box(exit.transform, "Cikis_Isareti", new Vector3(9.5f, 0.02f, 30.5f), new Vector3(3f, 0.04f, 3f), "Cikis", new Color(0.35f, 0.75f, 0.4f));
+            Object.DestroyImmediate(exitMark.GetComponent<Collider>());
+
+            // ---------------- Yönetici, kamera, arayüz ----------------
+            var gmGo = new GameObject("GameManager");
+            var gm = gmGo.AddComponent<GameManager>();
+            gm.navBoundsCenter = new Vector3(0f, 2f, 6f);
+            gm.navBoundsSize = new Vector3(70f, 14f, 60f);
+
+            var player = BuildPlayer(new Vector3(-26f, 0f, 9f));
+
+            var camRig = new GameObject("Kamera");
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            camGo.transform.SetParent(camRig.transform, false);
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.05f, 0.06f, 0.1f);
+            cam.nearClipPlane = 0.5f; cam.farClipPlane = 300f;
+            camGo.AddComponent<AudioListener>();
+            var iso = camRig.AddComponent<IsoCamera>();
+            iso.cam = cam; iso.focusTarget = player.transform;
+            camRig.transform.position = player.transform.position;
+
+            var ctrlGo = new GameObject("Oyuncu_Kontrol");
+            var ctrl = ctrlGo.AddComponent<PlayerController>();
+            ctrl.cam = cam; ctrl.isoCamera = iso;
+            var hud = ctrlGo.AddComponent<HUD>();
+            hud.controller = ctrl;
+
+            // ---------------- Muhafızlar ----------------
+            var enemies = new GameObject("Muhafizlar").transform;
+            BuildEnemy(enemies, "m1", false, new[] { RP(-20f, 14f, 2.5f, 90f), RP(18f, 14f, 2.5f, 270f) });               // rıhtım devriyesi (vinç altından geçer)
+            BuildEnemy(enemies, "m2", false, new[] { RP(-14f, -3.5f, 3f, -20f), RP(-14f, -3.5f, 3f, 40f) });               // depo kapısı nöbetçisi
+            BuildEnemy(enemies, "m3", false, new[] { RP(-20f, -15f, 2f, 0f), RP(-12.5f, -9f, 2f, 180f) });                 // depo içi devriye
+            BuildEnemy(enemies, "m4", true, new[] { RP(9f, -8f, 3f, -30f), RP(9f, -8f, 3f, 30f) });                        // subay (elit), gümrük önü
+            BuildEnemy(enemies, "m5", false, new[] { RP(-8f, 4f, 2f, 90f), RP(10f, 4f, 2f, 270f) });                        // orta devriye
+            BuildEnemy(enemies, "m6", false, new[] { RP(8f, 23f, 3f, 180f), RP(8f, 23f, 3f, 150f), RP(8f, 23f, 3f, 210f) }); // iskele nöbetçisi
+
+            // ---------------- Kaydet ----------------
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AddToBuildSettings(ScenePath);
+            Selection.activeGameObject = player;
+            EditorUtility.DisplayDialog("İstanbul Gölgeleri",
+                "Rıhtım Testi haritası kuruldu:\n" + ScenePath + "\n\nOynamak için Play'e bas. Kontroller oyun içinde H tuşunda.", "Tamam");
+        }
+
+        // ================= Yapı parçaları =================
+
+        static void BuildWarehouse(Transform world)
+        {
+            // Depo: x -22..-10, z -18..-6, kuzey duvarında kapı (x -17..-15). Çatı, içeri girilince gizlenir.
+            var root = new GameObject("Depo").transform; root.SetParent(world);
+            string m = "Duvar"; Color c = new Color(0.68f, 0.6f, 0.5f);
+            float h = 4f, t = 0.4f;
+            Box(root, "Depo_Duvar_Guney", new Vector3(-16f, h / 2f, -18f), new Vector3(12f, h, t), m, c);
+            Box(root, "Depo_Duvar_Bati", new Vector3(-22f, h / 2f, -12f), new Vector3(t, h, 12f), m, c);
+            Box(root, "Depo_Duvar_Dogu", new Vector3(-10f, h / 2f, -12f), new Vector3(t, h, 12f), m, c);
+            Box(root, "Depo_Duvar_Kuzey_Bati", new Vector3(-19.5f, h / 2f, -6f), new Vector3(5f, h, t), m, c);
+            Box(root, "Depo_Duvar_Kuzey_Dogu", new Vector3(-12.5f, h / 2f, -6f), new Vector3(5f, h, t), m, c);
+            var lintel = Box(root, "Depo_Kapi_Ustu", new Vector3(-16f, h - 0.6f, -6f), new Vector3(2f, 1.2f, t), m, c);
+            var roof = Box(root, "Depo_Cati", new Vector3(-16f, h + 0.2f, -12f), new Vector3(12.6f, 0.4f, 12.6f), "Cati", new Color(0.55f, 0.26f, 0.18f));
+            Object.DestroyImmediate(roof.GetComponent<Collider>());
+
+            // iç eşyalar
+            Box(root, "Depo_Masa", new Vector3(-20f, 0.45f, -16.5f), new Vector3(2f, 0.9f, 1f), "Ahsap", new Color(0.36f, 0.26f, 0.18f));
+            Crate(root, "Depo_Sandik_1", new Vector3(-12f, 0f, -16f), 1.1f);
+            Crate(root, "Depo_Sandik_2", new Vector3(-18f, 0f, -9f), 1.1f);
+            Crate(root, "Depo_Sandik_3", new Vector3(-13.5f, 0f, -12f), 2.4f, 1.6f);
+            var container = Hiding(root, "Depo_Bos_Sandik", new Vector3(-21f, 0.5f, -8f), new Vector3(1.2f, 1f, 1.2f), HidingKind.Container, "Boş sandık");
+            var cm = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(cm.GetComponent<Collider>());
+            cm.name = "Bos_Sandik_Gorsel"; cm.transform.SetParent(container.transform, false);
+            cm.transform.localScale = new Vector3(1f, 0.6f, 1f); cm.transform.localPosition = new Vector3(0f, -0.2f, 0f);
+            cm.GetComponent<Renderer>().sharedMaterial = Mat("SandikAcik", new Color(0.5f, 0.38f, 0.24f));
+
+            // görev eşyası: sevk defteri
+            var doc = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(doc.GetComponent<Collider>());
+            doc.name = "Sevk_Defteri";
+            doc.transform.SetParent(root);
+            doc.transform.position = new Vector3(-20f, 1.1f, -16.5f);
+            doc.transform.localScale = new Vector3(0.45f, 0.08f, 0.6f);
+            doc.GetComponent<Renderer>().sharedMaterial = Mat("Belge", new Color(0.95f, 0.85f, 0.4f));
+            var item = doc.AddComponent<ObjectiveItem>();
+            item.id = "sevk_defteri"; item.label = "Sevk defterini al"; item.useTime = 0.8f;
+            var ip = new GameObject("AlmaNoktasi").transform; ip.SetParent(doc.transform, true);
+            ip.position = new Vector3(-20f, 0f, -15.4f);
+            item.interactPoint = ip;
+            var light = new GameObject("Masa_Lambasi").AddComponent<Light>();
+            light.transform.SetParent(root); light.transform.position = new Vector3(-20f, 2f, -16f);
+            light.type = LightType.Point; light.range = 6f; light.intensity = 2.2f; light.color = new Color(1f, 0.75f, 0.45f);
+
+            var cut = root.gameObject.AddComponent<RoofCutaway>();
+            cut.roofRenderers = new[] { roof.GetComponent<Renderer>(), lintel.GetComponent<Renderer>() };
+            cut.interiorCenter = new Vector3(-16f, 2f, -12f);
+            cut.interiorSize = new Vector3(11.6f, 4f, 11.6f);
+        }
+
+        static void BuildCrane(Transform world)
+        {
+            var root = new GameObject("Vinc").transform; root.SetParent(world);
+            Color steel = new Color(0.2f, 0.22f, 0.26f);
+            Box(root, "Vinc_Kule", new Vector3(8f, 4f, 17f), new Vector3(1f, 8f, 1f), "Celik", steel);
+            var boom = Box(root, "Vinc_Kol", new Vector3(5.5f, 8.2f, 15.5f), new Vector3(0.5f, 0.5f, 6.5f), "Celik", steel);
+            boom.transform.rotation = Quaternion.Euler(0f, 59f, 0f);
+            Object.DestroyImmediate(boom.GetComponent<Collider>());
+            var ropeTop = new GameObject("Halat_Ucu").transform; ropeTop.SetParent(root);
+            ropeTop.position = new Vector3(3f, 8f, 14f);
+
+            var crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            crate.name = "Asili_Sandik";
+            crate.transform.SetParent(root);
+            crate.transform.localScale = new Vector3(1.6f, 1.2f, 1.6f);
+            crate.transform.position = new Vector3(3f, 6.2f, 14f);
+            crate.GetComponent<Renderer>().sharedMaterial = Mat("Sandik", new Color(0.55f, 0.4f, 0.25f));
+            crate.GetComponent<Collider>().enabled = false;
+            var obs = crate.AddComponent<NavMeshObstacle>();
+            obs.carving = true; obs.size = Vector3.one; obs.enabled = false;
+
+            var leverGo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            leverGo.name = "Vinc_Kolu";
+            leverGo.transform.SetParent(root);
+            leverGo.transform.position = new Vector3(9.2f, 0.6f, 16.2f);
+            leverGo.transform.localScale = new Vector3(0.2f, 0.6f, 0.2f);
+            leverGo.GetComponent<Renderer>().sharedMaterial = Mat("Kol", new Color(0.8f, 0.2f, 0.15f));
+            Object.DestroyImmediate(leverGo.GetComponent<Collider>());
+
+            var rope = leverGo.AddComponent<LineRenderer>();
+            rope.positionCount = 2; rope.widthMultiplier = 0.05f; rope.useWorldSpace = true;
+            rope.sharedMaterial = Mat("Halat", new Color(0.8f, 0.75f, 0.6f));
+            rope.SetPosition(0, ropeTop.position); rope.SetPosition(1, crate.transform.position + Vector3.up * 0.6f);
+
+            var hc = leverGo.AddComponent<HangingCrate>();
+            hc.id = "vinc_sandik"; hc.label = "Vinç kolunu çek (kaza)"; hc.useTime = 0.6f;
+            hc.crate = crate.transform; hc.rope = rope; hc.ropeTop = ropeTop;
+            var ip = new GameObject("CekmeNoktasi").transform; ip.SetParent(root);
+            ip.position = new Vector3(9.8f, 0f, 15.2f);
+            hc.interactPoint = ip;
+
+            // düşeceği yerde yerde bir işaret
+            var mark = Box(root, "Kaza_Isareti", new Vector3(3f, 0.015f, 14f), new Vector3(1.8f, 0.02f, 1.8f), "KazaIsareti", new Color(0.85f, 0.35f, 0.2f));
+            Object.DestroyImmediate(mark.GetComponent<Collider>());
+        }
+
+        static GameObject BuildPlayer(Vector3 pos)
+        {
+            var go = new GameObject("Haldun");
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            go.layer = IgnoreRaycast;
+            var col = go.AddComponent<CapsuleCollider>(); col.height = 1.8f; col.radius = 0.35f; col.center = new Vector3(0f, 0.9f, 0f);
+            var agent = go.AddComponent<NavMeshAgent>();
+            agent.radius = 0.35f; agent.height = 1.8f; agent.enabled = false;
+            var model = Body(go.transform, "Govde", new Color(0.88f, 0.48f, 0.22f));
+            var u = go.AddComponent<PlayerUnit>();
+            u.displayName = "Haldun"; u.role = "Yüzbaşı · Lider"; u.model = model;
+            // semer işareti (sırttaki hamal semeri)
+            var saddle = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(saddle.GetComponent<Collider>());
+            saddle.name = "Semer"; saddle.transform.SetParent(model, false);
+            saddle.transform.localScale = new Vector3(0.7f, 0.5f, 0.25f); saddle.transform.localPosition = new Vector3(0f, 0.25f, -0.35f);
+            saddle.GetComponent<Renderer>().sharedMaterial = Mat("Semer", new Color(0.45f, 0.33f, 0.2f));
+            SetLayerRecursive(go, IgnoreRaycast);
+            return go;
+        }
+
+        static void BuildEnemy(Transform parent, string id, bool elite, RoutePoint[] route)
+        {
+            var go = new GameObject(elite ? "Subay_" + id : "Muhafiz_" + id);
+            go.transform.SetParent(parent);
+            go.transform.position = route[0].position;
+            go.transform.rotation = Quaternion.Euler(0f, route[0].lookYaw, 0f);
+            var col = go.AddComponent<CapsuleCollider>(); col.height = 1.8f; col.radius = 0.35f; col.center = new Vector3(0f, 0.9f, 0f);
+            var agent = go.AddComponent<NavMeshAgent>();
+            agent.radius = 0.35f; agent.height = 1.8f; agent.enabled = false;
+            var model = Body(go.transform, "Govde", elite ? new Color(0.16f, 0.16f, 0.2f) : new Color(0.42f, 0.47f, 0.36f));
+            if (elite)
+            {
+                var band = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Object.DestroyImmediate(band.GetComponent<Collider>());
+                band.name = "Subay_Seridi"; band.transform.SetParent(model, false);
+                band.transform.localScale = new Vector3(1.05f, 0.05f, 1.05f); band.transform.localPosition = new Vector3(0f, 0.55f, 0f);
+                band.GetComponent<Renderer>().sharedMaterial = Mat("Altin", new Color(0.85f, 0.65f, 0.2f));
+            }
+            var e = go.AddComponent<Enemy>();
+            e.id = id; e.elite = elite; e.model = model;
+            e.route = new List<RoutePoint>(route);
+            var cone = go.AddComponent<VisionCone>();
+            cone.enemy = e;
+            SetLayerRecursive(go, IgnoreRaycast);
+        }
+
+        static Transform Body(Transform parent, string name, Color color)
+        {
+            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            Object.DestroyImmediate(body.GetComponent<Collider>());
+            body.name = name;
+            body.transform.SetParent(parent, false);
+            body.transform.localPosition = new Vector3(0f, 1f, 0f);
+            body.transform.localScale = new Vector3(0.7f, 0.9f, 0.7f);
+            body.GetComponent<Renderer>().sharedMaterial = Mat("Birim_" + ColorKey(color), color);
+            // bakış yönü burnu
+            var nose = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(nose.GetComponent<Collider>());
+            nose.name = "Yuz"; nose.transform.SetParent(body.transform, false);
+            nose.transform.localScale = new Vector3(0.35f, 0.12f, 0.3f);
+            nose.transform.localPosition = new Vector3(0f, 0.6f, 0.45f);
+            nose.GetComponent<Renderer>().sharedMaterial = Mat("Ten", new Color(0.86f, 0.68f, 0.52f));
+            return body.transform;
+        }
+
+        static GameObject Box(Transform parent, string name, Vector3 center, Vector3 size, string matKey, Color color)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent);
+            go.transform.position = center;
+            go.transform.localScale = size;
+            go.GetComponent<Renderer>().sharedMaterial = Mat(matKey, color);
+            go.isStatic = true;
+            return go;
+        }
+
+        static void Crate(Transform parent, string name, Vector3 groundPos, float height, float width = 1.2f)
+        {
+            var go = Box(parent, name, new Vector3(groundPos.x, height / 2f, groundPos.z), new Vector3(width, height, width), height > 2f ? "SandikYigini" : "Sandik",
+                         height > 2f ? new Color(0.45f, 0.33f, 0.22f) : new Color(0.58f, 0.42f, 0.26f));
+            go.isStatic = true;
+        }
+
+        static void Sacks(Transform parent, string name, Vector3 groundPos)
+        {
+            var spot = Hiding(parent, name, new Vector3(groundPos.x, 0.5f, groundPos.z), new Vector3(2.4f, 1f, 2.4f), HidingKind.Concealment, "Çuval yığını");
+            var rnd = new System.Random(name.Length * 31 + (int)groundPos.x);
+            for (int i = 0; i < 5; i++)
+            {
+                var s = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Object.DestroyImmediate(s.GetComponent<Collider>());
+                s.name = "Cuval";
+                s.transform.SetParent(spot.transform, false);
+                float x = (float)(rnd.NextDouble() - 0.5) * 1.6f, z = (float)(rnd.NextDouble() - 0.5) * 1.6f;
+                s.transform.localPosition = new Vector3(x / 2.4f, 0.1f, z / 2.4f);
+                s.transform.localScale = new Vector3(0.45f, 0.75f, 0.45f);
+                s.GetComponent<Renderer>().sharedMaterial = Mat("Cuval", new Color(0.62f, 0.55f, 0.4f));
+            }
+        }
+
+        static GameObject Hiding(Transform parent, string name, Vector3 center, Vector3 size, HidingKind kind, string label)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent);
+            go.transform.position = center;
+            go.transform.localScale = size;
+            go.layer = IgnoreRaycast;
+            var bc = go.AddComponent<BoxCollider>(); bc.isTrigger = true;
+            var hs = go.AddComponent<HidingSpot>(); hs.kind = kind; hs.label = label;
+            return go;
+        }
+
+        static void Lamp(Transform parent, string name, Vector3 groundPos)
+        {
+            var root = new GameObject(name).transform; root.SetParent(parent); root.position = groundPos;
+            var post = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            post.name = "Direk"; post.transform.SetParent(root, false);
+            post.transform.localScale = new Vector3(0.15f, 1.6f, 0.15f); post.transform.localPosition = new Vector3(0f, 1.6f, 0f);
+            post.GetComponent<Renderer>().sharedMaterial = Mat("Direk", new Color(0.12f, 0.12f, 0.14f));
+            var head = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(head.GetComponent<Collider>());
+            head.name = "Fener"; head.transform.SetParent(root, false);
+            head.transform.localScale = new Vector3(0.35f, 0.45f, 0.35f); head.transform.localPosition = new Vector3(0f, 3.3f, 0f);
+            head.GetComponent<Renderer>().sharedMaterial = Mat("FenerCam", new Color(1f, 0.82f, 0.45f));
+            var l = new GameObject("Isik").AddComponent<Light>();
+            l.transform.SetParent(root, false); l.transform.localPosition = new Vector3(0f, 3.2f, 0f);
+            l.type = LightType.Point; l.range = 9f; l.intensity = 2.5f; l.color = new Color(1f, 0.74f, 0.4f);
+            l.shadows = LightShadows.None;
+        }
+
+        // ================= Yardımcılar =================
+
+        static RoutePoint RP(float x, float z, float wait, float yaw) => new RoutePoint { position = new Vector3(x, 0f, z), wait = wait, lookYaw = yaw };
+
+        static Material Mat(string key, Color color)
+        {
+            Material m;
+            if (mats.TryGetValue(key, out m)) return m;
+            string path = Root + "/Materials/" + key + ".mat";
+            m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                Shader s = Shader.Find("Universal Render Pipeline/Lit");
+                if (s == null) s = Shader.Find("Standard");
+                m = new Material(s);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.color = color;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.15f);
+            if (key == "FenerCam" || key == "Belge")
+            {
+                m.EnableKeyword("_EMISSION");
+                if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", color * 2f);
+            }
+            EditorUtility.SetDirty(m);
+            mats[key] = m;
+            return m;
+        }
+
+        static string ColorKey(Color c) => ((int)(c.r * 255)).ToString("X2") + ((int)(c.g * 255)).ToString("X2") + ((int)(c.b * 255)).ToString("X2");
+
+        static void SetLayerRecursive(GameObject go, int layer)
+        {
+            go.layer = layer;
+            foreach (Transform t in go.transform) SetLayerRecursive(t.gameObject, layer);
+        }
+
+        static void EnsureFolder(string parent, string child)
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/_IstanbulGolgeleri")) AssetDatabase.CreateFolder("Assets", "_IstanbulGolgeleri");
+            if (!AssetDatabase.IsValidFolder(parent + "/" + child)) AssetDatabase.CreateFolder(parent, child);
+        }
+
+        static void AddToBuildSettings(string path)
+        {
+            var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            foreach (var s in list) if (s.path == path) return;
+            list.Insert(0, new EditorBuildSettingsScene(path, true));
+            EditorBuildSettings.scenes = list.ToArray();
+        }
+    }
+}

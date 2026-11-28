@@ -1,0 +1,71 @@
+using UnityEngine;
+
+namespace IstanbulGolgeleri
+{
+    public enum NoiseKind { Footstep, Shout, Scuffle, Kill, Crash, Gunshot }
+
+    /// <summary>Tek ses olayı: her şey bunu kullanır. Duyan muhafızlar tepki verir, ses görünür halka olarak çizilir.</summary>
+    public static class Noise
+    {
+        public static void Emit(Vector3 pos, float radius, NoiseKind kind, bool visible = true)
+        {
+            if (visible) NoiseRing.Spawn(pos, radius, kind);
+            var gm = GameManager.Instance;
+            if (gm == null) return;
+            for (int i = 0; i < gm.Enemies.Count; i++)
+            {
+                Enemy e = gm.Enemies[i];
+                if (e == null || e.IsDown) continue;
+                Vector3 d = e.transform.position - pos; d.y = 0f;
+                if (d.magnitude <= radius) e.OnNoise(pos, kind);
+            }
+        }
+    }
+
+    /// <summary>Genişleyip sönen ses halkası.</summary>
+    public class NoiseRing : MonoBehaviour
+    {
+        const int Segments = 48;
+        LineRenderer lr;
+        float radius, t;
+        const float Duration = 0.9f;
+
+        public static void Spawn(Vector3 pos, float radius, NoiseKind kind)
+        {
+            var go = new GameObject("SesHalkasi");
+            go.transform.position = new Vector3(pos.x, pos.y + 0.08f, pos.z);
+            var ring = go.AddComponent<NoiseRing>();
+            ring.radius = radius;
+            ring.lr = go.AddComponent<LineRenderer>();
+            ring.lr.useWorldSpace = false;
+            ring.lr.loop = true;
+            ring.lr.positionCount = Segments;
+            ring.lr.widthMultiplier = 0.08f;
+            ring.lr.material = GameManager.LineMaterial;
+            ring.lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Color c = kind == NoiseKind.Gunshot || kind == NoiseKind.Kill ? new Color(1f, 0.55f, 0.45f) : new Color(0.45f, 0.7f, 1f);
+            ring.lr.startColor = c; ring.lr.endColor = c;
+            ring.UpdateRing(0f);
+        }
+
+        void UpdateRing(float k)
+        {
+            float r = radius * Mathf.Lerp(0.25f, 1f, k);
+            for (int i = 0; i < Segments; i++)
+            {
+                float a = i / (float)Segments * Mathf.PI * 2f;
+                lr.SetPosition(i, new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r));
+            }
+            Color c = lr.startColor; c.a = 1f - k;
+            lr.startColor = c; lr.endColor = c;
+        }
+
+        void Update()
+        {
+            t += Time.unscaledDeltaTime;
+            float k = Mathf.Clamp01(t / Duration);
+            UpdateRing(k);
+            if (k >= 1f) Destroy(gameObject);
+        }
+    }
+}
