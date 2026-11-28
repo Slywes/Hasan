@@ -4,7 +4,8 @@
 | Konu | Karar |
 |---|---|
 | Platform / Motor | PC · Unity 6 LTS · URP |
-| Görsel | Stilize low-poly 3D. **Grafik en son**, önce gri kutu (graybox) |
+| Görsel | **Stilize gerçekçi 3D** (Desperados III seviyesinde yarı-gerçekçi görünüm, kendi kimliğimizle). **Yüksek açılı, döndürülebilir izometrik kamera**, bina içine girildiğinde çatıların kesilmesi. **Grafik en son**, önce gri kutu (graybox) |
+| Temsil | İşgal kuvvetleri genel: ülke bayrağı ya da ulusal arma yok |
 | Dönem | 1920–1923 işgal altındaki İstanbul (kişiler ve örgüt kurgusal) |
 | Yapı | **Prolog + 8 Chapter** |
 | Prolog | Karakterleri tanıtır: sinematikler + hafif oynanış (her karakter için kısa bir bölüm) |

@@ -40,7 +40,7 @@ URP · Input System · AI Navigation (NavMesh) · Cinemachine · Timeline · Pro
 - **Mixamo** (ücretsiz): otomatik rig + yüzlerce animasyon (yürüme, çömelme, taşıma, saldırı)
 - **AI üretim** (bu oturuma bağlı Higgsfield; kredi harcar): konsept çizimler, portreler, 3D model taslakları, ses efektleri, müzik, AI seslendirme
 - **Prosedürel:** binaları, sokakları ve rıhtımı Blender ya da Unity betikleriyle üretiriz (modüler kit)
-- **Opsiyonel satın alma:** bir low-poly şehir paketi (yaklaşık 50–150 $). Zaman kazandırır, şart değil. Kararı grafik aşamasında veririz
+- **Gerçekçi stil için satın alma ve ücretsiz kaynaklar:** dönem mimarisine uygun gerçekçi asset paketleri (Unity Asset Store / Fab), ücretsiz Quixel Megascans dokuları ve taramaları (taş, ahşap, kumaş), Poly Haven (ücretsiz doku ve HDRI). Stil kararı gerçekçi olduğu için **asset bütçesi düşük-poly plana göre daha yüksek** olacak. Bütçe dikey kesitte ölçülüp kesinleşecek
 
 ---
 
@@ -183,7 +183,7 @@ Her chapter için aynı döngü:
 ## 6. Kapsamı korumak için kurallar
 1. **Her şey önce gri kutuda eğlenceli olmalı.** Eğlenceli değilse grafiğe geçilmez.
 2. **Sinematikler hibrit:** büyük anlar oyun motorunda ve animasyonlu. Ara anlar **resimli panel + ses** (çizgi roman tarzı). Bu, maliyeti üçte bire indirir.
-3. **Low-poly stil** yüz animasyonu yükünü hafifletir: dudak senkronu basit tutulur.
+3. **Yüksek izometrik kamera** yüz detayı yükünü hafifletir: oynanışta yüzler küçük görünür. Yakın plan yüzler sadece sinematiklerde ve portrelerde gerekir, dudak senkronu sinematiklerle sınırlı tutulur.
 4. **Modüler kit:** bir kez yapılan cumba ve duvar parçalarıyla bütün İstanbul kurulur.
 5. Bir chapter gecikirse **kesilecekler listesi** önceden belli: opsiyonel yan hedefler, ekstra rozetler.
 

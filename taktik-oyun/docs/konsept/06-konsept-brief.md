@@ -1,7 +1,7 @@
 # Konsept Çizim Brief Paketi v1 (Higgsfield)
 
 **Amaç:** Oyunun görsel dilini gerçek konsept çizimlerle belirlemek.
-**Stil:** Boyanmış dijital konsept çizimi (painterly). Biçimler net ve okunaklı olacak, çünkü sonradan **stilize low-poly 3D** modele çevrilecek.
+**Stil (güncellendi):** Boyanmış dijital konsept çizimi (painterly). Oyun **stilize gerçekçi 3D** olacak (Desperados III seviyesinde), bu yüzden biçimler hem gerçekçi hem okunaklı olmalı. (Eski not: sonradan **stilize low-poly 3D** modele çevrilecek.
 **Palet:** gece laciverti · sepya · fener sarısı · fes bordosu · işgal hakisi.
 
 ## Üretim sırası ve maliyet (tahmini)
@@ -21,7 +21,7 @@
 ```
 Professional video game concept art, digital painting with visible painterly brushwork,
 stylized semi-realistic proportions with bold, readable shapes (designed to be translated
-into a stylized low-poly 3D game), Istanbul 1920, cinematic lighting, muted period palette
+into a stylized-realistic 3D game seen from a high isometric camera), no national flags or real-world insignia, Istanbul 1920, cinematic lighting, muted period palette
 of deep navy, sepia, warm lantern amber and fez burgundy, high detail, no text, no watermark, no logo.
 ```
 
@@ -150,7 +150,7 @@ lit by a red-gold sunrise, dramatic and emotional final-chapter atmosphere.
 
 ## Set 4: Oyun içi görünüm maketi (16:9)
 ```
-In-game screenshot mockup of a stylized low-poly 3D real-time tactics stealth game, high isometric
+In-game screenshot mockup of a stylized-realistic 3D real-time tactics stealth game, high top-down isometric
 camera: the Galata docks at night in 1920 Istanbul, three small player characters hiding behind
 crates (a broad porter with an orange sash, a woman in a plum coat and cloche hat, an older man with
 a fez and a rifle), an enemy soldier with a lantern projecting a translucent green vision cone on
