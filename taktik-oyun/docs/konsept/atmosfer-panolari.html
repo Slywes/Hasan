@@ -60,11 +60,11 @@
 
   <section>
     <div class="head"><h2>Galata Rıhtımı · Gece</h2><span class="tag">Prolog · Chapter 1 · oyun kamerası</span></div>
-    <canvas id="c-galata" data-w="1600" data-h="900" aria-label="Gece Galata rıhtımı: izometrik iskele, vapur, vinç, fenerli muhafız ve sandık arkasında çömelmiş Rıza"></canvas>
+    <canvas id="c-galata" data-w="1600" data-h="900" aria-label="Gece Galata rıhtımı: izometrik iskele, vapur, vinç, fenerli muhafız ve sandık arkasında çömelmiş Haldun"></canvas>
     <ul class="notes">
       <li><b>Oyundaki izometrik açının aynısı.</b> Arka planda karşı kıyının cami siluetleri ve Galata Kulesi var.</li>
       <li><b>Işık oynanışın parçası:</b> fenerin aydınlattığı yer tehlikeli, karanlık sığınak.</li>
-      <li><b>Görüş konisi:</b> düz bölge görür. Çizgili bölgede çömelmiş Rıza görünmez.</li>
+      <li><b>Görüş konisi:</b> düz bölge görür. Çizgili bölgede çömelmiş Haldun görünmez.</li>
       <li><b>Vinçte asılı sandık:</b> çevresel "kaza" fırsatı. Halatı kes, devriyenin üstüne düşsün.</li>
     </ul>
   </section>
@@ -82,11 +82,11 @@
 
   <section>
     <div class="head"><h2>Kadro</h2><span class="tag">silüet ve renk kimliği</span></div>
-    <canvas id="c-kadro" data-w="1600" data-h="900" aria-label="Dört oynanabilir karakter yan yana: Rıza, Leyla, Kâmil Usta ve Selim"></canvas>
+    <canvas id="c-kadro" data-w="1600" data-h="900" aria-label="Dört oynanabilir karakter yan yana: Haldun, Leyla, Hilmi Usta ve Selim"></canvas>
     <div class="cast">
-      <div class="who" style="--c:#e07b39"><h3>Rıza</h3><div class="role">Yüzbaşı · Lider</div><p>Hamal semeri, kanca, turuncu kuşak. En geniş silüet. Uzaktan bile "ağır" okunmalı.</p></div>
+      <div class="who" style="--c:#e07b39"><h3>Haldun</h3><div class="role">Yüzbaşı · Lider</div><p>Hamal semeri, kanca, turuncu kuşak. En geniş silüet. Uzaktan bile "ağır" okunmalı.</p></div>
       <div class="who" style="--c:#b98ad6"><h3>Leyla</h3><div class="role">Gölge · İstihbarat</div><p>Çan şapka, kısa saç, uzun palto, kırmızı fular. Dik ve kendinden emin bir duruş.</p></div>
-      <div class="who" style="--c:#3fb6a8"><h3>Kâmil Usta</h3><div class="role">Nişancı · Teknisyen</div><p>Fes, gözlük, kır sakal, sırtında Mauser. Sakin ve dengeli bir silüet.</p></div>
+      <div class="who" style="--c:#3fb6a8"><h3>Hilmi Usta</h3><div class="role">Nişancı · Teknisyen</div><p>Fes, gözlük, kır sakal, sırtında Mauser. Sakin ve dengeli bir silüet.</p></div>
       <div class="who" style="--c:#6fa0e0"><h3>Selim</h3><div class="role">Kurye</div><p>Kasket, kısa ceket, gazete çantası. En ince ve en hareketli silüet.</p></div>
     </div>
   </section>
@@ -358,7 +358,7 @@
     // fener direkleri
     const lamps = [[1, 6.6], [10.8, 4.6]];
     lamps.forEach(([x, y]) => objs.push({ d: x + y, f: () => { const p = iso(x, y, 0); line(g, p[0], p[1], p[0], p[1] - 118, '#1f1f22', 5); ngon(g, p[0], p[1] - 126, 9, 6, '#ffd47a'); } }));
-    // muhafız ve Rıza
+    // muhafız ve Haldun
     objs.push({ d: gx + gy, f: () => { const p = iso(gx, gy, 0); figure(g, p[0], p[1], .44, { coat: '#5f6345', trousers: '#4a4c36', hat: 'officer', hatColor: '#4f5236', rifle: true, lantern: true, flip: true }); } });
     objs.push({ d: 4.6 + 3.6, f: () => { const p = iso(4.6, 3.6, 0); figure(g, p[0], p[1], .44, { coat: '#5b3f2c', trousers: '#3a3630', sh: 32, hem: 34, belly: 36, semer: '#7a5a3a', hat: 'cap', hatColor: '#2e2a26', stache: '#2a1d14', sash: '#e07b39', hook: true, crouch: true, ring: '#e07b39' }); } });
     objs.sort((a, b) => a.d - b.d).forEach(o => o.f());

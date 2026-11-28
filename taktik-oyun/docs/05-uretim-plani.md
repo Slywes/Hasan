@@ -108,8 +108,8 @@ Her madde ayrı ayrı test edilebilir küçük bir teslim:
 
 ### FAZ 4: Gri Kutu Prolog · ~3–4 hafta → 🏁 **KİLOMETRE TAŞI 1**
 - [ ] 4.1 Leyla bölümü: Pera bürosu (sosyal gizlilik)
-- [ ] 4.2 Kâmil bölümü: atölye + çatı (nişancılık)
-- [ ] 4.3 Rıza + Selim bölümü: Galata baskını (temel gizlilik, Selim'in yakalanması)
+- [ ] 4.2 Hilmi bölümü: atölye + çatı (nişancılık)
+- [ ] 4.3 Haldun + Selim bölümü: Galata baskını (temel gizlilik, Selim'in yakalanması)
 - [ ] 4.4 Sinematikler, kaba hâlleriyle (kutu karakterler + altyazı + geçici ses)
 - [ ] 4.5 Test → ayar → test
 - **Çıktı:** Baştan sona oynanan, grafiksiz ama **hissi doğru** bir Prolog
@@ -148,7 +148,7 @@ Her chapter için aynı döngü:
 | 7.4 | Ch5 Tophane | Nöbet programı, patlama riski |
 | 7.5 | Ch6 Boğaz Yalısı | Su, kayık, Leyla'nın seçimi |
 | 7.6 | Ch7 Tren | Hareketli ortam, Selim |
-| 7.7 | Ch8 Haydarpaşa | Final, Kâmil'in seçimi, sonlar |
+| 7.7 | Ch8 Haydarpaşa | Final, Hilmi'nin seçimi, sonlar |
 
 ### FAZ 8: Ses, Seslendirme, Dil · Faz 7 ile paralel
 - [ ] Tüm repliklerin seslendirilmesi

@@ -8,24 +8,24 @@
 | Dönem | 1920–1923 işgal altındaki İstanbul (kişiler ve örgüt kurgusal) |
 | Yapı | **Prolog + 8 Chapter** |
 | Prolog | Karakterleri tanıtır: sinematikler + hafif oynanış (her karakter için kısa bir bölüm) |
-| Oynanabilir kadro | Rıza, Leyla, Kâmil + **Selim** (4. karakter, belirli chapter'larda) |
+| Oynanabilir kadro | Haldun, Leyla, Hilmi + **Selim** (4. karakter, belirli chapter'larda) |
 | Destek NPC | Kayıkçı Yorgo (Chapter 6, oynanamaz) |
-| Seçimler | Var. Hikâye seçimlere göre dallanır. **Leyla'nın** (Ch6) ve **Kâmil'in** (Ch8) kaderini oyuncu belirler |
+| Seçimler | Var. Hikâye seçimlere göre dallanır. **Leyla'nın** (Ch6) ve **Hilmi'nin** (Ch8) kaderini oyuncu belirler |
 | Gelişim | XP yok. Hikâyeyle açılan yetenekler + sığınakta teçhizat seçimi + ilişki bonusları |
 | Zorluk | Hikâye / Normal / Zor / Usta + erişilebilirlik ayarları. Koni kuralları her seviyede aynı |
 
 ## Chapter listesi
 | # | Ad | Oynanabilir |
 |---|---|---|
-| P | **Prolog: "Üç Yüz"**. (a) Leyla, Pera'da bir bürodan evrak çalar (sosyal gizliliğe giriş) · (b) Kâmil, atölyesinde bir silahı onarır ve çatıdan ilk atışı yapar (nişancılığa giriş) · (c) Rıza ve Selim Galata'da kaçak sevkiyat yapar, baskın olur, **Selim yakalanır** | Sırayla Leyla, Kâmil, Rıza+Selim |
-| 1 | Galata Rıhtımı | Rıza |
-| 2 | Pera'da Bir Gece | Leyla (+Rıza) |
-| 3 | Bekirağa Bölüğü | Rıza + Leyla → Kâmil'i kurtar |
+| P | **Prolog: "Üç Yüz"**. (a) Leyla, Pera'da bir bürodan evrak çalar (sosyal gizliliğe giriş) · (b) Hilmi, atölyesinde bir silahı onarır ve çatıdan ilk atışı yapar (nişancılığa giriş) · (c) Haldun ve Selim Galata'da kaçak sevkiyat yapar, baskın olur, **Selim yakalanır** | Sırayla Leyla, Hilmi, Haldun+Selim |
+| 1 | Galata Rıhtımı | Haldun |
+| 2 | Pera'da Bir Gece | Leyla (+Haldun) |
+| 3 | Bekirağa Bölüğü | Haldun + Leyla → Hilmi'yi kurtar |
 | 4 | Kapalıçarşı | 3'lü |
 | 5 | Tophane Cephaneliği | 3'lü |
 | 6 | Boğaz Yalısı | 3'lü (+Yorgo'nun kayığı) · **Leyla'nın seçimi** |
-| 7 | Sirkeci'den Kalkan Tren | 3'lü → Selim'i kurtar · **Rıza'nın seçimi** |
-| 8 | Haydarpaşa | 3'lü + Selim (seçime bağlı) · **Kâmil'in seçimi** |
+| 7 | Sirkeci'den Kalkan Tren | 3'lü → Selim'i kurtar · **Haldun'un seçimi** |
+| 8 | Haydarpaşa | 3'lü + Selim (seçime bağlı) · **Hilmi'nin seçimi** |
 
 ---
 

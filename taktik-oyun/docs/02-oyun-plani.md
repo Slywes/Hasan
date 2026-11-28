@@ -9,7 +9,7 @@
 
 ## 1. Karakterler
 
-### 1) Rıza Pehlivan — *Kas / Öncü*
+### 1) Haldun Pehlivan — *Kas / Öncü*
 Galata rıhtımında hamal, eski yağlı güreşçi. Az konuşur, çok kaldırır.
 - **Hamal kancası:** yakın dövüş öldürme. Elit düşmanı tek başına indirebilen **tek karakter**.
 - **Pehlivan kapışı:** bayıltma (öldürmeden).
@@ -28,7 +28,7 @@ Pera'da bir otelin telefon santralinde çalışıyor. Dört dil biliyor, herkesi
 - **Pasif:** en hızlı karakter, tırmanır, yüzer.
 - **Kısıt:** en düşük can, ceset taşıması yavaş.
 
-### 3) Kâmil Usta — *Nişancı / Teknisyen*
+### 3) Hilmi Usta — *Nişancı / Teknisyen*
 Çanakkale gazisi keskin nişancı, şimdi Kapalıçarşı'da saatçi.
 - **Mauser tüfeği:** uzun menzilli öldürme. Çok az mermi (görev başına 3–4), gürültülü. Elitleri sadece sendeletir.
 - **Kloroform:** yakın mesafede bayıltma.
@@ -38,7 +38,7 @@ Pera'da bir otelin telefon santralinde çalışıyor. Dört dil biliyor, herkesi
 - **İlk yardım:** ekibi iyileştirir.
 - **Kısıt:** yavaş, tırmanamaz, yakın dövüşte öldüremez.
 
-> **Sinerji üçgeni:** Rıza çeker ve elitleri temizler. Leyla sızar ve bakışları kilitler. Kâmil uzaktan açar, kilit açar, alarmı keser. Her görevde en az bir düşman tipi bir karakteri etkisiz bırakır.
+> **Sinerji üçgeni:** Haldun çeker ve elitleri temizler. Leyla sızar ve bakışları kilitler. Hilmi uzaktan açar, kilit açar, alarmı keser. Her görevde en az bir düşman tipi bir karakteri etkisiz bırakır.
 
 ---
 
@@ -49,7 +49,7 @@ Pera'da bir otelin telefon santralinde çalışıyor. Dört dil biliyor, herkesi
 **Kıvılcım:** Silah kaçakçısı ve çifte ajan **Sadık Bey**, Şebeke'nin tüm üyelerinin adlarını taşıyan bir **liste** ele geçirir ve onu işgal istihbaratına satmak üzeredir. Liste teslim edilirse yüzlerce kişi tutuklanacak.
 
 **Akış (3 perde):**
-1. **Toplanma:** Rıza'nın kardeşi baskında yakalanır. Rıza önce Leyla'yla, sonra hapisteki Kâmil'le yollarını birleştirir.
+1. **Toplanma:** Haldun'un kardeşi baskında yakalanır. Haldun önce Leyla'yla, sonra hapisteki Hilmi'yle yollarını birleştirir.
 2. **Av:** Ekip listenin izini sürer: çarşı, cephanelik, Sadık Bey'in Boğaz'daki yalısı. Şebekede bir sızıntı olduğu ortaya çıkar.
 3. **Kaçış:** Liste ve son büyük silah sevkiyatı, Haydarpaşa'dan kalkan trenle Anadolu'ya gönderilmeli.
 
@@ -61,9 +61,9 @@ Pera'da bir otelin telefon santralinde çalışıyor. Dört dil biliyor, herkesi
 
 | # | Bölüm | Ortam | Karakterler | Öğrettiği / öne çıkan mekanik |
 |---|---|---|---|---|
-| 1 | **Galata Rıhtımı** (prolog) | Gece, liman, vinçler | Sadece Rıza | Temel öğretici: koni, çömelme, ceset saklama, nara |
-| 2 | **Pera'da Bir Gece** | Otel ve cadde | Leyla (+Rıza) | Sivil bölgeler, kılık değiştirme, sohbete tutma |
-| 3 | **Bekirağa Bölüğü** | Hapishane avlusu | Rıza + Leyla → Kâmil'i kurtar | Kurtarma görevi, 3. karakterin gelişi |
+| 1 | **Galata Rıhtımı** (prolog) | Gece, liman, vinçler | Sadece Haldun | Temel öğretici: koni, çömelme, ceset saklama, nara |
+| 2 | **Pera'da Bir Gece** | Otel ve cadde | Leyla (+Haldun) | Sivil bölgeler, kılık değiştirme, sohbete tutma |
+| 3 | **Bekirağa Bölüğü** | Hapishane avlusu | Haldun + Leyla → Hilmi'yi kurtar | Kurtarma görevi, 3. karakterin gelişi |
 | 4 | **Kapalıçarşı** | Kalabalık çarşı, gündüz | 3 karakter | Kalabalık, muhbir siviller, çalar saat ile senkron |
 | 5 | **Tophane Cephaneliği** | Büyük askerî depo | 3 karakter | Büyük sandbox, birden çok giriş, hat kesme |
 | 6 | **Boğaz Yalısı** | Gece, su, kayıklar | 3 karakter | Su yolları, aydınlatma (fenerler), elit yoğunluğu |
@@ -86,10 +86,10 @@ Pera'da bir otelin telefon santralinde çalışıyor. Dört dil biliyor, herkesi
 |---|---|---|
 | **Devriye askeri** | Standart. Koni, devriye rotası | Herkes |
 | **Nöbetçi** | Postundan ayrılmaz, sadece bakışını çevirir | Bakış kilitleme + arkadan yaklaşma |
-| **Subay (elit)** | Uzun palto. Tüfeğe dayanır, kılığı görür, dikkat dağıtmaya kısa tepki verir | Sadece Rıza tek vuruşta öldürür; Kâmil sendeletir, ardından biri bitirir |
+| **Subay (elit)** | Uzun palto. Tüfeğe dayanır, kılığı görür, dikkat dağıtmaya kısa tepki verir | Sadece Haldun tek vuruşta öldürür; Hilmi sendeletir, ardından biri bitirir |
 | **Ajan (sivil kıyafetli)** | Kılık değiştirmeyi görür, sivil bölgede dolaşır | Leyla'nın kılığını bozar. Önce temizlenmeli |
 | **Köpek** | Kılığı görür, iz sürer, sese gelmez | Tuzak ya da tüfek |
-| **Çatı nişancısı** | Geniş görüş, yüksek zemin | Kâmil'in tüfeği |
+| **Çatı nişancısı** | Geniş görüş, yüksek zemin | Hilmi'nin tüfeği |
 | **Polis / zaptiye** | Sivil bölgede şüpheli davranışı yakalar | Kurallara uymak |
 | **Siviller / muhbirler** | Şüpheli bir şey görürse koşup haber verir | Dikkat dağıtma, kılık |
 
@@ -99,9 +99,9 @@ Pera'da bir otelin telefon santralinde çalışıyor. Dört dil biliyor, herkesi
 
 | Karakter | Öldürücü | Öldürücü olmayan | Dikkat dağıtma | Alet |
 |---|---|---|---|---|
-| Rıza | Hamal kancası, çifte tüfek (2 fişek) | Pehlivan kapışı | Nara | — |
+| Haldun | Hamal kancası, çifte tüfek (2 fişek) | Pehlivan kapışı | Nara | — |
 | Leyla | Saç iğnesi, cep tabancası (4 mermi) | — | Kolonya şişesi, sohbete tutma | Kılık |
-| Kâmil | Mauser (3–4 mermi) | Kloroform | Çalar saat | Maymuncuk, hat kesme, ilk yardım |
+| Hilmi | Mauser (3–4 mermi) | Kloroform | Çalar saat | Maymuncuk, hat kesme, ilk yardım |
 
 Cephane bölüm içinde **mühimmat sandıklarından** sınırlı olarak yenilenir.
 

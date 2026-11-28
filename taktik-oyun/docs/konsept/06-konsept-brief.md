@@ -29,9 +29,9 @@ of deep navy, sepia, warm lantern amber and fez burgundy, high detail, no text, 
 
 ## Set 1: Karakter illüstrasyonları (2:3, tam boy)
 
-### Rıza "Yüzbaşı"
+### Haldun "Yüzbaşı"
 ```
-Full-body character concept of Rıza, a Turkish man in his late 30s, a former Ottoman infantry
+Full-body character concept of Haldun, a Turkish man in his late 30s, a former Ottoman infantry
 captain now disguised as the head porter of the Galata docks. Broad-shouldered wrestler build,
 thick black mustache, short stubble, a small scar through his left eyebrow, tired but commanding
 eyes. Worn brown wool jacket over a collarless linen shirt, a wide orange cloth waist sash, dark
@@ -50,9 +50,9 @@ sensible heeled ankle boots. One hand on her hip, standing assertively: witty, f
 a woman who knows exactly where she is going. Background: Pera street at dusk, warm glowing windows.
 ```
 
-### Kâmil Usta
+### Hilmi Usta
 ```
-Full-body character concept of Kâmil Usta, a Turkish man in his mid 50s, a master gunsmith and
+Full-body character concept of Hilmi Usta, a Turkish man in his mid 50s, a master gunsmith and
 former sniper, now a watchmaker in the Grand Bazaar. Lean and slightly stooped, neatly trimmed grey
 beard, round wire spectacles, a red fez, calm deep-set eyes, weathered hands. Dark teal waistcoat
 over a white shirt with rolled sleeves, a leather apron with small tools, a pocket-watch chain, a
