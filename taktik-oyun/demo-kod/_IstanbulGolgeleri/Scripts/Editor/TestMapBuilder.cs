@@ -84,6 +84,7 @@ namespace IstanbulGolgeleri.EditorTools
             Sacks(world, "Cuval_3", new Vector3(14f, 0f, 6f));
             Sacks(world, "Cuval_4", new Vector3(-6f, 0f, -12f));
             Sacks(world, "Cuval_5", new Vector3(26f, 0f, 14f));
+            Sacks(world, "Cuval_6", new Vector3(12.6f, 0f, 17.2f)); // vinç kolunun yanında: kaza için pusu yeri
 
             // ---------------- Fenerler ----------------
             Vector3[] lamps = { new Vector3(-18f, 0f, 16f), new Vector3(-4f, 0f, 16f), new Vector3(12f, 0f, 16f), new Vector3(8f, 0f, 30f), new Vector3(-14f, 0f, -5f), new Vector3(9f, 0f, -9.3f), new Vector3(24f, 0f, -7.3f) };
