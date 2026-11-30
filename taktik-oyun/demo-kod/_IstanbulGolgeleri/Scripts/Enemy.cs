@@ -38,6 +38,11 @@ namespace IstanbulGolgeleri
         public float walkSpeed = 1.8f;
         public float runSpeed = 4.2f;
 
+        [Header("Fener (fenerli devriye)")]
+        [Tooltip("0 = fenersiz. Önündeki halkayı aydınlatır: orada çömelen herkese görünür.")]
+        public float lanternRadius = 0f;
+        public Light lantern;
+
         [Header("Görsel")]
         public Transform model; // gövde (yatırma / renk için)
 
@@ -74,6 +79,13 @@ namespace IstanbulGolgeleri
         float headReturnYaw; bool headRestore;
         public float WakeTimeLeft => IsUnconscious ? wakeTimer : 0f;
         public bool IsRelighting => relightLamp != null;
+        /// <summary>Fener ışığının merkezi (muhafızın 2,5 m önü).</summary>
+        public Vector3 LanternCenter { get { Vector3 f = transform.forward; f.y = 0f; return transform.position + f.normalized * 2.5f; } }
+        public bool LanternLit => lanternRadius > 0f && !IsDown;
+        bool hasQueuedAlarm; Vector3 queuedAlarm;
+        bool restoredBeforeStart;
+        /// <summary>Yeni doğan muhafız (takviye): ilk karede alarma katılır.</summary>
+        public void QueueAlarm(Vector3 p) { hasQueuedAlarm = true; queuedAlarm = p; }
         public Vector3 PostPosition => route.Count > 0 ? route[0].position : spawnPos;
         public string DisplayName => elite ? "Subay" : stationary ? "Nöbetçi" : "Muhafız";
         float blindTimer;
@@ -143,6 +155,12 @@ namespace IstanbulGolgeleri
         void Start()
         {
             if (GameManager.Instance != null && !GameManager.Instance.Enemies.Contains(this)) GameManager.Instance.Enemies.Add(this);
+            if (restoredBeforeStart)
+            {
+                // Kayıttan yüklenen takviye: durumu Restore kurdu, üstüne yazma.
+                if (agent != null) { agent.angularSpeed = 360f; agent.acceleration = 12f; agent.stoppingDistance = 0.15f; }
+                return;
+            }
             if (agent != null)
             {
                 agent.enabled = true;
@@ -155,6 +173,7 @@ namespace IstanbulGolgeleri
             baseYaw = transform.eulerAngles.y;
             lampCheckTimer = GameRandom.Value * 0.3f;
             if (route.Count > 0) { routeIndex = 0; GoTo(route[0].position, walkSpeed); }
+            if (hasQueuedAlarm) { hasQueuedAlarm = false; EnterAlarm(queuedAlarm, true); }
         }
 
         void Update()
@@ -645,6 +664,7 @@ namespace IstanbulGolgeleri
             if (agent != null && agent.enabled) { agent.ResetPath(); agent.enabled = false; }
             SetLyingPose(true);
             Tint(IsDead ? 0.45f : 0.7f);
+            if (lantern != null) lantern.enabled = false;
             if (wasRunner) GameManager.Instance.Push("Koşucu durduruldu! Çan çalmadı.", ToastKind.Good);
         }
 
@@ -663,6 +683,7 @@ namespace IstanbulGolgeleri
             Discovered = false;
             SetLyingPose(false);
             Tint(1f);
+            if (lantern != null) lantern.enabled = true;
             if (agent != null) { agent.enabled = true; agent.Warp(transform.position); }
             if (sawAttacker)
             {
@@ -773,6 +794,7 @@ namespace IstanbulGolgeleri
         {
             ReleaseLamp();
             reviveTarget = null;
+            restoredBeforeStart = true;
             State = (EnemyState)s.state;
             sawAttacker = s.saw; staggered = s.staggered; turnHeadTimer = 0f; headRestore = false;
             if (!string.IsNullOrEmpty(s.reviveTarget)) reviveTarget = GameManager.Instance.FindEnemy(s.reviveTarget);
@@ -789,6 +811,7 @@ namespace IstanbulGolgeleri
             transform.position = s.pos;
             transform.rotation = Quaternion.Euler(0f, s.yaw, 0f);
             SetVisible(!Sunk);
+            if (lantern != null) lantern.enabled = State != EnemyState.Down;
             if (State == EnemyState.Down)
             {
                 if (agent != null && agent.enabled) agent.enabled = false;

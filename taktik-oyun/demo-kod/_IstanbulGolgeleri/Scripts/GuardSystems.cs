@@ -177,6 +177,16 @@ namespace IstanbulGolgeleri
                 Vector3 d = p - l.transform.position; d.y = 0f;
                 if (d.sqrMagnitude <= l.radius * l.radius) return true;
             }
+            // Fenerli devriyelerin taşıdığı ışık
+            var gm = GameManager.Instance;
+            if (gm != null)
+                for (int i = 0; i < gm.Enemies.Count; i++)
+                {
+                    var e = gm.Enemies[i];
+                    if (e == null || !e.LanternLit) continue;
+                    Vector3 d = p - e.LanternCenter; d.y = 0f;
+                    if (d.sqrMagnitude <= e.lanternRadius * e.lanternRadius) return true;
+                }
             return false;
         }
 

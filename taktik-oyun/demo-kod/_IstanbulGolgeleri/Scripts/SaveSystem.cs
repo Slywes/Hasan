@@ -67,6 +67,8 @@ namespace IstanbulGolgeleri
         public bool bellRung;
         public float rollCallTimer = -1f;
         public uint rngState;
+        public bool reinforcementsSpawned;
+        public Vector3 reinforcementCenter;
         public List<UnitSave> units = new List<UnitSave>();
         public List<EnemySave> enemies = new List<EnemySave>();
         public List<InteractableSave> interactables = new List<InteractableSave>();
@@ -79,6 +81,7 @@ namespace IstanbulGolgeleri
         public Vector3 pos;
         public float timer;
         public float radius;
+        public bool rung;
     }
 
     /// <summary>
@@ -93,13 +96,15 @@ namespace IstanbulGolgeleri
             {
                 alarm = gm.AlarmActive, alarmTimer = gm.AlarmTimer, alerted = gm.Alerted, hasDocument = gm.HasDocument,
                 playTime = gm.PlayTime, alarmCount = gm.AlarmCount, takedownCount = gm.TakedownCount,
-                bellRung = gm.BellRung, rollCallTimer = gm.RollCallTimer, rngState = GameRandom.State
+                bellRung = gm.BellRung, rollCallTimer = gm.RollCallTimer, rngState = GameRandom.State,
+                reinforcementsSpawned = gm.Reinforcements != null && gm.Reinforcements.Spawned,
+                reinforcementCenter = gm.Reinforcements != null ? gm.Reinforcements.Center : Vector3.zero
             };
             foreach (var p in gm.Players) if (p != null) d.units.Add(p.Capture());
             foreach (var e in gm.Enemies) if (e != null) d.enemies.Add(e.Capture());
             foreach (var c in UnityEngine.Object.FindObjectsByType<AlarmClock>(FindObjectsSortMode.None)) d.clocks.Add(c.Capture());
             foreach (var it in UnityEngine.Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                d.interactables.Add(new InteractableSave { id = it.id, flag = it.StateFlag, value = it.StateValue });
+                if (!string.IsNullOrEmpty(it.id) && !(it is AlarmClock)) d.interactables.Add(new InteractableSave { id = it.id, flag = it.StateFlag, value = it.StateValue });
             return JsonUtility.ToJson(d);
         }
 
@@ -117,6 +122,13 @@ namespace IstanbulGolgeleri
                 foreach (var it in items0)
                     if (it.id == s.id) { if (s.value >= 0) it.StateValue = s.value; else it.StateFlag = s.flag; break; }
 
+            // Takviye: kayıtta varsa yeniden üret, yoksa kaldır (muhafız listesi doğru olsun)
+            if (gm.Reinforcements != null)
+            {
+                if (d.reinforcementsSpawned && !gm.Reinforcements.Spawned) gm.Reinforcements.Spawn(d.reinforcementCenter, false);
+                else if (!d.reinforcementsSpawned && gm.Reinforcements.Spawned) gm.Reinforcements.Despawn();
+            }
+
             // Önce muhafızlar (taşınan cesetler oyuncuya sonra bağlanır)
             var enemies = UnityEngine.Object.FindObjectsByType<Enemy>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (var s in d.enemies)
@@ -130,7 +142,7 @@ namespace IstanbulGolgeleri
             }
 
             foreach (var c in UnityEngine.Object.FindObjectsByType<AlarmClock>(FindObjectsSortMode.None)) UnityEngine.Object.Destroy(c.gameObject);
-            foreach (var c in d.clocks) AlarmClock.Spawn(c.pos, c.timer, c.radius);
+            foreach (var c in d.clocks) { var ac = AlarmClock.Spawn(c.pos, c.timer, c.radius); ac.rung = c.rung; }
 
         }
     }

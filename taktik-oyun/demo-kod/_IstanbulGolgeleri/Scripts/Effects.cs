@@ -25,19 +25,32 @@ namespace IstanbulGolgeleri
         }
     }
 
-    /// <summary>Hilmi'nin çalar saati: kurulduktan sonra süre dolunca çalar ve duyanları o noktaya çeker.</summary>
-    public class AlarmClock : MonoBehaviour
+    /// <summary>
+    /// Hilmi'nin çalar saati: kurulduktan sonra süre dolunca çalar ve duyanları o noktaya çeker.
+    /// Tek saat vardır: çaldıktan sonra yerde kalır, Hilmi gidip geri almalıdır (kaynak döngüsü).
+    /// </summary>
+    public class AlarmClock : Interactable
     {
         public float timer;
         public float radius;
+        public bool rung;
         Transform visual;
+
+        public override bool CanUse(PlayerUnit u) => u != null && u.HasAbility(AbilityKind.Clock);
+        public override void Use(PlayerUnit u)
+        {
+            u.Refill(AbilityKind.Clock, 1);
+            GameManager.Instance.Push(u.displayName + " çalar saati geri aldı.", ToastKind.Good);
+            Destroy(gameObject);
+        }
 
         public static AlarmClock Spawn(Vector3 pos, float seconds, float radius)
         {
             var go = new GameObject("CalarSaat");
             go.transform.position = new Vector3(pos.x, 0f, pos.z);
             var c = go.AddComponent<AlarmClock>();
-            c.timer = seconds; c.radius = radius;
+            c.timer = seconds; c.radius = radius; c.id = ""; c.useTime = 0.5f;
+            c.label = "Çalar saati geri al (Hilmi)";
             var v = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Object.Destroy(v.GetComponent<Collider>());
             v.transform.SetParent(go.transform, false);
@@ -49,17 +62,19 @@ namespace IstanbulGolgeleri
             return c;
         }
 
-        public ClockSave Capture() => new ClockSave { pos = transform.position, timer = timer, radius = radius };
+        public ClockSave Capture() => new ClockSave { pos = transform.position, timer = timer, radius = radius, rung = rung };
 
         void Update()
         {
+            if (rung) return;
             timer -= Time.deltaTime;
             if (visual != null) visual.localScale = new Vector3(0.35f, 0.06f, 0.35f) * (1f + 0.15f * Mathf.Sin(Time.time * 20f) * (timer < 1.5f ? 1f : 0f));
             if (timer <= 0f)
             {
+                rung = true;
                 Noise.Emit(transform.position, radius, NoiseKind.Clock);
-                GameManager.Instance.Push("Çalar saat çaldı!", ToastKind.Info);
-                Destroy(gameObject);
+                GameManager.Instance.Push("Çalar saat çaldı! Hilmi geri almalı.", ToastKind.Info);
+                if (visual != null) visual.localScale = new Vector3(0.35f, 0.06f, 0.35f);
             }
         }
     }

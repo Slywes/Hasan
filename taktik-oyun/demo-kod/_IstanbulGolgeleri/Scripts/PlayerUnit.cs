@@ -59,7 +59,7 @@ namespace IstanbulGolgeleri
     public enum OrderType { None, Move, Ability, Interact, PickUp, TieUp }
 
     /// <summary>Yakın dövüş saldırısının bağlamı: süreyi, sesi ve sonucu değiştirir.</summary>
-    public enum TakedownContext { Standard, Behind, LowBehind, Ambush, WaterEdge, Front, Blind }
+    public enum TakedownContext { Standard, Behind, LowBehind, Ambush, WaterEdge, Front, Blind, FromAbove }
 
     /// <summary>Bir emir. Plan Modu'nda kuyruğa alınır, normal oyunda hemen uygulanır.</summary>
     public struct Order
@@ -95,6 +95,8 @@ namespace IstanbulGolgeleri
         public float crouchSpeed = 2f;
         public float carrySpeed = 2.8f;
         public int carryCapacity = 2;
+        [Tooltip("Sarmaşık, cumba ve saçaklara tırmanabilir (Leyla). Merdivenleri herkes kullanır.")]
+        public bool climber = false;
 
         [Header("Yetenekler (A / S / D)")]
         public List<AbilityDef> abilities = new List<AbilityDef>();
@@ -210,6 +212,7 @@ namespace IstanbulGolgeleri
         public TakedownContext ContextFor(AbilityDef a, Enemy t, Vector3 from)
         {
             if (t == null) return TakedownContext.Standard;
+            if (from.y - t.transform.position.y > 1.5f) return TakedownContext.FromAbove;
             if (Crouched && HidingSpot.ConcealmentAt(from) != null && FlatBetween(from, t.transform.position) <= a.range + 0.7f) return TakedownContext.Ambush;
             Vector3 wp;
             if (a.kind == AbilityKind.MeleeLethal && HidingSpot.NearWater(t.transform.position, 1.3f, out wp)) return TakedownContext.WaterEdge;
@@ -230,6 +233,7 @@ namespace IstanbulGolgeleri
             Vector3 from = transform.position;
             float d = FlatBetween(from, tp);
             bool ambushReach = Crouched && HidingSpot.ConcealmentAt(from) != null && d <= a.range + 0.7f;
+            if (from.y - tp.y > 1.5f) return TakedownContext.FromAbove;
             if (!ambushReach && d > a.range)
             {
                 Vector3 dir = from - tp; dir.y = 0f;
@@ -248,6 +252,7 @@ namespace IstanbulGolgeleri
                 case TakedownContext.WaterEdge: return "Suya çek (ceset kalmaz)";
                 case TakedownContext.Front: return "Önden (yavaş, gürültülü)";
                 case TakedownContext.Blind: return "Kör muhafız (hızlı)";
+                case TakedownContext.FromAbove: return "Yukarıdan atla (sessiz)";
                 default: return "Yandan";
             }
         }
@@ -260,6 +265,7 @@ namespace IstanbulGolgeleri
                 case TakedownContext.Ambush: return 0.7f;
                 case TakedownContext.Blind: return 0.7f;
                 case TakedownContext.Front: return 1.35f;
+                case TakedownContext.FromAbove: return 0.8f;
                 default: return 1f;
             }
         }
@@ -272,6 +278,7 @@ namespace IstanbulGolgeleri
                 case TakedownContext.Ambush: return 0.5f;
                 case TakedownContext.Behind: return 0.85f;
                 case TakedownContext.Front: return 1.7f;
+                case TakedownContext.FromAbove: return 0.7f;
                 default: return 1f;
             }
         }
@@ -289,6 +296,19 @@ namespace IstanbulGolgeleri
             }
             return best;
         }
+
+        /// <summary>Tırmanma / inme: merdivenin öbür ucuna geçer (NavMesh adaları arasında).</summary>
+        public void ClimbTo(Vector3 pos)
+        {
+            if (agent == null) { transform.position = pos; return; }
+            NavMeshHit nh;
+            Vector3 p = NavMesh.SamplePosition(pos, out nh, 1.5f, NavMesh.AllAreas) ? nh.position : pos;
+            agent.Warp(p);
+            agent.ResetPath();
+            CurrentOrder = default;
+        }
+
+        public bool IsElevated => transform.position.y > 1.5f;
 
         public void Heal(int amount) { if (!IsDead) Health = Mathf.Min(maxHealth, Health + amount); }
 
@@ -438,7 +458,9 @@ namespace IstanbulGolgeleri
                 {
                     var t = o.target;
                     if (t == null || t.IsDown) { CurrentOrder = default; Stop(); return; }
-                    UpdateApproach(t.transform.position, a.range, () =>
+                    // Yüksekteyken hedef 4 m içindeyse aşağı atlayarak saldırır.
+                    bool above = transform.position.y - t.transform.position.y > 1.5f;
+                    UpdateApproach(t.transform.position, above ? 4f : a.range, () =>
                     {
                         if (CanUse(i, t, Vector3.zero, null) != null) { CurrentOrder = default; return; }
                         bool lethal = a.kind == AbilityKind.MeleeLethal;
@@ -447,7 +469,14 @@ namespace IstanbulGolgeleri
                         // Pusuda karakter saklandığı yerden çıkmaz: eylem boyunca görünmez kalır.
                         BeginAction(a.useTime * ContextTime(ctx), ctx != TakedownContext.Ambush, t.transform.position, () =>
                         {
-                            if (t.IsDown || Flat(t.transform.position) > a.range + 1.2f) return;
+                            if (t.IsDown || Flat(t.transform.position) > (ctx == TakedownContext.FromAbove ? 5f : a.range + 1.2f)) return;
+                            if (ctx == TakedownContext.FromAbove)
+                            {
+                                Vector3 dir = transform.position - t.transform.position; dir.y = 0f;
+                                Vector3 land = t.transform.position + (dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.forward) * 0.8f;
+                                NavMeshHit nh;
+                                if (NavMesh.SamplePosition(new Vector3(land.x, t.transform.position.y, land.z), out nh, 1.5f, NavMesh.AllAreas) && agent != null) agent.Warp(nh.position);
+                            }
                             if (lethal) t.Kill(false); else t.KnockOut(ctx == TakedownContext.Front);
                             GameManager.Instance.TakedownCount++;
                             var gm = GameManager.Instance;

@@ -38,6 +38,8 @@ namespace IstanbulGolgeleri
                 Vector3 fwd = e.transform.forward; fwd.y = 0f;
                 if (Vector3.Angle(fwd, flat) > Fov * 0.5f) return false;
             }
+            // Yükseklik kuralı: muhafızdan 1,5 m'den yüksekteysen sadece ayaktayken görünürsün.
+            if (!isBody && crouched && groundPos.y - origin.y > 1.5f) return false;
             if (!isBody && crouched)
             {
                 if (dist > Near && !lit) return false;

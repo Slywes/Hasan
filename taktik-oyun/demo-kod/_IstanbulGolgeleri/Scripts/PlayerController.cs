@@ -186,6 +186,7 @@ namespace IstanbulGolgeleri
             {
                 if (HoverInteractable.CanUse(Selected)) { Give(Order.InteractWith(HoverInteractable)); return; }
                 if (HoverInteractable is LockedDoor door && door.IsLocked) { gm.Push("Kilitli. Hilmi'nin maymuncuğu açabilir.", ToastKind.Warn); return; }
+                if (HoverInteractable is Climbable cl && cl.WhyNot(Selected) != null) { gm.Push(cl.WhyNot(Selected), ToastKind.Warn); return; }
             }
             if (HoverBody != null && HoverBody.CarriedBy == null) { Give(Order.PickUpBody(HoverBody)); return; }
             if (mouseOnGround) Give(Order.MoveTo(mouseGround, GameInput.Held(GKey.LeftShift)));
@@ -380,6 +381,7 @@ namespace IstanbulGolgeleri
             else if (Planned.Count > 0 && HoverInteractable == null && HoverBody == null) Hint = "Plan hazır (" + Planned.Count + " emir) · Enter: hepsini uygula · Shift + 1/2/3: tek karakter · Backspace: sil";
             else if (HoverInteractable != null && HoverInteractable.CanUse(Selected)) Hint = HoverInteractable.label + " · tıkla";
             else if (HoverInteractable is LockedDoor ld && ld.IsLocked) { Hint = "Kilitli kapı · Hilmi açabilir"; HintValid = false; }
+            else if (HoverInteractable is Climbable hc && hc.WhyNot(Selected) != null) { Hint = hc.label + " · " + hc.WhyNot(Selected); HintValid = false; }
             else if (HoverBody != null) Hint = (HoverBody.IsDead ? "Ceset" : HoverBody.Tied ? "Bağlı muhafız" : "Baygın muhafız") + " · tıkla: taşı" + (HoverBody.IsUnconscious && !HoverBody.Tied ? " · T: bağla" : "");
             else Hint = null;
         }

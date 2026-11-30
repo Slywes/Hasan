@@ -51,6 +51,7 @@ namespace IstanbulGolgeleri
         public float LastSaveRealtime { get; private set; } = -1f;
 
         public AlarmBell Bell { get; private set; }
+        public ReinforcementPoint Reinforcements { get; private set; }
         public bool BellRung { get; private set; }
         public float RollCallTimer { get; private set; }
         public Vector3 LastAlarmPos { get; private set; }
@@ -98,6 +99,7 @@ namespace IstanbulGolgeleri
         void Start()
         {
             Bell = FindFirstObjectByType<AlarmBell>();
+            Reinforcements = FindFirstObjectByType<ReinforcementPoint>();
         }
 
         void OnDestroy()
@@ -248,11 +250,12 @@ namespace IstanbulGolgeleri
             Barks.Guard(ringer, "bell", true);
             foreach (var p in Players) if (p != null && !p.IsDead) { Barks.Say(p, "bell", true, false); break; }
             ResetSearch(LastAlarmPos);
-            foreach (var e in Enemies)
+            foreach (var e in Enemies.ToArray())
             {
                 if (e == null || e.IsDown || e == ringer) continue;
                 e.EnterAlarm(LastAlarmPos, FlatDist(e.transform.position, LastAlarmPos) < 30f);
             }
+            if (Reinforcements != null) Reinforcements.Trigger(LastAlarmPos);
         }
 
         public void RefreshAlarm(Vector3 pos)
