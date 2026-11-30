@@ -28,6 +28,7 @@ namespace IstanbulGolgeleri
         readonly Dictionary<Transform, Vector3> cur = new Dictionary<Transform, Vector3>();
         float hipsBaseY, phase, actionT;
         string lastPose = "";
+        bool lastStepSign;
         Vector3 lastPos;
         PlayerUnit unit; Enemy enemy;
         bool built;
@@ -217,6 +218,15 @@ namespace IstanbulGolgeleri
             actionT += dt;
 
             Pose p = Locomotion(speed, crouch, dt);
+            // ayak sesi: her adımda (yürüyüş döngüsünün yarısı)
+            bool sgn = Mathf.Sin(phase) >= 0f;
+            if (sgn != lastStepSign && speed > 0.4f && pose != "dead")
+            {
+                float vol = crouch ? 0.12f : speed > 4.2f ? 0.75f : 0.35f;
+                if (enemy != null) vol *= 0.8f;
+                AudioManager.Instance?.Play("step", transform.position, vol, 0.15f, 26f);
+            }
+            lastStepSign = sgn;
             if (carry) Carry(ref p);
             Action(pose, ref p);
 

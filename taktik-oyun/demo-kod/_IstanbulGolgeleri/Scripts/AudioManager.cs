@@ -143,13 +143,29 @@ namespace IstanbulGolgeleri
             return null;
         }
 
-        /// <summary>Konuşma mırıltısı: hece hece kısa tonlar. Her karakterin kendi perdesi.</summary>
+        readonly Dictionary<string, AudioClip[]> babbles = new Dictionary<string, AudioClip[]>();
+
+        /// <summary>Konuşma mırıltısı: hece hece kısa tonlar. Her karakterin kendi perdesi (karakter başına 6 hazır çeşit).</summary>
         public void Babble(string speaker, int length, bool whisper)
         {
             if (Time.unscaledTime - lastBabble < 0.15f) return;
             lastBabble = Time.unscaledTime;
-            float basePitch = speaker == "Haldun" ? 0.62f : speaker == "Leyla" ? 1.35f : speaker == "Hilmi" ? 0.85f : speaker == "Selim" ? 1.5f : speaker == "Hasan" ? 0.75f : speaker == "Nuri Baba" ? 0.7f : speaker == "Subay" ? 0.8f : 0.95f;
-            int syll = Mathf.Clamp(length / 5, 2, 9);
+            string key = (speaker ?? "") + (whisper ? "_f" : "");
+            if (!babbles.TryGetValue(key, out var set))
+            {
+                float basePitch = speaker == "Haldun" ? 0.62f : speaker == "Leyla" ? 1.35f : speaker == "Hilmi" ? 0.85f : speaker == "Selim" ? 1.5f : speaker == "Hasan" ? 0.75f : speaker == "Nuri Baba" ? 0.7f : speaker == "Subay" ? 0.8f : 0.95f;
+                set = new AudioClip[6];
+                for (int v = 0; v < set.Length; v++) set[v] = MakeBabble(basePitch, 3 + v, whisper);
+                babbles[key] = set;
+            }
+            int idx = Mathf.Clamp(length / 12, 0, set.Length - 1);
+            idx = Mathf.Clamp(idx + rnd.Next(-1, 2), 0, set.Length - 1);
+            var src = Free(); if (src == null) return;
+            src.clip = set[idx]; src.volume = whisper ? 0.25f : 0.35f; src.pitch = 0.95f + (float)rnd.NextDouble() * 0.1f; src.panStereo = 0f; src.Play();
+        }
+
+        AudioClip MakeBabble(float basePitch, int syll, bool whisper)
+        {
             var data = new float[(int)(syll * 0.085f * Rate)];
             int per = data.Length / syll;
             for (int s = 0; s < syll; s++)
@@ -167,8 +183,7 @@ namespace IstanbulGolgeleri
             }
             var c = AudioClip.Create("mirilti", data.Length, 1, Rate, false);
             c.SetData(data, 0);
-            var src = Free(); if (src == null) return;
-            src.clip = c; src.volume = whisper ? 0.25f : 0.35f; src.pitch = 1f; src.panStereo = 0f; src.Play();
+            return c;
         }
 
         // ---------------- Durum: gerilim ve müzik ----------------

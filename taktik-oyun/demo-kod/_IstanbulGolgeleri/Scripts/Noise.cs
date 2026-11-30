@@ -7,9 +7,29 @@ namespace IstanbulGolgeleri
     /// <summary>Tek ses olayı: her şey bunu kullanır. Duyan muhafızlar tepki verir, ses görünür halka olarak çizilir.</summary>
     public static class Noise
     {
+        /// <summary>Her ses olayı aynı zamanda duyulur (v1.3). Ses halkası ne kadar büyükse o kadar yüksek.</summary>
+        static void PlaySound(Vector3 pos, float radius, NoiseKind kind)
+        {
+            var am = AudioManager.Instance;
+            if (am == null) return;
+            float vol = Mathf.Clamp(0.35f + radius / 14f, 0.3f, 1.2f);
+            switch (kind)
+            {
+                case NoiseKind.Shout: am.Play("nara", pos, vol, 0.05f); break;
+                case NoiseKind.Gunshot: am.Play(radius > 15f ? "shotgun" : "gunshot", pos, 1.1f, 0.06f, 80f); GameManager.Instance?.Shake(radius > 15f ? 0.5f : 0.25f); break;
+                case NoiseKind.Rifle: am.Play("rifle", pos, 1f, 0.05f, 70f); GameManager.Instance?.Shake(0.2f); break;
+                case NoiseKind.Kill: am.Play("stab", pos, vol); break;
+                case NoiseKind.Scuffle: am.Play("choke", pos, vol * 0.8f); break;
+                case NoiseKind.Crash: am.Play("crash", pos, vol, 0.1f, 60f); GameManager.Instance?.Shake(0.3f); break;
+                case NoiseKind.Clock: am.Play("clock", pos, 1f, 0f, 50f); break;
+                case NoiseKind.Glance: am.Play("pebble", pos, 0.8f, 0.15f); break;
+            }
+        }
+
         public static void Emit(Vector3 pos, float radius, NoiseKind kind, bool visible = true)
         {
             if (visible) NoiseRing.Spawn(pos, radius, kind);
+            PlaySound(pos, radius, kind);
             var gm = GameManager.Instance;
             if (gm == null) return;
             for (int i = 0; i < gm.Enemies.Count; i++)

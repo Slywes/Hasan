@@ -263,6 +263,7 @@ namespace IstanbulGolgeleri
             {
                 if (queue.Count == 0) return;
                 Current = queue[0]; queue.RemoveAt(0); CurrentAge = 0f;
+                AudioManager.Instance?.Play2D("paper", 0.6f);
                 return;
             }
             if (!paused) CurrentAge += Time.unscaledDeltaTime;

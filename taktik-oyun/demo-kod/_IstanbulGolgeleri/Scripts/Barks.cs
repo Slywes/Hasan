@@ -166,6 +166,7 @@ namespace IstanbulGolgeleri
             guardLast[e] = now; guardAnyLast = now;
             Color c = e.elite ? new Color(0.85f, 0.7f, 0.35f) : new Color(0.72f, 0.78f, 0.62f);
             Recent.Add(new Line { speaker = e.DisplayName, color = c, text = pool[rng.Next(pool.Length)], whisper = false, time = now });
+            AudioManager.Instance?.Babble(e.DisplayName, (pool[rng.Next(pool.Length)]).Length, false);
             if (Recent.Count > 4) Recent.RemoveAt(0);
         }
 
@@ -178,6 +179,7 @@ namespace IstanbulGolgeleri
         {
             float now = Time.unscaledTime;
             Recent.Add(new Line { speaker = speaker, color = color, text = text, whisper = whisper, time = now + text.Length * 0.03f });
+            AudioManager.Instance?.Babble(speaker, (text).Length, whisper);
             if (Recent.Count > 4) Recent.RemoveAt(0);
             lastAnyTime = now;
         }
@@ -204,6 +206,7 @@ namespace IstanbulGolgeleri
 
             string text = pool[rng.Next(pool.Length)];
             Recent.Add(new Line { speaker = speaker.displayName, color = speaker.color, text = text, whisper = whisper, time = now });
+            AudioManager.Instance?.Babble(speaker.displayName, (text).Length, whisper);
             if (Recent.Count > 4) Recent.RemoveAt(0);
             lastEventTime[key] = now;
             lastAnyTime = now;
@@ -350,6 +353,7 @@ namespace IstanbulGolgeleri
             if (nearest < 3f) return false;
             float now = Time.unscaledTime;
             Recent.Add(new Line { speaker = speaker.displayName, color = speaker.color, text = text, whisper = nearest < 8f, time = now });
+            AudioManager.Instance?.Babble(speaker.displayName, (text).Length, nearest < 8f);
             if (Recent.Count > 4) Recent.RemoveAt(0);
             lastAnyTime = now;
             return true;

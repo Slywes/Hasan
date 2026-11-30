@@ -78,10 +78,21 @@ namespace IstanbulGolgeleri
         public void RotateLeft() { targetYaw -= 45f; }
         public void FocusOn(Vector3 p) { pivot = p; }
 
+        float trauma;
+        /// <summary>Sarsıntı: kare kökü ile sönen "travma" (game-feel kuralı).</summary>
+        public void AddTrauma(float a) { trauma = Mathf.Clamp01(trauma + a); }
+
         void Apply()
         {
             Quaternion rot = Quaternion.Euler(pitch, yaw, 0f);
-            transform.position = pivot - rot * Vector3.forward * distance;
+            Vector3 shake = Vector3.zero;
+            if (trauma > 0f)
+            {
+                float s = trauma * trauma * 0.6f, t = Time.unscaledTime * 30f;
+                shake = new Vector3(Mathf.PerlinNoise(t, 0.1f) - 0.5f, Mathf.PerlinNoise(0.3f, t) - 0.5f, Mathf.PerlinNoise(t, t) - 0.5f) * s;
+                trauma = Mathf.Max(0f, trauma - Time.unscaledDeltaTime * 1.6f);
+            }
+            transform.position = pivot - rot * Vector3.forward * distance + shake;
             transform.rotation = rot;
         }
     }

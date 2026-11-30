@@ -1,3 +1,29 @@
+# v1.3: Ses ve gerilim
+
+Oyunda artık ses var. **Dışarıdan dosya yok:** bütün sesler oyun başında kodla sentezleniyor, müzik gerçek zamanlı üretiliyor. Sahneleri yeniden kurmak gerekmez, sadece kodu güncelle.
+
+| Ses | Ne zaman |
+|---|---|
+| **Ayak sesleri** | Her adımda. Koşarken yüksek, çömelince çok kısık. Muhafızların adımlarını da duyarsın |
+| **Darbe, bıçak, boğuşma** | İndirmelerde (+ kısa donma ve hafif kamera sarsıntısı. Yukarıdan atlayınca daha güçlü) |
+| **Tüfek, çifte** | Uzaktan da duyulur, kamera sarsılır |
+| **Alarm çanı** | Üç vuruş, bütün haritada duyulur |
+| **Düdük** | Biri seni fark edip alarm verince |
+| **Gerilim tonu** | Bir muhafız seni fark etmek üzereyken yükselir, sarı dolum arttıkça perdesi tırmanır |
+| **Fark edilme vuruşu** | Ağır çekim başladığı an |
+| **Nara, taş, çalar saat, su sıçraması, sandık / varil / yığın çarpması, fener sönmesi** | İlgili olayda |
+| **Konuşma mırıltısı** | Her replikte karakterin kendi perdesinde: Haldun kalın, Leyla ince, Hilmi titrek, Selim tiz, muhafızlar orta. Fısıltılar hışırtı gibi |
+| **Bilgi kartı** | Kâğıt sesi |
+
+Sesler konuma göre duyulur: uzaktakiler kısık, ekranın sağındakiler sağdan gelir.
+
+**Uyarlanır müzik** (M ile aç / kapat):
+- **Sakin:** re–la demi üstünde Hicaz makamında seyrek, ud benzeri tel tınıları
+- **Şüphe** (biri araştırıyor ya da seni fark etmek üzere): kalp atışı gibi alçak nabız
+- **Alarm:** darbuka benzeri düm-tek ritmi ve gergin bir yarım ton
+
+---
+
 # v1.2: Karşılaşma tasarımı ve zorluk (Chapter 1 baştan)
 
 "Oyun kendini tekrar ediyor, zorluk yok" geri bildirimine cevap. **Chapter 1'i menüden yeniden kur.**

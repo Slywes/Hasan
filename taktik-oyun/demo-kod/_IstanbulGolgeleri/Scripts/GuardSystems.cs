@@ -85,6 +85,8 @@ namespace IstanbulGolgeleri
         public bool TryRing(Enemy e)
         {
             if (RopeCut) return false;
+            AudioManager.Instance?.Play("bell", transform.position, 1.3f, 0f, 120f);
+            GameManager.Instance.Shake(0.35f);
             GameManager.Instance.OnBellRung(e);
             StopAllCoroutines();
             StartCoroutine(Swing());
@@ -142,6 +144,7 @@ namespace IstanbulGolgeleri
         {
             if (!Lit) return;
             SetLit(false);
+            AudioManager.Instance?.Play("puff", transform.position, 0.8f);
             GameManager.Instance.LampsOut++;
             GameManager.Instance.Push("Fener söndü. Gören muhafız yakmaya gelecek.", ToastKind.Info);
             Barks.Say(u, "lamp", false);

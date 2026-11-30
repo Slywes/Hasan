@@ -543,6 +543,9 @@ namespace IstanbulGolgeleri
                             }
                             bool wasElite = t.elite;
                             if (lethal) t.Kill(false); else t.KnockOut(ctx == TakedownContext.Front);
+                            AudioManager.Instance?.Play("thud", t.transform.position, 0.9f);
+                            GameManager.Instance.HitStop(lethal ? 0.08f : 0.05f);
+                            GameManager.Instance.Shake(ctx == TakedownContext.FromAbove ? 0.35f : 0.15f);
                             GameManager.Instance.TakedownCount++;
                             var gm = GameManager.Instance;
                             if (ctx == TakedownContext.FromAbove && wasElite) gm.FlagOfficerFromAbove = true;

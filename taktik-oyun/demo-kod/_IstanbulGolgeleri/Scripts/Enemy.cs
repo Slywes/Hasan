@@ -843,6 +843,7 @@ namespace IstanbulGolgeleri
             GoDown();
             Sunk = true; Hidden = true;
             SetVisible(false);
+            AudioManager.Instance?.Play("splash", transform.position, 1f);
         }
 
         /// <summary>Bağlam hamlesi sonrası: pusuda çuvalın içine çekilir ya da su kenarında suya çekilir.</summary>
@@ -854,6 +855,7 @@ namespace IstanbulGolgeleri
             {
                 Sunk = true; Hidden = true; IsDead = true; IsUnconscious = false;
                 SetVisible(false);
+                AudioManager.Instance?.Play("splash", transform.position, 0.9f);
                 return;
             }
             Hidden = HidingSpot.At(transform.position) != null;
@@ -879,6 +881,7 @@ namespace IstanbulGolgeleri
                 IsUnconscious = false;
                 IsDead = true;
                 SetVisible(false);
+                AudioManager.Instance?.Play("splash", transform.position, 0.9f);
                 GameManager.Instance.Push("Ceset suya bırakıldı.", ToastKind.Good);
             }
             else if (spot != null) GameManager.Instance.Push("Ceset saklandı: " + spot.label, ToastKind.Good);

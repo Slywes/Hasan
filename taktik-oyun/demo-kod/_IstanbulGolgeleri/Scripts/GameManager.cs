@@ -155,6 +155,7 @@ namespace IstanbulGolgeleri
             Instance = this;
             EnemyFactory.Tracked.Clear();
             if (GetComponent<ErrorOverlay>() == null) gameObject.AddComponent<ErrorOverlay>();
+            if (GetComponent<AudioManager>() == null) gameObject.AddComponent<AudioManager>();
             ObjectiveItem.BaseObjective = null;
             Time.timeScale = 1f;
             Barks.Reset();
@@ -235,10 +236,11 @@ namespace IstanbulGolgeleri
                 if (e != null && e.IsDetectingPlayer) { detecting = true; spotted = e.SeenPlayer; break; }
             bool wasSlow = SlowMotion;
             SlowMotion = detecting && !AlarmActive;
-            if (SlowMotion && !wasSlow && spotted != null) Barks.Say(spotted, "spotted", true);
+            if (SlowMotion && !wasSlow && spotted != null) { Barks.Say(spotted, "spotted", true); AudioManager.Instance?.Play2D("sting", 0.45f); }
             Barks.Tick(this);
             UpdateReplayCheck();
-            if (!PlanMode && !GameOver && !CinematicPause && !Victory) Time.timeScale = SlowMotion ? slowMotionScale : (FastForward && !AlarmActive ? 3f : 1f);
+            if (hitStop > 0f) hitStop -= Time.unscaledDeltaTime;
+            if (!PlanMode && !GameOver && !CinematicPause && !Victory) Time.timeScale = hitStop > 0f ? 0.05f : SlowMotion ? slowMotionScale : (FastForward && !AlarmActive ? 3f : 1f);
 
             for (int i = Toasts.Count - 1; i >= 0; i--)
                 if (Time.unscaledTime - Toasts[i].time > 3.2f) Toasts.RemoveAt(i);
@@ -258,6 +260,7 @@ namespace IstanbulGolgeleri
             if (first)
             {
                 AlarmCount++;
+                AudioManager.Instance?.Play("whistle", spotter != null ? spotter.transform.position : pos, 0.9f, 0.05f, 60f);
                 // "Neden yakalandım": kim, neyi gördü / duydu (D-19)
                 if (!string.IsNullOrEmpty(reason)) { LastAlarmReason = reason; Push("Neden: " + reason, ToastKind.Warn); }
                 Push(global ? "ALARM!" : "Fark edildin! Muhafız yardım çağırıyor.", ToastKind.Alarm);
@@ -347,6 +350,13 @@ namespace IstanbulGolgeleri
         }
 
         public void MarkAlerted() { Alerted = true; }
+
+        // ---------------- His (v1.3) ----------------
+        float hitStop;
+        /// <summary>İndirmede kısa donma: vuruşa ağırlık verir.</summary>
+        public void HitStop(float seconds) { hitStop = Mathf.Max(hitStop, seconds); }
+        /// <summary>Kamera sarsıntısı (0–1).</summary>
+        public void Shake(float amount) { var iso = FindFirstObjectByType<IsoCamera>(); if (iso != null) iso.AddTrauma(amount); }
 
         static float FlatDist(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }
 
