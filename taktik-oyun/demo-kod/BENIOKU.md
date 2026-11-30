@@ -1,3 +1,12 @@
+# v2.0 (5. adım): Şehirde oynanış: saydam binalar, sivil tepkisi, fenerler, lağım
+
+Menüden yine **v2 · 4) Chapter 1: Güneş Batmadan** ile sahneyi yeniden kur (yeni bileşenler kurulumda eklenir).
+
+- **Duvar arkasını gösteren kamera:** kamerayla ekip arasına giren bina yavaşça saydamlaşır, aradan çıkınca geri gelir. Plan Modu'nda fare imlecinin baktığı yerin önündeki bina da açılır.
+- **Siviller tepki verir:** silah sesinde geniş bir alan, bıçak ya da boğuşma sesinde yakındakiler kaçıp evlerine girer. Alarmda da kaçarlar. Yerde saklanmamış bir muhafız gören sivil çığlık atar (yakındaki muhafızlar duyar). Kaçanların aşağı yukarı dörtte biri en yakın muhafıza koşup haber verir; muhafız o yere bakmaya gider. Kaçan siviller kalabalık sayılmaz: kalabalığa karışma siperi dağılır.
+- **Sokak fenerleri:** 26 direkli fener, gündüz sönük ve dokunulmaz. Akşam yanar ve söndürülebilir. Yanan fenerin ışık halkasında görülmek daha hızlı fark edilmek demek. Gören muhafız sönen feneri yakmaya gelir.
+- **Lağım şebekesi:** haritadaki üç dökme kapak birbirine halka olarak bağlı: Kahvehane → Liman arkası → Karakol arkası → Kahvehane. Kapağı Haldun kaldırır (biraz ses çıkar), sonra herkes iner. Ceset taşırken geçilmez.
+
 # v2.0 (4. adım): Chapter 1 "Güneş Batmadan" yeni haritada oynanabilir
 
 **İstanbul Gölgeleri → v2 · 4) Chapter 1: Güneş Batmadan (oynanabilir)** → Play. (Önce v2 · 1 ve v2 · 2 yapılmış olmalı.)

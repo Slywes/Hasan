@@ -277,6 +277,7 @@ namespace IstanbulGolgeleri
                 foreach (var p in Players) if (p != null && !p.IsDead) { Barks.Say(p, "alarm", true); break; }
             }
             AlarmActive = true;
+            Sivil.Panik(pos, 16f, "alarm", false);    // v2.0: alarm yerinin çevresindeki siviller kaçar
             AlarmTimer = Mathf.Max(AlarmTimer, global ? bellAlarmDuration : alarmDuration);
             Alerted = true;
             LastAlarmPos = pos;

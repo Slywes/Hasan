@@ -86,7 +86,8 @@ namespace IstanbulGolgeleri
             gm.objectiveText = Obj3;
             gm.Push("Akşam ezanı: sokağa çıkma yasağı başladı! Siviller evlerine çekiliyor, devriyeler artıyor.", ToastKind.Warn);
             Line("Haldun", "(Ezan... Sokaklar boşalıyor. Artık kalabalık yok, karanlık var.)", true, 0.5f);
-            Line("Hilmi", "Yasak devriyeleri çıktı. Fenerlerden uzak durun.", true, 3.5f);
+            Line("Hilmi", "Yasak devriyeleri çıktı. Fenerlerden uzak durun... ya da söndürün: ama gören muhafız yakmaya gelir.", true, 3.5f);
+            Line("Leyla", "Lağım kapakları da var. Haldun kaldırırsa yerin altından geçeriz.", true, 7.5f);
             for (int i = 0; i < yasakDevriyeleri.Count; i++)
             {
                 var r = yasakDevriyeleri[i];

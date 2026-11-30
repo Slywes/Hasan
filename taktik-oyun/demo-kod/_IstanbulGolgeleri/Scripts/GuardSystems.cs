@@ -122,6 +122,10 @@ namespace IstanbulGolgeleri
 
         public bool Lit { get; private set; } = true;
         public Enemy ClaimedBy { get; set; }
+        [Tooltip("v2.0 sokak feneri: yalnız günün saati fener vaktiyse (akşam) yanar; gündüz sönük ve dokunulmaz")] public bool saateBagli;
+        /// <summary>Gerçekten ışık veriyor mu (söndürülmemiş ve fener vakti).</summary>
+        public bool On => Lit && (!saateBagli || GunSaati.FenerVakti);
+        bool lastOn = true;
 
         Material discMat;
         GameObject disc;
@@ -129,7 +133,18 @@ namespace IstanbulGolgeleri
         static Material sharedDiscMat;
 
         public override bool StateFlag { get => Lit; set => SetLit(value); }
-        public override bool CanUse(PlayerUnit u) => Lit;
+        public override bool CanUse(PlayerUnit u) => On;
+        public override string WhyNot(PlayerUnit u) => saateBagli && Lit && !GunSaati.FenerVakti ? "Gündüz fenerler yanmıyor: akşam yakılır." : null;
+
+        void Update()
+        {
+            if (!saateBagli) return;
+            bool on = On;
+            if (on == lastOn) return;
+            lastOn = on;
+            if (disc != null) disc.SetActive(on);
+            label = on ? "Feneri söndür" : Lit ? "Sokak feneri (gündüz)" : "Fener (sönük)";
+        }
 
         void Awake()
         {
@@ -167,8 +182,9 @@ namespace IstanbulGolgeleri
                 glass.material.color = on ? glassOn : glassOff;
                 if (glass.material.HasProperty("_EmissionColor")) glass.material.SetColor("_EmissionColor", on ? glassOn * 2f : Color.black);
             }
-            if (disc != null) disc.SetActive(on);
-            label = on ? "Feneri söndür" : "Fener (sönük)";
+            if (disc != null) disc.SetActive(On);
+            lastOn = On;
+            label = On ? "Feneri söndür" : Lit ? "Sokak feneri (gündüz)" : "Fener (sönük)";
         }
 
         /// <summary>Bir yer noktası yanan bir fenerin ışık halkasında mı?</summary>
@@ -177,7 +193,7 @@ namespace IstanbulGolgeleri
             for (int i = 0; i < All.Count; i++)
             {
                 var l = All[i];
-                if (l == null || !l.Lit) continue;
+                if (l == null || !l.On) continue;
                 Vector3 d = p - l.transform.position; d.y = 0f;
                 if (d.sqrMagnitude <= l.radius * l.radius) return true;
             }

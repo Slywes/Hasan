@@ -30,6 +30,7 @@ namespace IstanbulGolgeleri
         {
             if (visible) NoiseRing.Spawn(pos, radius, kind);
             PlaySound(pos, radius, kind);
+            Sivil.SesDuydu(pos, radius, kind);       // v2.0: siviller de duyar (kaçar, bazısı haber verir)
             var gm = GameManager.Instance;
             if (gm == null) return;
             for (int i = 0; i < gm.Enemies.Count; i++)

@@ -34,6 +34,10 @@ namespace IstanbulGolgeleri
         public ReflectionProbe sonda;
 
         public bool Yasak => saat >= yasakSaati;
+        /// <summary>Sokak fenerleri yanıyor mu (saat anahtarlarındaki lamba gücü). GunSaati yoksa hep fener vakti.</summary>
+        public static bool FenerVakti => Instance == null || Instance.lambaGucu > 0.05f;
+        float lambaGucu = 1f;
+        readonly List<Lamp> lambaFener = new List<Lamp>();
         public event Action YasakBasladi;
         public string SaatYazi => string.Format("{0:00}:{1:00}", Mathf.FloorToInt(saat) % 24, Mathf.FloorToInt((saat % 1f) * 60f));
 
@@ -51,7 +55,7 @@ namespace IstanbulGolgeleri
         void Start()
         {
             anahtarlar.Sort((a, b) => a.saat.CompareTo(b.saat));
-            foreach (var l in lambalar) lambaTaban.Add(l != null ? l.intensity : 0f);
+            foreach (var l in lambalar) { lambaTaban.Add(l != null ? l.intensity : 0f); lambaFener.Add(l != null ? l.GetComponentInParent<Lamp>() : null); }
             // pencere malzemesinin oyun içi kopyası (asıl varlık Play'de değişmesin)
             if (pencere != null)
             {
@@ -115,11 +119,13 @@ namespace IstanbulGolgeleri
             giTimer -= Time.unscaledDeltaTime;
             if (force || giTimer <= 0f) { DynamicGI.UpdateEnvironment(); giTimer = 1.5f; }
             float lf = Mathf.Lerp(a.lambalar, b.lambalar, s);
+            lambaGucu = lf;
             for (int i = 0; i < lambalar.Count; i++)
             {
                 var l = lambalar[i]; if (l == null) continue;
                 bool ates = l.name.Contains("ates");
-                l.enabled = ates || lf > 0.05f;
+                var fener = i < lambaFener.Count ? lambaFener[i] : null;
+                l.enabled = ates || (lf > 0.05f && (fener == null || fener.Lit));
                 if (!ates) l.intensity = lambaTaban[i] * Mathf.Max(lf, 0.05f);
             }
             if (pencereKopya != null) pencereKopya.SetColor("_EmissionColor", pencereTaban * Mathf.Max(0.04f, Mathf.Lerp(a.pencereler, b.pencereler, s)) * 1.6f);
@@ -178,7 +184,7 @@ namespace IstanbulGolgeleri
             Vector3 pp = p.transform.position; int n = 0;
             foreach (var s in Sivil.Hepsi)
             {
-                if (s == null || s.Evde) continue;
+                if (s == null || s.Evde || s.Panikte) continue;
                 Vector3 q = s.transform.position;
                 if (Mathf.Abs(q.y - pp.y) < 1.6f && (q.x - pp.x) * (q.x - pp.x) + (q.z - pp.z) * (q.z - pp.z) < 2.2f * 2.2f && ++n >= 2) return true;
             }

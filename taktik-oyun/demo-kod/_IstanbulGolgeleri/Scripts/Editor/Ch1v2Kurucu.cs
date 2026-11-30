@@ -132,10 +132,21 @@ namespace IstanbulGolgeleri.EditorTools
                     PlaceProp(props, S(p[0]), F(p[1]), F(p[2]), F(p[3]), F(p[4]), F(p[5]));
                 }
                 var lights = new GameObject("Isiklar").transform;
+                int fenerNo = 0;
                 foreach (List<object> l in (List<object>)place["lights"])
                 {
                     var L = new GameObject("Isik_" + S(l[0])).AddComponent<Light>();
                     L.transform.SetParent(lights); L.transform.position = new Vector3(F(l[1]), F(l[2]), F(l[3]));
+                    // sokak feneri (direkli, 13 m menzil): söndürülebilir ışık adası. Görevde saate bağlı: gündüz sönük, akşam yanar.
+                    if (S(l[0]) == "nokta" && F(l[6]) >= 12f && (mission || saat.lamps > 0.01f))
+                    {
+                        var lampGo = new GameObject("Sokak_Feneri_" + fenerNo);
+                        lampGo.transform.SetParent(lights); lampGo.transform.position = L.transform.position - new Vector3(0f, 3.6f, 0f);
+                        L.transform.SetParent(lampGo.transform, true);
+                        var lamp = lampGo.AddComponent<Lamp>();
+                        lamp.id = "v2_fener_" + fenerNo; lamp.lightSource = L; lamp.radius = 5.5f; lamp.saateBagli = mission; lamp.label = "Feneri söndür";
+                        fenerNo++;
+                    }
                     L.type = LightType.Point; L.color = Hex(S(l[4])); L.range = F(l[6]);
                     L.intensity = (S(l[0]) == "ates" ? 3.2f : 2.4f) * F(l[5]); L.shadows = LightShadows.None;
                     L.intensity *= Mathf.Max(saat.lamps, 0.6f);
@@ -143,6 +154,9 @@ namespace IstanbulGolgeleri.EditorTools
                     if (mission) { L.intensity = (S(l[0]) == "ates" ? 3.2f : 2.4f) * F(l[5]); L.name = S(l[0]) == "ates" ? "Isik_ates" : "Isik_fener"; }
                     createdLights.Add(L);
                 }
+
+                // ---- lağım şebekesi: haritadaki dökme kapaklar halka olarak bağlı (kahvehane → Liman arkası → Karakol arkası → kahvehane)
+                Sewers(props, place);
 
                 // ---- yaşayan şehir: araçlar yolları boyunca, martılar, vapur dumanı
                 var vroot = new GameObject("Araclar").transform;
@@ -209,6 +223,7 @@ namespace IstanbulGolgeleri.EditorTools
                 var ctrlGo = new GameObject("Oyuncu_Kontrol");
                 var ctrl = ctrlGo.AddComponent<PlayerController>(); ctrl.cam = cam; ctrl.isoCamera = iso;
                 var hud = ctrlGo.AddComponent<HUD>(); hud.controller = ctrl; hud.demoHints = true; hud.skipIntroCards = true;
+                camGo.AddComponent<KameraSaydam>().cam = cam;     // kamerayla ekip arasına giren bina saydamlaşır
                 Kalite.CameraData(camGo);
                 Kalite.PostFx(Out, saat.expo, saat.temp, saat.Night, saat.ad.StartsWith("Zifiri"));
                 Kalite.PipelineSettings();
@@ -598,6 +613,57 @@ namespace IstanbulGolgeleri.EditorTools
             if (p == null) missing.Add(a);
             prefabs[a] = p;
             return p;
+        }
+
+        /// <summary>
+        /// Lağım kapakları geçit olur. Haldun kapağı kaldırır (gürültülü), sonra herkes iner; çıkılan ucun kapağı da açılır (içeriden itilir).
+        /// Kapaklar en yakın görev yerine göre adlanır ve görev akışı yönünde halka kurar.
+        /// </summary>
+        static void Sewers(Transform props, Dictionary<string, object> place)
+        {
+            var holes = new List<Transform>();
+            foreach (Transform t in props) if (t.name == "water_manhole_cover") holes.Add(t);
+            if (holes.Count < 2) return;
+            var g = place.TryGetValue("gorev", out var go) ? go as Dictionary<string, object> : null;
+            var pts = (Dictionary<string, object>)place["noktalar"];
+            Func<List<object>, Vector3> V = l => new Vector3(F(l[0]), F(l[1]), F(l[2]));
+            var refs = new List<KeyValuePair<string, Vector3>>();
+            if (g != null && g.ContainsKey("kahvehane")) refs.Add(new KeyValuePair<string, Vector3>("Kahvehane", V((List<object>)g["kahvehane"])));
+            if (pts.ContainsKey("sevk_defteri")) refs.Add(new KeyValuePair<string, Vector3>("Liman arkası", V((List<object>)pts["sevk_defteri"])));
+            if (g != null && g.ContainsKey("hasan")) refs.Add(new KeyValuePair<string, Vector3>("Karakol arkası", V((List<object>)g["hasan"])));
+            // her kapağa en yakın görev yeri; halka sırası görev sırasıdır
+            var named = new List<KeyValuePair<int, Transform>>(); var names = new Dictionary<Transform, string>();
+            foreach (var h in holes)
+            {
+                int bi = refs.Count; float bd = float.MaxValue;
+                for (int i = 0; i < refs.Count; i++) { float d = Vector3.Distance(refs[i].Value, h.position); if (d < bd) { bd = d; bi = i; } }
+                names[h] = bi < refs.Count ? refs[bi].Key : "Lağım " + (named.Count + 1);
+                named.Add(new KeyValuePair<int, Transform>(bi, h));
+            }
+            named.Sort((a, b) => a.Key.CompareTo(b.Key));
+            var black = T.Mat("Delik", new Color(0.02f, 0.02f, 0.02f));
+            var ring = new List<Passage>();
+            foreach (var kv in named)
+            {
+                var h = kv.Value;
+                var hole = GameObject.CreatePrimitive(PrimitiveType.Cylinder); UnityEngine.Object.DestroyImmediate(hole.GetComponent<Collider>());
+                hole.name = "Lagim_Agzi"; hole.transform.SetParent(h, false); hole.transform.localPosition = new Vector3(0f, 0.005f, 0f); hole.transform.localScale = new Vector3(0.62f, 0.004f, 0.62f);
+                hole.GetComponent<Renderer>().sharedMaterial = black;
+                var ps = h.gameObject.AddComponent<Passage>();
+                ps.id = "v2_lagim_" + ring.Count; ps.need = Passage.Need.Strong;
+                ps.lid = h.childCount > 0 ? h.GetChild(0) : null;          // Poly Haven kapak ağı kenara kayar
+                ps.openTime = 1.4f; ps.travelTime = 5f; ps.openNoise = 3f;
+                ps.closedLabel = "Lağım kapağını kaldır (Haldun)";
+                ring.Add(ps);
+            }
+            string route = string.Join(" → ", named.ConvertAll(kv => names[kv.Value])) + " → " + names[named[0].Value];
+            for (int i = 0; i < ring.Count; i++)
+            {
+                var next = ring[(i + 1) % ring.Count];
+                ring[i].destination = next.transform; ring[i].linked = next;
+                ring[i].openLabel = "Lağıma in → " + names[next.transform];
+                ring[i].openMessage = "Haldun dökme kapağı kaldırdı. Lağım şebekesi: " + route + ". Açık kapaktan herkes inebilir; çıktığın kapak içeriden itilir.";
+            }
         }
 
         static void PlaceProp(Transform parent, string a, float x, float y, float z, float rot, float sc)

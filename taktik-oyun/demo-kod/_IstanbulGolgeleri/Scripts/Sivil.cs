@@ -14,7 +14,9 @@ namespace IstanbulGolgeleri
     ///   yuru    · sokak boyunca gidip gelir (yol noktaları), arada durup bakınır
     ///   cift    · aynı gruptaki ikili yan yana, el ele yürür
     ///   balik   · rıhtım kenarında oturur
-    /// Alarm sistemi sonra bağlanacak (siviller kaçar ya da muhafıza haber verir).
+    /// Panik (v2.0): silah sesi, yakında boğuşma/bıçak sesi, alarm ya da yerde yatan muhafız gören sivil kaçar (evine koşup içeri girer).
+    /// Kaçanların bir kısmı (ihbarcı) en yakın muhafıza koşar ve gördüğünü söyler: muhafız o noktayı araştırmaya gider.
+    /// Kaçan siviller kalabalık sayılmaz (kalabalık dağılır).
     /// </summary>
     public class Sivil : MonoBehaviour
     {
@@ -28,6 +30,10 @@ namespace IstanbulGolgeleri
         public bool Evde { get; private set; }
         public static IReadOnlyList<Sivil> Hepsi => all;
         UnityEngine.AI.NavMeshAgent eveAgent; bool eveDonuyor; float eveSure;
+        /// <summary>Kaçıyor ya da muhafıza haber vermeye koşuyor.</summary>
+        public bool Panikte { get; private set; }
+        Enemy ihbarHedef; Vector3 panikNokta; string panikNeden; float ihbarSure, cesetTimer;
+        static float sonIhbarToast = -99f;
 
         InsanGovde h;
         System.Random rnd;
@@ -116,17 +122,123 @@ namespace IstanbulGolgeleri
         void OnDestroy() { if (GunSaati.Instance != null) GunSaati.Instance.YasakBasladi -= EveDon; }
 
         /// <summary>Akşam ezanı: herkes evine. NavMesh ile kapısına yürür (biraz telaşla), varınca içeri girer.</summary>
-        void EveDon()
+        void EveDon() { EveDon(1.7f + (float)rnd.NextDouble() * 0.5f); }
+
+        void EveDon(float hizi)
         {
-            if (Evde || eveDonuyor || !isActiveAndEnabled) return;
+            if (Evde || !isActiveAndEnabled) return;
+            if (eveDonuyor) { if (eveAgent != null) eveAgent.speed = Mathf.Max(eveAgent.speed, hizi); return; }
             eveDonuyor = true; eveSure = 40f + (float)rnd.NextDouble() * 10f;
-            if (UnityEngine.AI.NavMesh.SamplePosition(transform.position, out var hit, 3f, UnityEngine.AI.NavMesh.AllAreas))
+            Ajan(hizi, ev);
+        }
+
+        /// <summary>NavMesh ajanı (gerekirse ekler) ve hedef.</summary>
+        void Ajan(float hizi, Vector3 hedef)
+        {
+            if (eveAgent == null && UnityEngine.AI.NavMesh.SamplePosition(transform.position, out var hit, 3f, UnityEngine.AI.NavMesh.AllAreas))
             {
                 transform.position = hit.position;
                 eveAgent = gameObject.AddComponent<UnityEngine.AI.NavMeshAgent>();
-                eveAgent.radius = 0.3f; eveAgent.height = 1.75f; eveAgent.speed = 1.7f + (float)rnd.NextDouble() * 0.5f; eveAgent.angularSpeed = 360f;
+                eveAgent.radius = 0.3f; eveAgent.height = 1.75f; eveAgent.angularSpeed = 540f; eveAgent.acceleration = 12f;
                 eveAgent.avoidancePriority = 70; eveAgent.stoppingDistance = 0.4f;
-                eveAgent.SetDestination(ev);
+            }
+            if (eveAgent != null && eveAgent.isOnNavMesh) { eveAgent.speed = hizi; eveAgent.SetDestination(hedef); }
+        }
+
+        // ---------------- panik ----------------
+        /// <summary>Bir olay: yarıçap içindeki siviller kaçar. ihbar: kaçanların bir kısmı en yakın muhafıza koşar.</summary>
+        public static void Panik(Vector3 pos, float yaricap, string neden, bool ihbar)
+        {
+            for (int i = all.Count - 1; i >= 0; i--)
+            {
+                var s = all[i];
+                if (s == null || s.Evde || s.Panikte || s.h == null) continue;
+                Vector3 d = s.transform.position - pos; d.y = 0f;
+                if (d.magnitude <= yaricap) s.Korktu(pos, neden, ihbar);
+            }
+        }
+
+        /// <summary>Ses olayı (Noise.Emit): silah sesi geniş alanda, boğuşma / bıçak / çarpma sesi yakında panik yaratır.</summary>
+        public static void SesDuydu(Vector3 pos, float radius, NoiseKind kind)
+        {
+            switch (kind)
+            {
+                case NoiseKind.Gunshot: case NoiseKind.Rifle: Panik(pos, Mathf.Max(radius, 14f), "silah sesi", false); break;
+                case NoiseKind.Kill: Panik(pos, Mathf.Min(radius, 6f), "bir adamın bıçaklandığını", true); break;
+                case NoiseKind.Scuffle: Panik(pos, Mathf.Min(radius, 3.5f), "bir boğuşmayı", true); break;
+                case NoiseKind.Crash: Panik(pos, Mathf.Min(radius, 6f), "bir gürültüyü", false); break;
+            }
+        }
+
+        void Korktu(Vector3 pos, string neden, bool ihbar)
+        {
+            Panikte = true; panikNokta = pos; panikNeden = neden;
+            standing = false; eventEnd = 0f;
+            h.Play("Hareket", 0.15f, 0f, true);
+            // ihbarcı: dört sivilden biri, gördüğü şeyi en yakın muhafıza söyler (ateş edilen yerde değil: o zaten duyuldu)
+            if (ihbar && rnd.Next(4) == 0)
+            {
+                Enemy best = null; float bd = 32f;
+                var gm = GameManager.Instance;
+                if (gm != null)
+                    foreach (var e in gm.Enemies)
+                    {
+                        if (e == null || e.IsDown || e.InCombat) continue;
+                        float d = Vector3.Distance(e.transform.position, transform.position);
+                        if (d < bd) { bd = d; best = e; }
+                    }
+                if (best != null)
+                {
+                    ihbarHedef = best; ihbarSure = 25f;
+                    Ajan(3.3f, best.transform.position);
+                    if (gm != null && Time.time - sonIhbarToast > 6f) { sonIhbarToast = Time.time; gm.Push("Bir sivil " + neden + " gördü, muhafıza haber vermeye koşuyor!", ToastKind.Warn); }
+                    return;
+                }
+            }
+            EveDon(3.2f + (float)rnd.NextDouble() * 0.6f);
+        }
+
+        /// <summary>Muhafıza koş; yanına varınca anlat (muhafız gidip bakar), sonra evine kaç.</summary>
+        void IhbarUpdate()
+        {
+            ihbarSure -= Time.deltaTime;
+            var e = ihbarHedef;
+            if (e == null || e.IsDown || ihbarSure <= 0f) { ihbarHedef = null; EveDon(3.2f); return; }
+            if (eveAgent != null && eveAgent.isOnNavMesh)
+            {
+                if (Time.frameCount % 15 == 0) eveAgent.SetDestination(e.transform.position);
+                h.Play("Hareket", 0.2f, 0f, true); h.SetSpeed(eveAgent.velocity.magnitude, 0f);
+            }
+            else { Vector3 d = e.transform.position - transform.position; d.y = 0f; transform.position += d.normalized * 3.2f * Time.deltaTime; if (d.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(d); h.Play("Hareket", 0.2f); h.SetSpeed(3.2f, 0f); }
+            if (Vector3.Distance(e.transform.position, transform.position) < 2.4f)
+            {
+                ihbarHedef = null;
+                if (!e.InCombat) e.AssistInvestigate(panikNokta);
+                Barks.Script("Sivil", new Color(0.85f, 0.8f, 0.7f), "Efendi! Orada... " + panikNeden + " gördüm!", false);
+                GameManager.Instance?.Push("Sivil muhafıza haber verdi: " + e.DisplayName + " gidip bakacak.", ToastKind.Warn);
+                EveDon(3.0f);
+            }
+        }
+
+        /// <summary>Gündüz yerde yatan (saklanmamış) bir muhafız gören sivil çığlık atıp kaçar; bazıları haber verir.</summary>
+        void CesetBak()
+        {
+            cesetTimer -= Time.deltaTime;
+            if (cesetTimer > 0f) return;
+            cesetTimer = 0.5f + (float)rnd.NextDouble() * 0.3f;
+            var gm = GameManager.Instance; if (gm == null) return;
+            Vector3 eye = transform.position + Vector3.up * 1.6f;
+            foreach (var e in gm.Enemies)
+            {
+                if (e == null || !e.IsDown || e.Hidden || e.Discovered || e.CarriedBy != null) continue;
+                Vector3 b = e.transform.position + Vector3.up * 0.3f;
+                Vector3 d = b - eye; float len = d.magnitude;
+                if (len > 9f) continue;
+                if (Physics.Raycast(eye, d / len, len - 0.4f, Vision.ObstacleMask, QueryTriggerInteraction.Ignore)) continue;
+                Noise.Emit(transform.position, 7f, NoiseKind.Shout, true);     // çığlık: yakındaki muhafızlar duyar
+                Panik(e.transform.position, 7f, "yerde yatan bir muhafız", true);
+                if (!Panikte) Korktu(e.transform.position, "yerde yatan bir muhafız", true);
+                return;
             }
         }
 
@@ -152,7 +264,9 @@ namespace IstanbulGolgeleri
         void Update()
         {
             if (h == null) return;
+            if (ihbarHedef != null) { IhbarUpdate(); return; }
             if (eveDonuyor) { EveDonUpdate(); return; }
+            CesetBak();
             float t = Time.time;
             switch (etkinlik)
             {

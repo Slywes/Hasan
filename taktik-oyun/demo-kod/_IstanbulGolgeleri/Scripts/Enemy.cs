@@ -442,7 +442,7 @@ namespace IstanbulGolgeleri
             Vector3 fwd = transform.forward; fwd.y = 0f;
             foreach (var l in Lamp.All)
             {
-                if (l == null || l.Lit || l.ClaimedBy != null) continue;
+                if (l == null || l.Lit || l.ClaimedBy != null || (l.saateBagli && !GunSaati.FenerVakti)) continue;
                 Vector3 flat = l.transform.position - transform.position; flat.y = 0f;
                 float d = flat.magnitude;
                 if (d > maxD) continue;
