@@ -85,6 +85,8 @@ namespace IstanbulGolgeleri
             DrawTopRight(gm, W);
             DrawTopCenter(gm, W);
             DrawWorldMarkers(gm);
+            DrawPlanTimings(gm, W);
+            DrawOffscreen(gm, W, H);
             DrawParty(gm, u);
             if (u != null) { DrawPortrait(u, H); DrawAbilityBar(gm, u, W, H); }
             DrawSubtitles(W, H);
@@ -127,6 +129,7 @@ namespace IstanbulGolgeleri
 
             float y = 36f;
             var rs = new GUIStyle(txtSmall) { alignment = TextAnchor.UpperRight, wordWrap = false };
+            Shadow(new Rect(W - 260f, y, 250f, 14f), "Zorluk " + Difficulty.Name + " · F2", rs); y += 15f;
             if (gm.Officer != null || gm.Bell != null)
             {
                 string roll = gm.Officer == null ? "Yoklama yok (subay etkisiz)" : gm.AlarmActive ? "Yoklama bekliyor" : "Yoklama " + FormatTime(Mathf.Max(0f, gm.RollCallTimer));
@@ -168,6 +171,13 @@ namespace IstanbulGolgeleri
             GUI.Label(topBarRect, line, st);
 
             float y = 30f;
+            if (gm.FastForward && !gm.AlarmActive && !gm.SlowMotion)
+            {
+                Rect fr = new Rect(W * 0.5f - 40f, y, 80f, 20f);
+                GUI.DrawTexture(fr, panelTex);
+                GUI.Label(fr, ">> 3×", new GUIStyle(centerSt) { fontSize = 12, fontStyle = FontStyle.Bold, normal = { textColor = Gold } });
+                y += 24f;
+            }
             // koşucu uyarısı
             var runner = gm.Runner;
             if (runner != null && gm.Bell != null)
@@ -368,6 +378,68 @@ namespace IstanbulGolgeleri
             if (controller.EyeActive) DrawEyeSummary(cam);
         }
 
+        /// <summary>Plan Modu: her planlı emrin hedefinde vuruşa kalan süre; üstte zamanlama farkı (eşzamanlama için).</summary>
+        void DrawPlanTimings(GameManager gm, float W)
+        {
+            if (controller.Planned.Count == 0 || controller.cam == null) return;
+            float min = float.MaxValue, max = 0f;
+            string line = "";
+            foreach (var kv in controller.Planned)
+            {
+                if (kv.Key == null) continue;
+                float eta;
+                if (!controller.PlanEta.TryGetValue(kv.Key, out eta)) continue;
+                min = Mathf.Min(min, eta); max = Mathf.Max(max, eta);
+                line += (line == "" ? "" : "   ") + kv.Key.displayName + " " + eta.ToString("0.0") + " sn";
+                Vector3 sp = controller.cam.WorldToScreenPoint(PlayerController.PlannedPoint(kv.Value, kv.Key) + Vector3.up * 1.6f);
+                if (sp.z <= 0f) continue;
+                Vector2 g = ScreenToGui(sp);
+                var st = new GUIStyle(centerSt) { fontSize = 11, fontStyle = FontStyle.Bold, normal = { textColor = kv.Key.color } };
+                string t = kv.Key.displayName + " · " + eta.ToString("0.0") + " sn" + (controller.PlannedSecond.ContainsKey(kv.Key) ? " (+2. emir)" : "");
+                Vector2 sz = st.CalcSize(new GUIContent(t));
+                Rect r = new Rect(g.x - sz.x * 0.5f - 5f, g.y - 9f, sz.x + 10f, 18f);
+                GUI.DrawTexture(r, panelTex);
+                GUI.Label(r, t, st);
+            }
+            if (controller.Planned.Count < 2 || line == "") return;
+            float diff = max - min;
+            Color c = diff < 0.6f ? new Color(0.6f, 0.95f, 0.6f) : diff < 1.5f ? new Color(1f, 0.82f, 0.45f) : new Color(1f, 0.55f, 0.5f);
+            string txtLine = "Zamanlama:  " + line + "   ·   fark " + diff.ToString("0.0") + " sn" + (diff >= 1.5f ? " (biri erken davranacak)" : "");
+            var ls = new GUIStyle(centerSt) { fontSize = 12, normal = { textColor = c } };
+            Vector2 lsz = ls.CalcSize(new GUIContent(txtLine));
+            Rect lr = new Rect(W * 0.5f - lsz.x * 0.5f - 10f, 84f, lsz.x + 20f, 20f);
+            GUI.DrawTexture(lr, panelTex);
+            GUI.Label(lr, txtLine, ls);
+        }
+
+        /// <summary>Ekran dışında seni fark etmek üzere olan ya da çana koşan muhafızlar için kenar işareti.</summary>
+        void DrawOffscreen(GameManager gm, float W, float H)
+        {
+            var cam = controller.cam;
+            if (cam == null) return;
+            foreach (var e in gm.Enemies)
+            {
+                if (e == null || e.IsDown) continue;
+                bool runner = e.State == EnemyState.RunToBell;
+                if (!runner && !e.IsDetectingPlayer && !(e.InCombat && e.SeesPlayerNow)) continue;
+                Vector3 vp = cam.WorldToViewportPoint(e.transform.position + Vector3.up);
+                bool behind = vp.z < 0f;
+                if (!behind && vp.x > 0f && vp.x < 1f && vp.y > 0f && vp.y < 1f) continue;
+                if (behind) { vp.x = 1f - vp.x; vp.y = 1f - vp.y; }
+                Vector2 dir = new Vector2(vp.x - 0.5f, vp.y - 0.5f);
+                if (dir.sqrMagnitude < 0.0001f) dir = Vector2.up;
+                float k = 0.46f / Mathf.Max(Mathf.Abs(dir.x), Mathf.Abs(dir.y));
+                Vector2 edge = new Vector2(0.5f + dir.x * k, 0.5f + dir.y * k);
+                Vector2 g = new Vector2(edge.x * W, (1f - edge.y) * H);
+                string t = runner ? "ÇAN" : "!";
+                Color c = runner || e.InCombat ? new Color(1f, 0.35f, 0.3f) : new Color(1f, 0.85f, 0.3f);
+                Rect r = new Rect(g.x - 16f, g.y - 11f, 32f, 22f);
+                GUI.DrawTexture(r, panelTex);
+                GUI.DrawTexture(new Rect(r.x, r.yMax - 2f, r.width, 2f), Tex(c));
+                GUI.Label(r, t, new GUIStyle(centerSt) { fontSize = 12, fontStyle = FontStyle.Bold, normal = { textColor = c } });
+            }
+        }
+
         /// <summary>H: etkileşimli nesneler ve saklanma yerleri etiketlenir.</summary>
         void DrawHighlights(GameManager gm, Camera cam)
         {
@@ -524,6 +596,7 @@ namespace IstanbulGolgeleri
                 "1 / 2 / 3: karakter seç (iki kez: odakla) · Tab: sıradaki · Sol tık: yürü / etkileşim · Shift + tık: koş",
                 "A / S / D / F: yetenekler · Sağ tık / Esc: iptal · C: çömel · E: taşı / bırak · T: baygını bağla",
                 "Space: Plan Modu · Enter: planı uygula · Shift + 1/2/3: tek karakter · Backspace: planları sil",
+                "N (basılı): zamanı 3× hızlandır · Ctrl + saldırı: indir ve omuzla · F2: zorluk (Kolay / Normal / Zor)",
                 "F5 / K: kayıt · F9 / L: yükle · V: koniler · H (basılı): vurgula · Q (basılı): göz · J: defter · I: kartlar · F8: tekrar testi",
                 "Kamera: ok tuşları / ekran kenarı / orta tuş · Z / X: döndür · tekerlek: yakınlaştır · G: odakla",
                 "",
@@ -546,13 +619,32 @@ namespace IstanbulGolgeleri
 
         void DrawEnd(float W, float H, string ttl, string body, Color c, GameManager gm)
         {
-            GUI.DrawTexture(new Rect(0, 0, W, H), Tex(new Color(0f, 0f, 0f, 0.55f)));
-            Rect r = new Rect(W * 0.5f - 220f, H * 0.5f - 100f, 440f, 200f);
+            GUI.DrawTexture(new Rect(0, 0, W, H), Tex(new Color(0f, 0f, 0f, 0.6f)));
+            var badges = gm.Victory ? gm.BadgeResults : null;
+            float bh = badges != null ? 30f + badges.Count * 34f : 0f;
+            Rect r = new Rect(W * 0.5f - 250f, H * 0.5f - (200f + bh) * 0.5f, 500f, 200f + bh);
             GUI.DrawTexture(r, panelTex);
-            GUI.Label(new Rect(r.x, r.y + 18f, r.width, 30f), ttl, new GUIStyle(centerSt) { fontSize = 22, fontStyle = FontStyle.Bold, normal = { textColor = c } });
-            GUI.Label(new Rect(r.x + 24f, r.y + 60f, r.width - 48f, 70f), body, new GUIStyle(centerSt) { fontSize = 13, wordWrap = true });
-            string stats = "Süre " + FormatTime(gm.PlayTime) + "  ·  Alarm " + gm.AlarmCount + "  ·  Etkisiz " + gm.TakedownCount + (gm.SecretsTotal > 0 ? "  ·  Gizli not " + gm.SecretsFound + "/" + gm.SecretsTotal : "");
-            GUI.Label(new Rect(r.x, r.y + 150f, r.width, 24f), stats, new GUIStyle(centerSt) { fontSize = 12, normal = { textColor = Muted } });
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, 2f), Tex(c));
+            GUI.Label(new Rect(r.x, r.y + 14f, r.width, 28f), ttl, new GUIStyle(centerSt) { fontSize = 20, fontStyle = FontStyle.Bold, normal = { textColor = c } });
+            GUI.Label(new Rect(r.x + 24f, r.y + 46f, r.width - 48f, 36f), body, new GUIStyle(centerSt) { fontSize = 12, wordWrap = true });
+            var ss = new GUIStyle(txtSmall) { fontSize = 12, alignment = TextAnchor.MiddleCenter, wordWrap = false };
+            GUI.Label(new Rect(r.x, r.y + 92f, r.width, 18f), "Süre " + FormatTime(gm.PlayTime) + "   ·   Zorluk " + Difficulty.Name + "   ·   Alarm " + gm.AlarmCount, ss);
+            GUI.Label(new Rect(r.x, r.y + 112f, r.width, 18f), "Öldürme " + gm.Kills + "   ·   Bayıltma " + gm.Knockouts + "   ·   Kaza " + gm.Accidents, ss);
+            GUI.Label(new Rect(r.x, r.y + 132f, r.width, 18f), "Kayıt " + gm.SaveCount + "   ·   Yükleme " + gm.LoadCount + (gm.SecretsTotal > 0 ? "   ·   Gizli not " + gm.SecretsFound + "/" + gm.SecretsTotal : ""), ss);
+            if (!string.IsNullOrEmpty(gm.LastAlarmReason) && gm.GameOver)
+                GUI.Label(new Rect(r.x + 20f, r.y + 152f, r.width - 40f, 18f), "Son alarm: " + gm.LastAlarmReason, new GUIStyle(ss) { wordWrap = true, normal = { textColor = new Color(1f, 0.7f, 0.6f) } });
+            if (badges == null) return;
+            float y = r.y + 176f;
+            GUI.Label(new Rect(r.x + 24f, y, r.width - 48f, 18f), "ROZETLER  " + badges.FindAll(b => b.earned).Count + " / " + badges.Count, new GUIStyle(txtTiny) { fontStyle = FontStyle.Bold, normal = { textColor = Gold } });
+            y += 22f;
+            foreach (var b in badges)
+            {
+                Color bc = b.earned ? Gold : b.everEarned ? new Color(0.75f, 0.7f, 0.55f) : new Color(0.5f, 0.5f, 0.52f);
+                GUI.DrawTexture(new Rect(r.x + 24f, y + 4f, 10f, 10f), Tex(b.earned ? Gold : new Color(0.3f, 0.3f, 0.32f)));
+                GUI.Label(new Rect(r.x + 42f, y, 200f, 16f), b.name + (b.earned ? "" : b.everEarned ? " (daha önce kazanıldı)" : ""), new GUIStyle(txtBold) { fontSize = 12, normal = { textColor = bc } });
+                GUI.Label(new Rect(r.x + 42f, y + 15f, r.width - 66f, 16f), b.desc, new GUIStyle(txtTiny) { normal = { textColor = b.earned ? Paper : Muted } });
+                y += 34f;
+            }
         }
 
         void Shadow(Rect r, string text, GUIStyle st)

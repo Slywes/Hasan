@@ -25,6 +25,44 @@ namespace IstanbulGolgeleri
         /// <summary>Haldun'un liderliği: sahadayken her karaktere ikinci (ardışık) bir emir.</summary>
         public readonly Dictionary<PlayerUnit, Order> PlannedSecond = new Dictionary<PlayerUnit, Order>();
         readonly Dictionary<PlayerUnit, Order> followUps = new Dictionary<PlayerUnit, Order>();
+        /// <summary>Plan Modu: her planlı emrin "vuruş anına" kadar tahmini süresi (sn). Eşzamanlamayı görmek için.</summary>
+        public readonly Dictionary<PlayerUnit, float> PlanEta = new Dictionary<PlayerUnit, float>();
+        float etaTimer;
+
+        void UpdatePlanEta()
+        {
+            etaTimer -= Time.unscaledDeltaTime;
+            if (etaTimer > 0f) return;
+            etaTimer = 0.25f;
+            PlanEta.Clear();
+            foreach (var kv in Planned) if (kv.Key != null) PlanEta[kv.Key] = EstimateSeconds(kv.Key, kv.Value);
+        }
+
+        static readonly UnityEngine.AI.NavMeshPath etaPath = new UnityEngine.AI.NavMeshPath();
+
+        public static float EstimateSeconds(PlayerUnit u, Order o)
+        {
+            Vector3 to = PlannedPoint(o, u);
+            float reach = 0.2f, act = 0f;
+            float speed = u.Crouched ? u.crouchSpeed : (o.run ? u.runSpeed : u.walkSpeed);
+            if (o.type == OrderType.Ability && o.ability >= 0 && o.ability < u.abilities.Count)
+            {
+                var a = u.abilities[o.ability];
+                act = a.useTime;
+                if (a.kind == AbilityKind.MeleeLethal || a.kind == AbilityKind.MeleeKnockout || a.kind == AbilityKind.Charm) reach = a.range;
+                else if (a.kind == AbilityKind.Rifle || a.kind == AbilityKind.Shotgun || a.kind == AbilityKind.Shout) reach = 9999f;
+                else reach = a.range;
+            }
+            else if (o.type == OrderType.Interact && o.interactable != null) { act = o.interactable.UseTimeFor(u); reach = 1.1f; }
+            else if (o.type == OrderType.PickUp) { act = 0.5f; reach = 1.4f; }
+            float dist = 0f;
+            if (UnityEngine.AI.NavMesh.CalculatePath(u.transform.position, to, UnityEngine.AI.NavMesh.AllAreas, etaPath) && etaPath.corners.Length > 1)
+                for (int i = 1; i < etaPath.corners.Length; i++) dist += Vector3.Distance(etaPath.corners[i - 1], etaPath.corners[i]);
+            else dist = Vector3.Distance(u.transform.position, to);
+            dist = Mathf.Max(0f, dist - reach);
+            return dist / Mathf.Max(0.5f, speed) + act;
+        }
+
         public bool LeaderPresent { get { var gm = GameManager.Instance; if (gm == null) return false; foreach (var p in gm.Players) if (p != null && p.leader && !p.IsDead && !p.aiControlled) return true; return false; } }
 
         /// <summary>H basılıyken: etkileşimli nesneler, saklanma yerleri ve muhafızlar vurgulanır.</summary>
@@ -113,6 +151,7 @@ namespace IstanbulGolgeleri
             }
 
             UpdateFollowUps();
+            UpdatePlanEta();
             UpdateHover(gm);
             HandleKeys(gm);
             HandleMouse(gm);
@@ -180,6 +219,7 @@ namespace IstanbulGolgeleri
             if (def != null)
             {
                 Order o = Order.Use(TargetingAbility, HoverEnemy, mouseGround, HoverInteractable);
+                o.carryAfter = GameInput.Held(GKey.LeftCtrl);
                 string err = Selected.CanUse(TargetingAbility, HoverEnemy, mouseGround, HoverInteractable);
                 if (err != null) { gm.Push(err, ToastKind.Warn); return; }
                 Give(o);
@@ -223,6 +263,8 @@ namespace IstanbulGolgeleri
             EyeActive = GameInput.Held(GKey.Q);
             if (GameInput.Down(GKey.Backspace) && Planned.Count > 0) { Planned.Clear(); PlannedSecond.Clear(); gm.Push("Bütün planlar silindi.", ToastKind.Info); }
             if (GameInput.Down(GKey.F8)) gm.StartReplayCheck();
+            gm.FastForward = GameInput.Held(GKey.N) && !gm.PlanMode;
+            if (GameInput.Down(GKey.F2)) { Difficulty.Cycle(); gm.Push("Zorluk: " + Difficulty.Describe() + " (Can ve mermi farkı R ile yeniden başlatınca geçerli.)", ToastKind.Info); }
             if (GameInput.Down(GKey.C)) Selected.ToggleCrouch();
             if (GameInput.Down(GKey.E)) CarryKey();
             if (GameInput.Down(GKey.Space)) TogglePlan(gm);
@@ -390,8 +432,14 @@ namespace IstanbulGolgeleri
                         else
                         {
                             HintValid = err == null;
-                            string ctx = (def.kind == AbilityKind.MeleeLethal || def.kind == AbilityKind.MeleeKnockout)
-                                ? " · " + PlayerUnit.ContextName(Selected.PreviewContext(def, HoverEnemy)) : "";
+                            string ctx = "";
+                            if (def.kind == AbilityKind.MeleeLethal || def.kind == AbilityKind.MeleeKnockout)
+                            {
+                                var c = Selected.PreviewContext(def, HoverEnemy);
+                                ctx = " · " + PlayerUnit.ContextName(c) + " · " + (def.useTime * PlayerUnit.ContextTime(c)).ToString("0.0") + " sn · ses " + (def.noise * PlayerUnit.ContextNoise(c)).ToString("0.0") + " m" + (GameInput.Held(GKey.LeftCtrl) ? " · indir + omuzla" : " · Ctrl: indir + omuzla");
+                            }
+                            else if (def.kind == AbilityKind.Rifle)
+                                ctx = " · " + Vector3.Distance(Selected.transform.position, HoverEnemy.transform.position).ToString("0") + " / " + def.range.ToString("0") + " m · ses " + def.noise.ToString("0") + " m";
                             Hint = err ?? def.name + ": " + HoverEnemy.DisplayName + ctx + " · tıkla";
                         }
                         break;
@@ -543,7 +591,7 @@ namespace IstanbulGolgeleri
             for (int i = n; i < eyeLines.Count; i++) eyeLines[i].positionCount = 0;
         }
 
-        static Vector3 PlannedPoint(Order o, PlayerUnit u)
+        public static Vector3 PlannedPoint(Order o, PlayerUnit u)
         {
             switch (o.type)
             {

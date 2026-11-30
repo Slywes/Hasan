@@ -21,7 +21,9 @@ namespace IstanbulGolgeleri
         /// <summary>Görüşü kesebilen her şey (birimler ve saklanma hacimleri hariç).</summary>
         public static int ObstacleMask => ~(1 << IgnoreRaycastLayer);
 
-        public static float RangeOf(Enemy e) => e.elite ? EliteRange : Range;
+        public static float RangeOf(Enemy e) => e.rangeOverride > 0f ? e.rangeOverride : e.elite ? EliteRange : Range;
+        /// <summary>Görüş açısı. Çatı nişancısı gibi özel muhafızlar dar ve uzun koni kullanır.</summary>
+        public static float FovOf(Enemy e) => e.fovOverride > 0f ? e.fovOverride : Fov;
 
         /// <summary>
         /// Muhafız bir yer noktasını görebiliyor mu? lit=true: hedef yanan bir fenerin ışığında,
@@ -36,7 +38,7 @@ namespace IstanbulGolgeleri
             if (dist > 0.6f)
             {
                 Vector3 fwd = e.transform.forward; fwd.y = 0f;
-                if (Vector3.Angle(fwd, flat) > Fov * 0.5f) return false;
+                if (Vector3.Angle(fwd, flat) > FovOf(e) * 0.5f) return false;
             }
             // Yükseklik kuralı: muhafızdan 1,5 m'den yüksekteysen sadece ayaktayken görünürsün.
             if (!isBody && crouched && groundPos.y - origin.y > 1.5f) return false;

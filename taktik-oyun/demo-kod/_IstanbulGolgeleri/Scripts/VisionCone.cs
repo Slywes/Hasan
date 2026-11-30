@@ -21,6 +21,7 @@ namespace IstanbulGolgeleri
         MeshRenderer brightR, stripeR, fillR;
         static Texture2D stripeTex;
         static Material brightMat, stripeMat, fillMat;
+        Material bMat, sMat, fMat; // her koninin kendi malzemesi (renk muhafızın durumunu gösterir)
 
         readonly Vector3[] brightV = new Vector3[Rays + 2];
         readonly int[] brightT = new int[Rays * 3];
@@ -35,9 +36,10 @@ namespace IstanbulGolgeleri
         {
             if (enemy == null) enemy = GetComponent<Enemy>();
             EnsureMaterials();
-            brightMesh = MakeMeshObject("Koni_Duz", brightMat, out brightR);
-            stripeMesh = MakeMeshObject("Koni_Cizgili", stripeMat, out stripeR);
-            fillMesh = MakeMeshObject("Koni_Dolum", fillMat, out fillR);
+            bMat = new Material(brightMat); sMat = new Material(stripeMat); fMat = new Material(fillMat);
+            brightMesh = MakeMeshObject("Koni_Duz", bMat, out brightR);
+            stripeMesh = MakeMeshObject("Koni_Cizgili", sMat, out stripeR);
+            fillMesh = MakeMeshObject("Koni_Dolum", fMat, out fillR);
             for (int i = 0; i < Rays; i++)
             {
                 brightT[i * 3] = 0; brightT[i * 3 + 1] = i + 1; brightT[i * 3 + 2] = i + 2;
@@ -105,9 +107,12 @@ namespace IstanbulGolgeleri
             Vector3 origin = enemy.transform.position;
             float yaw = enemy.transform.eulerAngles.y;
             float range = Vision.RangeOf(enemy);
+            fov = Vision.FovOf(enemy);
+            // Kör ya da sersem muhafızın konisi küçülür (görmüyor)
+            if (enemy.IsVulnerable) range = 1.5f;
             for (int i = 0; i <= Rays; i++)
             {
-                float a = (yaw - Vision.Fov * 0.5f + Vision.Fov * i / Rays) * Mathf.Deg2Rad;
+                float a = (yaw - fov * 0.5f + fov * i / Rays) * Mathf.Deg2Rad;
                 Vector3 dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
                 float high = Vision.CastFlat(origin, Vision.EyeHeight - 0.1f, dir, range);
                 float low = Vision.CastFlat(origin, Vision.LowRayHeight, dir, range);
@@ -115,8 +120,12 @@ namespace IstanbulGolgeleri
                 brightD[i] = Mathf.Min(Vision.Near, low, high);
             }
 
+            // Koni rengi = durum: yeşil sakin · pembe sohbette · gri kör/sersem · sarı-turuncu araştırıyor · kırmızı alarm
             Color baseC = enemy.InCombat ? new Color(0.95f, 0.3f, 0.25f)
+                        : enemy.IsVulnerable ? new Color(0.6f, 0.6f, 0.62f)
+                        : enemy.EngagedBy != null ? new Color(0.9f, 0.5f, 0.85f)
                         : enemy.State == EnemyState.Investigate ? new Color(1f, 0.7f, 0.25f)
+                        : enemy.DetectProgress > 0.01f ? new Color(1f, 0.85f, 0.3f)
                         : new Color(0.35f, 0.85f, 0.6f);
             bool strong = Highlighted == enemy || !ShowAll;
             float k = strong ? 1f : 0.75f;
@@ -128,7 +137,7 @@ namespace IstanbulGolgeleri
             brightMesh.vertices = brightV;
             brightMesh.triangles = brightT;
             brightMesh.RecalculateBounds();
-            brightMat.color = new Color(baseC.r, baseC.g, baseC.b, 0.33f * k);
+            bMat.color = new Color(baseC.r, baseC.g, baseC.b, 0.33f * k);
 
             // çizgili bölge
             for (int i = 0; i <= Rays; i++)
@@ -144,7 +153,7 @@ namespace IstanbulGolgeleri
             stripeMesh.uv = stripeUV;
             stripeMesh.triangles = stripeT;
             stripeMesh.RecalculateBounds();
-            stripeMat.color = new Color(baseC.r, baseC.g, baseC.b, 0.6f * k);
+            sMat.color = new Color(baseC.r, baseC.g, baseC.b, 0.6f * k);
 
             // sarı dolum
             float prog = enemy.InCombat ? 0f : enemy.DetectProgress;
@@ -157,13 +166,15 @@ namespace IstanbulGolgeleri
                 fillMesh.vertices = fillV;
                 fillMesh.triangles = brightT;
                 fillMesh.RecalculateBounds();
-                fillMat.color = new Color(1f, 0.84f, 0.15f, 0.55f);
+                fMat.color = new Color(1f, 0.84f, 0.15f, 0.55f);
             }
         }
 
-        static Vector3 Point(Vector3 origin, float yaw, int i, float d, float lift)
+        float fov = Vision.Fov;
+
+        Vector3 Point(Vector3 origin, float yaw, int i, float d, float lift)
         {
-            float a = (yaw - Vision.Fov * 0.5f + Vision.Fov * i / Rays) * Mathf.Deg2Rad;
+            float a = (yaw - fov * 0.5f + fov * i / Rays) * Mathf.Deg2Rad;
             return new Vector3(origin.x + Mathf.Sin(a) * d, origin.y + lift, origin.z + Mathf.Cos(a) * d);
         }
     }

@@ -67,6 +67,36 @@ namespace IstanbulGolgeleri
         public bool BellRung { get; private set; }
         public float RollCallTimer { get; private set; }
         public Vector3 LastAlarmPos { get; private set; }
+        public string LastAlarmReason { get; private set; } = "";
+
+        [Header("Görev sonu")]
+        [Tooltip("Görev sonunda rozetler değerlendirilsin mi (rıhtım testi evet, prolog hayır)")]
+        public bool useBadges = false;
+        public int Kills { get; set; }
+        public int Knockouts { get; set; }
+        public int Accidents { get; set; }
+        public int SaveCount { get; private set; }
+        public int LoadCount { get; private set; }
+        public bool FlagOfficerFromAbove { get; set; }
+        public bool FlagCharmTakedown { get; set; }
+        public bool FlagTriple { get; set; }
+        public List<Badges.Badge> BadgeResults { get; private set; }
+        /// <summary>N basılıyken zaman 3 kat hızlı akar (devriye izlemek için). Plan, ağır çekim ve alarmda kapalı.</summary>
+        public bool FastForward { get; set; }
+        readonly List<float> downTimes = new List<float>();
+
+        /// <summary>Her muhafız yere düştüğünde çağrılır (istatistik ve rozetler).</summary>
+        public void OnEnemyDown(Enemy e, bool wasEngaged)
+        {
+            if (e.IsDead && e.Accident) Accidents++;
+            else if (e.IsDead) Kills++;
+            else Knockouts++;
+            if (wasEngaged) FlagCharmTakedown = true;
+            float now = Time.time;
+            downTimes.Add(now);
+            downTimes.RemoveAll(t => now - t > 1f);
+            if (downTimes.Count >= 3) FlagTriple = true;
+        }
 
         /// <summary>Yoklamayı yapan subay (ayakta olan ilk elit). Yoksa yoklama yapılmaz.</summary>
         public Enemy Officer { get { foreach (var e in Enemies) if (e != null && e.elite && !e.IsDown) return e; return null; } }
@@ -172,7 +202,7 @@ namespace IstanbulGolgeleri
             if (SlowMotion && !wasSlow && spotted != null) Barks.Say(spotted, "spotted", true);
             Barks.Tick(this);
             UpdateReplayCheck();
-            if (!PlanMode && !GameOver && !CinematicPause && !Victory) Time.timeScale = SlowMotion ? slowMotionScale : 1f;
+            if (!PlanMode && !GameOver && !CinematicPause && !Victory) Time.timeScale = SlowMotion ? slowMotionScale : (FastForward && !AlarmActive ? 3f : 1f);
 
             for (int i = Toasts.Count - 1; i >= 0; i--)
                 if (Time.unscaledTime - Toasts[i].time > 3.2f) Toasts.RemoveAt(i);
@@ -184,7 +214,7 @@ namespace IstanbulGolgeleri
         /// Çan varsa ve çalmadıysa: YEREL alarm. Fark eden bağırır, sadece bağırışı duyanlar gelir, biri çana koşar.
         /// Çan çaldıysa ya da haritada çan yoksa: GENEL alarm, herkes harekete geçer.
         /// </summary>
-        public void RaiseAlarm(Vector3 pos, Enemy spotter)
+        public void RaiseAlarm(Vector3 pos, Enemy spotter, string reason = null)
         {
             if (GameOver) return;
             bool global = BellRung || Bell == null;
@@ -192,6 +222,8 @@ namespace IstanbulGolgeleri
             if (first)
             {
                 AlarmCount++;
+                // "Neden yakalandım": kim, neyi gördü / duydu (D-19)
+                if (!string.IsNullOrEmpty(reason)) { LastAlarmReason = reason; Push("Neden: " + reason, ToastKind.Warn); }
                 Push(global ? "ALARM!" : "Fark edildin! Muhafız yardım çağırıyor.", ToastKind.Alarm);
                 foreach (var p in Players) if (p != null && !p.IsDead) { Barks.Say(p, "alarm", true); break; }
             }
@@ -413,6 +445,7 @@ namespace IstanbulGolgeleri
             if (Victory) return;
             Victory = true;
             Time.timeScale = 0f;
+            if (useBadges) BadgeResults = Badges.Evaluate(this);
             Push("Görev tamamlandı!", ToastKind.Good);
         }
 
@@ -470,6 +503,7 @@ namespace IstanbulGolgeleri
         {
             if (GameOver || Victory) { Push("Şu an kayıt alınamaz.", ToastKind.Warn); return; }
             saveJson = SaveSystem.Capture(this);
+            SaveCount++;
             PlayerPrefs.SetString(PrefKey, saveJson);
             PlayerPrefs.Save();
             LastSaveRealtime = Time.realtimeSinceStartup;
@@ -485,6 +519,7 @@ namespace IstanbulGolgeleri
             Victory = false;
             PlanMode = false;
             Time.timeScale = 1f;
+            LoadCount++;
             SaveSystem.Restore(this, json);
             if (LastSaveRealtime < 0f) LastSaveRealtime = Time.realtimeSinceStartup;
             Push("Kayıt yüklendi.", ToastKind.Info);
@@ -504,6 +539,12 @@ namespace IstanbulGolgeleri
         {
             Victory = true;
             Time.timeScale = 0f;
+        }
+
+        public void ApplyStats(int kills, int kos, int acc, bool fAbove, bool fCharm, bool fTriple)
+        {
+            Kills = kills; Knockouts = kos; Accidents = acc; FlagOfficerFromAbove = fAbove; FlagCharmTakedown = fCharm; FlagTriple = fTriple;
+            downTimes.Clear();
         }
 
         public void ApplyGlobalState(bool alarm, float alarmTimer, bool alerted, bool hasDoc, float playTime, int alarms, int takedowns)

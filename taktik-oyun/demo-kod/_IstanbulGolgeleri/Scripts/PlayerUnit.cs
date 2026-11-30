@@ -76,6 +76,8 @@ namespace IstanbulGolgeleri
         public int ability;
         public Enemy target;
         public Interactable interactable;
+        /// <summary>Ctrl basılıyken verilen yakın dövüş emri: indirdikten sonra cesedi hemen omuzlar.</summary>
+        public bool carryAfter;
 
         public static Order MoveTo(Vector3 p, bool run) => new Order { type = OrderType.Move, point = p, run = run };
         public static Order Use(int ability, Enemy target, Vector3 point, Interactable it) => new Order { type = OrderType.Ability, ability = ability, target = target, point = point, interactable = it };
@@ -167,6 +169,7 @@ namespace IstanbulGolgeleri
         void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
+            maxHealth = Mathf.Max(1, maxHealth + Difficulty.HealthBonus);
             Health = maxHealth;
             InitAbilities();
         }
@@ -175,7 +178,7 @@ namespace IstanbulGolgeleri
         {
             cooldowns = new float[abilities.Count];
             ammo = new int[abilities.Count];
-            for (int i = 0; i < abilities.Count; i++) ammo[i] = abilities[i].ammo;
+            for (int i = 0; i < abilities.Count; i++) ammo[i] = abilities[i].ammo > 0 ? abilities[i].ammo + Difficulty.AmmoBonus : abilities[i].ammo;
         }
 
         void OnEnable() { if (GameManager.Instance != null && !GameManager.Instance.Players.Contains(this)) GameManager.Instance.Players.Add(this); }
@@ -298,7 +301,7 @@ namespace IstanbulGolgeleri
             }
         }
 
-        static float ContextTime(TakedownContext c)
+        public static float ContextTime(TakedownContext c)
         {
             switch (c)
             {
@@ -311,7 +314,7 @@ namespace IstanbulGolgeleri
             }
         }
 
-        static float ContextNoise(TakedownContext c)
+        public static float ContextNoise(TakedownContext c)
         {
             switch (c)
             {
@@ -532,9 +535,11 @@ namespace IstanbulGolgeleri
                                 NavMeshHit nh;
                                 if (NavMesh.SamplePosition(new Vector3(land.x, t.transform.position.y, land.z), out nh, 1.5f, NavMesh.AllAreas) && agent != null) agent.Warp(nh.position);
                             }
+                            bool wasElite = t.elite;
                             if (lethal) t.Kill(false); else t.KnockOut(ctx == TakedownContext.Front);
                             GameManager.Instance.TakedownCount++;
                             var gm = GameManager.Instance;
+                            if (ctx == TakedownContext.FromAbove && wasElite) gm.FlagOfficerFromAbove = true;
                             Vector3 wp;
                             if (ctx == TakedownContext.WaterEdge && HidingSpot.NearWater(t.transform.position, 1.6f, out wp))
                             {
@@ -553,6 +558,8 @@ namespace IstanbulGolgeleri
                                 else if (ctx == TakedownContext.Front) gm.Push("Önden saldırı: boğuşma sesi çıktı.", ToastKind.Warn);
                             }
                             Barks.Say(this, lethal ? "takedown" : "knockout");
+                            // Ctrl ile verildiyse: indir ve hemen omuzla (tek girdi)
+                            if (o.carryAfter && !t.Sunk && !t.Hidden && t.CarriedBy == null && Carrying.Count < carryCapacity) { Carrying.Add(t); t.PickUpBy(this); UpdateSpeed(); }
                         });
                     });
                     break;

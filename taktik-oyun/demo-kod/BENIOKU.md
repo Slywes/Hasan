@@ -1,3 +1,50 @@
+# Demo Prototip v0.9: "Okunabilirlik, Zorluk ve Görev Sonu"
+
+v0.9, oynanış araştırmasındaki eksik listesinden kalan öncelikli maddeleri kapatıyor. Oyuncu artık ne olduğunu, neden yakalandığını ve planının ne zaman gerçekleşeceğini görüyor. Görev sonunda istatistikler ve rozetler var.
+
+**v0.9'da yeni:**
+- **Koni rengi = muhafızın durumu:**
+  - yeşil: sakin
+  - sarı: seni fark etmek üzere
+  - turuncu: araştırıyor
+  - pembe: Leyla'yla sohbette
+  - gri ve küçük: kör ya da sersem
+  - kırmızı: alarmda
+- **Düzeltme:** önceki sürümlerde bütün koniler ortak malzeme kullandığı için aynı renkte görünüyordu. Artık her koni kendi rengini taşıyor.
+- **"Neden yakalandım?":** her alarmda sağ üstte nedeni yazar. Örneğin "Muhafız (Korkak) Leyla'yı gördü · 8 m · ayaktaydı", "ışıktaydı" ya da "silah sesi duydu". Görev başarısız olursa son alarmın nedeni bitiş ekranında da görünür.
+- **Plan zamanlaması:** planlı her emrin hedefinde "Haldun · 2,4 sn" gibi vuruşa kalan süre yazar. İki ya da daha fazla plan varsa üstte "Zamanlama: … · fark 0,4 sn" çıkar. Fark 0,6 sn'nin altındaysa yeşil (birbirini görmeden düşerler), 1,5 sn'nin üstündeyse kırmızı ("biri erken davranacak").
+- **Hedeflerken kesin bilgi:** yakın dövüşte bağlam, süre ve ses yarıçapı yazar ("Arkadan (hızlı) · 0,6 sn · ses 1,7 m"). Tüfekte mesafe ve menzil yazar ("14 / 18 m · ses 9 m").
+- **İndir ve omuzla (Ctrl + saldırı):** tek tıkla muhafızı indirir ve cesedi hemen omuzlar.
+- **Zamanı hızlandır (N basılı):** devriyeyi beklerken zaman 3 kat hızlı akar (üstte ">> 3×"). Ağır çekimde, alarmda ve Plan Modu'nda çalışmaz.
+- **Ekran dışı işaretler:** ekran dışında seni fark etmek üzere olan (sarı "!"), sana ateş eden (kırmızı "!") ya da çana koşan ("ÇAN") muhafız, ekranın kenarında işaretlenir.
+- **Çatı nişancısı (m7):** hanın çatısında, 40°'lik dar ama 18 m'lik uzun konisi var. Han merdiveninden arkasına çıkılabilir.
+- **Zorluk (F2):** Kolay / Normal / Zor. Koniler ve kurallar hiç değişmez. Değişenler:
+
+| | Tespit hızı | Muhafız nişanı | Can | Mermi |
+|---|---|---|---|---|
+| Kolay | %30 yavaş | geç | +1 | +1 |
+| Normal | — | — | — | — |
+| Zor | %50 hızlı | çabuk | −1 | — |
+
+  Seçim kalıcıdır. Can ve mermi farkı R ile yeniden başlatınca uygulanır.
+- **Görev sonu:** süre, zorluk, alarm, öldürme, bayıltma, kaza, kayıt ve yükleme sayısı, gizli not.
+- **8 rozet** (kazanılanlar kalıcı olarak saklanır):
+
+| Rozet | Koşul |
+|---|---|
+| Hayalet | Hiç alarm olmadan bitir |
+| Kansız | Kimseyi öldürmeden bitir (bayıltmak serbest) |
+| Kader de Bizden Yana | En az 2 muhafızı kazayla indir |
+| Yukarıdan Selam | Subayı çatıdan atlayarak indir |
+| Bir Fincan Kahve | Leyla'nın sohbete tuttuğu bir muhafızı indir |
+| Aynı Anda | 3 muhafızı 1 saniye içinde etkisiz hâle getir |
+| Saat Gibi | 10 dakikanın altında bitir |
+| Fransızca Bilen | Gizli notu oku |
+
+- **Yeni bilgi kartları:** zorluk, zamanı hızlandırmak, indir ve omuzla, plan zamanlaması, çatı nişancısı, neden yakalandım.
+
+---
+
 # Demo Prototip v0.8: "Karakter İmzaları" + sade arayüz
 
 **v0.8'de yeni:** Her karakterin artık **sadece kendisinin yapabildiği** işleri var. Aynı yeteneğin farklı isimli kopyaları çıkarıldı. Arayüz de küçültüldü ve sadeleştirildi.
@@ -231,6 +278,7 @@ Depodaki **sevk defterini** al ve **üç kişi birlikte** iskelenin ucundaki **y
 | Merdivene / sarmaşığa tıkla | Çık / in (sarmaşık sadece Leyla) |
 | Enter · Shift + 1/2/3 · Backspace | Bekleyen planı uygula · tek karakterinkini uygula · planları sil |
 | F8 | Tekrar testi (determinizm) |
+| N (basılı) · Ctrl + saldırı · F2 | Zamanı 3× hızlandır · indir ve omuzla · zorluk |
 | İmleç muhafızın üstünde | Bilgi kartı: tür, kişilik, durum |
 | Sağ tık / Esc | İptal |
 

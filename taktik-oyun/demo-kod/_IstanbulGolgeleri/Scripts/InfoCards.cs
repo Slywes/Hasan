@@ -167,6 +167,24 @@ namespace IstanbulGolgeleri
             Add("ilkyardim", CardCategory.Karakter, "İlk yardım (Hilmi)",
                 "Hilmi 2,5 m içindeki en yaralı arkadaşını 1 can iyileştirir. 3 sargı, sıhhiye çantasından dolar.",
                 "F: İlk yardım · onaylamak için tekrar bas");
+            Add("zorluk", CardCategory.YeniSistem, "Zorluk",
+                "F2 zorluğu değiştirir: Kolay, Normal, Zor. Koniler ve kurallar hiç değişmez; değişen tespit hızı, muhafızların nişan süresi, can ve mermidir.",
+                "F2: zorluk");
+            Add("hizlandir", CardCategory.YeniSistem, "Zamanı hızlandır",
+                "Devriyeyi beklerken N tuşunu basılı tut: zaman 3 kat hızlı akar. Ağır çekimde, alarmda ve Plan Modu'nda çalışmaz.",
+                "N (basılı): 3×");
+            Add("omuzla", CardCategory.YeniSistem, "İndir ve omuzla",
+                "Yakın dövüş saldırısına Ctrl basılıyken tıklarsan karakter muhafızı indirir ve cesedi hemen omuzlar. Tek tıkla iki iş.",
+                "Ctrl + saldırı");
+            Add("zamanlama", CardCategory.YeniSistem, "Plan zamanlaması",
+                "Plan Modu'nda her emrin hedefinde vuruşa kalan süre yazar, üstte de aradaki fark. Fark 0,6 sn'nin altındaysa (yeşil) iki muhafız birbirini görmeden düşer.",
+                "Space: plan · Enter: uygula");
+            Add("nisanci", CardCategory.Muhafiz, "Çatı nişancısı",
+                "Hanın çatısındaki nişancının konisi dar ama çok uzun (18 m). Aşağıdaki geniş alanı görür. Merdivenden arkasına çıkılır.",
+                "");
+            Add("neden", CardCategory.Ipucu, "Neden yakalandım?",
+                "Her alarmda sağ üstte nedeni yazar: kim, neyi gördü ya da duydu, sen ne yapıyordun (ayakta, ışıkta, çok yakın). Görev sonunda da son alarmın nedeni görünür.",
+                "");
             Add("arama", CardCategory.Muhafiz, "Alarm ve arama",
                 "Alarmda muhafızlar son görüldüğün yerin çevresini paylaşarak arar: çuvallara ve sandıklara da bakarlar. Uzaklaş, siper al, alarm sönene kadar bekle.",
                 "");
@@ -273,6 +291,11 @@ namespace IstanbulGolgeleri
             if (t > 50f) InfoCards.Show("goz");
             if (t > 70f) InfoCards.Show("kayit");
             if (t > 120f) InfoCards.Show("plan");
+            if (t > 12f) InfoCards.Show("zorluk");
+            if (t > 90f) InfoCards.Show("hizlandir");
+            if (t > 150f) InfoCards.Show("omuzla");
+            if (controller.Planned.Count >= 2) InfoCards.Show("zamanlama");
+            if (gm.AlarmCount > 0) InfoCards.Show("neden");
 
             foreach (var e in gm.Enemies)
                 if (e != null && e.IsDetectingPlayer) { InfoCards.Show("fark"); break; }
@@ -315,7 +338,8 @@ namespace IstanbulGolgeleri
             {
                 InfoCards.Show("kisilik");
                 if (he.elite) InfoCards.Show("subay");
-                if (he.stationary) InfoCards.Show("nobetci");
+                if (he.stationary && he.fovOverride <= 0f) InfoCards.Show("nobetci");
+                if (he.fovOverride > 0f) InfoCards.Show("nisanci");
                 var def = controller.Selected != null && controller.TargetingAbility >= 0 && controller.TargetingAbility < controller.Selected.abilities.Count
                     ? controller.Selected.abilities[controller.TargetingAbility] : null;
                 if (def != null && (def.kind == AbilityKind.MeleeLethal || def.kind == AbilityKind.MeleeKnockout)) InfoCards.Show("baglam");

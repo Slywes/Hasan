@@ -71,6 +71,8 @@ namespace IstanbulGolgeleri
         public uint rngState;
         public bool reinforcementsSpawned;
         public int scriptStep;
+        public int kills, knockouts, accidents;
+        public bool fAbove, fCharm, fTriple;
         public Vector3 reinforcementCenter;
         public List<UnitSave> units = new List<UnitSave>();
         public List<EnemySave> enemies = new List<EnemySave>();
@@ -101,6 +103,7 @@ namespace IstanbulGolgeleri
                 alarm = gm.AlarmActive, alarmTimer = gm.AlarmTimer, alerted = gm.Alerted, hasDocument = gm.HasDocument,
                 playTime = gm.PlayTime, alarmCount = gm.AlarmCount, takedownCount = gm.TakedownCount,
                 bellRung = gm.BellRung, rollCallTimer = gm.RollCallTimer, rngState = GameRandom.State, scriptStep = gm.ScriptStep,
+                kills = gm.Kills, knockouts = gm.Knockouts, accidents = gm.Accidents, fAbove = gm.FlagOfficerFromAbove, fCharm = gm.FlagCharmTakedown, fTriple = gm.FlagTriple,
                 reinforcementsSpawned = gm.Reinforcements != null && gm.Reinforcements.Spawned,
                 reinforcementCenter = gm.Reinforcements != null ? gm.Reinforcements.Center : Vector3.zero
             };
@@ -120,6 +123,7 @@ namespace IstanbulGolgeleri
             gm.ApplyGlobalState(d.alarm, d.alarmTimer, d.alerted, d.hasDocument, d.playTime, d.alarmCount, d.takedownCount);
             gm.ApplyGuardState(d.bellRung, d.rollCallTimer);
             gm.ScriptStep = d.scriptStep;
+            gm.ApplyStats(d.kills, d.knockouts, d.accidents, d.fAbove, d.fCharm, d.fTriple);
             if (d.rngState != 0) GameRandom.State = d.rngState;
 
             // Fenerler muhafızlardan önce (feneri yakmaya giden muhafız feneri sahiplenir)

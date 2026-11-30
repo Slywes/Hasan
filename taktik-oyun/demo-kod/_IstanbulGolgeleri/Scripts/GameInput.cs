@@ -12,7 +12,7 @@ namespace IstanbulGolgeleri
         Alpha1, Alpha2, Alpha3, G,
         Up, Down, Left, Right,
         F5, F9, Space, Escape, Tab, LeftShift,
-        T, J, I, Enter, F1, F8, Backspace
+        T, J, I, Enter, F1, F8, Backspace, F2, N, LeftCtrl
     }
 
     /// <summary>
@@ -64,6 +64,9 @@ namespace IstanbulGolgeleri
                 case GKey.F1: return Key.F1;
                 case GKey.F8: return Key.F8;
                 case GKey.Backspace: return Key.Backspace;
+                case GKey.F2: return Key.F2;
+                case GKey.N: return Key.N;
+                case GKey.LeftCtrl: return Key.LeftCtrl;
                 default: return Key.LeftShift;
             }
         }
@@ -115,6 +118,9 @@ namespace IstanbulGolgeleri
                 case GKey.F1: return KeyCode.F1;
                 case GKey.F8: return KeyCode.F8;
                 case GKey.Backspace: return KeyCode.Backspace;
+                case GKey.F2: return KeyCode.F2;
+                case GKey.N: return KeyCode.N;
+                case GKey.LeftCtrl: return KeyCode.LeftControl;
                 default: return KeyCode.LeftShift;
             }
         }

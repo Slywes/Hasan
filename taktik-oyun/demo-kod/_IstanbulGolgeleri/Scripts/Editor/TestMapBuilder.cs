@@ -130,6 +130,7 @@ namespace IstanbulGolgeleri.EditorTools
             gm.objectiveText = "Depodaki sevk defterini al ve üç kişi birlikte iskeledeki kayığa ulaşın.";
             gm.rollCallInterval = 100f;
             gm.shoutRadius = 15f;
+            gm.useBadges = true;
 
             // ---------------- Karakterler: her birinin kendine özgü imzası var (v0.8) ----------------
             var player = BuildPlayer("Haldun", "Güç · Liderlik", new Color(0.88f, 0.48f, 0.22f), new Vector3(-26f, 0f, 9f), 4, 3.5f, 2.0f, 2.8f, 2, new List<AbilityDef>
@@ -190,6 +191,11 @@ namespace IstanbulGolgeleri.EditorTools
             BuildEnemy(enemies, "m6", false, Trait.Cesur, new[] { RP(6.4f, 22.5f, 3f, 180f), RP(6.4f, 28.5f, 4f, 0f) });          // iskele devriyesi (batı kenarı: suya çekilebilir, tuzağın üstünden geçer)
 
             GiveLantern(m1); // rıhtım devriyesi fenerli: geçtiği yer aydınlanır
+
+            // Çatı nişancısı (v0.9): han çatısında, dar ve uzun koni. Merdivenden arkasına çıkılır.
+            var sniperRoute = new[] { new RoutePoint { position = new Vector3(20.5f, 5f, -8.9f), wait = 6f, lookYaw = 330f }, new RoutePoint { position = new Vector3(20.5f, 5f, -8.9f), wait = 6f, lookYaw = 300f } };
+            var m7 = BuildEnemy(enemies, "m7", false, Trait.Dikkatli, true, sniperRoute);
+            m7.fovOverride = 40f; m7.rangeOverride = 18f; m7.typeName = "Çatı nişancısı";
 
             // ---------------- Kaydet ----------------
             EditorSceneManager.MarkSceneDirty(scene);

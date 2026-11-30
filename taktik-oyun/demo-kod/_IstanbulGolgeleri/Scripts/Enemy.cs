@@ -32,6 +32,10 @@ namespace IstanbulGolgeleri
         public Trait trait = Trait.Normal;
         [Tooltip("Yerinden ayrılmaz: yem seslerine (nara, saat, taş) sadece başını çevirir. Cesede ve alarma yine tepki verir.")]
         public bool stationary = false;
+        [Tooltip("0 = varsayılan. Çatı nişancısı: dar (40°) ve uzun (18 m) koni.")]
+        public float fovOverride = 0f;
+        public float rangeOverride = 0f;
+        public string typeName = "";
 
         [Header("Rutin")]
         public List<RoutePoint> route = new List<RoutePoint>();
@@ -107,7 +111,7 @@ namespace IstanbulGolgeleri
         /// <summary>Yeni doğan muhafız (takviye): ilk karede alarma katılır.</summary>
         public void QueueAlarm(Vector3 p) { hasQueuedAlarm = true; queuedAlarm = p; }
         public Vector3 PostPosition => route.Count > 0 ? route[0].position : spawnPos;
-        public string DisplayName => elite ? "Subay" : stationary ? "Nöbetçi" : "Muhafız";
+        public string DisplayName => !string.IsNullOrEmpty(typeName) ? typeName : elite ? "Subay" : stationary ? "Nöbetçi" : "Muhafız";
         float blindTimer;
 
         NavMeshAgent agent;
@@ -295,7 +299,7 @@ namespace IstanbulGolgeleri
                     DetectProgress = bestDist;
                     return;
                 }
-                float rate = Vision.DetectRate * Traits.DetectMul(trait);
+                float rate = Vision.DetectRate * Traits.DetectMul(trait) * Difficulty.DetectMul;
                 if (gm.Alerted) rate *= 1.3f;
                 if (elite) rate *= 1.2f;
                 if (State == EnemyState.Investigate) rate *= 1.3f;
@@ -305,7 +309,7 @@ namespace IstanbulGolgeleri
                 {
                     if (best.Disguised) { best.SetDisguise(false); gm.Push(best.displayName + "'nın kılığı açığa çıktı!", ToastKind.Alarm); }
                     Barks.Guard(this, "spot", true);
-                    gm.RaiseAlarm(best.transform.position, this);
+                    gm.RaiseAlarm(best.transform.position, this, DisplayName + " (" + Traits.Name(trait) + ") " + best.displayName + "'u gördü · " + Mathf.RoundToInt(bestDist) + " m · " + (bestLit ? "ışıktaydı" : best.IsCrouchedForVision ? (bestDist <= Vision.Near ? "çok yakındı" : "çömelmişti ama yüksekte değildi") : "ayaktaydı"));
                 }
                 return;
             }
@@ -350,7 +354,7 @@ namespace IstanbulGolgeleri
                         {
                             Barks.Guard(this, "body", true);
                             gm.Push("Bir muhafız ceset buldu!", ToastKind.Alarm);
-                            gm.RaiseAlarm(body.transform.position, this);
+                            gm.RaiseAlarm(body.transform.position, this, DisplayName + " saklanmamış bir ceset buldu");
                         }
                     }
                     return;
@@ -389,7 +393,7 @@ namespace IstanbulGolgeleri
                 Vector3 flat = l.transform.position - transform.position; flat.y = 0f;
                 float d = flat.magnitude;
                 if (d > maxD) continue;
-                if (d > 1f && Vector3.Angle(fwd, flat) > Vision.Fov * 0.5f) continue;
+                if (d > 1f && Vector3.Angle(fwd, flat) > Vision.FovOf(this) * 0.5f) continue;
                 // Fener başı yüksekte: arada duvar yoksa görünür.
                 Vector3 head = l.transform.position + Vector3.up * 3.3f;
                 Vector3 dir = head - eye; float len = dir.magnitude;
@@ -489,7 +493,7 @@ namespace IstanbulGolgeleri
                     var t = reviveTarget; reviveTarget = null;
                     t.Revive();
                     Barks.Guard(this, "revived", true);
-                    GameManager.Instance.RaiseAlarm(t.transform.position, this);
+                    GameManager.Instance.RaiseAlarm(t.transform.position, this, DisplayName + " bayılan arkadaşını uyandırdı");
                     return;
                 }
                 if (relightLamp != null)
@@ -532,7 +536,7 @@ namespace IstanbulGolgeleri
             DetectProgress = 0f;
         }
 
-        float AimTime => trait == Trait.Cesur ? 0.6f : trait == Trait.Korkak ? 1.1f : 0.8f;
+        float AimTime => (trait == Trait.Cesur ? 0.6f : trait == Trait.Korkak ? 1.1f : 0.8f) * Difficulty.AimMul;
 
         void UpdateAlarm(float dt)
         {
@@ -630,7 +634,7 @@ namespace IstanbulGolgeleri
             }
             if (kind == NoiseKind.Gunshot)
             {
-                GameManager.Instance.RaiseAlarm(pos, this);
+                GameManager.Instance.RaiseAlarm(pos, this, DisplayName + " silah sesi duydu");
                 return;
             }
             if (kind == NoiseKind.Footstep && trait == Trait.Tembel) return;
@@ -698,6 +702,7 @@ namespace IstanbulGolgeleri
         void GoDown()
         {
             bool wasRunner = State == EnemyState.RunToBell;
+            bool wasEngaged = engagedBy != null;
             engagedBy = null;
             ReleaseLamp();
             ReleaseRevive();
@@ -711,6 +716,7 @@ namespace IstanbulGolgeleri
             Tint(IsDead ? 0.45f : 0.7f);
             if (lantern != null) lantern.enabled = false;
             if (wasRunner) GameManager.Instance.Push("Koşucu durduruldu! Çan çalmadı.", ToastKind.Good);
+            GameManager.Instance.OnEnemyDown(this, wasEngaged);
         }
 
         void UpdateDown(float dt)
