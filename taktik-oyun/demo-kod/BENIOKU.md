@@ -1,3 +1,39 @@
+# v2.0 (1. adım): Gerçek karakterler
+
+Geri bildirimin üzerine oyunu baştan "oyun gibi" yapıyoruz. Plan ve kroki: `docs/konsept/ch1-v2-kroki.png`. İlk adım **gerçek insanlar**.
+
+**Kaynak:** [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox): gerçekçi, iskeletli insan modelleri ve hareket yakalama (mocap) animasyonları, MIT lisansı (ticari kullanım serbest). Eşyalar Poly Haven, dokular ambientCG (ikisi de CC0). Lisanslar: `UCUNCU_TARAF_LISANSLAR.md`.
+
+### Kurulum (bir kez, Mac'te)
+1. Klasörü yine Assets'e kopyala.
+2. **İstanbul Gölgeleri → v2 · 1) Varlıkları İndir** → "Seçilenleri İndir". Yaklaşık **1,2 GB** iner (karakterler 680 MB, eşyalar 330 MB, dokular 100 MB, animasyonlar 60 MB). Bitince kendiliğinden projeye alır. Yarıda kalırsa tekrar bas, sadece eksikler iner.
+3. **İstanbul Gölgeleri → v2 · 2) Karakterleri ve Animasyonları Kur**.
+4. Herhangi bir sahneyi aç ve Play: **mankenler gerçek insanlarla değişir** (sahneleri yeniden kurmana gerek yok). Varlıklar yoksa eski mankenler kalır.
+
+### Kim kim
+| Rol | Model | Ek |
+|---|---|---|
+| Haldun | Male_Adult_07 | kasket |
+| Leyla | Female_Adult_11 | (kılıkta kıyafet tonu değişir) |
+| Hilmi | Male_Adult_03 | fes |
+| Selim | Male_Adult_02 | kasket |
+| Hasan | Male_Adult_05 | kasket |
+| Nuri Baba | Male_Adult_15 | entari, takke |
+| Muhafızlar | Male_Adult_08 / 11 | haki ton, kep |
+| Subay | Male_Adult_13 | koyu ton, subay kepi |
+| Kadınlar | Female_Adult_06 (başörtülü) / 10 (çarşaflı) | |
+
+### Nasıl hareket ediyorlar
+- **Mocap:** bekleme, yürüme (yavaş, normal, hızlı), koşma, çömelme, konuşma jestleri, dinleme, oturma. Hıza göre yumuşak karışım.
+- **Kişilik:** muhafızlar ara sıra **esner, kafa kaşır, etrafa bakınır, sinirli bekler** (tembel, dikkatli, korkak, cesur, meraklı).
+- **Konuşma:** sinematik ve sahnelerde konuşan karakter konuşma jestleri yapar, dinleyenler başını ona çevirir.
+- **Paketlerde olmayan eylemler** (bıçaklama, boğma, nişan, fırlatma, diz çökme, tırmanma, bağırma, kör olma, cesedi omuzlama, kurbanın çırpınması): Unity'nin insan kas sistemiyle animasyonun üstüne. Kasların yönü her modelde oyun başında ölçülür.
+- **Ölüm ve bayılma: ragdoll.** Gerçek fizikle yere yığılır, sonra donar. Taşınırken omuzda sarkar, bırakınca yeniden düşer.
+
+Sırada: Chapter 1 v2 haritası (krokideki düzen, obje obje: gerçek eşyalar ve dokular), duvar arkasını gösteren kamera, saklanma, yeni yetenekler, gerçek sesler.
+
+---
+
 # v1.7: Chapter 1 içerik derinliği
 
 **Chapter 1'i menüden yeniden kur** (Sığınak'ı da yeniden kurmana gerek yok, kod güncellemesi yeterli).

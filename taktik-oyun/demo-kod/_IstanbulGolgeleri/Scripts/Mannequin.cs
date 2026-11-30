@@ -112,8 +112,52 @@ namespace IstanbulGolgeleri
             return best;
         }
 
-        public Vector3 HeadPos => head != null ? head.position + Vector3.up * 0.08f : transform.position + Vector3.up * 1.65f;
-        public Vector3 ChestPos => chest != null ? chest.position + Vector3.up * 0.1f : transform.position + Vector3.up * 1.3f;
+        public Vector3 HeadPos => human != null && human.Head != null ? human.Head.position + Vector3.up * 0.1f : head != null ? head.position + Vector3.up * 0.08f : transform.position + Vector3.up * 1.65f;
+        public Vector3 ChestPos => human != null && human.Chest != null ? human.Chest.position + Vector3.up * 0.1f : chest != null ? chest.position + Vector3.up * 0.1f : transform.position + Vector3.up * 1.3f;
+
+        // ---------------- v2.0: gerçek insan modeli ----------------
+        InsanGovde human;
+        /// <summary>Gerçek insan modeliyle mi çiziliyor (Rocketbox)? Değilse manken.</summary>
+        public bool IsHuman => human != null;
+        public InsanGovde Human => human;
+        float idleTimer, nextIdle = 9f;
+
+        /// <summary>Bu figür için hangi gerçek model (Resources/Insan/{rol}).</summary>
+        string RoleFor()
+        {
+            string an = ActorName ?? "";
+            int h = Mathf.Abs((an + (enemy != null ? enemy.id : "") + transform.root.name).GetHashCode());
+            switch (preset)
+            {
+                case Preset.Haldun: return "Haldun";
+                case Preset.Leyla: return "Leyla";
+                case Preset.Hilmi: return "Hilmi";
+                case Preset.Selim: return "Selim";
+                case Preset.Guard: return h % 2 == 0 ? "Muhafiz1" : "Muhafiz2";
+                case Preset.Officer: return "Subay";
+                case Preset.Woman: return an.Contains("Tutuklu") || h % 3 == 0 ? "Kadin2" : "Kadin1";
+                case Preset.Civilian: return an.Contains("Nuri") ? "NuriBaba" : an.Contains("Hasan") ? "Hasan" : "Hasan";
+                default: return an.Contains("Yorgo") ? "Muhafiz2" : an.Contains("Genç") ? "Selim" : "Hasan";
+            }
+        }
+
+        bool TryHuman()
+        {
+            human = InsanGovde.Create(transform, RoleFor(), gameObject.layer);
+            if (human == null) return false;
+            Color khaki = new Color(0.72f, 0.74f, 0.55f);
+            switch (preset)
+            {
+                case Preset.Haldun: human.AddHat(InsanGovde.Hat.Kasket, new Color(0.22f, 0.19f, 0.16f)); break;
+                case Preset.Hilmi: human.AddHat(InsanGovde.Hat.Fes, new Color(0.62f, 0.1f, 0.09f)); break;
+                case Preset.Selim: human.AddHat(InsanGovde.Hat.Kasket, new Color(0.32f, 0.33f, 0.36f)); break;
+                case Preset.Guard: human.Tint(khaki); human.AddHat(InsanGovde.Hat.Kep, new Color(0.42f, 0.44f, 0.32f)); break;
+                case Preset.Officer: human.Tint(new Color(0.55f, 0.55f, 0.62f)); human.AddHat(InsanGovde.Hat.SubayKep, new Color(0.16f, 0.16f, 0.2f)); break;
+                case Preset.Civilian: if (!ActorName.Contains("Nuri")) human.AddHat(InsanGovde.Hat.Fes, new Color(0.6f, 0.12f, 0.1f)); break;
+                case Preset.Man: human.AddHat(ActorName.Contains("Hasan") ? InsanGovde.Hat.Kasket : InsanGovde.Hat.Fes, ActorName.Contains("Hasan") ? new Color(0.3f, 0.25f, 0.18f) : new Color(0.6f, 0.12f, 0.1f)); break;
+            }
+            return true;
+        }
         public Vector3 Facing { get { Vector3 f = transform.forward; f.y = 0f; return f.sqrMagnitude > 0.001f ? f.normalized : Vector3.forward; } }
 
         void OnEnable() { if (!all.Contains(this)) all.Add(this); }
@@ -135,7 +179,11 @@ namespace IstanbulGolgeleri
         readonly List<Renderer> clothesParts = new List<Renderer>();
 
         /// <summary>Kılık değiştirme: ana kıyafet rengini değiştirir.</summary>
-        public void SetClothesColor(Color c) { foreach (var r in clothesParts) if (r != null) r.sharedMaterial = Mat(c); }
+        public void SetClothesColor(Color c)
+        {
+            if (human != null) { human.Tint(Color.Lerp(Color.white, c, 0.55f)); return; }
+            foreach (var r in clothesParts) if (r != null) r.sharedMaterial = Mat(c);
+        }
 
         void Awake() { Build(); }
 
@@ -148,6 +196,15 @@ namespace IstanbulGolgeleri
             enemy = GetComponentInParent<Enemy>();
             // eski kapsül gövde kalıntılarını temizle
             foreach (var r in GetComponents<Renderer>()) r.enabled = false;
+            // v2.0: indirilmiş gerçek insan modeli varsa onu kullan (yoksa aşağıdaki manken kurulur)
+            if (TryHuman())
+            {
+                lastPos = transform.position;
+                seed = Mathf.Abs(GetInstanceID() * 0.137f) % 10f;
+                lastYaw = transform.eulerAngles.y;
+                nextIdle = 7f + seed;
+                return;
+            }
 
             float k = height / 1.78f;
             float sw = 0.2f * bulk;            // omuz yarım genişliği
@@ -342,6 +399,7 @@ namespace IstanbulGolgeleri
                 AudioManager.Instance?.Play("step", transform.position, vol, 0.15f, 26f);
             }
             lastStepSign = sgn;
+            if (human != null) { DriveHuman(pose, crouch, carry, dt); return; }
             if (carry) Carry(ref p);
             Action(pose, ref p);
             Reactions(pose, ref p);
@@ -401,6 +459,221 @@ namespace IstanbulGolgeleri
             yaw = Mathf.Clamp(yaw, -75f, 75f);
             p.head.y = yaw * 0.7f; p.chest.y += yaw * 0.25f;
             p.head.x += Mathf.Sin(t * 0.8f + GetInstanceID()) * 2f;
+        }
+
+        // ================= v2.0: gerçek insan sürüşü =================
+        static readonly string[] TalkStates = { "Konus", "Konus2", "KonusSakin", "KonusCoskulu" };
+
+        void DriveHuman(string pose, bool crouch, bool carry, float dt)
+        {
+            var h = human;
+            var gm = GameManager.Instance;
+            bool cine = (unit == null && enemy == null) || (gm != null && gm.CinematicPause);
+            h.UseUnscaledTime(cine);
+            float t = Time.unscaledTime;
+
+            // ---- ölü / baygın: yerde ragdoll, taşınırken omuzda
+            if (pose == "dead")
+            {
+                bool carried = enemy != null && enemy.CarriedBy != null;
+                if (carried)
+                {
+                    if (h.RagdollOn) h.SetRagdoll(false);
+                    transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    transform.localPosition = new Vector3(0f, -0.1f, -0.85f);
+                    h.Play("Hareket", 0.1f, 0f, true); h.SetSpeed(0f, 0f);
+                    h.Set(InsanGovde.K.RArmFwd, 0.9f); h.Set(InsanGovde.K.LArmFwd, 0.9f);
+                    h.Set(InsanGovde.K.RLegFwd, 0.5f); h.Set(InsanGovde.K.LLegFwd, 0.45f);
+                    h.Set(InsanGovde.K.RKnee, 0.35f); h.Set(InsanGovde.K.LKnee, 0.3f);
+                    h.Set(InsanGovde.K.HeadDown, 0.6f);
+                    h.ApplyMuscles();
+                    return;
+                }
+                transform.localRotation = Quaternion.identity; transform.localPosition = Vector3.zero;
+                if (!h.RagdollOn) h.SetRagdoll(true, transform.forward * 0.8f + Vector3.up * 0.2f);
+                h.TickRagdoll(dt);
+                return;
+            }
+            if (h.RagdollOn) { h.SetRagdoll(false); transform.localRotation = Quaternion.identity; transform.localPosition = Vector3.zero; }
+
+            // ---- temel durum: hareket, çömelme, oturma, konuşma
+            var sp = FindSpeaker();
+            bool speaking = SpeakerActive && sp == this;
+            bool action = pose != "idle" && pose != "run" && pose != "look" && pose != "sit" && pose != "row" && pose != "lean" && pose != "talk";
+            bool still = smoothSpeed < 0.35f;
+            string state = crouch ? "ComelHareket" : "Hareket";
+            if (pose == "sit" || pose == "row") state = h.HasState("Otur") ? "Otur" : "Hareket";
+            else if (still && !action && (speaking || pose == "talk")) state = TalkStates[Mathf.Abs(speakerSeed + GetInstanceID()) % TalkStates.Length];
+            else if (still && pose == "look") state = "EtrafaBak";
+            h.SetSpeed(crouch ? 0f : smoothSpeed, crouch ? smoothSpeed : 0f);
+
+            // bekleme çeşitleri: kişiliğe göre ara sıra esner, kafa kaşır, etrafa bakar
+            if (state == "Hareket" && still && pose == "idle" && !speaking && !cine)
+            {
+                idleTimer += dt;
+                if (idleTimer > nextIdle)
+                {
+                    idleTimer = 0f; nextIdle = 9f + (seed * 1.7f) % 8f;
+                    string v = PickIdleVariant();
+                    if (v != null) { h.Play(v, 0.35f, 3.6f); }
+                }
+                if (h.Locked) { HumanOverlay(pose, carry, t); h.ApplyMuscles(); return; }
+            }
+            else idleTimer = 0f;
+            h.Play(state, still ? 0.3f : 0.18f, 0f, !still || action || speaking);
+
+            HumanOverlay(pose, carry, t);
+            // çömelerek yürürken gövde eğik ve alçak
+            if (crouch && !still)
+            {
+                h.Set(InsanGovde.K.SpineFwd, 0.45f, 0.8f); h.Set(InsanGovde.K.ChestFwd, 0.25f, 0.8f);
+                h.Set(InsanGovde.K.RKnee, 0.55f, 0.7f); h.Set(InsanGovde.K.LKnee, 0.55f, 0.7f);
+                h.Set(InsanGovde.K.RLegFwd, 0.25f, 0.5f); h.Set(InsanGovde.K.LLegFwd, 0.25f, 0.5f);
+                h.Set(InsanGovde.K.HeadDown, -0.25f, 0.6f);
+                h.Drop(0.32f, 1f);
+            }
+            h.ApplyMuscles();
+        }
+
+        string PickIdleVariant()
+        {
+            if (enemy != null)
+            {
+                switch (enemy.trait)
+                {
+                    case Trait.Tembel: return seed > 5f ? "Esne" : "KafaKasi";
+                    case Trait.Dikkatli: return "EtrafaBak";
+                    case Trait.Korkak: return "Sinirli";
+                    case Trait.Cesur: return "Ofkeli";
+                    case Trait.Merakli: return "EtrafaBak";
+                }
+                return seed > 6f ? "Oksur" : seed > 3f ? "Bekle2" : "Toz";
+            }
+            if (unit != null) return preset == Preset.Hilmi ? "Dusun" : preset == Preset.Leyla ? "Bekle2" : preset == Preset.Haldun ? "EtrafaBak" : "Toz";
+            return "Bekle2";
+        }
+
+        /// <summary>Animasyonun üstüne eylem ve tepki kas pozları (bıçak, boğma, nişan, fırlatma, taşıma, kurban, dinleme...).</summary>
+        void HumanOverlay(string pose, bool carry, float t)
+        {
+            var h = human;
+            float pr = unit != null && unit.InAction ? unit.ActionProgress : Mathf.Clamp01(actionT / 0.8f);
+            float at = actionT;
+            switch (pose)
+            {
+                case "stab":
+                {
+                    float grab = Mathf.Clamp01(pr / 0.25f), wind = Mathf.Clamp01((pr - 0.15f) / 0.3f), hit = Mathf.Clamp01((pr - 0.5f) / 0.12f);
+                    hit = 1f - (1f - hit) * (1f - hit);
+                    h.Set(InsanGovde.K.LArmFwd, 0.85f, grab); h.Set(InsanGovde.K.LArmUp, 0.25f, grab); h.Set(InsanGovde.K.LElbow, 0.55f, grab);
+                    h.Set(InsanGovde.K.RArmFwd, Mathf.Lerp(-0.1f, 0.95f, hit), Mathf.Max(wind, hit)); h.Set(InsanGovde.K.RArmUp, Mathf.Lerp(0.75f, 0.2f, hit), Mathf.Max(wind, hit));
+                    h.Set(InsanGovde.K.RElbow, Mathf.Lerp(0.85f, 0.1f, hit), Mathf.Max(wind, hit));
+                    h.Set(InsanGovde.K.SpineFwd, Mathf.Lerp(-0.1f, 0.35f, hit), 0.8f); h.Set(InsanGovde.K.ChestTwist, Mathf.Lerp(-0.4f, 0.3f, hit), 0.8f);
+                    h.Set(InsanGovde.K.RKnee, 0.25f * grab, 0.6f); h.Set(InsanGovde.K.LKnee, 0.35f * grab, 0.6f); h.Drop(0.08f * grab);
+                    break;
+                }
+                case "choke":
+                {
+                    float lk = Mathf.Clamp01(pr / 0.2f), sh = Mathf.Sin(at * 16f) * 0.08f * (1f - pr);
+                    h.Set(InsanGovde.K.LArmFwd, 0.8f, lk); h.Set(InsanGovde.K.LArmUp, 0.35f, lk); h.Set(InsanGovde.K.LElbow, 0.95f + sh, lk);
+                    h.Set(InsanGovde.K.RArmFwd, 0.75f, lk); h.Set(InsanGovde.K.RArmUp, 0.3f, lk); h.Set(InsanGovde.K.RElbow, 0.9f - sh, lk);
+                    h.Set(InsanGovde.K.SpineFwd, Mathf.Lerp(0.2f, -0.35f, pr), 0.9f); h.Set(InsanGovde.K.ChestTwist, Mathf.Sin(at * 9f) * 0.15f * (1f - pr), 0.6f);
+                    h.Set(InsanGovde.K.RKnee, 0.45f * pr, 0.8f); h.Set(InsanGovde.K.LKnee, 0.55f * pr, 0.8f); h.Drop(0.16f * pr);
+                    break;
+                }
+                case "grabbed":
+                {
+                    float p = attackerProgress, sh = Mathf.Sin(at * 19f) * 0.12f * (1f - p * 0.8f);
+                    h.Set(InsanGovde.K.RArmFwd, 0.55f + sh, 1f); h.Set(InsanGovde.K.RArmUp, 0.65f, 1f); h.Set(InsanGovde.K.RElbow, 0.95f, 1f);
+                    h.Set(InsanGovde.K.LArmFwd, 0.55f - sh, 1f); h.Set(InsanGovde.K.LArmUp, 0.65f, 1f); h.Set(InsanGovde.K.LElbow, 0.95f, 1f);
+                    h.Set(InsanGovde.K.HeadDown, -0.6f + sh, 1f); h.Set(InsanGovde.K.SpineFwd, -0.3f, 1f);
+                    h.Set(InsanGovde.K.RKnee, 0.7f * p, 1f); h.Set(InsanGovde.K.LKnee, 0.6f * p, 1f); h.Set(InsanGovde.K.RLegFwd, 0.3f * p, 1f); h.Drop(0.38f * p);
+                    break;
+                }
+                case "stabbed":
+                {
+                    float hit = Mathf.Clamp01((attackerProgress - 0.5f) / 0.15f);
+                    h.Set(InsanGovde.K.SpineFwd, -0.5f * hit, 1f); h.Set(InsanGovde.K.HeadDown, -0.7f * hit, 1f);
+                    h.Set(InsanGovde.K.RArmUp, 0.5f * hit, 1f); h.Set(InsanGovde.K.LArmUp, 0.5f * hit, 1f);
+                    h.Set(InsanGovde.K.RKnee, 0.3f * hit, 1f); h.Set(InsanGovde.K.LKnee, 0.2f * hit, 1f);
+                    break;
+                }
+                case "aim":
+                {
+                    float k = Mathf.Clamp01(at / 0.25f);
+                    h.Set(InsanGovde.K.RArmFwd, 0.85f, k); h.Set(InsanGovde.K.RArmUp, 0.15f, k); h.Set(InsanGovde.K.RElbow, 0.4f, k);
+                    h.Set(InsanGovde.K.LArmFwd, 0.95f, k); h.Set(InsanGovde.K.LArmUp, 0.05f, k); h.Set(InsanGovde.K.LElbow, 0.15f, k);
+                    h.Set(InsanGovde.K.ChestTwist, -0.25f, k); h.Set(InsanGovde.K.HeadDown, 0.12f, k);
+                    break;
+                }
+                case "throw":
+                {
+                    float k = Mathf.Clamp01(at / 0.3f);
+                    h.Set(InsanGovde.K.RArmUp, Mathf.Lerp(0.95f, 0.3f, k), 1f); h.Set(InsanGovde.K.RArmFwd, Mathf.Lerp(-0.4f, 0.95f, k), 1f);
+                    h.Set(InsanGovde.K.RElbow, Mathf.Lerp(0.75f, 0.05f, k), 1f); h.Set(InsanGovde.K.SpineFwd, Mathf.Lerp(-0.2f, 0.35f, k), 0.9f);
+                    h.Set(InsanGovde.K.ChestTwist, Mathf.Lerp(-0.5f, 0.35f, k), 0.9f); h.Set(InsanGovde.K.LArmFwd, 0.5f, 0.7f);
+                    break;
+                }
+                case "kneel":
+                {
+                    float w = Mathf.Sin(at * 7f) * 0.1f;
+                    h.Set(InsanGovde.K.RLegFwd, 0.9f, 1f); h.Set(InsanGovde.K.RKnee, 0.95f, 1f); h.Set(InsanGovde.K.LLegFwd, 0.1f, 1f); h.Set(InsanGovde.K.LKnee, 0.95f, 1f);
+                    h.Drop(0.5f, 1f); h.Set(InsanGovde.K.SpineFwd, 0.45f, 1f); h.Set(InsanGovde.K.HeadDown, 0.45f, 1f);
+                    h.Set(InsanGovde.K.RArmFwd, 0.65f + w, 1f); h.Set(InsanGovde.K.RElbow, 0.55f, 1f); h.Set(InsanGovde.K.LArmFwd, 0.55f - w, 1f); h.Set(InsanGovde.K.LElbow, 0.5f, 1f);
+                    break;
+                }
+                case "interact":
+                    h.Set(InsanGovde.K.RArmFwd, 0.65f + Mathf.Sin(at * 6f) * 0.06f, 0.9f); h.Set(InsanGovde.K.RElbow, 0.45f, 0.9f); h.Set(InsanGovde.K.SpineFwd, 0.2f, 0.7f); h.Set(InsanGovde.K.HeadDown, 0.3f, 0.7f);
+                    break;
+                case "shout":
+                    h.Set(InsanGovde.K.RArmUp, 0.35f, 1f); h.Set(InsanGovde.K.LArmUp, 0.35f, 1f); h.Set(InsanGovde.K.RArmFwd, 0.4f, 1f); h.Set(InsanGovde.K.LArmFwd, 0.4f, 1f);
+                    h.Set(InsanGovde.K.HeadDown, -0.35f, 1f); h.Set(InsanGovde.K.SpineFwd, -0.15f, 1f);
+                    break;
+                case "climb":
+                {
+                    float a = Mathf.Sin(at * 9f);
+                    h.Set(InsanGovde.K.RArmUp, 0.95f, 1f); h.Set(InsanGovde.K.LArmUp, 0.95f, 1f); h.Set(InsanGovde.K.RArmFwd, 0.6f + a * 0.2f, 1f); h.Set(InsanGovde.K.LArmFwd, 0.6f - a * 0.2f, 1f);
+                    h.Set(InsanGovde.K.RLegFwd, 0.4f + a * 0.3f, 1f); h.Set(InsanGovde.K.LLegFwd, 0.4f - a * 0.3f, 1f); h.Set(InsanGovde.K.RKnee, 0.6f, 1f); h.Set(InsanGovde.K.LKnee, 0.6f, 1f);
+                    break;
+                }
+                case "blind":
+                case "stagger":
+                    h.Set(InsanGovde.K.RArmFwd, 0.75f, 1f); h.Set(InsanGovde.K.RArmUp, 0.55f, 1f); h.Set(InsanGovde.K.RElbow, 0.97f, 1f);
+                    h.Set(InsanGovde.K.LArmFwd, 0.75f, 1f); h.Set(InsanGovde.K.LArmUp, 0.55f, 1f); h.Set(InsanGovde.K.LElbow, 0.97f, 1f);
+                    h.Set(InsanGovde.K.SpineFwd, pose == "stagger" ? 0.4f : 0.15f, 1f); h.Set(InsanGovde.K.SpineSide, Mathf.Sin(at * 5f) * 0.25f, 1f);
+                    break;
+                case "lean":
+                    h.Set(InsanGovde.K.SpineFwd, 0.6f, 1f); h.Set(InsanGovde.K.ChestFwd, 0.3f, 1f); h.Set(InsanGovde.K.HeadDown, 0.4f + Mathf.Sin(t * 0.7f) * 0.1f, 1f);
+                    h.Set(InsanGovde.K.RArmFwd, 0.55f, 1f); h.Set(InsanGovde.K.LArmFwd, 0.5f, 1f); h.Set(InsanGovde.K.RElbow, 0.25f, 1f); h.Set(InsanGovde.K.LElbow, 0.2f, 1f);
+                    break;
+                case "row":
+                {
+                    float a = Mathf.Sin(t * 1.9f);
+                    h.Set(InsanGovde.K.RArmFwd, 0.6f - a * 0.25f, 1f); h.Set(InsanGovde.K.LArmFwd, 0.6f - a * 0.25f, 1f);
+                    h.Set(InsanGovde.K.RElbow, 0.4f + a * 0.3f, 1f); h.Set(InsanGovde.K.LElbow, 0.4f + a * 0.3f, 1f); h.Set(InsanGovde.K.SpineFwd, 0.15f + a * 0.2f, 1f);
+                    break;
+                }
+            }
+            if (carry)
+            {
+                // omuzdaki cesedi iki eliyle tutar, hafif öne eğik
+                h.Set(InsanGovde.K.RArmUp, 0.9f, 0.9f); h.Set(InsanGovde.K.RArmFwd, 0.2f, 0.9f); h.Set(InsanGovde.K.RElbow, 0.9f, 0.9f);
+                h.Set(InsanGovde.K.LArmUp, 0.75f, 0.9f); h.Set(InsanGovde.K.LArmFwd, 0.35f, 0.9f); h.Set(InsanGovde.K.LElbow, 0.85f, 0.9f);
+                h.Set(InsanGovde.K.SpineFwd, 0.25f, 0.8f);
+            }
+            // muhafız şüphelenince başını oyuncuya çevirir; dinleyen konuşana döner
+            Vector3? lookAt = null; float lw = 0f;
+            if (enemy != null && enemy.SeenPlayer != null && !enemy.InCombat) { lookAt = enemy.SeenPlayer.transform.position; lw = Mathf.Clamp01(enemy.DetectProgress * 3f + 0.3f); }
+            else if (SpeakerActive) { var sp = FindSpeaker(); if (sp != null && sp != this && (sp.transform.position - transform.position).sqrMagnitude < 196f) { lookAt = sp.transform.position; lw = 0.85f; } }
+            if (lookAt.HasValue)
+            {
+                Vector3 d = lookAt.Value - transform.position; d.y = 0f;
+                if (d.sqrMagnitude > 0.01f)
+                {
+                    float yaw = Mathf.Clamp(Vector3.SignedAngle(transform.forward, d, Vector3.up), -80f, 80f);
+                    h.Set(InsanGovde.K.HeadTurn, yaw / 80f, lw); h.Set(InsanGovde.K.ChestTwist, yaw / 240f, lw * 0.7f);
+                }
+            }
         }
 
         void Apply(Transform t, Vector3 target, float k)

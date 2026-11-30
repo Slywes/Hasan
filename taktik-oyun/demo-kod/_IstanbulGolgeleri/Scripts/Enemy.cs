@@ -1006,7 +1006,9 @@ namespace IstanbulGolgeleri
         void SetLyingPose(bool lying, bool animate = false)
         {
             if (model == null) return;
-            bool man = model.GetComponent<Mannequin>() != null; // manken ayak tabanından, eski kapsül ortasından döner
+            var mq = model.GetComponent<Mannequin>();
+            if (mq != null && mq.IsHuman) { lieT = -1f; return; } // v2.0: gerçek insan modeli ragdoll ile kendisi düşer
+            bool man = mq != null; // manken ayak tabanından, eski kapsül ortasından döner
             // yüzüstü ya da sırtüstü: kimliğe göre sabit (kayıttan yükleyince aynı kalır)
             float sign = (id != null && (id.Length % 2 == 0)) ? 1f : -1f;
             Quaternion rot = lying ? Quaternion.Euler(90f * sign, 0f, 0f) : Quaternion.identity;
