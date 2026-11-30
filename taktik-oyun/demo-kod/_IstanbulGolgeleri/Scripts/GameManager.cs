@@ -148,6 +148,7 @@ namespace IstanbulGolgeleri
         void Awake()
         {
             Instance = this;
+            if (GetComponent<ErrorOverlay>() == null) gameObject.AddComponent<ErrorOverlay>();
             ObjectiveItem.BaseObjective = null;
             Time.timeScale = 1f;
             Barks.Reset();

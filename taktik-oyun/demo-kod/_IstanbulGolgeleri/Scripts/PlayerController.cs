@@ -38,7 +38,8 @@ namespace IstanbulGolgeleri
             foreach (var kv in Planned) if (kv.Key != null) PlanEta[kv.Key] = EstimateSeconds(kv.Key, kv.Value);
         }
 
-        static readonly UnityEngine.AI.NavMeshPath etaPath = new UnityEngine.AI.NavMeshPath();
+        // Not: Unity nesneleri alan başlatıcısında oluşturulamaz (sahne yüklenirken hata verir), ilk kullanımda oluşturulur.
+        static UnityEngine.AI.NavMeshPath etaPath;
 
         public static float EstimateSeconds(PlayerUnit u, Order o)
         {
@@ -56,6 +57,7 @@ namespace IstanbulGolgeleri
             else if (o.type == OrderType.Interact && o.interactable != null) { act = o.interactable.UseTimeFor(u); reach = 1.1f; }
             else if (o.type == OrderType.PickUp) { act = 0.5f; reach = 1.4f; }
             float dist = 0f;
+            if (etaPath == null) etaPath = new UnityEngine.AI.NavMeshPath();
             if (UnityEngine.AI.NavMesh.CalculatePath(u.transform.position, to, UnityEngine.AI.NavMesh.AllAreas, etaPath) && etaPath.corners.Length > 1)
                 for (int i = 1; i < etaPath.corners.Length; i++) dist += Vector3.Distance(etaPath.corners[i - 1], etaPath.corners[i]);
             else dist = Vector3.Distance(u.transform.position, to);
