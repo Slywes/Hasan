@@ -14,7 +14,10 @@ namespace IstanbulGolgeleri
         public Transform destination;
         public bool climbersOnly = false;
 
-        public override bool CanUse(PlayerUnit u) => u != null && destination != null && u.Carrying.Count == 0 && (!climbersOnly || u.climber);
+        /// <summary>Karakter bu ucun yüksekliğinde mi? (yerdeyken üst uç, çatıdayken alt uç kullanılamaz)</summary>
+        public bool AtThisLevel(PlayerUnit u) => u != null && Mathf.Abs(u.transform.position.y - transform.position.y) < 1.2f;
+
+        public override bool CanUse(PlayerUnit u) => u != null && destination != null && AtThisLevel(u) && u.Carrying.Count == 0 && (!climbersOnly || u.climber);
 
         public override void Use(PlayerUnit u)
         {
@@ -24,7 +27,7 @@ namespace IstanbulGolgeleri
 
         public string WhyNot(PlayerUnit u)
         {
-            if (u == null) return null;
+            if (u == null || !AtThisLevel(u)) return null;
             if (u.Carrying.Count > 0) return "Ceset taşırken tırmanılmaz.";
             if (climbersOnly && !u.climber) return "Buraya sadece Leyla tırmanabilir.";
             return null;

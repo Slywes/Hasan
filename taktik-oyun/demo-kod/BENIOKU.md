@@ -1,4 +1,30 @@
-# Demo Prototip v0.5: "Rıhtım Testi · Türün Temeli"
+# Demo Prototip v0.6: "Rıhtım Testi · Dikey ve Takviye"
+
+Gri kutu test haritası. v0.5'in üstüne **dikey katman** (çatılar, tırmanma, yükseklik kuralı, yukarıdan atlama), **takviye kuvvet**, **kaynak döngüsü** ve **fenerli devriye** eklendi.
+
+**v0.6'da yeni:**
+- **Tırmanma:** gümrük binasının doğu duvarında ve hanın batı duvarında **merdiven** (herkes), kulübenin güney duvarında **sarmaşık** (sadece **Leyla**). Merdivene tıkla: karakter çıkar ya da iner. Ceset taşırken tırmanılmaz. Haldun ya da Hilmi sarmaşığa tıklarsa "Buraya sadece Leyla tırmanabilir" der.
+- **Yükseklik kuralı:** muhafızdan 1,5 m'den yüksekteyken **çömelirsen görünmezsin**, ayaktaysan görünürsün.
+- **Yukarıdan atlamak:** çatıdayken 4 m içindeki bir muhafıza yakın dövüş yeteneğiyle saldırırsan üstüne atlarsın (%20 hızlı, sessiz). İpucunda "Yukarıdan atla" yazar. Örnek: Haldun gümrük çatısından subayın (m4) üstüne kancayla atlar. Leyla kulübe çatısından rıhtım devriyesinin üstüne.
+- **Takviye:** hanın kuzey kapısı kışla. Haritada "Kışla · çan çalarsa 3 asker" yazar. Çan çalarsa 3 asker çıkar, alarm yerine koşar ve alarm sönse de orada nöbete kalır. Kayıtta takviyeler de saklanır.
+- **Kaynak döngüsü:**
+  - **Mermi sandığı** (depo batısında): Hilmi'ye +2 mermi, bir kez.
+  - **Sıhhiye çantası** (kulübenin yanında): Leyla'ya +3 sargı, bir kez.
+  - **Çalar saat artık tek:** çaldıktan sonra yerde kalır, Hilmi gidip **geri almalı** (bekleme süresi yok).
+  - Vurulduktan sonra 1,2 sn dokunulmazlık (v0.5).
+- **Fenerli devriye:** rıhtım devriyesi (m1) elinde fener taşıyor. Önündeki halka aydınlık: orada çömelmek gizlemez, başka muhafızlar da seni uzaktan görebilir. İndirince feneri söner.
+- **Yeni bilgi kartları:** tırmanma, yükseklik, yukarıdan atlamak, takviye, ikmal, fenerli devriye.
+
+## v0.6'da denenecekler
+- **Çatıdan subay:** Haldun'la gümrük merdiveninden çık, çatının kuzey kenarında çömel, subay (m4) yakınken kancayla üstüne atla.
+- **Leyla'nın çatısı:** sarmaşıktan kulübe çatısına çık, fenerli devriye altından geçerken atla.
+- **Çatıdan gözetle:** han çatısında çömelip avluyu izle, kimse seni görmez.
+- **Takviyeyi gör:** bilerek çanı çaldır ve kışladan çıkan askerleri izle (F9 ile geri dön).
+- **Saati geri al:** Hilmi'nin saatini kullan, çaldıktan sonra gidip al.
+
+---
+
+## v0.5: "Türün Temeli"
 
 Gri kutu test haritası. Oynanış araştırmasının (`docs/12-oynanis-sistemleri-arastirmasi.md`) çıkardığı "türün temel sözleşmesi" eksikleri kapatıldı: bekleyen plan, göz işareti, vurgulama, baktırma, doğru ayılma kuralı, sabit nöbetçi, subayı sersemletme, tekrarlanabilir kayıt.
 
@@ -107,6 +133,7 @@ Depodaki **sevk defterini** al ve **üç kişi birlikte** iskelenin ucundaki **y
 | V · F1 | Koniler · yardım |
 | H (basılı) · Q (basılı) | Vurgulama · göz işareti |
 | F | 4. yetenek: Haldun taş · Leyla sargı · Hilmi bozuk para |
+| Merdivene / sarmaşığa tıkla | Çık / in (sarmaşık sadece Leyla) |
 | Enter · Shift + 1/2/3 · Backspace | Bekleyen planı uygula · tek karakterinkini uygula · planları sil |
 | F8 | Tekrar testi (determinizm) |
 | İmleç muhafızın üstünde | Bilgi kartı: tür, kişilik, durum |
@@ -139,14 +166,16 @@ Depodaki **sevk defterini** al ve **üç kişi birlikte** iskelenin ucundaki **y
 - **Depo:** içeri girince çatı kaybolur. İçeride bir muhafız ve görev eşyası var.
 
 ## Geri bildirim için sorular
-1. Bilgi kartlarının boyutu ve yeri iyi mi? Okumaya vakit oluyor mu, oyunu kapatıyor mu?
-2. Bağlam hamleleri ipucunda anlaşılıyor mu? Pusu ve suya çekme tatmin edici mi?
-3. Yeni kazalar (varil, tuzak) bulunabiliyor ve zamanlanabiliyor mu?
-4. Koşucu ve çan sistemi heyecanlı mı, yoksa cezalandırıcı mı hissettiriyor? Koşucuyu durdurmak için yeterli zaman var mı?
-5. Yoklama sayacı baskı yaratıyor mu? 100 saniye az mı, çok mu?
-6. Kişilikler bilgi kartından anlaşılıyor mu? Oyun içinde farklı davrandıklarını fark ettin mi?
-7. Fener ışığı kuralı (ışıkta çömelmek gizlemez) anlaşılır mı?
-8. Koniler ve çizgili bölge anlaşılır mı?
-9. Sarı dolum ve ağır çekim adil hissettiriyor mu?
-10. Hangi çözüm en eğlenceliydi, hangisi sıkıcıydı?
-11. Takıldığın ya da hata gördüğün bir yer oldu mu? (Konsol hatalarını kopyala)
+1. Çatılar ve yukarıdan atlama eğlenceli mi? Merdivenler kolay bulunuyor mu?
+2. Takviye ve kaynak sınırı (mermi, sargı, tek saat) baskı yaratıyor mu?
+3. Bilgi kartlarının boyutu ve yeri iyi mi? Okumaya vakit oluyor mu, oyunu kapatıyor mu?
+4. Bağlam hamleleri ipucunda anlaşılıyor mu? Pusu ve suya çekme tatmin edici mi?
+5. Yeni kazalar (varil, tuzak) bulunabiliyor ve zamanlanabiliyor mu?
+6. Koşucu ve çan sistemi heyecanlı mı, yoksa cezalandırıcı mı hissettiriyor? Koşucuyu durdurmak için yeterli zaman var mı?
+7. Yoklama sayacı baskı yaratıyor mu? 100 saniye az mı, çok mu?
+8. Kişilikler bilgi kartından anlaşılıyor mu? Oyun içinde farklı davrandıklarını fark ettin mi?
+9. Fener ışığı kuralı (ışıkta çömelmek gizlemez) anlaşılır mı?
+10. Koniler ve çizgili bölge anlaşılır mı?
+11. Sarı dolum ve ağır çekim adil hissettiriyor mu?
+12. Hangi çözüm en eğlenceliydi, hangisi sıkıcıydı?
+13. Takıldığın ya da hata gördüğün bir yer oldu mu? (Konsol hatalarını kopyala)

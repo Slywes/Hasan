@@ -104,6 +104,24 @@ namespace IstanbulGolgeleri
             Add("nobetci", CardCategory.Muhafiz, "Sabit nöbetçi",
                 "Bazı nöbetçiler yerinden ayrılmaz: nara, saat ve taş sadece başını çevirir. Onları yemle değil, arkadan ya da Plan Modu'yla al.",
                 "");
+            Add("tirmanma", CardCategory.Cevre, "Tırmanma",
+                "Merdivenleri herkes kullanır. Sarmaşık ve cumbalara sadece Leyla tırmanır. Ceset taşırken tırmanılmaz.",
+                "Merdivene tıkla: çık / in");
+            Add("yukseklik", CardCategory.YeniSistem, "Yükseklik",
+                "Muhafızdan yüksekteyken çömelirsen seni göremez, ayaktaysan görür. Çatılar hem gözetleme yeri hem saklanma yeridir.",
+                "C: çömel");
+            Add("yukaridan", CardCategory.YeniSistem, "Yukarıdan atlamak",
+                "Çatıdayken 4 m içindeki bir muhafıza yakın dövüş yeteneğiyle saldırırsan üstüne atlarsın: hızlı ve sessiz. Haldun'un kancasıyla subaya da işler.",
+                "");
+            Add("takviye", CardCategory.Muhafiz, "Takviye",
+                "Çan çalarsa kışla kapısından 3 asker çıkar, alarm yerine koşar ve alarm sönse de orada nöbete kalır. Harita bu sayıyı baştan gösterir.",
+                "");
+            Add("ikmal", CardCategory.Cevre, "İkmal",
+                "Hilmi'nin mermisi ve Leyla'nın sargısı sınırlıdır. Haritadaki mermi sandığı ve sıhhiye çantası bir kez doldurur. Hilmi'nin tek bir çalar saati var: çaldıktan sonra gidip geri al.",
+                "Sandığa tıkla: ikmal");
+            Add("fenerli", CardCategory.Muhafiz, "Fenerli devriye",
+                "Elinde fener taşıyan muhafız önündeki halkayı aydınlatır. O ışıkta çömelmek gizlemez, başka muhafızlar da seni uzaktan görebilir. Feneri, sahibini indirince söner.",
+                "");
             Add("arama", CardCategory.Muhafiz, "Alarm ve arama",
                 "Alarmda muhafızlar son görüldüğün yerin çevresini paylaşarak arar: çuvallara ve sandıklara da bakarlar. Uzaklaş, siper al, alarm sönene kadar bekle.",
                 "");
@@ -218,6 +236,18 @@ namespace IstanbulGolgeleri
                     if (it is HangingCrate || it is RollingBarrels) InfoCards.Show("kaza");
                     else if (it is TrapPlank) { InfoCards.Show("kaza"); InfoCards.Show("tuzak"); }
                 }
+                if (p.IsElevated) InfoCards.Show("yukseklik");
+                if (gm.Reinforcements != null && Flat(pp, gm.Reinforcements.transform.position) < 12f) InfoCards.Show("takviye");
+                foreach (var e in gm.Enemies)
+                    if (e != null && e.LanternLit && Flat(pp, e.transform.position) < 12f) { InfoCards.Show("fenerli"); break; }
+                foreach (var it in gm.Interactables)
+                {
+                    if (it == null) continue;
+                    float d2 = Flat(pp, it.InteractPosition);
+                    if (d2 > 6f) continue;
+                    if (it is Climbable) InfoCards.Show("tirmanma");
+                    else if (it is SupplyCrate || it is AlarmClock) InfoCards.Show("ikmal");
+                }
                 if (HidingSpot.IsInsideConcealment(pp) && p.Crouched)
                 {
                     foreach (var e in gm.Enemies)
@@ -235,6 +265,7 @@ namespace IstanbulGolgeleri
                     ? controller.Selected.abilities[controller.TargetingAbility] : null;
                 if (def != null && (def.kind == AbilityKind.MeleeLethal || def.kind == AbilityKind.MeleeKnockout)) InfoCards.Show("baglam");
                 if (def != null && he.elite && def.kind != AbilityKind.Rifle && !def.worksOnElite) InfoCards.Show("sersem");
+                if (def != null && controller.Selected.IsElevated && (def.kind == AbilityKind.MeleeLethal || def.kind == AbilityKind.MeleeKnockout)) InfoCards.Show("yukaridan");
             }
             if (controller.HoverInteractable is LockedDoor ld && ld.IsLocked) InfoCards.Show("kilit");
 
@@ -250,6 +281,7 @@ namespace IstanbulGolgeleri
             var tdef = controller.Selected != null && controller.TargetingAbility >= 0 && controller.TargetingAbility < controller.Selected.abilities.Count ? controller.Selected.abilities[controller.TargetingAbility] : null;
             if (tdef != null && tdef.kind == AbilityKind.Glance) InfoCards.Show("tas");
             if (gm.AlarmActive) InfoCards.Show("arama");
+            if (gm.BellRung) InfoCards.Show("takviye");
             if (gm.Officer != null && !gm.AlarmActive && gm.RollCallTimer < 25f) InfoCards.Show("yoklama");
         }
 

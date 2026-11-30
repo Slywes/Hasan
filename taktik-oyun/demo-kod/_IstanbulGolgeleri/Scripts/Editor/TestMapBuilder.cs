@@ -102,6 +102,14 @@ namespace IstanbulGolgeleri.EditorTools
             BuildBarrels(world);
             BuildTrapPlank(world);
 
+            // ---------------- v0.6: dikey katman, ikmal, takviye ----------------
+            BuildLadder(world, "Gumruk_Merdiveni", new Vector3(14.15f, 0f, -14f), 6f, new Vector3(14.9f, 0f, -14f), new Vector3(13.2f, 6f, -14f), false);
+            BuildLadder(world, "Han_Merdiveni", new Vector3(17.85f, 0f, -12f), 5f, new Vector3(17.1f, 0f, -12f), new Vector3(18.8f, 5f, -12f), false);
+            BuildLadder(world, "Kulube_Sarmasigi", new Vector3(-24f, 0f, 11.85f), 3f, new Vector3(-24f, 0f, 11.1f), new Vector3(-24f, 3f, 12.8f), true);
+            BuildSupply(world, "Mermi_Sandigi", "mermi_sandigi", new Vector3(-23.3f, 0f, -10f), AbilityKind.Rifle, 2, new Color(0.3f, 0.36f, 0.22f));
+            BuildSupply(world, "Sihhiye_Cantasi", "sihhiye_cantasi", new Vector3(-27.2f, 0f, 13f), AbilityKind.Heal, 3, new Color(0.85f, 0.85f, 0.8f));
+            BuildBarracks(world);
+
             // ---------------- Kayık ve çıkış ----------------
             var boat = Box(world, "Yorgo'nun_Kayigi", new Vector3(13f, -0.7f, 30f), new Vector3(2.6f, 1f, 6f), "Ahsap", new Color(0.33f, 0.22f, 0.14f));
             Object.DestroyImmediate(boat.GetComponent<Collider>());
@@ -140,7 +148,7 @@ namespace IstanbulGolgeleri.EditorTools
             BuildPlayer("Hilmi", "Nişancı · Teknisyen", new Color(0.25f, 0.72f, 0.66f), new Vector3(-27.6f, 0f, 10.8f), 3, 3.0f, 1.8f, 1.6f, 1, new List<AbilityDef>
             {
                 new AbilityDef { name = "Mauser", kind = AbilityKind.Rifle, useTime = 0.6f, range = 18f, noise = 9f, cooldown = 2.5f, ammo = 3, description = "Uzaktan öldürür. 3 mermi. Ses duyanları atış yerine çeker. Subay zırhlıdır: ölmez, 4 sn sersemler." },
-                new AbilityDef { name = "Çalar Saat", kind = AbilityKind.Clock, useTime = 0.6f, range = 10f, radius = 7f, cooldown = 12f, description = "Yere kurulur, 5 sn sonra çalar: duyanlar o noktaya gelir." },
+                new AbilityDef { name = "Çalar Saat", kind = AbilityKind.Clock, useTime = 0.6f, range = 10f, radius = 7f, ammo = 1, description = "Yere kurulur, 5 sn sonra çalar: duyanlar o noktaya gelir. Tek saat: çaldıktan sonra gidip geri almalısın." },
                 new AbilityDef { name = "Maymuncuk", kind = AbilityKind.Lockpick, useTime = 2f, description = "Kilitli kapıları açar." },
                 new AbilityDef { name = "Bozuk Para", kind = AbilityKind.Glance, useTime = 0.3f, range = 10f, radius = 3.5f, cooldown = 4f, description = "Fırlatılır: 3,5 m içindeki muhafızlar 3 sn oraya bakar ama yerinden ayrılmaz." },
             });
@@ -167,12 +175,14 @@ namespace IstanbulGolgeleri.EditorTools
             // ---------------- Muhafızlar ----------------
             var enemies = new GameObject("Muhafizlar").transform;
             // Kişilikler: m1 Tembel, m2 Dikkatli, m3 Meraklı, m4 Subay (yoklamayı yapar), m5 Korkak (çana ilk o koşar), m6 Cesur
-            BuildEnemy(enemies, "m1", false, Trait.Tembel, new[] { RP(-20f, 14f, 2.5f, 90f), RP(18f, 14f, 2.5f, 270f) });               // rıhtım devriyesi (vinç altından geçer)
+            var m1 = BuildEnemy(enemies, "m1", false, Trait.Tembel, new[] { RP(-20f, 14f, 2.5f, 90f), RP(18f, 14f, 2.5f, 270f) });               // rıhtım devriyesi (vinç altından geçer)
             BuildEnemy(enemies, "m2", false, Trait.Dikkatli, true, new[] { RP(-14f, -3.5f, 3f, -20f), RP(-14f, -3.5f, 3f, 40f) });               // depo kapısı nöbetçisi
             BuildEnemy(enemies, "m3", false, Trait.Merakli, new[] { RP(-20f, -15f, 2f, 0f), RP(-12.5f, -9f, 2f, 180f) });                 // depo içi devriye
             BuildEnemy(enemies, "m4", true, Trait.Normal, new[] { RP(9f, -8f, 3f, -30f), RP(9f, -8f, 3f, 30f) });                        // subay (elit), gümrük önü
             BuildEnemy(enemies, "m5", false, Trait.Korkak, new[] { RP(-8f, 4f, 2f, 90f), RP(10f, 4f, 2f, 270f) });                        // orta devriye
             BuildEnemy(enemies, "m6", false, Trait.Cesur, new[] { RP(6.4f, 22.5f, 3f, 180f), RP(6.4f, 28.5f, 4f, 0f) });          // iskele devriyesi (batı kenarı: suya çekilebilir, tuzağın üstünden geçer)
+
+            GiveLantern(m1); // rıhtım devriyesi fenerli: geçtiği yer aydınlanır
 
             // ---------------- Kaydet ----------------
             EditorSceneManager.MarkSceneDirty(scene);
@@ -306,6 +316,7 @@ namespace IstanbulGolgeleri.EditorTools
             u.displayName = name; u.role = role; u.color = color; u.model = model; u.maxHealth = hp;
             u.walkSpeed = walk; u.crouchSpeed = crouch; u.carrySpeed = carry; u.carryCapacity = capacity; u.runSpeed = walk * 1.7f;
             u.abilities = abilities;
+            u.climber = name == "Leyla"; // sarmaşık ve cumbalara sadece Leyla tırmanır
             string accessory = name == "Haldun" ? "Semer" : name == "Leyla" ? "CanSapka" : "Fes";
             var acc = GameObject.CreatePrimitive(name == "Hilmi" ? PrimitiveType.Cylinder : PrimitiveType.Cube);
             Object.DestroyImmediate(acc.GetComponent<Collider>());
@@ -317,9 +328,9 @@ namespace IstanbulGolgeleri.EditorTools
             return go;
         }
 
-        static void BuildEnemy(Transform parent, string id, bool elite, Trait trait, RoutePoint[] route) => BuildEnemy(parent, id, elite, trait, false, route);
+        static Enemy BuildEnemy(Transform parent, string id, bool elite, Trait trait, RoutePoint[] route) => BuildEnemy(parent, id, elite, trait, false, route);
 
-        static void BuildEnemy(Transform parent, string id, bool elite, Trait trait, bool stationary, RoutePoint[] route)
+        static Enemy BuildEnemy(Transform parent, string id, bool elite, Trait trait, bool stationary, RoutePoint[] route)
         {
             var go = new GameObject(elite ? "Subay_" + id : "Muhafiz_" + id);
             go.transform.SetParent(parent);
@@ -343,6 +354,22 @@ namespace IstanbulGolgeleri.EditorTools
             var cone = go.AddComponent<VisionCone>();
             cone.enemy = e;
             SetLayerRecursive(go, IgnoreRaycast);
+            return e;
+        }
+
+        /// <summary>Fenerli devriye: elinde fener taşır, önündeki halkayı aydınlatır.</summary>
+        static void GiveLantern(Enemy e)
+        {
+            var hand = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(hand.GetComponent<Collider>());
+            hand.name = "El_Feneri"; hand.transform.SetParent(e.transform, false);
+            hand.transform.localPosition = new Vector3(0.35f, 1.0f, 0.35f); hand.transform.localScale = new Vector3(0.18f, 0.25f, 0.18f);
+            hand.GetComponent<Renderer>().sharedMaterial = Mat("FenerCam", new Color(1f, 0.82f, 0.45f));
+            hand.layer = IgnoreRaycast;
+            var l = new GameObject("Fener_Isigi").AddComponent<Light>();
+            l.transform.SetParent(e.transform, false); l.transform.localPosition = new Vector3(0f, 1.6f, 2f);
+            l.type = LightType.Point; l.range = 6.5f; l.intensity = 2f; l.color = new Color(1f, 0.76f, 0.42f); l.shadows = LightShadows.None;
+            e.lantern = l; e.lanternRadius = 4f;
         }
 
         static Transform Body(Transform parent, string name, Color color)
@@ -410,6 +437,48 @@ namespace IstanbulGolgeleri.EditorTools
             var bc = go.AddComponent<BoxCollider>(); bc.isTrigger = true;
             var hs = go.AddComponent<HidingSpot>(); hs.kind = kind; hs.label = label;
             return go;
+        }
+
+        /// <summary>Merdiven ya da sarmaşık: alt uçta "çık", üst uçta "in" etkileşimi.</summary>
+        static void BuildLadder(Transform world, string name, Vector3 foot, float height, Vector3 bottomPoint, Vector3 topPoint, bool vine)
+        {
+            var root = new GameObject(name).transform; root.SetParent(world); root.position = foot;
+            var vis = Box(root, name + "_Gorsel", foot + new Vector3(0f, height * 0.5f, 0f), new Vector3(vine ? 1.2f : 0.7f, height, 0.12f),
+                          vine ? "Sarmasik" : "Ahsap", vine ? new Color(0.22f, 0.4f, 0.18f) : new Color(0.4f, 0.29f, 0.18f));
+            Object.DestroyImmediate(vis.GetComponent<Collider>());
+            if (Mathf.Abs(bottomPoint.x - topPoint.x) > Mathf.Abs(bottomPoint.z - topPoint.z)) vis.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            var bottom = new GameObject("Alt").transform; bottom.SetParent(root); bottom.position = bottomPoint;
+            var top = new GameObject("Ust").transform; top.SetParent(root); top.position = topPoint;
+            var up = bottom.gameObject.AddComponent<Climbable>();
+            up.id = name + "_cik"; up.label = vine ? "Sarmaşığa tırman (Leyla)" : "Merdivenden çık"; up.useTime = vine ? 1.6f : 1.2f;
+            up.destination = top; up.climbersOnly = vine; up.interactPoint = bottom;
+            var down = top.gameObject.AddComponent<Climbable>();
+            down.id = name + "_in"; down.label = vine ? "Sarmaşıktan in" : "Merdivenden in"; down.useTime = vine ? 1.4f : 1f;
+            down.destination = bottom; down.climbersOnly = vine; down.interactPoint = top;
+        }
+
+        static void BuildSupply(Transform world, string name, string id, Vector3 pos, AbilityKind kind, int amount, Color color)
+        {
+            var box = Box(world, name, pos + new Vector3(0f, 0.3f, 0f), new Vector3(0.8f, 0.6f, 0.55f), "Ikmal_" + id, color);
+            Object.DestroyImmediate(box.GetComponent<Collider>());
+            box.isStatic = false;
+            var sc = box.AddComponent<SupplyCrate>();
+            sc.id = id; sc.kind = kind; sc.amount = amount; sc.useTime = 0.8f;
+            sc.label = kind == AbilityKind.Rifle ? "Mermi sandığı (Hilmi)" : "Sıhhiye çantası (Leyla)";
+            var ip = new GameObject("AlmaNoktasi").transform; ip.SetParent(box.transform, true); ip.position = pos + new Vector3(0f, 0f, 0.9f);
+            sc.interactPoint = ip;
+        }
+
+        /// <summary>Hanın kuzey kapısı kışla: çan çalarsa buradan 3 asker takviye çıkar.</summary>
+        static void BuildBarracks(Transform world)
+        {
+            var door = Box(world, "Kisla_Kapisi", new Vector3(23f, 1.3f, -7.95f), new Vector3(1.8f, 2.6f, 0.12f), "Kapi", new Color(0.25f, 0.16f, 0.1f));
+            Object.DestroyImmediate(door.GetComponent<Collider>());
+            var rp = new GameObject("Takviye_Noktasi");
+            rp.transform.SetParent(world);
+            rp.transform.position = new Vector3(23f, 0f, -6.6f);
+            var r = rp.AddComponent<ReinforcementPoint>();
+            r.count = 3; r.label = "Kışla";
         }
 
         static void BuildBarrels(Transform world)

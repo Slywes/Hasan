@@ -270,6 +270,12 @@ namespace IstanbulGolgeleri
                 GUI.Label(new Rect(r.x + 1f, r.y + 1f, r.width, r.height), mark, sh);
                 GUI.Label(r, mark, st);
             }
+            if (gm.Reinforcements != null)
+            {
+                var rp = gm.Reinforcements;
+                Label3D(cam, rp.transform.position + Vector3.up * 3.2f, rp.Spawned ? rp.label + " · takviye çıktı" : rp.label + " · çan çalarsa " + rp.count + " asker",
+                        rp.Spawned ? new Color(1f, 0.5f, 0.45f) : new Color(0.85f, 0.75f, 0.6f), new GUIStyle(small) { fontSize = 12, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold });
+            }
             if (controller.HighlightHeld) DrawHighlights(gm, cam);
             if (controller.EyeActive) DrawEyeSummary(cam);
         }
@@ -451,7 +457,9 @@ namespace IstanbulGolgeleri
                 "Fener ışığında çömelmek seni gizlemez. Feneri söndürebilirsin, gören muhafız yakmaya gelir.",
                 "İmleci muhafızın üstüne getir: kişiliğini ve ne yaptığını gör (Tembel, Dikkatli, Korkak, Cesur, Meraklı).",
                 "Bağlam hamleleri: arkadan hızlı, çömelerek sessiz, çuvaldan pusu, su kenarında suya çek, önden yavaş ve gürültülü.",
-                "Kazalar: vinçteki sandık, varil yığını, gevşetilebilen iskele tahtası (tuzak)."
+                "Kazalar: vinçteki sandık, varil yığını, gevşetilebilen iskele tahtası (tuzak).",
+                "Merdivenleri herkes, kulübenin sarmaşığını sadece Leyla kullanır. Yüksekteyken çömelen görünmez, 4 m içindekine yukarıdan atlanır.",
+                "Çan çalarsa kışladan 3 asker takviye gelir. Mermi sandığı (Hilmi), sıhhiye çantası (Leyla), çalar saat çaldıktan sonra geri alınır."
             };
             var helpSt = new GUIStyle(label) { fontSize = 13 };
             foreach (var s in rows) GUILayout.Label(s, helpSt);
