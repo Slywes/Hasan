@@ -119,6 +119,7 @@ async function main() {
     karakol:{ focus: [22, 4, 2],    dist: 60, pitch: 48, yaw: 345, fov: 32 },
     yamac:  { focus: [0, 8, 24],    dist: 64, pitch: 42, yaw: 20, fov: 32 },
     kule:   { focus: [6, 15, 48],   dist: 64, pitch: 44, yaw: 340, fov: 32 },
+    oyun:   { focus: [+(q.get("fx") || 0), +(q.get("fy") || 0), +(q.get("fz") || 0)], dist: +(q.get("d") || 42), pitch: 55, yaw: +(q.get("yaw") || 20), fov: 32 },
     yakin:  { focus: [-26, 3, 0],   dist: 30, pitch: 36, yaw: +(q.get("yaw") || 20), fov: 34 },
     ufuk:   { focus: [0, 4, -200],  dist: 60, pitch: 6, yaw: 180, fov: 45, from: [0, 24, 46] },
   };

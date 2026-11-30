@@ -9,16 +9,18 @@ Tipler:
   kucuk     · küçük sıvalı ev
 Cephe: duvar pencere ve kapıların çevresinde parçalara bölünür (gerçek delik), oyuğun yan yüzleri, içeri gömük cam ve denizlik vardır.
 """
-import math, random
+import math, random, zlib
 
 
-def make(meshes, Mesh, name, x0, z0, x1, z1, kind, floors, y0=0.0, front="S", mat=None, doors="S", seed=0, lit=0.25, roof=None, roofm=None):
+def make(meshes, Mesh, name, x0, z0, x1, z1, kind, floors, y0=0.0, front="S", mat=None, doors="S", seed=0, lit=0.25, roof=None, roofm=None, hamam=False):
     """roof: None (arketipe göre rastgele) | "kirma" | "besik" | "teras"; roofm: çatı malzemesini zorla (komşu kısıtı için)."""
-    rnd = random.Random(seed or (hash(name) & 0xffffff))
+    rnd = random.Random(seed or (zlib.crc32(name.encode()) & 0xffffff))
     m = Mesh("Bina_" + name)
     B = _Builder(m, rnd, name, x0, z0, x1, z1, kind, floors, y0, front, mat, doors, lit)
     if roof: B.rooftype = roof
     if roofm: B.roofm = roofm
+    B.hamam = hamam
+    if B.rooftype == "tek" and front != "S": B.rooftype = "besik"     # tek eğim ön cepheye (S) göre kurulur
     B.build()
     meshes.append(m)
     return m
@@ -43,8 +45,11 @@ class _Builder:
                             "dukkan": rnd.choice(WALLS), "kucuk": rnd.choice(WALLS)}[k]
         self.roofm = rnd.choice({"han": ["Kursun", "KiremitYosun", "KiremitKoyu"], "osmanli": ["KiremitMarsilya", "KiremitYosun", "KiremitKoyu", "KiremitSolgun"]}.get(k, ["KiremitYeni", "KiremitMarsilya", "KiremitKatran", "Cinko", "Arduvaz", "KiremitSolgun"]))
         # çatı tipi: kırma, beşik (alınlıklı) ya da korkuluklu teras; komşular birbirine benzemesin
-        self.rooftype = rnd.choices(["kirma", "besik", "teras"], weights={"osmanli": [7, 3, 0], "han": [4, 0, 6], "levanten": [4, 2, 4],
-                                                                          "dukkan": [4, 5, 1], "kucuk": [4, 5, 1]}[k])[0]
+        # çatı tipi: yukarıdan bakışta biçim farkı (kırma, beşik, sokağa dik beşik/alınlık, tek eğim, teras, kubbeli dam)
+        self.rooftype = rnd.choices(["kirma", "besik", "besik_dik", "tek", "teras", "kubbe"],
+                                    weights={"osmanli": [6, 2, 2, 0, 0, 0], "han": [4, 0, 0, 0, 3, 3], "levanten": [3, 1, 2, 0, 4, 0],
+                                             "dukkan": [2, 3, 1, 4, 1, 0], "kucuk": [3, 3, 2, 1, 1, 0]}[k])[0]
+        self.roof_info = None
         self.ground = {"osmanli": "Tas", "han": "Tas", "levanten": "Tas", "dukkan": self.wall, "kucuk": self.wall}[k]
         self.overhang = 0.55 if k == "osmanli" else 0.0
         self.tent = rnd.choice(["Tente", "Tente2", "Tente3"])
@@ -343,14 +348,21 @@ class _Builder:
         rh = min(w, d) * pitch
         if self.rooftype == "teras":
             return self.roof_flat()
-        if self.rooftype == "besik":
-            rh *= 1.25
+        if self.rooftype == "kubbe":
+            return self.roof_domes()
+        if self.rooftype == "tek":
+            return self.roof_shed(x0, z0, x1, z1, y)
+        along = None
+        if self.rooftype in ("besik", "besik_dik"):
+            along = (w >= d) if self.rooftype == "besik" else (w < d)
+            rh = (d if along else w) * pitch * 1.1
         m.quad((x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1), "Ahsap", (0, -1, 0))
         # saçak alnı
         for (a, b2, nn) in (((x0, z0), (x1, z0), (0, 0, -1)), ((x1, z1), (x0, z1), (0, 0, 1)), ((x0, z1), (x0, z0), (-1, 0, 0)), ((x1, z0), (x1, z1), (1, 0, 0))):
             m.quad((a[0], y - 0.18, a[1]), (a[0], y, a[1]), (b2[0], y, b2[1]), (b2[0], y - 0.18, b2[1]), "Ahsap", nn)
-        if self.rooftype == "besik":
-            ridge = self.roof_gable(x0, z0, x1, z1, y, rh, w >= d)
+        if along is not None:
+            ridge = self.roof_gable(x0, z0, x1, z1, y, rh, along)
+            self.roof_info = ("besik", x0, z0, x1, z1, y, rh, along)
         elif w >= d:
             r0 = (x0 + d / 2, y + rh, (z0 + z1) / 2); r1 = (x1 - d / 2, y + rh, (z0 + z1) / 2)
             m.poly([(x0, y, z0), r0, r1, (x1, y, z0)], self.roofm); m.poly([(x1, y, z1), r1, r0, (x0, y, z1)], self.roofm)
@@ -361,18 +373,201 @@ class _Builder:
             m.poly([(x0, y, z1), r1, r0, (x0, y, z0)], self.roofm); m.poly([(x1, y, z0), r0, r1, (x1, y, z1)], self.roofm)
             m.poly([(x0, y, z0), r0, (x1, y, z0)], self.roofm); m.poly([(x1, y, z1), r1, (x0, y, z1)], self.roofm)
             ridge = (r0, r1)
+        if self.roof_info is None: self.roof_info = ("kirma", x0, z0, x1, z1, y, rh, w >= d)
         self.chimneys_and_ridge(ridge, y, rh)
+        self.roof_extras()
 
     def chimneys_and_ridge(self, ridge, y, rh):
         m = self.m
         # mahya (sırt) kiremitleri
         a, b2 = ridge
         m.box(min(a[0], b2[0]) - 0.1, a[1] - 0.05, min(a[2], b2[2]) - 0.1, max(a[0], b2[0]) + 0.1, a[1] + 0.12, max(a[2], b2[2]) + 0.1, self.roofm)
-        # bacalar (1-3)
+        # bacalar (1-3): tuğla, çift ağızlı, geniş taş ya da ince demir boru
         for i in range(self.rnd.choice([1, 2, 2, 3])):
             cx = self.x0 + (self.x1 - self.x0) * self.rnd.uniform(0.2, 0.8); cz = self.z0 + (self.z1 - self.z0) * self.rnd.uniform(0.25, 0.75)
-            m.box(cx - 0.28, y, cz - 0.28, cx + 0.28, y + rh + 1.0, cz + 0.28, "TasDuvar")
-            m.box(cx - 0.36, y + rh + 1.0, cz - 0.36, cx + 0.36, y + rh + 1.1, cz + 0.36, "Tas")
+            self.chimney(cx, cz, y, rh)
+
+    def chimney(self, cx, cz, y, rh):
+        m = self.m; r = self.rnd
+        top = (self.roof_h(cx, cz) if self.roof_info else y + rh) + r.uniform(0.7, 1.5)
+        st = r.choice(["tugla", "tugla", "cift", "genis", "boru"])
+        if st == "boru":
+            m.box(cx - 0.09, y, cz - 0.09, cx + 0.09, top + 0.4, cz + 0.09, "Demir")
+            m.poly([(cx - 0.22, top + 0.4, cz - 0.22), (cx + 0.22, top + 0.4, cz - 0.22), (cx + 0.22, top + 0.4, cz + 0.22), (cx - 0.22, top + 0.4, cz + 0.22)], "Demir", (0, 1, 0))
+            m.box(cx - 0.2, top + 0.45, cz - 0.2, cx + 0.2, top + 0.55, cz + 0.2, "Demir")
+        elif st == "cift":
+            m.box(cx - 0.55, y, cz - 0.25, cx + 0.55, top, cz + 0.25, "TasDuvar")
+            m.box(cx - 0.62, top, cz - 0.32, cx + 0.62, top + 0.1, cz + 0.32, "Tas")
+            for dx in (-0.28, 0.28): m.box(cx + dx - 0.12, top + 0.1, cz - 0.12, cx + dx + 0.12, top + 0.45, cz + 0.12, "Tugla" if "Tugla" in str(self.wall) else "TasDuvar")
+        elif st == "genis":
+            m.box(cx - 0.45, y, cz - 0.45, cx + 0.45, top - 0.2, cz + 0.45, "Tas")
+            m.box(cx - 0.5, top - 0.2, cz - 0.5, cx + 0.5, top - 0.1, cz + 0.5, "Tas")
+            m.box(cx - 0.3, top - 0.1, cz - 0.3, cx + 0.3, top + 0.05, cz + 0.3, "TasDuvar")
+        else:
+            m.box(cx - 0.28, y, cz - 0.28, cx + 0.28, top, cz + 0.28, "TasDuvar")
+            m.box(cx - 0.36, top, cz - 0.36, cx + 0.36, top + 0.1, cz + 0.36, "Tas")
+            if r.random() < 0.5:
+                m.box(cx - 0.1, top + 0.1, cz - 0.1, cx + 0.1, top + 0.4, cz + 0.1, "Tugla")
+
+    # ---------------- çatı yüzeyi ve ayrıntılar ----------------
+    def roof_h(self, x, z):
+        t, x0, z0, x1, z1, y, rh, along = self.roof_info
+        w, d = x1 - x0, z1 - z0
+        if t == "besik":
+            f = 1 - abs(z - (z0 + z1) / 2) / (d / 2) if along else 1 - abs(x - (x0 + x1) / 2) / (w / 2)
+        elif t == "tek":
+            f = (z - z0) / d
+        else:
+            f = min(x - x0, x1 - x, z - z0, z1 - z) / (min(w, d) / 2)
+        return y + rh * max(0.0, min(1.0, f))
+
+    def roof_patch(self, cx, cz, sx, sz, mat, ang=0.0):
+        """Çatıda yama: başka kiremit/tahta/çinko parçası, çatı yüzeyini izleyen 3x3 ızgara."""
+        c, s = math.cos(ang), math.sin(ang)
+        def Q(u, v):
+            x, z = cx + u * c - v * s, cz + u * s + v * c
+            return (x, self.roof_h(x, z) + 0.05, z)
+        n = 3
+        for i in range(n):
+            for j in range(n):
+                us = [-sx / 2 + sx * (i + a) / n for a in (0, 1)]; vs = [-sz / 2 + sz * (j + b) / n for b in (0, 1)]
+                pts = [Q(us[0], vs[0]), Q(us[0], vs[1]), Q(us[1], vs[1]), Q(us[1], vs[0])]
+                nrm = self._up_normal(pts)
+                self.m.poly(pts, mat, nrm)
+
+    @staticmethod
+    def _up_normal(pts):
+        a, b, c = pts[0], pts[1], pts[2]
+        u = (b[0] - a[0], b[1] - a[1], b[2] - a[2]); v = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+        n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+        if n[1] < 0: n = (-n[0], -n[1], -n[2])
+        return n if any(abs(q) > 1e-9 for q in n) else (0, 1, 0)
+
+    def dormer(self, u_pos, front):
+        """Çatı penceresi (beşik/kırma çatının ön yüzünde): duvar kutusu, cam, küçük beşik çatı."""
+        t, x0, z0, x1, z1, y, rh, along = self.roof_info
+        m = self.m
+        # yerel (u: sırt boyunca, v: eğim yukarı) → dünya; along ise ön yüz -z, değilse -x
+        if along:
+            M = lambda u, yy, v: (u, yy, z0 + v) if front else (u, yy, z1 - v)
+            nf = (0, 0, -1) if front else (0, 0, 1)
+            nl, nr = (-1, 0, 0), (1, 0, 0)
+            span = (z1 - z0) / 2
+        else:
+            M = lambda u, yy, v: (x0 + v, yy, u) if front else (x1 - v, yy, u)
+            nf = (-1, 0, 0) if front else (1, 0, 0)
+            nl, nr = (0, 0, -1), (0, 0, 1)
+            span = (x1 - x0) / 2
+        v0 = span * 0.42; v1 = v0 + 1.4
+        hx, hz = M(u_pos, 0, v0)[0], M(u_pos, 0, v0)[2]
+        hb = self.roof_h(hx, hz)
+        top = hb + 1.15
+        wl = 0.65
+        P = lambda u, yy, v: M(u_pos + u, yy, v)
+        def q(pts, mat, n): m.poly(pts, mat, n)
+        q([P(-wl, hb - 0.3, v0), P(-wl, top, v0), P(wl, top, v0), P(wl, hb - 0.3, v0)], self.wall, nf)            # ön
+        q([P(-wl, hb - 0.3, v1), P(-wl, top, v1), P(-wl, top, v0), P(-wl, hb - 0.3, v0)], self.wall, nl)           # yanlar
+        q([P(wl, hb - 0.3, v0), P(wl, top, v0), P(wl, top, v1), P(wl, hb - 0.3, v1)], self.wall, nr)
+        q([P(-0.38, hb + 0.15, v0 - 0.03), P(-0.38, top - 0.2, v0 - 0.03), P(0.38, top - 0.2, v0 - 0.03), P(0.38, hb + 0.15, v0 - 0.03)],
+          "CamIsik" if self.rnd.random() < self.lit else "Cam", nf)
+        # küçük beşik çatı (sırt eğim yönünde)
+        e = 0.85; rt = top + 0.5
+        q([P(-e, top - 0.05, v0 - 0.3), P(-e, top - 0.05, v1), P(0, rt, v1), P(0, rt, v0 - 0.3)], self.roofm, (nl[0] * 0.7, 0.7, nl[2] * 0.7))
+        q([P(0, rt, v0 - 0.3), P(0, rt, v1), P(e, top - 0.05, v1), P(e, top - 0.05, v0 - 0.3)], self.roofm, (nr[0] * 0.7, 0.7, nr[2] * 0.7))
+        q([P(-wl, top, v0 - 0.01), P(0, rt - 0.05, v0 - 0.01), P(wl, top, v0 - 0.01)], self.wall, nf)
+
+    def roof_extras(self):
+        """Yukarıdan okunan ayrıntılar: yama, çatı penceresi, ışıklık."""
+        r = self.rnd; k = self.kind
+        t, x0, z0, x1, z1, y, rh, along = self.roof_info
+        w, d = x1 - x0, z1 - z0
+        # yamalar: eski çatıya yeni kiremit, tahta ya da çinko parçası
+        for i in range(r.choice([0, 1, 1, 2, 3])):
+            mat = r.choice(["KiremitYeni", "Tahta", "Cinko", "KiremitKoyu", "KiremitYosun"])
+            if mat == self.roofm: continue
+            cx, cz = x0 + w * r.uniform(0.2, 0.8), z0 + d * r.uniform(0.2, 0.8)
+            self.roof_patch(cx, cz, r.uniform(1.0, 2.6), r.uniform(0.8, 2.0), mat, r.uniform(-0.2, 0.2))
+        # çatı pencereleri (ön yüzde): Levanten ve büyük Osmanlı evleri
+        if t in ("besik", "kirma") and k in ("levanten", "osmanli", "kucuk") and r.random() < {"levanten": 0.55, "osmanli": 0.3, "kucuk": 0.2}[k]:
+            L = w if along else d
+            n = 1 if L < 9 else r.choice([1, 2, 3])
+            for i in range(n):
+                u = (x0 if along else z0) + L * (i + 1) / (n + 1)
+                self.dormer(u, front=(self.front != "N") if along else (self.front != "E"))
+        # ışıklık (cam fener) bazı Levanten ve han çatılarında
+        if k in ("levanten", "han") and r.random() < 0.3:
+            cx, cz = (x0 + x1) / 2 + r.uniform(-1, 1), (z0 + z1) / 2
+            hb = self.roof_h(cx, cz)
+            self.m.box(cx - 0.7, hb - 0.4, cz - 0.7, cx + 0.7, hb + 0.5, cz + 0.7, "Ahsap")
+            self.m.poly([(cx - 0.7, hb + 0.5, cz - 0.7), (cx, hb + 1.0, cz), (cx + 0.7, hb + 0.5, cz - 0.7)], "Cam", (0, 0.7, -0.7))
+            self.m.poly([(cx + 0.7, hb + 0.5, cz + 0.7), (cx, hb + 1.0, cz), (cx - 0.7, hb + 0.5, cz + 0.7)], "Cam", (0, 0.7, 0.7))
+            self.m.poly([(cx - 0.7, hb + 0.5, cz + 0.7), (cx, hb + 1.0, cz), (cx - 0.7, hb + 0.5, cz - 0.7)], "Cam", (-0.7, 0.7, 0))
+            self.m.poly([(cx + 0.7, hb + 0.5, cz - 0.7), (cx, hb + 1.0, cz), (cx + 0.7, hb + 0.5, cz + 0.7)], "Cam", (0.7, 0.7, 0))
+
+    def roof_shed(self, x0, z0, x1, z1, y):
+        """Tek eğimli çatı (sundurma, dükkân, ahır): ön saçak alçak, arka duvar yükselir."""
+        m = self.m; d = z1 - z0
+        rh = d * 0.2
+        self.roof_info = ("tek", x0, z0, x1, z1, y, rh, True)
+        m.quad((x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1), "Ahsap", (0, -1, 0))
+        m.poly([(x0, y, z0), (x0, y + rh, z1), (x1, y + rh, z1), (x1, y, z0)], self.roofm, (0, d, -rh))
+        sz0, sz1 = self.z0, self.z1
+        fz = lambda z: y + rh * (z - z0) / d
+        m.poly([(self.x0, y, sz0), (self.x0, fz(sz1), sz1), (self.x0, y, sz1)], self.wall, (-1, 0, 0))
+        m.poly([(self.x1, y, sz0), (self.x1, y, sz1), (self.x1, fz(sz1), sz1)], self.wall, (1, 0, 0))
+        m.quad((self.x0, y, sz1), (self.x0, fz(sz1), sz1), (self.x1, fz(sz1), sz1), (self.x1, y, sz1), self.wall, (0, 0, 1))
+        self.roof_extras()
+
+    def dome(self, cx, cy, cz, r, mat="Kursun", seg=14, rings=5, drum=0.35):
+        m = self.m
+        if drum > 0:
+            for j in range(seg):
+                b0, b1 = 2 * math.pi * j / seg, 2 * math.pi * (j + 1) / seg
+                P = lambda b, yy: (cx + r * math.sin(b), yy, cz + r * math.cos(b))
+                m.quad(P(b0, cy), P(b0, cy + drum), P(b1, cy + drum), P(b1, cy), "Tas", (math.sin((b0 + b1) / 2), 0, math.cos((b0 + b1) / 2)))
+        cy += drum
+        for i in range(rings):
+            a0, a1 = (math.pi / 2) * i / rings, (math.pi / 2) * (i + 1) / rings
+            for j in range(seg):
+                b0, b1 = 2 * math.pi * j / seg, 2 * math.pi * (j + 1) / seg
+                P = lambda a, b: (cx + r * math.cos(a) * math.sin(b), cy + r * math.sin(a), cz + r * math.cos(a) * math.cos(b))
+                am, bm = (a0 + a1) / 2, (b0 + b1) / 2
+                m.poly([P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1)] if i < rings - 1 else [P(a0, b0), P(a1, b0), P(a0, b1)], mat,
+                       (math.cos(am) * math.sin(bm), math.sin(am), math.cos(am) * math.cos(bm)))
+        m.box(cx - 0.04, cy + r, cz - 0.04, cx + 0.04, cy + r + 0.6, cz + 0.04, "Demir")     # alem
+
+    def roof_domes(self):
+        """Kubbeli dam (han, hamam): kurşun kaplı düz dam üstünde bir büyük, birkaç küçük kubbe; hamamda ışık gözleri."""
+        m = self.m; r = self.rnd
+        x0, z0, x1, z1 = self.x0, self.z0, self.x1, self.z1
+        y = self.y0 + self.H
+        m.quad((x0, y + 0.05, z0), (x0, y + 0.05, z1), (x1, y + 0.05, z1), (x1, y + 0.05, z0), "Kursun", (0, 1, 0))
+        m.box(x0 - 0.25, y - 0.3, z0 - 0.25, x1 + 0.25, y + 0.05, z1 + 0.25, "Tas")
+        w, d = x1 - x0, z1 - z0
+        R = min(w, d) * 0.3
+        self.dome((x0 + x1) / 2, y + 0.05, (z0 + z1) / 2, R)
+        # küçük kubbeler: uzun kenar boyunca
+        n = max(1, int(max(w, d) / (R * 1.6)) - 1)
+        for i in range(n):
+            f = (i + 0.5) / n
+            rr = min(w, d) * 0.15
+            if w >= d:
+                for zz in (z0 + rr + 0.4, z1 - rr - 0.4):
+                    cx = x0 + w * f
+                    if abs(cx - (x0 + x1) / 2) > R + rr: self.dome(cx, y + 0.05, zz, rr, rings=4, seg=10, drum=0.2)
+            else:
+                for xx in (x0 + rr + 0.4, x1 - rr - 0.4):
+                    cz = z0 + d * f
+                    if abs(cz - (z0 + z1) / 2) > R + rr: self.dome(xx, y + 0.05, cz, rr, rings=4, seg=10, drum=0.2)
+        if self.kind == "dukkan" or getattr(self, "hamam", False):    # hamam ışık gözleri (fil gözü)
+            for i in range(10):
+                a = 2 * math.pi * i / 10; rr = R * 0.6
+                cx, cz = (x0 + x1) / 2 + math.sin(a) * rr, (z0 + z1) / 2 + math.cos(a) * rr
+                hy = y + 0.4 + math.sqrt(max(0.0, R * R - rr * rr))
+                m.box(cx - 0.12, hy - 0.05, cz - 0.12, cx + 0.12, hy + 0.12, cz + 0.12, "Cam")
+        for i in range(r.choice([1, 2])):
+            cx = x0 + w * r.uniform(0.1, 0.9); cz = z0 + d * r.choice([0.1, 0.9])
+            m.box(cx - 0.3, y, cz - 0.3, cx + 0.3, y + 1.6, cz + 0.3, "TasDuvar")
 
     def roof_gable(self, x0, z0, x1, z1, y, rh, along_x):
         """Beşik çatı: iki eğimli yüzey, uçlarda duvar malzemesinden üçgen alınlık ve saçak tahtası."""
@@ -417,3 +612,41 @@ class _Builder:
         for i in range(self.rnd.choice([1, 2])):
             bx = x0 + (x1 - x0) * self.rnd.uniform(0.15, 0.85); bz = z0 + (z1 - z0) * self.rnd.uniform(0.15, 0.85)
             m.box(bx - 0.3, y, bz - 0.3, bx + 0.3, y + 1.4, bz + 0.3, "TasDuvar")
+        self.terrace_life(x0 + 0.4, z0 + 0.4, x1 - 0.4, z1 - 0.4, y + 0.05)
+
+    def terrace_life(self, x0, z0, x1, z1, y):
+        """Teras hayatı: çamaşır ipleri, su deposu, güvercinlik, saksılar, serilmiş kilim."""
+        m = self.m; r = self.rnd
+        cloth = ["Tente", "Tente2", "Tente3", "Cuval", "SivaBeyaz", "AhsapMaviK"]
+        if r.random() < 0.7:                                       # çamaşır ipleri
+            for k in range(r.choice([1, 2])):
+                zz = z0 + (z1 - z0) * r.uniform(0.2, 0.8); xa, xb = x0 + 0.3, x1 - 0.3
+                for xx in (xa, xb): m.box(xx - 0.04, y, zz - 0.04, xx + 0.04, y + 1.9, zz + 0.04, "Ahsap")
+                m.box(xa, y + 1.85, zz - 0.01, xb, y + 1.87, zz + 0.01, "Demir")
+                x = xa + 0.3
+                while x < xb - 0.6:
+                    cw = r.uniform(0.4, 0.9); ch = r.uniform(0.5, 1.0)
+                    m.poly([(x, y + 1.85 - ch, zz), (x, y + 1.85, zz), (x + cw, y + 1.85, zz), (x + cw, y + 1.85 - ch, zz)], r.choice(cloth), (0, 0, -1))
+                    m.poly([(x + cw, y + 1.85 - ch, zz + 0.01), (x + cw, y + 1.85, zz + 0.01), (x, y + 1.85, zz + 0.01), (x, y + 1.85 - ch, zz + 0.01)], r.choice(cloth), (0, 0, 1))
+                    x += cw + r.uniform(0.1, 0.5)
+        if r.random() < 0.5:                                       # su deposu (sekizgen, demir)
+            cx, cz = x0 + 1.0, z1 - 1.0
+            for j in range(8):
+                b0, b1 = 2 * math.pi * j / 8, 2 * math.pi * (j + 1) / 8
+                P = lambda b, yy: (cx + 0.6 * math.sin(b), yy, cz + 0.6 * math.cos(b))
+                m.quad(P(b0, y + 0.5), P(b0, y + 1.7), P(b1, y + 1.7), P(b1, y + 0.5), "Metal", (math.sin((b0 + b1) / 2), 0, math.cos((b0 + b1) / 2)))
+                m.poly([P(b0, y + 1.7), (cx, y + 1.9, cz), P(b1, y + 1.7)], "Metal", (0, 1, 0))
+            for dx in (-0.4, 0.4):
+                for dz in (-0.4, 0.4): m.box(cx + dx - 0.05, y, cz + dz - 0.05, cx + dx + 0.05, y + 0.5, cz + dz + 0.05, "Demir")
+        if r.random() < 0.35:                                      # güvercinlik
+            cx, cz = x1 - 1.2, z0 + 1.0
+            m.box(cx - 0.8, y + 0.6, cz - 0.6, cx + 0.8, y + 1.6, cz + 0.6, "AhsapGriK")
+            for dx in (-0.7, 0.7): m.box(cx + dx - 0.05, y, cz - 0.05, cx + dx + 0.05, y + 0.6, cz + 0.05, "Ahsap")
+            m.poly([(cx - 0.95, y + 1.6, cz - 0.75), (cx - 0.95, y + 1.9, cz + 0.75), (cx + 0.95, y + 1.9, cz + 0.75), (cx + 0.95, y + 1.6, cz - 0.75)], "Tahta", (0, 1, -0.2))
+        for i in range(r.choice([0, 2, 3, 4])):                     # saksılar
+            cx = x0 + (x1 - x0) * r.uniform(0.05, 0.95); cz = r.choice([z0 + 0.3, z1 - 0.3])
+            m.box(cx - 0.25, y, cz - 0.25, cx + 0.25, y + 0.4, cz + 0.25, "Tugla")
+            m.poly([(cx - 0.35, y + 0.55, cz - 0.35), (cx - 0.35, y + 0.55, cz + 0.35), (cx + 0.35, y + 0.55, cz + 0.35), (cx + 0.35, y + 0.55, cz - 0.35)], "BahceCim", (0, 1, 0))
+        if r.random() < 0.4:                                       # güneşte kuruyan kilim
+            cx = x0 + (x1 - x0) * r.uniform(0.3, 0.7); cz = z0 + (z1 - z0) * r.uniform(0.3, 0.7)
+            m.poly([(cx - 1.0, y + 0.02, cz - 0.7), (cx - 1.0, y + 0.02, cz + 0.7), (cx + 1.0, y + 0.02, cz + 0.7), (cx + 1.0, y + 0.02, cz - 0.7)], r.choice(["Tente", "Tente2", "AhsapAsiK"]), (0, 1, 0))

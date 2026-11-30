@@ -11,7 +11,7 @@ Unity'deki kurucu bu dosyaları birebir kurar; Araclar/harita/onizleme aynı dos
 Koordinatlar: x doğu, y yukarı, z kuzey (metre). Üçgen yönü: cross(b-a, c-a) dışarı bakar (Unity'de ön yüz).
 Yerleşim: doğal yamaç (H(x, z)), kıvrılan sokaklar, sokağa dönük binalar; docs/15-harita-gorsel-arastirmasi.md
 """
-import json, math, os, random
+import json, math, os, random, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "_IstanbulGolgeleri", "Haritalar", "Ch1v2")
@@ -79,8 +79,10 @@ MATERIALS = {
     "Kursun":       {"tex": "Metal063", "tile": 4.0, "tint": [0.55, 0.58, 0.62], "rough": 0.45},
     # --- v4 doku çeşitliliği (ambientCG): zemin
     "ZeminToprak":  {"tex": "Ground103", "tile": 4.0, "tint": [0.55, 0.53, 0.5], "rough": 0.95},   # sıkışmış koyu toprak
+    "Cakil":        {"tex": "Ground054", "tile": 3.0, "tint": [0.66, 0.63, 0.58], "rough": 0.95},   # çakıllı açık toprak
+    "Camur":        {"tex": "Ground103", "tile": 3.0, "tint": [0.36, 0.33, 0.3], "rough": 0.6},     # nemli koyu toprak
     "BahceCim":     {"tex": "Grass004", "tile": 2.5, "tint": [0.62, 0.66, 0.5], "rough": 0.95},
-    "Arnavut":      {"tex": "PavingStones016", "tile": 2.0, "tint": [0.74, 0.7, 0.64], "rough": 0.85},   # Arnavut kaldırımı (yokuşlar)
+    "Arnavut":      {"tex": "PavingStones016", "tile": 2.0, "tint": [0.8, 0.68, 0.54], "rough": 0.85},   # Arnavut kaldırımı (yokuşlar)
     "MeydanTas":    {"tex": "PavingStones150", "tile": 2.6, "tint": [0.92, 0.9, 0.86], "rough": 0.85},
     # çatı aileleri: her biri ayrı doku, yukarıdan ayrı okunur
     "KiremitYeni":     {"tex": "RoofingTiles012B", "tile": 2.0, "tint": [0.95, 0.92, 0.9], "rough": 0.8},    # yeni turuncu kiremit
@@ -90,7 +92,7 @@ MATERIALS = {
     "KiremitSolgun":   {"tex": "RoofingTiles015A", "tile": 2.0, "tint": [1.05, 0.95, 0.88], "rough": 0.85},  # solmuş gri-pembe
     "KiremitKatran":   {"tex": "RoofingTiles013B", "tile": 2.0, "tint": [1.15, 1.12, 1.1], "rough": 0.8},   # katranlı koyu
     "Arduvaz":         {"tex": "RoofingTiles003", "tile": 2.0, "tint": [1.05, 1.07, 1.1], "rough": 0.7},    # arduvaz (Levanten)
-    "Cinko":           {"tex": "CorrugatedSteel005", "tile": 2.5, "tint": [0.58, 0.58, 0.6], "rough": 0.55}, # paslı oluklu çinko
+    "Cinko":           {"tex": "CorrugatedSteel005", "tile": 2.5, "tint": [0.5, 0.49, 0.48], "rough": 0.78}, # paslı oluklu çinko
     # cepheler: dökülen sıvalar, boyalı ve çıplak ahşap kaplama, tuğla
     "AhsapKahve":   {"tex": "WoodSiding001", "tile": 1.8, "tint": [1.45, 1.35, 1.3], "rough": 0.85},
     "AhsapEski":    {"tex": "WoodSiding004", "tile": 1.8, "tint": [1.3, 1.25, 1.2], "rough": 0.85},
@@ -202,7 +204,7 @@ class Building:
         self.name, self.x0, self.z0, self.x1, self.z1, self.floors, self.y0 = name, x0, z0, x1, z1, floors, y0
         self.simple = simple
         self.doors, self.cumba, self.shops, self.roof, self.inner = doors, cumba, shops, roof, inner
-        self.rnd = random.Random(seed or hash(name) & 0xffff)
+        self.rnd = random.Random(seed or zlib.crc32(name.encode()) & 0xffff)
         self.mat = mat or self.rnd.choice(["Siva1", "Siva2", "Siva3", "Siva4", "AhsapKaplama"])
 
     def build(self, meshes, into=None):
@@ -760,6 +762,22 @@ def ground(meshes):
                         pts.append((x, H(x, z) + yo + 0.1, z))
                     deco.poly(pts, "Tas", (0, 1, 0))
     meshes.append(r); meshes.append(deco)
+    # --- zemin lekeleri: çimen, çakıl, çamur, eski taş döşeme kalıntısı (tek düze toprağı böler)
+    lk = Mesh("Zemin_Lekeleri", collide=False)
+    rl = random.Random(77)
+    mats = ["BahceCim"] * 8 + ["Cakil"] * 5 + ["Camur"] * 3 + ["Kaldirim"] * 4
+    for i in range(420):
+        cx, cz = rl.uniform(-160, 160), rl.uniform(Z_APRON + 11, 150)
+        R0 = rl.uniform(1.4, 5.5); mat = rl.choice(mats); seg = 14
+        rr = [R0 * rl.uniform(0.65, 1.15) for _ in range(seg)]
+        yo = 0.03 + (i % 10) * 0.0015
+        pts = [(cx + math.cos(2 * math.pi * k / seg) * rr[k], cz + math.sin(2 * math.pi * k / seg) * rr[k]) for k in range(seg)]
+        for k in range(seg):
+            a, b = pts[k], pts[(k + 1) % seg]
+            mid = ((a[0] + cx) / 2, (a[1] + cz) / 2); midb = ((b[0] + cx) / 2, (b[1] + cz) / 2)
+            lk.poly([(cx, H(cx, cz) + yo, cz), (mid[0], H(*mid) + yo, mid[1]), (midb[0], H(*midb) + yo, midb[1])], mat, (0, 1, 0))
+            lk.poly([(mid[0], H(*mid) + yo, mid[1]), (a[0], H(*a) + yo, a[1]), (b[0], H(*b) + yo, b[1]), (midb[0], H(*midb) + yo, midb[1])], mat, (0, 1, 0))
+    meshes.append(lk)
     # --- meydanlar: düzensiz kenarlı taş döşeme
     pl = Mesh("Meydanlar")
     rnd = random.Random(12)
@@ -806,13 +824,13 @@ def _pick(pool, recent, rnd):
     return c
 
 
-def K(meshes, name, x0, z0, x1, z1, kind, floors, y0=0.0, front="S", doors="S", mat=None, roof=None, seed=0, lit=0.25, roofm=None):
+def K(meshes, name, x0, z0, x1, z1, kind, floors, y0=0.0, front="S", doors="S", mat=None, roof=None, seed=0, lit=0.25, roofm=None, hamam=False):
     import binalar as BN
-    rnd = random.Random(seed or (abs(hash(name)) % 99991))
+    rnd = random.Random(seed or (zlib.crc32(name.encode()) % 99991))
     wall = mat or _pick(WALL_POOLS[kind], _recent_walls, rnd)
     rm = roofm or _pick(ROOF_POOLS[kind], _recent_roofs, rnd)
     return BN.make(meshes, Mesh, name, x0, z0, x1, z1, kind, floors, y0=y0, front=front, mat=wall, doors=doors,
-                   seed=seed or (abs(hash(name)) % 99991), lit=lit, roof=roof, roofm=rm)
+                   seed=seed or (zlib.crc32(name.encode()) % 99991), lit=lit, roof=roof, roofm=rm, hamam=hamam)
 
 
 def courtyard(meshes, name, x0, z0, x1, z1, cx0, cz0, cx1, cz1, kind, floors, y0, gates, mat, seed, floors_side=None, roof=None, roofm=None):
@@ -898,6 +916,16 @@ def buildings(meshes):
          gates=[("S", 12, 3.2), ("W", 10, 2.0)], mat="SivaOkra", seed=61, roof="kirma", roofm="KiremitKoyu"))
     cx, cz, fx, fz = front_on_street("KonturSokagi", 13, +1)
     hero(meshes, "Siginak_Evi", cx, cz, fx, fz, 10, 8, lambda t, y: K(t, "Siginak_Evi", 0, 0, 10, 8, "osmanli", 2, y0=y, mat="AhsapGriK", roofm="KiremitYosun"))
+    # simge yapılar: yukarıdan bakışta haritaya kimlik verir
+    cx, cz, fx, fz = front_on_street("BatiYokusu", -47, +1, z_hint=8)
+    hero(meshes, "Hamam", cx, cz, fx, fz, 12, 17, lambda t, y: (K(t, "Hamam_Sicaklik", 0, 6, 12, 17, "han", 1, y0=y, mat="Tas", roof="kubbe", hamam=True, doors=""),
+                                                                 K(t, "Hamam_Sogukluk", 1.5, 0, 10.5, 6.2, "dukkan", 1, y0=y, mat="SivaBeyaz", roof="kirma", roofm="Kursun", doors="S")))
+    cx, cz, fx, fz = front_on_street("KonturSokagi", -42, -1)
+    hero(meshes, "Mescit", cx, cz, fx, fz, 9, 9, lambda t, y: (K(t, "Mescit", 0, 0, 9, 9, "han", 1, y0=y, mat="SivaBeyaz", roof="kubbe", doors="S"),
+                                                               portico(t, 0, y, -2.6, 9, 0), minaret(t, 9.9, y, 7.8, 17.0)))
+    cx, cz, fx, fz = front_on_street("UstSokakDogu", 56, +1)
+    hero(meshes, "Kilise", cx, cz, fx, fz, 11, 18, lambda t, y: (K(t, "Kilise", 0, 0, 11, 18, "levanten", 2, y0=y, mat="SivaGri", roof="besik", roofm="Arduvaz", doors="S"),
+                                                                 belltower(t, 11.2, y, 0.0, 3.6, 17.0)))
     tower(meshes, 12, 52, 4.6, H(12, 52))
     OCC.append(rect_poly(12 - 5.5, 52 - 5.5, 0, 0, 0, 11, 11))
     fountain(meshes, -28, H(-28, 0) + 0.12, 0)
@@ -914,6 +942,18 @@ def buildings(meshes):
             lots(meshes, detailed, name, side, rnd)
     infill(meshes, detailed, rnd)
     meshes.append(detailed); meshes.append(GARDEN_MESH)
+    life(rnd)
+    meshes.append(PROPS_MESH)
+
+
+def life(rnd):
+    """Kamusal alan hayatı (yukarıdan okunur): pazar tenteleri, rıhtım ve sokak arabaları, meydan çamaşırı."""
+    for (x, z, ang, mat) in ((-39.6, -5, math.pi / 2, "Tente"), (-39.6, 0, math.pi / 2, "Tente3"), (-39.6, 5, math.pi / 2, "Tente2"),
+                             (-34, 11, 0.3, "Tente3"), (-22, 11.5, -0.2, "Tente"), (-19, -9.5, 0.5, "Tente2")):
+        awning(x, z, ang, 2.6, 2.0, mat)
+    for (x, z, ang) in ((-44, -40, 0.2), (-18, -43, 1.6), (12, -40.5, -0.1), (34, -43, 1.5), (58, -40, 0.4), (-60, -33, 0.0),
+                        (-36, -24.5, 0.1), (20, -23.8, 3.0), (-52, 14, 1.4), (46, 12, 1.7), (-40, 4.5, 1.57), (8, 40, 0.2)):
+        if not _occupied(x, z, 0.2): cart(x, z, ang, rnd)
 
 
 GAPS = []        # boş arsalar ve bahçeler (ağaç ve bahçe eşyası için)
@@ -937,6 +977,9 @@ def lots(meshes, bg, street, side, rnd):
             GAPS.append((S[i][0] + nx * (wd / 2 + 5), S[i][1] + nz * (wd / 2 + 5)))
             s += gap; run = 0; continue
         w = rnd.uniform(6.5, 11.5); d = rnd.uniform(9.0, 14.0)
+        shape_kind = rnd.choices(["normal", "dar", "depo"], [80, 12, 8])[0]
+        if shape_kind == "dar": w, d = rnd.uniform(5.0, 6.5), rnd.uniform(12.0, 15.0)
+        elif shape_kind == "depo": w, d = rnd.uniform(13.0, 18.0), rnd.uniform(9.0, 12.0)
         i = at(s + w / 2); tx, tz = tangent(S, i)
         if side < 0: tx, tz = -tx, -tz
         nx, nz = -tz, tx                                   # sokaktan içeri
@@ -952,21 +995,30 @@ def lots(meshes, bg, street, side, rnd):
         if skind == "cadde": kind = rnd.choices(["levanten", "han", "dukkan", "kucuk"], [45, 12, 28, 15])[0]
         elif zc < -12: kind = rnd.choices(["dukkan", "kucuk", "osmanli", "levanten"], [30, 25, 25, 20])[0]
         else: kind = rnd.choices(["osmanli", "kucuk", "levanten", "dukkan"], [50, 28, 16, 6])[0]
+        if shape_kind == "dar": kind = "levanten"
+        elif shape_kind == "depo": kind = "han"
         fl_range = {"levanten": (3, 5), "han": (2, 3), "dukkan": (1, 2), "kucuk": (2, 3), "osmanli": (2, 3)}[kind]
+        if shape_kind == "dar": fl_range = (4, 5)
+        if shape_kind == "depo": fl_range = (1, 2)
         fl = rnd.randint(*fl_range)
         if fl == last_fl: fl = max(fl_range[0], min(fl_range[1] + 1, fl + rnd.choice([-1, 1])))
         last_fl = fl
         y = H(cx, cz) + 0.08
         nm = "%s_%s%d_%d" % (street, "K" if side > 0 else "G", int(s), len(OCC))
         # L kanadı: bazı binalarda arkada farklı yükseklikte ikinci kütle
-        wing = None
-        if inside and rnd.random() < 0.3 and d < 11:
-            ww = rnd.uniform(4.0, min(7.0, w - 1)); wd2 = rnd.uniform(4.0, 6.5)
-            wx0 = 0.0 if rnd.random() < 0.5 else w - ww
+        wing = None; wing2 = None
+        if inside and rnd.random() < 0.45 and d < 12.5:
+            shape = rnd.choice(["L", "L", "T", "U"])
+            ww = rnd.uniform(3.6, min(6.5, w * 0.6)); wd2 = rnd.uniform(4.0, 7.0)
+            wx0 = {"L": 0.0 if rnd.random() < 0.5 else w - ww, "T": (w - ww) / 2, "U": 0.0}[shape]
             Pw = rect_poly(ox, oz, a, wx0, d - 0.1, wx0 + ww, d + wd2)
             if clear(Pw): wing = (wx0, ww, wd2, Pw)
+            if wing and shape == "U" and w > 2 * ww + 1.5:
+                Pw2 = rect_poly(ox, oz, a, w - ww, d - 0.1, w, d + wd2)
+                if clear(Pw2): wing2 = (w - ww, ww, wd2, Pw2)
         OCC.append(P)
         if wing: OCC.append(wing[3])
+        if wing2: OCC.append(wing2[3])
         # arka bahçe (duvarlı): boşlukları doldurur, alçak (1 m) ya da tam (1,9 m) siper olur
         if rnd.random() < 0.8:
             gd = rnd.uniform(5.0, 10.0)
@@ -979,11 +1031,12 @@ def lots(meshes, bg, street, side, rnd):
                     gc = L2W(ox, oz, a, (gx0 + gx1) / 2, d + gd / 2)
                     GAPS.append(gc)
         if inside:
-            def bld(t, k=kind, f=fl, n_=nm, w_=w, d_=d, y_=y, wing_=wing):
+            def bld(t, k=kind, f=fl, n_=nm, w_=w, d_=d, y_=y, wings_=(wing, wing2)):
                 K(t, n_, 0, 0, w_, d_, k, f, y0=y_, front="S", doors="S" if k != "dukkan" else "")
-                if wing_:
-                    K(t, n_ + "_Kanat", wing_[0], d_ - 0.1, wing_[0] + wing_[1], d_ + wing_[2], rnd.choice(["kucuk", "osmanli"]),
-                      max(1, f + rnd.choice([-1, 1])), y0=y_, front="N", doors="")
+                for wi, wg in enumerate(wings_):
+                    if wg:
+                        K(t, n_ + "_Kanat%d" % wi, wg[0], d_ - 0.1, wg[0] + wg[1], d_ + wg[2], rnd.choice(["kucuk", "osmanli", k]),
+                          max(1, f + rnd.choice([-1, 0, 1])), y0=y_, front="N", doors="")
             podium(meshes, nm, ox, oz, a, w, d + (wing[2] if wing else 0), y)
             place(meshes, nm, ox, oz, a, bld)
             if kind == "dukkan": SHOPFRONTS.append((cx, cz, -nx, -nz, a))
@@ -1022,11 +1075,32 @@ def garden(m, ox, oz, a, x0, z0, x1, z1, h, rnd):
             wall_line(m, pa, (mid[0] - u[0] * 0.6, mid[1] - u[1] * 0.6), h); wall_line(m, (mid[0] + u[0] * 0.6, mid[1] + u[1] * 0.6), pb, h)
         else:
             wall_line(m, pa, pb, h)
+    # bahçe tipi: çimen, sebze tarhları, taş avlu, toprak avlu — her biri yukarıdan farklı okunur
+    typ = rnd.choice(["cim", "sebze", "avlu", "toprak", "cim", "sebze"])
+    base = {"cim": "BahceCim", "sebze": "Toprak", "avlu": "Rihtim", "toprak": "Toprak"}[typ]
     nx, nz = 4, 4
     for i in range(nx):
         for j in range(nz):
             pts = [L2W(ox, oz, a, x0 + (x1 - x0) * (i + di) / nx, z0 + (z1 - z0) * (j + dj) / nz) for (di, dj) in ((0, 0), (0, 1), (1, 1), (1, 0))]
-            m.poly([(p[0], H(*p) + 0.08, p[1]) for p in pts], "BahceCim", None)
+            m.poly([(p[0], H(*p) + 0.08, p[1]) for p in pts], base, None)
+    if typ == "sebze":                                       # yeşil tarh sıraları
+        rows = int((x1 - x0 - 0.6) / 0.9)
+        for k in range(rows):
+            u0 = x0 + 0.4 + k * 0.9
+            for j in range(3):
+                pts = [L2W(ox, oz, a, u, z0 + 0.6 + (z1 - z0 - 1.2) * (j + dv) / 3) for (u, dv) in ((u0, 0), (u0, 1), (u0 + 0.5, 1), (u0 + 0.5, 0))]
+                m.poly([(p[0], H(*p) + 0.2, p[1]) for p in pts], "BahceCim", None)
+    cx, cz = L2W(ox, oz, a, (x0 + x1) / 2, (z0 + z1) / 2)
+    if typ == "avlu" and rnd.random() < 0.8: well(cx, cz)
+    if typ in ("toprak", "avlu") and rnd.random() < 0.6:
+        px, pz = L2W(ox, oz, a, x1 - 1.2, z1 - 1.0); woodpile(px, pz, a, rnd)
+    if typ == "toprak" and rnd.random() < 0.5:
+        px, pz = L2W(ox, oz, a, x0 + 1.4, z1 - 1.2); coop(px, pz, a)
+    if typ == "toprak" and rnd.random() < 0.4:
+        px, pz = L2W(ox, oz, a, (x0 + x1) / 2, z0 + 1.6); cart(px, pz, a + rnd.uniform(-0.5, 0.5), rnd)
+    if rnd.random() < 0.55 and x1 - x0 > 3.5:              # çamaşır ipi
+        zz = z0 + (z1 - z0) * rnd.uniform(0.3, 0.7)
+        laundry(L2W(ox, oz, a, x0 + 0.4, zz), L2W(ox, oz, a, x1 - 0.4, zz), rnd)
 
 
 def infill(meshes, bg, rnd, tries=2600):
@@ -1062,6 +1136,151 @@ def infill(meshes, bg, rnd, tries=2600):
             for m in tmp: merge(bg, xform(m, ox, oz, a))
             tmp = []; podium(tmp, nm, ox, oz, a, w, d, y)
             for m in tmp: merge(bg, m)
+
+
+def portico(meshes, x0, y0, z0, x1, z1):
+    """Son cemaat yeri: taş sütunlar, kurşun kaplı düz çatı."""
+    m = Mesh("Revak")
+    n = 4
+    for i in range(n):
+        x = x0 + 0.5 + (x1 - x0 - 1.0) * i / (n - 1)
+        m.box(x - 0.22, y0, z0 + 0.2, x + 0.22, y0 + 3.0, z0 + 0.64, "Tas")
+    m.box(x0, y0, z0, x1, y0 + 0.25, z1, "Tas")
+    m.box(x0 - 0.2, y0 + 3.0, z0 - 0.2, x1 + 0.2, y0 + 3.4, z1, "Tas")
+    m.box(x0 - 0.1, y0 + 3.4, z0 - 0.1, x1 + 0.1, y0 + 3.5, z1, "Kursun")
+    meshes.append(m)
+
+
+def minaret(meshes, cx, y0, cz, h):
+    m = Mesh("Minare")
+    seg = 12; r = 0.85
+    m.box(cx - 1.2, y0, cz - 1.2, cx + 1.2, y0 + 3.5, cz + 1.2, "Tas")                 # kaide
+    def ring(rr, ya, yb, mat):
+        for j in range(seg):
+            b0, b1 = 2 * math.pi * j / seg, 2 * math.pi * (j + 1) / seg
+            P = lambda b, yy: (cx + rr * math.sin(b), yy, cz + rr * math.cos(b))
+            m.quad(P(b0, ya), P(b0, yb), P(b1, yb), P(b1, ya), mat, (math.sin((b0 + b1) / 2), 0, math.cos((b0 + b1) / 2)))
+            m.poly([P(b0, yb), (cx, yb, cz), P(b1, yb)], mat, (0, 1, 0))
+    ring(r, y0 + 3.5, y0 + h, "SivaBeyaz")
+    ring(r + 0.55, y0 + h * 0.78, y0 + h * 0.78 + 0.35, "Tas")                         # şerefe
+    for j in range(seg):
+        b0, b1 = 2 * math.pi * j / seg, 2 * math.pi * (j + 1) / seg
+        P = lambda b: (cx + (r + 0.05) * math.sin(b), y0 + h, cz + (r + 0.05) * math.cos(b))
+        bm = (b0 + b1) / 2
+        m.poly([P(b0), (cx, y0 + h + 3.2, cz), P(b1)], "Kursun", (math.sin(bm), 0.3, math.cos(bm)))
+    m.box(cx - 0.03, y0 + h + 3.2, cz - 0.03, cx + 0.03, y0 + h + 3.9, cz + 0.03, "Demir")
+    meshes.append(m)
+
+
+def belltower(meshes, x0, y0, z0, w, h):
+    """Levanten kilisesinin çan kulesi: kare gövde, çan katında açıklıklar, piramit külah."""
+    m = Mesh("Can_Kulesi")
+    x1, z1 = x0 + w, z0 + w
+    m.box(x0, y0, z0, x1, y0 + h, z1, "SivaGri")
+    m.box(x0 - 0.15, y0 + h - 3.2, z0 - 0.15, x1 + 0.15, y0 + h - 3.0, z1 + 0.15, "Tas")
+    for (n, pts) in (((0, 0, -1), [(x0 + 0.7, z0 - 0.02), (x1 - 0.7, z0 - 0.02)]), ((0, 0, 1), [(x1 - 0.7, z1 + 0.02), (x0 + 0.7, z1 + 0.02)]),
+                     ((-1, 0, 0), [(x0 - 0.02, z1 - 0.7), (x0 - 0.02, z0 + 0.7)]), ((1, 0, 0), [(x1 + 0.02, z0 + 0.7), (x1 + 0.02, z1 - 0.7)])):
+        (ax, az), (bx, bz) = pts
+        m.quad((ax, y0 + h - 2.7, az), (ax, y0 + h - 0.5, az), (bx, y0 + h - 0.5, bz), (bx, y0 + h - 2.7, bz), "Cam", n)
+    m.box(x0 - 0.25, y0 + h, z0 - 0.25, x1 + 0.25, y0 + h + 0.25, z1 + 0.25, "Tas")
+    c = ((x0 + x1) / 2, y0 + h + 4.2, (z0 + z1) / 2)
+    e = 0.15
+    for (a, b, n) in ((((x0 - e), (z0 - e)), ((x1 + e), (z0 - e)), (0, 0.5, -1)), (((x1 + e), (z0 - e)), ((x1 + e), (z1 + e)), (1, 0.5, 0)),
+                      (((x1 + e), (z1 + e)), ((x0 - e), (z1 + e)), (0, 0.5, 1)), (((x0 - e), (z1 + e)), ((x0 - e), (z0 - e)), (-1, 0.5, 0))):
+        m.poly([(a[0], y0 + h + 0.25, a[1]), c, (b[0], y0 + h + 0.25, b[1])], "Arduvaz", n)
+    m.box(c[0] - 0.04, c[1], c[2] - 0.04, c[0] + 0.04, c[1] + 1.2, c[2] + 0.04, "Demir")
+    meshes.append(m)
+
+
+PROPS_MESH = Mesh("Ortam_Esyalari")          # araba, kuyu, odun, kümes, tente: tek ağ, çarpışmalı (siper)
+
+
+def cart(x, z, ang, rnd):
+    """At arabası / el arabası: kasa, iki tekerlek, oklar; yükü çuval ya da sandık. Yukarıdan bakışta okunur, siper olur."""
+    q = Mesh("_c"); y = H(x, z)
+    big = rnd.random() < 0.6
+    L, W = (2.6, 1.4) if big else (1.6, 0.9)
+    q.box(-L / 2, y + 0.75, -W / 2, L / 2, y + 0.85, W / 2, "Tahta")
+    for sz in (-W / 2, W / 2 - 0.06): q.box(-L / 2, y + 0.85, sz, L / 2, y + 1.15, sz + 0.06, "Ahsap")
+    q.box(-L / 2, y + 0.85, -W / 2, -L / 2 + 0.06, y + 1.15, W / 2, "Ahsap")
+    rw = 0.55 if big else 0.4
+    for sz in (-W / 2 - 0.1, W / 2 + 0.02):                                              # tekerlekler (sekizgen disk)
+        for j in range(8):
+            b0, b1 = 2 * math.pi * j / 8, 2 * math.pi * (j + 1) / 8
+            P = lambda b, zz: (math.cos(b) * rw, y + rw + math.sin(b) * rw, zz)
+            q.poly([P(b0, sz), P(b1, sz), (0, y + rw, sz)], "Ahsap", (0, 0, -1)); q.poly([P(b1, sz + 0.08), P(b0, sz + 0.08), (0, y + rw, sz + 0.08)], "Ahsap", (0, 0, 1))
+            q.quad(P(b0, sz), P(b0, sz + 0.08), P(b1, sz + 0.08), P(b1, sz), "Demir", (math.cos((b0 + b1) / 2), math.sin((b0 + b1) / 2), 0))
+    for sz in (-W / 2 + 0.1, W / 2 - 0.16): q.box(L / 2, y + 0.7, sz, L / 2 + (1.9 if big else 0.9), y + 0.78, sz + 0.06, "Ahsap")   # oklar
+    load = rnd.choice(["cuval", "sandik", "bos", "saman"])
+    if load == "cuval":
+        for i in range(3): q.box(-L / 2 + 0.2 + i * 0.75, y + 0.85, -W / 2 + 0.15, -L / 2 + 0.85 + i * 0.75, y + 1.25, W / 2 - 0.15, "Cuval")
+    elif load == "sandik":
+        q.box(-L / 2 + 0.2, y + 0.85, -W / 2 + 0.1, -L / 2 + 1.0, y + 1.5, W / 2 - 0.1, "Tahta"); q.box(-L / 2 + 1.1, y + 0.85, -W / 2 + 0.1, -L / 2 + 1.8, y + 1.35, W / 2 - 0.1, "Tahta")
+    elif load == "saman":
+        q.box(-L / 2 + 0.1, y + 0.85, -W / 2 + 0.05, L / 2 - 0.1, y + 1.6, W / 2 - 0.05, "Cuval")
+    merge(PROPS_MESH, xform(q, x, z, ang))
+
+
+def well(x, z):
+    q = Mesh("_k"); y = H(x, z)
+    for j in range(8):
+        b0, b1 = 2 * math.pi * j / 8, 2 * math.pi * (j + 1) / 8
+        P = lambda b, yy, r: (math.sin(b) * r, yy, math.cos(b) * r)
+        bm = (b0 + b1) / 2
+        q.quad(P(b0, y, 0.75), P(b0, y + 0.8, 0.75), P(b1, y + 0.8, 0.75), P(b1, y, 0.75), "Tas", (math.sin(bm), 0, math.cos(bm)))
+        q.quad(P(b1, y + 0.8, 0.5), P(b1, y + 0.8, 0.75), P(b0, y + 0.8, 0.75), P(b0, y + 0.8, 0.5), "Tas", (0, 1, 0))
+    q.poly([(math.sin(2 * math.pi * j / 8) * 0.5, y + 0.4, math.cos(2 * math.pi * j / 8) * 0.5) for j in range(8)], "Su", (0, 1, 0))
+    for sx in (-0.8, 0.72): q.box(sx, y, -0.05, sx + 0.08, y + 1.9, 0.05, "Ahsap")
+    q.box(-0.85, y + 1.6, -0.04, 0.85, y + 1.68, 0.04, "Ahsap")
+    q.poly([(-1.0, y + 1.9, -0.6), (-1.0, y + 2.2, 0), (1.0, y + 2.2, 0), (1.0, y + 1.9, -0.6)], "Tahta", (0, 1, -0.5))
+    q.poly([(1.0, y + 1.9, 0.6), (1.0, y + 2.2, 0), (-1.0, y + 2.2, 0), (-1.0, y + 1.9, 0.6)], "Tahta", (0, 1, 0.5))
+    merge(PROPS_MESH, q)
+
+
+def woodpile(x, z, ang, rnd):
+    q = Mesh("_o"); y = H(x, z)
+    for row in range(rnd.choice([2, 3, 4])):
+        for i in range(6 - row):
+            xx = -1.0 + i * 0.36 + row * 0.18
+            q.box(xx, y + row * 0.3, -0.5, xx + 0.32, y + row * 0.3 + 0.3, 0.5, "Kabuk")
+    merge(PROPS_MESH, xform(q, x, z, ang))
+
+
+def coop(x, z, ang):
+    q = Mesh("_km"); y = H(x, z)
+    q.box(-0.9, y, -0.6, 0.9, y + 1.0, 0.6, "AhsapGriK")
+    q.poly([(-1.05, y + 1.0, -0.75), (-1.05, y + 1.35, 0.75), (1.05, y + 1.35, 0.75), (1.05, y + 1.0, -0.75)], "Tahta", (0, 1, -0.25))
+    merge(PROPS_MESH, xform(q, x, z, ang))
+
+
+def laundry(p0, p1, rnd, mesh=None):
+    """İki direk arası çamaşır ipi ve renkli çamaşırlar (yukarıdan renk lekesi olarak okunur)."""
+    q = Mesh("_l")
+    y0, y1 = H(*p0), H(*p1)
+    L = math.hypot(p1[0] - p0[0], p1[1] - p0[1]); ang = math.atan2(p1[1] - p0[1], p1[0] - p0[0])
+    yl = max(y0, y1) + 1.9
+    for (u, yy) in ((0, y0), (L, y1)): q.box(u - 0.04, yy, -0.04, u + 0.04, yl + 0.05, 0.04, "Ahsap")
+    q.box(0, yl - 0.01, -0.01, L, yl + 0.01, 0.01, "Demir")
+    u = 0.3
+    cloth = ["Tente", "Tente2", "Tente3", "Cuval", "SivaBeyaz", "AhsapMaviK", "SivaKrem"]
+    while u < L - 0.6:
+        cw = rnd.uniform(0.4, 1.0); ch = rnd.uniform(0.5, 1.1)
+        mat = rnd.choice(cloth)
+        q.poly([(u, yl - ch, 0), (u, yl, 0), (u + cw, yl, 0), (u + cw, yl - ch, 0)], mat, (0, 0, -1))
+        q.poly([(u + cw, yl - ch, 0.01), (u + cw, yl, 0.01), (u, yl, 0.01), (u, yl - ch, 0.01)], mat, (0, 0, 1))
+        u += cw + rnd.uniform(0.08, 0.4)
+    merge(mesh or PROPS_MESH, xform(q, p0[0], p0[1], ang))
+
+
+def awning(x, z, ang, w, d, mat):
+    """Pazar tentesi: dört direk, eğimli kumaş örtü (yukarıdan renkli dikdörtgen)."""
+    q = Mesh("_t"); y = H(x, z)
+    for (u, v) in ((-w / 2, -d / 2), (w / 2, -d / 2), (-w / 2, d / 2), (w / 2, d / 2)):
+        q.box(u - 0.04, y, v - 0.04, u + 0.04, y + (2.2 if v < 0 else 2.6), v + 0.04, "Ahsap")
+    q.poly([(-w / 2 - 0.1, y + 2.2, -d / 2 - 0.2), (-w / 2 - 0.1, y + 2.6, d / 2 + 0.1), (w / 2 + 0.1, y + 2.6, d / 2 + 0.1), (w / 2 + 0.1, y + 2.2, -d / 2 - 0.2)], mat, (0, 1, -0.15))
+    q.poly([(w / 2 + 0.1, y + 2.2, -d / 2 - 0.2), (w / 2 + 0.1, y + 2.6, d / 2 + 0.1), (-w / 2 - 0.1, y + 2.6, d / 2 + 0.1), (-w / 2 - 0.1, y + 2.2, -d / 2 - 0.2)], mat, (0, -1, 0.15))
+    q.poly([(-w / 2 - 0.1, y + 1.95, -d / 2 - 0.22), (-w / 2 - 0.1, y + 2.2, -d / 2 - 0.2), (w / 2 + 0.1, y + 2.2, -d / 2 - 0.2), (w / 2 + 0.1, y + 1.95, -d / 2 - 0.22)], mat, (0, 0, -1))
+    merge(PROPS_MESH, xform(q, x, z, ang))
 
 
 def hazire(meshes, cx, cz, r):
@@ -1247,6 +1466,16 @@ def props():
     for (x, z) in GAPS[:40]:
         if X0 < x < X1 and ZP0 < z < ZP1 and rnd.random() < 0.35 and not _occupied(x, z) and not _on_street(x, z, 1.2):
             put(rnd.choice(["wooden_bucket_01", "wicker_basket_01", "planter_pot_clay"]), x + 1.5, z)
+    # --- bitki örtüsü ve moloz: boş toprakta çalı, ısırgan, yabani ot, taş yığınları (yukarıdan doku kırar)
+    rv = random.Random(91); n = 0
+    while n < 170:
+        x, z = rv.uniform(X0 - 30, X1 + 30), rv.uniform(-24, ZP1 + 30)
+        if _occupied(x, z, 0.4) or _on_street(x, z, 0.9) or any(math.hypot(x - c[1], z - c[2]) < c[3] + 0.5 for c in PLAZAS): continue
+        a = rv.choices(["shrub_02", "shrub_03", "shrub_04", "weed_plant_02", "nettle_plant", "boulder_01"], [3, 3, 2, 4, 3, 1])[0]
+        put(a, x, z, sc=rv.uniform(0.25, 0.5) if a == "boulder_01" else rv.uniform(0.8, 1.5), dy=-0.02)
+        if rv.random() < 0.5 and a != "boulder_01":               # kümelenme
+            put(rv.choice(["weed_plant_02", "nettle_plant", "shrub_03"]), x + rv.uniform(-1.2, 1.2), z + rv.uniform(-1.2, 1.2), sc=rv.uniform(0.7, 1.2), dy=-0.02)
+        n += 1
     # lağım kapakları (gizli yollar)
     for (x, z) in [(-22, -6), (31, -20), (40, 2)]: put("water_manhole_cover", x, z, 0, sc=1.4, dy=0.04)
     return {"props": P, "lights": L, "siviller": civilians(rnd)}
