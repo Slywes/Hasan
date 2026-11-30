@@ -303,6 +303,8 @@ namespace IstanbulGolgeleri
                 float d = FlatDistance(pp);
                 // Kılık: sıradan muhafız şüpheli bir şey yapmayan Leyla'yı görmezden gelir. Subay 6 m'den tanır.
                 if (p.Disguised && !p.SuspiciousNow && !(elite && d < 6f) && !InCombat) continue;
+                // v2.0 gündüz kuralı: sivil bölgede şüpheli bir şey yapmayan ya da kalabalığa karışan görülmez (yasak başlayınca biter)
+                if (!InCombat && !gm.AlarmActive && SivilKural.Gormezden(p, elite, d)) continue;
                 bool lit = Lamp.IsLitAt(pp);
                 // Arama sırasında dibine kadar gelen muhafız, çuvalın içinde de olsa seni bulur.
                 bool touch = State == EnemyState.Alarm && d < 1.8f;

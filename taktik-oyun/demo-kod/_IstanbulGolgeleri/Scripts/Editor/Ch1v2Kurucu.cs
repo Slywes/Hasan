@@ -72,8 +72,17 @@ namespace IstanbulGolgeleri.EditorTools
         [MenuItem("İstanbul Gölgeleri/v2 · 3) Chapter 1 v2 Haritasını Kur/7 · Gece (sokağa çıkma yasağı)", priority = 108)] static void B6() => Build(6);
         [MenuItem("İstanbul Gölgeleri/v2 · 3) Chapter 1 v2 Haritasını Kur/8 · Zifiri karanlık", priority = 109)] static void B7() => Build(7);
 
-        static void Build(int which)
+        [MenuItem("İstanbul Gölgeleri/v2 · 4) Chapter 1: Güneş Batmadan (oynanabilir)", priority = 120)] static void BuildMission() => Build(1, true);
+
+        static bool mission;
+        static readonly float[] Saatler_Saat = { 6.3f, 8.5f, 12.5f, 15.5f, 18.2f, 18.8f, 20.5f, 23.5f };
+        static readonly List<Light> createdLights = new List<Light>();
+        static Light sunLight;
+
+        static void Build(int which, bool asMission = false)
         {
+            mission = asMission;
+            createdLights.Clear();
             saat = Saatler[which];
             night = saat.Night;
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -131,6 +140,8 @@ namespace IstanbulGolgeleri.EditorTools
                     L.intensity = (S(l[0]) == "ates" ? 3.2f : 2.4f) * F(l[5]); L.shadows = LightShadows.None;
                     L.intensity *= Mathf.Max(saat.lamps, 0.6f);
                     L.enabled = saat.lamps > 0.01f || S(l[0]) == "ates";
+                    if (mission) { L.intensity = (S(l[0]) == "ates" ? 3.2f : 2.4f) * F(l[5]); L.name = S(l[0]) == "ates" ? "Isik_ates" : "Isik_fener"; }
+                    createdLights.Add(L);
                 }
 
                 // ---- yaşayan şehir: araçlar yolları boyunca, martılar, vapur dumanı
@@ -206,14 +217,15 @@ namespace IstanbulGolgeleri.EditorTools
                 probe.mode = ReflectionProbeMode.Realtime; probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
                 probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.AllFacesAtOnce; probe.resolution = 256; probe.intensity = Mathf.Clamp(saat.env, 0.2f, 1.2f);
 
-                string scenePath = T.Root + "/Scenes/Ch1v2_Galata_" + saat.dosya + ".unity";
+                if (mission) BuildMissionParts(place, mats, haldun, leyla, hilmi, camRig.transform, iso, hud, ctrl, probe);
+                string scenePath = mission ? T.Root + "/Scenes/Ch1v2_GunesBatmadan.unity" : T.Root + "/Scenes/Ch1v2_Galata_" + saat.dosya + ".unity";
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene, scenePath);
                 T.AddToBuildSettings(scenePath);
                 Selection.activeGameObject = haldun.gameObject;
                 EditorUtility.ClearProgressBar();
                 string warn = missing.Count > 0 ? "\n\nBulunamayan dokular/eşyalar (önce v2 · 1) Varlıkları İndir):\n" + string.Join(", ", missing.GetRange(0, Mathf.Min(12, missing.Count))) : "";
-                EditorUtility.DisplayDialog("İstanbul Gölgeleri", "Chapter 1 v2 haritası kuruldu (" + saat.ad + "):\n" + scenePath +
+                EditorUtility.DisplayDialog("İstanbul Gölgeleri", (mission ? "Chapter 1 \"Güneş Batmadan\" kuruldu:\n" : "Chapter 1 v2 haritası kuruldu (" + saat.ad + "):\n") + scenePath +
                     "\n\nPlay: ekip Karaköy iskelesinde. Hedef: Kuledibi'ndeki Sığınak evinin kapısı." + warn, "Tamam");
             }
             catch (Exception e)
@@ -228,33 +240,14 @@ namespace IstanbulGolgeleri.EditorTools
         static void Lighting()
         {
             var sun = new GameObject(night ? "Ay_Isigi" : "Gunes").AddComponent<Light>();
+            sunLight = sun;
             sun.type = LightType.Directional; sun.shadows = LightShadows.Soft;
             sun.shadowResolution = UnityEngine.Rendering.LightShadowResolution.VeryHigh;
             sun.shadowStrength = night ? 0.7f : 0.92f; sun.shadowNormalBias = 0.3f;
             sun.color = saat.sun; sun.intensity = saat.sunI * 0.42f;
             sun.transform.rotation = Quaternion.LookRotation(-saat.sunDir);     // ışık güneşten zemine
             // gökyüzü: Poly Haven HDRI (yoksa yordamsal gökyüzü); ortam ışığı ve yansıma gökyüzünden
-            string hdr = T.Root + "/Varliklar/Gokyuzu/" + saat.hdri + ".hdr";
-            Material sky = null;
-            if (File.Exists(hdr))
-            {
-                var ti = AssetImporter.GetAtPath(hdr) as TextureImporter;
-                if (ti != null && (ti.maxTextureSize < 2048 || ti.mipmapEnabled == false)) { ti.maxTextureSize = 2048; ti.mipmapEnabled = true; ti.wrapModeU = TextureWrapMode.Repeat; ti.wrapModeV = TextureWrapMode.Clamp; ti.SaveAndReimport(); }
-                var tex = AssetDatabase.LoadAssetAtPath<Texture>(hdr);
-                var sh = Shader.Find("Skybox/Panoramic");
-                if (tex != null && sh != null)
-                {
-                    sky = new Material(sh); sky.SetTexture("_MainTex", tex); sky.SetFloat("_Mapping", 1f); sky.SetFloat("_ImageType", 0f);
-                    sky.SetFloat("_Exposure", saat.env);
-                    AssetDatabase.CreateAsset(sky, Out + "/Gokyuzu_" + saat.dosya + ".mat");
-                }
-            }
-            else missing.Add("gökyüzü " + saat.hdri);
-            if (sky == null)
-            {
-                sky = new Material(Shader.Find("Skybox/Procedural")); sky.SetFloat("_Exposure", night ? 0.15f : 1.1f); sky.SetFloat("_AtmosphereThickness", 1.1f);
-                AssetDatabase.CreateAsset(sky, Out + "/Gokyuzu_" + saat.dosya + ".mat");
-            }
+            var sky = SkyFor(saat);
             RenderSettings.skybox = sky;
             RenderSettings.ambientMode = AmbientMode.Skybox; RenderSettings.ambientIntensity = Mathf.Clamp(saat.env, 0.15f, 1.3f);
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox; RenderSettings.reflectionIntensity = Mathf.Clamp(saat.env, 0.2f, 1f);
@@ -262,6 +255,141 @@ namespace IstanbulGolgeleri.EditorTools
             RenderSettings.fogColor = saat.fog; RenderSettings.fogDensity = saat.fogD;
             RenderSettings.sun = sun;
             DynamicGI.UpdateEnvironment();
+        }
+
+        /// <summary>Saatin gökyüzü malzemesi: Poly Haven HDRI (Skybox/Panoramic), yoksa yordamsal gökyüzü.</summary>
+        static Material SkyFor(Saat st)
+        {
+            string path = Out + "/Gokyuzu_" + st.dosya + ".mat";
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing != null) return existing;
+            string hdr = T.Root + "/Varliklar/Gokyuzu/" + st.hdri + ".hdr";
+            Material sky = null;
+            if (File.Exists(hdr))
+            {
+                var ti = AssetImporter.GetAtPath(hdr) as TextureImporter;
+                if (ti != null && (ti.maxTextureSize < 2048 || ti.mipmapEnabled == false)) { ti.maxTextureSize = 2048; ti.mipmapEnabled = true; ti.wrapModeU = TextureWrapMode.Repeat; ti.wrapModeV = TextureWrapMode.Clamp; ti.SaveAndReimport(); }
+                var tex = AssetDatabase.LoadAssetAtPath<Texture>(hdr);
+                var sh = Shader.Find("Skybox/Panoramic");
+                if (tex != null && sh != null) { sky = new Material(sh); sky.SetTexture("_MainTex", tex); sky.SetFloat("_Mapping", 1f); sky.SetFloat("_ImageType", 0f); sky.SetFloat("_Exposure", st.env); }
+            }
+            else if (!missing.Contains("gökyüzü " + st.hdri)) missing.Add("gökyüzü " + st.hdri);
+            if (sky == null) { sky = new Material(Shader.Find("Skybox/Procedural")); sky.SetFloat("_Exposure", st.Night ? 0.15f : 1.1f); sky.SetFloat("_AtmosphereThickness", 1.1f); }
+            AssetDatabase.CreateAsset(sky, path);
+            return sky;
+        }
+
+        // ================= Görev: Chapter 1 "Güneş Batmadan" =================
+        static Vector3 V3(object o) { var l = (List<object>)o; return new Vector3(F(l[0]), F(l[1]), F(l[2])); }
+
+        static void BuildMissionParts(Dictionary<string, object> place, Dictionary<string, Material> mats, PlayerUnit haldun, PlayerUnit leyla, PlayerUnit hilmi,
+                                      Transform rig, IsoCamera iso, HUD hud, PlayerController ctrl, ReflectionProbe probe)
+        {
+            var g = (Dictionary<string, object>)place["gorev"];
+            var pts = (Dictionary<string, object>)place["noktalar"];
+            var root = new GameObject("Gorev_GunesBatmadan").transform;
+
+            // gün saati: sekiz anahtar (önizlemeyle aynı), sabah 08:30'dan başlar
+            var gs = root.gameObject.AddComponent<GunSaati>();
+            gs.gunes = sunLight; gs.saat = 8.5f; gs.hiz = 0.2f; gs.yasakSaati = 18.3f; gs.sonda = probe;
+            gs.lambalar = new List<Light>(createdLights);
+            if (mats.TryGetValue("CamIsik", out var win)) gs.pencere = win;
+            gs.pencereTaban = new Color(1f, 0.68f, 0.32f) * 1.6f;
+            for (int i = 0; i < Saatler.Length; i++)
+            {
+                var st = Saatler[i];
+                gs.anahtarlar.Add(new GunSaati.Anahtar
+                {
+                    ad = st.ad, saat = Saatler_Saat[i], gunesYonu = st.sunDir, gunes = st.sun, gunesGucu = st.sunI * 0.42f,
+                    ortam = Mathf.Clamp(st.env, 0.15f, 1.3f), sis = st.fog, sisYogunluk = st.fogD, lambalar = st.lamps, pencereler = st.windows, gokyuzu = SkyFor(st),
+                });
+            }
+
+            Physics.SyncTransforms();
+            // yasak bölgeler: kırmızı zemin çizgisi
+            var lineMat = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color"));
+            lineMat.SetColor("_BaseColor", new Color(0.85f, 0.12f, 0.08f)); lineMat.color = new Color(0.85f, 0.12f, 0.08f);
+            AssetDatabase.CreateAsset(lineMat, Out + "/YasakCizgi.mat");
+            foreach (Dictionary<string, object> z in (List<object>)g["yasak_bolgeler"])
+            {
+                var go = new GameObject("Yasak_" + S(z["ad"])); go.transform.SetParent(root, false);
+                var yb = go.AddComponent<YasakBolge>(); yb.ad = S(z["ad"]);
+                var lr = go.AddComponent<LineRenderer>(); lr.loop = true; lr.widthMultiplier = 0.14f; lr.sharedMaterial = lineMat;
+                lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                var poly = (List<object>)z["cokgen"]; var ptsL = new List<Vector3>();
+                foreach (List<object> q in poly)
+                {
+                    var v = new Vector2(F(q[0]), F(q[1])); yb.cokgen.Add(v);
+                    float y = 0f; if (Physics.Raycast(new Vector3(v.x, 60f, v.y), Vector3.down, out var hit, 120f)) y = hit.point.y;
+                    ptsL.Add(new Vector3(v.x, y + 0.08f, v.y));
+                }
+                lr.positionCount = ptsL.Count; lr.SetPositions(ptsL.ToArray());
+            }
+
+            // Hasan'ın naaşı (karakol avlusu), Nuri Baba ve el arabası (karakolun batı kapısı)
+            var en = new GameObject("Gorev_Muhafizlar").transform; en.SetParent(root, false);
+            var h = (List<object>)g["hasan"];
+            var hasan = T.BuildEnemy(en, "hasan", false, Trait.Normal, true, new[] { new RoutePoint { position = new Vector3(F(h[0]), F(h[1]), F(h[2])), wait = 1f, lookYaw = F(h[3]) } });
+            hasan.startDead = true; hasan.typeName = "Çavuş Hasan";
+            var hm = hasan.model != null ? hasan.model.GetComponent<Mannequin>() : null;
+            if (hm != null) { hm.preset = Mannequin.Preset.Civilian; hm.actorName = "Hasan"; hm.clothes = new Color(0.5f, 0.42f, 0.3f); }
+            Vector3 cartPos = V3(g["araba"]);
+            var cartGo = T.Hiding(root, "Nuri_Baba_El_Arabasi", cartPos + Vector3.up * 0.5f, new Vector3(2f, 1f, 2.4f), HidingKind.Container, "Nuri Baba'nın el arabası");
+            var cartVis = T.Box(cartGo.transform.parent, "El_Arabasi_Kasa", cartPos + new Vector3(0f, 0.75f, 0f), new Vector3(1.2f, 0.5f, 2f), "Ahsap", new Color(0.4f, 0.3f, 0.2f));
+            UnityEngine.Object.DestroyImmediate(cartVis.GetComponent<Collider>());
+            var n = (List<object>)g["nuri"];
+            var nuri = new GameObject("Nuri_Baba"); nuri.transform.SetParent(root, false); nuri.layer = IgnoreRaycast;
+            nuri.transform.position = new Vector3(F(n[0]), F(n[1]), F(n[2])); nuri.transform.rotation = Quaternion.Euler(0f, F(n[3]), 0f);
+            var ns = nuri.AddComponent<Sivil>(); ns.rol = "Yasli"; ns.etkinlik = "bekle"; ns.ev = nuri.transform.position;
+
+            // sevk defteri (Liman İdaresi'ndeki masa)
+            Vector3 dp = V3(pts["sevk_defteri"]);
+            var page = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            UnityEngine.Object.DestroyImmediate(page.GetComponent<Collider>());
+            page.name = "Sevk_Defteri"; page.transform.SetParent(root, false);
+            page.transform.position = dp + Vector3.up * 0.2f; page.transform.localScale = new Vector3(0.45f, 0.08f, 0.6f);
+            page.GetComponent<Renderer>().sharedMaterial = T.Mat("Belge", new Color(0.95f, 0.85f, 0.4f));
+            var item = page.AddComponent<ObjectiveItem>();
+            item.id = "ch1v2_sevk_sayfasi"; item.label = "Sevk defterinden sayfayı yırt"; item.useTime = 1f;
+            item.pickupMessage = "sevk defterinden tutuklananların sayfasını yırttı!";
+            item.objectiveAfter = "Sayfa sende. Güneş batıyor: Kuledibi'ndeki Sığınak evine ulaş.";
+            var ip = new GameObject("AlmaNoktasi").transform; ip.SetParent(page.transform, true); ip.position = new Vector3(dp.x, dp.y - 0.8f, dp.z - 1.0f); item.interactPoint = ip;
+
+            // kapanış: Nuri Baba'nın kahvehanesi
+            var closing = root.gameObject.AddComponent<ClosingSequence>();
+            Vector3 kule = V3(g["kule"]);
+            closing.rig = rig; closing.iso = iso; closing.hud = hud; closing.controller = ctrl;
+            closing.orbitCenter = kule; closing.orbitRadius = 28f; closing.orbitHeight = 22f; closing.returnToHud = true;
+            closing.slides = new List<ClosingSequence.Slide>
+            {
+                new ClosingSequence.Slide { text = "Nuri Baba'nın kahvehanesi, arka oda. Dışarıda yasak; içeride bir mangal ve üç yorgun insan.", duration = 4.5f },
+                new ClosingSequence.Slide { speaker = "Nuri Baba", text = "Güneş batmadan girdiniz, gece çıktınız. Bu şehirde bu bile zafer sayılır.", duration = 4f },
+                new ClosingSequence.Slide { speaker = "Leyla", text = "Damga benim çalıştığım büronun. Müdürü Yüzbaşı Crane. Selim'i o istetmiş.", duration = 4.5f },
+                new ClosingSequence.Slide { speaker = "Leyla", text = "Yarın gece Pera Palas'ta balo veriyor. Bütün şehir orada olacak.", duration = 4f },
+                new ClosingSequence.Slide { speaker = "Hilmi", text = "Baloya hamal kâhyası girmez, saatçi hiç girmez.", duration = 3.5f },
+                new ClosingSequence.Slide { speaker = "Leyla", text = "Hamal girmez. Ama bir hanımefendi ve iki uşağı girer.", duration = 3.8f },
+                new ClosingSequence.Slide { speaker = "Haldun", text = "Selim'i oradan alacağız. Ne gerekiyorsa.", duration = 3.5f },
+            };
+
+            // yönetici
+            var dir = root.gameObject.AddComponent<GunesBatmadan>();
+            dir.haldun = haldun; dir.leyla = leyla; dir.hilmi = hilmi; dir.hasanBody = hasan; dir.cart = cartGo.GetComponent<HidingSpot>(); dir.closing = closing;
+            var st0 = (List<object>)pts["baslangic"]; dir.baslangic = new Vector3(F(st0[0]), F(st0[1]), F(st0[2]));
+            dir.kahvehane = V3(g["kahvehane"]); dir.kule = kule;
+            dir.karakolCenter = hasan.transform.position; dir.limanCenter = dp;
+            foreach (List<object> r in (List<object>)g["yasak_devriyeleri"])
+            {
+                var rota = new GunesBatmadan.Rota();
+                foreach (List<object> q in r) rota.noktalar.Add(new Vector3(F(q[0]), F(q[1]), F(q[2])));
+                dir.yasakDevriyeleri.Add(rota);
+            }
+            var gm = UnityEngine.Object.FindFirstObjectByType<GameManager>();
+            if (gm != null)
+            {
+                gm.objectiveText = "Pazar kalabalığına karış, meydandaki kahvehaneye git.";
+                gm.victoryTitle = "Chapter 1 Tamamlandı"; gm.victoryBody = "\"Güneş Batmadan\" · Sırada: Chapter 2 \"Pera'da Bir Gece\"\nR: baştan başla";
+                gm.useBadges = true; gm.badgeSet = "ch1";
+            }
         }
 
         // ================= Malzemeler =================

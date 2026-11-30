@@ -922,6 +922,7 @@ def front_on_street(street, x_target, side, extra=0.7, z_hint=None):
 
 
 HEROES = {}     # kahraman yapıların yerel çerçeveleri (eşya ve siviller için)
+HERO_SIZE = {}  # kahraman yapıların boyutları (w, d): yasak bölge çokgenleri için
 
 
 HERO_WARN = []
@@ -935,6 +936,7 @@ def hero(meshes, name, cx, cz, fx, fz, w, d, build, y0=None):
     podium(meshes, name, ox, oz, a, w, d, y)
     place(meshes, name, ox, oz, a, lambda t: build(t, y))
     HEROES[name] = (ox, oz, a, y)
+    HERO_SIZE[name] = (w, d)
     return ox, oz, a, y
 
 
@@ -1669,7 +1671,34 @@ def props():
     pts = {"baslangic": [round(sx_, 2), 0.0, sz_, 0.0], "cikis": [round(ex, 2), round(H(ex, ez), 2), round(ez, 2)],
            "sevk_defteri": [round(lx, 2), round(HEROES["Liman_Idaresi"][3] + 0.8, 2), round(lz, 2)],
            "nav_merkez": [0.0, 8.0, 0.0], "nav_boyut": [134.0, 34.0, 106.0]}
-    return {"props": P, "lights": L, "siviller": civilians(rnd), "muhafizlar": guards(), "saklanma": hide, "noktalar": pts}
+    # --- Chapter 1 "Güneş Batmadan" görev verileri
+    def hero_poly(name, margin):
+        ox, oz, a, y = HEROES[name]; w, d = HERO_SIZE[name]
+        return [[round(q[0], 2), round(q[1], 2)] for q in rect_poly(ox, oz, a, -margin, -margin, w + margin, d + margin)]
+    def hero_pt(name, lx, lz, dy=0.0):
+        ox, oz, a, y = HEROES[name]; x, z = L2W(ox, oz, a, lx, lz)
+        return [round(x, 2), round(max(y, H(x, z)) + dy, 2), round(z, 2)]
+    kx, kz = T(12, 52)
+    zones = [{"ad": "Karakol", "cokgen": hero_poly("Karakol", 1.5)}, {"ad": "Liman İdaresi", "cokgen": hero_poly("Liman_Idaresi", 1.2)},
+             {"ad": "Kule", "cokgen": [[round(kx + math.cos(2 * math.pi * k / 16) * 9.5, 2), round(kz + math.sin(2 * math.pi * k / 16) * 9.5, 2)] for k in range(16)]}]
+    cx0, cz0 = T(-3.5, -26.0); cx1, cz1 = T(5.5, -22.5)
+    zones.append({"ad": "Kontrol noktası", "cokgen": [[cx0, cz0], [cx1, cz0], [cx1, cz1], [cx0, cz1]]})
+    kw, kd = HERO_SIZE["Karakol"]; mw, md = HERO_SIZE["Kahvehane"]
+    def street_seg(name, lo, hi):
+        S = street_samples(name); pts_ = [p for p in S if lo <= p[0] <= hi] if name in ("RihtimCaddesi", "KonturSokagi") else [p for p in S if ZP0 < p[1] < ZP1 and X0 < p[0] < X1]
+        if len(pts_) < 2: return []
+        return [[round(p[0], 2), round(H(*p) + 0.06, 2), round(p[1], 2)] for p in (pts_[0], pts_[len(pts_) // 2], pts_[-1])]
+    mission = {
+        "yasak_bolgeler": zones,
+        "hasan": hero_pt("Karakol", kw / 2 + 1.5, kd / 2 + 1.0) + [30.0],
+        "araba": hero_pt("Karakol", -2.4, kd / 2),
+        "nuri": hero_pt("Karakol", -2.6, kd / 2 + 2.4) + [90.0],
+        "kahvehane": hero_pt("Kahvehane", mw / 2, -2.4),
+        "kule": [round(kx, 2), round(H(kx, kz), 2), round(kz, 2)],
+        "yasak_devriyeleri": [r for r in (street_seg("RihtimCaddesi", -40, 40), street_seg("YuksekKaldirim", 0, 0), street_seg("KonturSokagi", -45, 45),
+                                          street_seg("BatiYokusu", 0, 0), street_seg("DoguYokusu", 0, 0)) if r],
+    }
+    return {"props": P, "lights": L, "siviller": civilians(rnd), "muhafizlar": guards(), "saklanma": hide, "noktalar": pts, "gorev": mission}
 
 
 def civilians(rnd):
@@ -1735,6 +1764,9 @@ def civilians(rnd):
             k += 1
     for c in C:                                                # yürüyenlere yol (Unity'de gidip gelirler)
         c.append(street_path(c[1], c[3]) if c[5] in ("yuru", "cift") else [])
+    for c in C:                                                # akşam ezanında dönecekleri ev kapısı (en yakın bina önü)
+        best = min(FRONTS + [(f[0], f[1], f[2], f[3]) for f in SHOPFRONTS], key=lambda f: (f[0] - c[1]) ** 2 + (f[1] - c[3]) ** 2, default=None)
+        c.append([round(best[0], 2), round(H(best[0], best[1]) + 0.06, 2), round(best[1], 2)] if best else [c[1], c[2], c[3]])
     return C
 
 

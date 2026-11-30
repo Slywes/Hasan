@@ -24,6 +24,10 @@ namespace IstanbulGolgeleri
         public int sira;                       // grup içindeki sıra (sohbet sırası, çiftte sol/sağ)
         public List<Vector3> yol = new List<Vector3>();
         public float hiz = 1.2f;
+        [Tooltip("Akşam ezanında döneceği ev kapısı")] public Vector3 ev;
+        public bool Evde { get; private set; }
+        public static IReadOnlyList<Sivil> Hepsi => all;
+        UnityEngine.AI.NavMeshAgent eveAgent; bool eveDonuyor; float eveSure;
 
         InsanGovde h;
         System.Random rnd;
@@ -84,6 +88,7 @@ namespace IstanbulGolgeleri
                 if (hat != InsanGovde.Hat.None) h.AddHat(hat, hat == InsanGovde.Hat.Fes ? new Color(0.6f, 0.12f, 0.1f) : hat == InsanGovde.Hat.Takke ? new Color(0.85f, 0.82f, 0.75f) : new Color(0.25f, 0.22f, 0.2f));
             }
             nextEvent = Time.time + 4f + (float)rnd.NextDouble() * 18f;
+            if (GunSaati.Instance != null) { GunSaati.Instance.YasakBasladi += EveDon; if (GunSaati.Instance.Yasak) { Evde = true; gameObject.SetActive(false); return; } }
             hiz = etkinlik == "cift" ? 1.05f : 1.05f + (float)rnd.NextDouble() * 0.4f;
             if (yol.Count >= 2)
             {
@@ -108,9 +113,46 @@ namespace IstanbulGolgeleri
             return partner;
         }
 
+        void OnDestroy() { if (GunSaati.Instance != null) GunSaati.Instance.YasakBasladi -= EveDon; }
+
+        /// <summary>Akşam ezanı: herkes evine. NavMesh ile kapısına yürür (biraz telaşla), varınca içeri girer.</summary>
+        void EveDon()
+        {
+            if (Evde || eveDonuyor || !isActiveAndEnabled) return;
+            eveDonuyor = true; eveSure = 40f + (float)rnd.NextDouble() * 10f;
+            if (UnityEngine.AI.NavMesh.SamplePosition(transform.position, out var hit, 3f, UnityEngine.AI.NavMesh.AllAreas))
+            {
+                transform.position = hit.position;
+                eveAgent = gameObject.AddComponent<UnityEngine.AI.NavMeshAgent>();
+                eveAgent.radius = 0.3f; eveAgent.height = 1.75f; eveAgent.speed = 1.7f + (float)rnd.NextDouble() * 0.5f; eveAgent.angularSpeed = 360f;
+                eveAgent.avoidancePriority = 70; eveAgent.stoppingDistance = 0.4f;
+                eveAgent.SetDestination(ev);
+            }
+        }
+
+        void EveDonUpdate()
+        {
+            eveSure -= Time.deltaTime;
+            float sp = 0f;
+            if (eveAgent != null && eveAgent.isOnNavMesh)
+            {
+                sp = eveAgent.velocity.magnitude;
+                if (!eveAgent.pathPending && eveAgent.remainingDistance <= 0.6f) eveSure = 0f;
+            }
+            else
+            {
+                Vector3 d = ev - transform.position; d.y = 0f;
+                if (d.magnitude < 0.5f) eveSure = 0f;
+                else { transform.position += d.normalized * 1.8f * Time.deltaTime; transform.rotation = Quaternion.LookRotation(d); sp = 1.8f; }
+            }
+            h.Play("Hareket", 0.3f, 0f, true); h.SetSpeed(sp, 0f);
+            if (eveSure <= 0f) { Evde = true; gameObject.SetActive(false); }
+        }
+
         void Update()
         {
             if (h == null) return;
+            if (eveDonuyor) { EveDonUpdate(); return; }
             float t = Time.time;
             switch (etkinlik)
             {

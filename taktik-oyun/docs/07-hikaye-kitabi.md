@@ -321,6 +321,14 @@
 ---
 
 ## CHAPTER 1 — "GALATA'NIN GECESİ"
+> **Kanon revizyonu (v2.0, Kasım 2026): "Güneş Batmadan".** Yeni Galata haritası yaşayan bir şehir (siviller, tramvay, faytonlar, kayıklar) ve günün saatleri geldiği için bölüm gece değil **gündüz başlar, gün batımında biter**. 17 Mart 1920, işgalin ertesi günü:
+> - **Sabah:** Yorgo ekibi Karaköy iskelesine bırakır, Leyla bekler. Leyla'nın kuralı: *"Gündüz bu şehir bizim. Kalabalık en iyi kılıktır."* Pazar kalabalığına karışıp meydandaki kahvehaneye gidilir; Nuri Baba'nın kahvecisi İsmail haber verir.
+> - **Öğle:** Hasan'ın naaşı karakolun avlusunda (yasak bölge, subay). İsteğe bağlı: naaşı batı kapısında bekleyen Nuri Baba'nın el arabasına taşımak (gündüz gözüyle ceset taşımak herkesin gözüne batar).
+> - **İkindi:** Liman İdaresi (yasak bölge, yoklama yapan çavuş). Sevk defterinden sayfa yırtılır; Leyla okur: Selim Pera'daki büroya gönderilmiştir.
+> - **Gün batımı:** Akşam ezanı sokağa çıkma yasağını başlatır. Siviller evlerine çekilir, siper olan kalabalık oyuncunun gözünün önünde dağılır, fenerler yanar, yasak devriyeleri çıkar. Kaçış Yüksek Kaldırım'dan Kuledibi'ndeki Sığınak evine, mavi saatten geceye.
+> - **Oynanış kuralı:** Gündüz sivil bölgede koşmayan, çömelmeyen, ceset taşımayan ekip üyesi dikkat çekmez; yasak bölgelerde (karakol, Liman İdaresi, kule çevresi, kontrol noktası; yerde kırmızı çizgi) görülen yakalanır. En az iki sivilin yanında yürüyen yasak bölgede de görünmez (subay 4 m'den tanır). Yasak başlayınca her yer yasaktır.
+> - Kapanış ("Balo Daveti") ve Sığınak değişmedi. Aşağıdaki gece akışı v1.x gri kutusu için geçerlidir.
+
 > **Kanon revizyonu (v1.5, Kasım 2026):** Oyun testinde tek karakterle oynamak sıkıcı ve zor bulundu. Karar: **prolog dışında her bölümde üç karakter** oynanır. Hilmi baskından dükkânın sahte duvarından kaçar (prolog kapanışı), Leyla baskını haber veren mektubu yazdığı için Chapter 1'in açılışında Karaköy iskelesinde ekibe katılır: sevk defteri Fransızcadır ve okuyabilen birine ihtiyaç vardır. Haldun'un yalnızlığı artık "bu insanlara güvenebilir miyim" sorusuna dönüşür. Chapter 3'ün hikâyesi Hasan'ı gömdüğü için tutuklanan Nuri Baba'yı kurtarmak ve Selim'in izi olarak güncellenecek.
 
 **Tarih:** 17 Mart 1920, gece · **Mekân:** Karaköy ve Galata sokakları, Kuledibi, Galata karakolu, Liman İdaresi binası, Yüksekkaldırım merdivenleri · **Oynanabilir:** Haldun + Leyla + Hilmi

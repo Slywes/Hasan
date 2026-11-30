@@ -1,3 +1,16 @@
+# v2.0 (4. adım): Chapter 1 "Güneş Batmadan" yeni haritada oynanabilir
+
+**İstanbul Gölgeleri → v2 · 4) Chapter 1: Güneş Batmadan (oynanabilir)** → Play. (Önce v2 · 1 ve v2 · 2 yapılmış olmalı.)
+
+- **Gün akar:** sabah 08:30'da başlar; görev ilerledikçe güneş döner, gökyüzü ve ışık değişir: kahvehane → öğle, Liman İdaresi'ne yaklaşınca → ikindi, defter alınınca → gün batımı ve akşam ezanı. Hedef satırında saat yazar.
+- **Gündüz kuralı:** sivil sokaklarda koşmayan, çömelmeyen, ceset taşımayan ekip üyesi dikkat çekmez. **Yasak bölgeler** (karakol, Liman İdaresi, kule çevresi, kontrol noktası) yerde **kırmızı çizgiyle** gösterilir; orada görülen yakalanır.
+- **Kalabalığa karış:** en az iki sivilin yanında yürüyen ekip üyesi yasak bölgede de görünmez (subay 4 m'den tanır).
+- **Akşam ezanı = sokağa çıkma yasağı:** siviller evlerine yürür ve içeri girer, fenerler yanar, pencereler aydınlanır, yasak devriyeleri çıkar, her yer yasak olur.
+- Hikâye: Leyla iskelede, kahveci İsmail, Hasan'ın naaşı ve Nuri Baba'nın arabası (isteğe bağlı), sevk defteri ve Selim'in kaydı, Kuledibi, kapanış "Balo Daveti". Yan hedefler: kalabalığa karış, Hasan'ı kurtar, alarmsız bitir.
+- Ayrıntı: `docs/07-hikaye-kitabi.md` (Chapter 1, v2.0 revizyonu).
+
+---
+
 # v2.0 (3. adım): Derinlikli dokular, günün saatleri, yaşayan şehir
 
 Geri bildirim üzerine: harita sıkılaştırıldı, iç içe giren binalar ve binasız bahçeler kaldırıldı, yüzeyler gerçek derinlik kazandı, sekiz saat varyasyonu, farklı insanlar ve dönem araçları geldi. Görseller: `docs/konsept/ch1-v2-saatler.png`, `ch1-v2-son-*.png`.
