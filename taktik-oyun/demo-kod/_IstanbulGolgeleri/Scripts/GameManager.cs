@@ -92,6 +92,7 @@ namespace IstanbulGolgeleri
             Barks.Reset();
             BakeNavMesh();
             RollCallTimer = rollCallInterval;
+            GameRandom.Seed(0x19200316u);
         }
 
         void Start()
@@ -156,6 +157,7 @@ namespace IstanbulGolgeleri
             SlowMotion = detecting && !AlarmActive;
             if (SlowMotion && !wasSlow && spotted != null) Barks.Say(spotted, "spotted", true);
             Barks.Tick(this);
+            UpdateReplayCheck();
             if (!PlanMode && !GameOver) Time.timeScale = SlowMotion ? slowMotionScale : 1f;
 
             for (int i = Toasts.Count - 1; i >= 0; i--)
@@ -284,7 +286,7 @@ namespace IstanbulGolgeleri
             {
                 float r = ring == 0 ? 4.5f : 9f;
                 int n = ring == 0 ? 5 : 8;
-                float off = Random.value * 360f;
+                float off = GameRandom.Value * 360f;
                 for (int i = 0; i < n; i++)
                 {
                     float a = (off + i * 360f / n) * Mathf.Deg2Rad;
@@ -316,7 +318,7 @@ namespace IstanbulGolgeleri
                 // Hepsi bakıldı: arama alanını genişletip yeniden dağıt.
                 ResetSearch(LastAlarmPos);
                 if (searchPoints.Count == 0) return false;
-                bi = Random.Range(0, searchPoints.Count);
+                bi = GameRandom.Range(0, searchPoints.Count);
             }
             searchTaken[bi] = true;
             point = searchPoints[bi];
@@ -403,6 +405,49 @@ namespace IstanbulGolgeleri
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        // ---------------- Tekrar testi (F8) ----------------
+        // Determinizm denetimi: anlık görüntü al → 8 sn oynat → muhafız konumlarını kaydet → görüntüye dön → 8 sn oynat → karşılaştır.
+        // Oyuncu bu sırada hiçbir şeye dokunmamalı. Fizik ve NavMesh kare süresine bağlı olduğu için küçük sapma normaldir.
+        int replayPhase;
+        float replayTimer;
+        string replayJson;
+        readonly List<Vector3> replayA = new List<Vector3>();
+        public bool ReplayRunning => replayPhase > 0;
+
+        public void StartReplayCheck()
+        {
+            if (replayPhase > 0 || GameOver || Victory || PlanMode) return;
+            replayJson = SaveSystem.Capture(this);
+            replayPhase = 1; replayTimer = 8f;
+            Push("Tekrar testi başladı: 16 sn hiçbir şeye dokunma.", ToastKind.Info);
+        }
+
+        void UpdateReplayCheck()
+        {
+            if (replayPhase == 0) return;
+            replayTimer -= Time.deltaTime;
+            if (replayTimer > 0f) return;
+            if (replayPhase == 1)
+            {
+                replayA.Clear();
+                foreach (var e in Enemies) replayA.Add(e != null ? e.transform.position : Vector3.zero);
+                SaveSystem.Restore(this, replayJson);
+                replayPhase = 2; replayTimer = 8f;
+                return;
+            }
+            float worst = 0f; string who = "";
+            for (int i = 0; i < Enemies.Count && i < replayA.Count; i++)
+            {
+                if (Enemies[i] == null) continue;
+                float d = FlatDist(Enemies[i].transform.position, replayA[i]);
+                if (d > worst) { worst = d; who = Enemies[i].id; }
+            }
+            replayPhase = 0;
+            string verdict = worst < 0.35f ? "iyi" : worst < 1.5f ? "küçük sapma" : "SAPMA VAR";
+            Push("Tekrar testi: en büyük sapma " + worst.ToString("0.00") + " m" + (who != "" ? " (" + who + ")" : "") + " · " + verdict, worst < 1.5f ? ToastKind.Good : ToastKind.Alarm);
+            Debug.Log("[Tekrar testi] en büyük sapma " + worst + " m, muhafız " + who);
         }
 
         // ---------------- Hızlı kayıt ----------------

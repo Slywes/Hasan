@@ -13,7 +13,10 @@ namespace IstanbulGolgeleri
         ThrowBlind,    // kolonya şişesi
         Rifle,         // Mauser
         Clock,         // çalar saat
-        Lockpick       // maymuncuk
+        Lockpick,      // maymuncuk
+        Glance,        // taş / bozuk para: sadece baktırır
+        Heal,          // sargı: yakındaki yaralıyı iyileştirir
+        Sling          // sapan (Selim): hedefi sersemletir
     }
 
     public enum AbilityTarget { Enemy, Point, Self, Interactable }
@@ -41,8 +44,10 @@ namespace IstanbulGolgeleri
                 {
                     case AbilityKind.MeleeLethal:
                     case AbilityKind.MeleeKnockout:
-                    case AbilityKind.Rifle: return AbilityTarget.Enemy;
+                    case AbilityKind.Rifle:
+                    case AbilityKind.Sling: return AbilityTarget.Enemy;
                     case AbilityKind.ThrowBlind:
+                    case AbilityKind.Glance:
                     case AbilityKind.Clock: return AbilityTarget.Point;
                     case AbilityKind.Lockpick: return AbilityTarget.Interactable;
                     default: return AbilityTarget.Self;
@@ -173,12 +178,18 @@ namespace IstanbulGolgeleri
             {
                 case AbilityTarget.Enemy:
                     if (target == null || target.IsDown) return "Bir muhafız seç";
-                    if (target.elite && !a.worksOnElite) return "Subaya işlemez" + (a.kind == AbilityKind.Rifle ? " (zırhlı)" : ": Haldun'un kancası gerekir");
-                    if (a.kind == AbilityKind.Rifle)
+                    if (target.elite && !a.worksOnElite && !target.IsVulnerable && a.kind != AbilityKind.Rifle && a.kind != AbilityKind.Sling)
+                        return "Subaya işlemez: önce sersemlet (tüfek, sapan) ya da kör et (kolonya). Kanca her zaman işler";
+                    if (a.kind == AbilityKind.Rifle || a.kind == AbilityKind.Sling)
                     {
                         if (Flat(target.transform.position) > a.range) return "Menzil dışı";
                         if (!ClearShot(target)) return "Atış hattı kapalı";
                     }
+                    return null;
+                case AbilityTarget.Point:
+                    return null;
+                case AbilityTarget.Self:
+                    if (a.kind == AbilityKind.Heal && HealTarget() == null) return "Yakında yaralı yok";
                     return null;
                 case AbilityTarget.Interactable:
                     var door = it as LockedDoor;
@@ -265,6 +276,36 @@ namespace IstanbulGolgeleri
             }
         }
 
+        /// <summary>Sargı için: 2,5 m içindeki en yaralı takım arkadaşı (kendisi dahil).</summary>
+        public PlayerUnit HealTarget()
+        {
+            PlayerUnit best = null; int worst = 0;
+            foreach (var p in GameManager.Instance.Players)
+            {
+                if (p == null || p.IsDead || p.Health >= p.maxHealth) continue;
+                if (FlatBetween(p.transform.position, transform.position) > 2.5f) continue;
+                int miss = p.maxHealth - p.Health;
+                if (miss > worst) { worst = miss; best = p; }
+            }
+            return best;
+        }
+
+        public void Heal(int amount) { if (!IsDead) Health = Mathf.Min(maxHealth, Health + amount); }
+
+        /// <summary>Mermi / sargı sandığından ikmal. Dolu değilse true.</summary>
+        public bool Refill(AbilityKind kind, int amount)
+        {
+            for (int i = 0; i < abilities.Count; i++)
+            {
+                if (abilities[i].kind != kind || abilities[i].ammo < 0) continue;
+                int max = abilities[i].ammo;
+                if (ammo[i] >= max) return false;
+                ammo[i] = Mathf.Min(max, ammo[i] + amount);
+                return true;
+            }
+            return false;
+        }
+
         public bool ClearShot(Enemy e)
         {
             Vector3 a = transform.position + Vector3.up * 1.4f, b = e.transform.position + Vector3.up * 1.3f;
@@ -325,6 +366,7 @@ namespace IstanbulGolgeleri
             float dt = Time.deltaTime;
             if (IsDead || dt <= 0f) return;
             for (int i = 0; i < cooldowns.Length; i++) if (cooldowns[i] > 0f) cooldowns[i] -= dt;
+            if (invulnTimer > 0f) invulnTimer -= dt;
 
             if (InAction)
             {
@@ -406,7 +448,7 @@ namespace IstanbulGolgeleri
                         BeginAction(a.useTime * ContextTime(ctx), ctx != TakedownContext.Ambush, t.transform.position, () =>
                         {
                             if (t.IsDown || Flat(t.transform.position) > a.range + 1.2f) return;
-                            if (lethal) t.Kill(false); else t.KnockOut();
+                            if (lethal) t.Kill(false); else t.KnockOut(ctx == TakedownContext.Front);
                             GameManager.Instance.TakedownCount++;
                             var gm = GameManager.Instance;
                             Vector3 wp;
@@ -442,10 +484,56 @@ namespace IstanbulGolgeleri
                         UseAmmo(i);
                         cooldowns[i] = a.cooldown;
                         Tracer.Spawn(transform.position + Vector3.up * 1.4f, t.transform.position + Vector3.up * 1.2f);
+                        Noise.Emit(transform.position, a.noise, NoiseKind.Rifle);
+                        if (t.elite)
+                        {
+                            // Subay zırhlı: ölmez, 4 sn sersemler. Bu sürede herkes indirebilir.
+                            t.Stagger(4f);
+                            GameManager.Instance.Push("Subay sersemledi! 4 sn içinde yakın dövüşle indir.", ToastKind.Warn);
+                            Barks.Say(this, "shot");
+                            return;
+                        }
                         t.Kill(false);
                         GameManager.Instance.TakedownCount++;
-                        Noise.Emit(transform.position, a.noise, NoiseKind.Rifle);
                         Barks.Say(this, "shot");
+                    });
+                    break;
+                }
+                case AbilityKind.Sling:
+                {
+                    var t = o.target;
+                    if (t == null || t.IsDown) { CurrentOrder = default; Stop(); return; }
+                    if (Flat(t.transform.position) > a.range || !ClearShot(t))
+                    {
+                        repathTimer -= Time.deltaTime;
+                        if (repathTimer <= 0f || !agent.hasPath) { SetDestination(t.transform.position); repathTimer = 0.3f; }
+                        return;
+                    }
+                    Stop();
+                    BeginAction(a.useTime, true, t.transform.position, () =>
+                    {
+                        if (t.IsDown) return;
+                        cooldowns[i] = a.cooldown;
+                        UseAmmo(i);
+                        t.Stagger(a.radius > 0f ? a.radius : 3.5f);
+                        Noise.Emit(t.transform.position, a.noise, NoiseKind.Glance, true);
+                        Barks.Say(this, "sling");
+                    });
+                    break;
+                }
+                case AbilityKind.Heal:
+                {
+                    Stop();
+                    var target = HealTarget();
+                    if (target == null) { CurrentOrder = default; return; }
+                    BeginAction(a.useTime, false, target.transform.position, () =>
+                    {
+                        var tt = HealTarget();
+                        if (tt == null) return;
+                        UseAmmo(i);
+                        tt.Heal(1);
+                        GameManager.Instance.Push(displayName + " sardı: " + tt.displayName + " +1 can.", ToastKind.Good);
+                        Barks.Say(this, "heal");
                     });
                     break;
                 }
@@ -458,6 +546,7 @@ namespace IstanbulGolgeleri
                     });
                     break;
                 case AbilityKind.ThrowBlind:
+                case AbilityKind.Glance:
                 case AbilityKind.Clock:
                 {
                     Vector3 p = o.point;
@@ -468,11 +557,16 @@ namespace IstanbulGolgeleri
                         return;
                     }
                     Stop();
-                    BeginAction(a.useTime, a.kind == AbilityKind.ThrowBlind, p, () =>
+                    BeginAction(a.useTime, a.kind != AbilityKind.Clock, p, () =>
                     {
                         cooldowns[i] = a.cooldown;
                         UseAmmo(i);
-                        if (a.kind == AbilityKind.ThrowBlind)
+                        if (a.kind == AbilityKind.Glance)
+                        {
+                            NoiseRing.Spawn(p, a.radius, NoiseKind.Glance, new Color(0.85f, 0.85f, 0.6f));
+                            Noise.Emit(p, a.radius, NoiseKind.Glance, false);
+                        }
+                        else if (a.kind == AbilityKind.ThrowBlind)
                         {
                             NoiseRing.Spawn(p, a.radius, NoiseKind.Scuffle, new Color(0.8f, 0.55f, 1f));
                             foreach (var e in GameManager.Instance.Enemies)
@@ -584,9 +678,13 @@ namespace IstanbulGolgeleri
         }
 
         // ---------------- Hasar ----------------
+        float invulnTimer;
+        public bool Invulnerable => invulnTimer > 0f;
+
         public void TakeHit(Enemy shooter)
         {
-            if (IsDead) return;
+            if (IsDead || invulnTimer > 0f) return;
+            invulnTimer = 1.2f; // vurulduktan sonra kısa dokunulmazlık (art arda iki kurşunla düşmesin)
             Health--;
             GameManager.Instance.Push(displayName + " vuruldu!", ToastKind.Alarm);
             if (Health <= 0)

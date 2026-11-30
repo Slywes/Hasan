@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace IstanbulGolgeleri
 {
-    public enum NoiseKind { Footstep, Shout, Scuffle, Kill, Crash, Gunshot, Rifle, Clock }
+    public enum NoiseKind { Footstep, Shout, Scuffle, Kill, Crash, Gunshot, Rifle, Clock, Glance }
 
     /// <summary>Tek ses olayı: her şey bunu kullanır. Duyan muhafızlar tepki verir, ses görünür halka olarak çizilir.</summary>
     public static class Noise

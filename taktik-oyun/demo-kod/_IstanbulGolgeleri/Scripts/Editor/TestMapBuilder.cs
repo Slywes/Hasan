@@ -127,19 +127,22 @@ namespace IstanbulGolgeleri.EditorTools
             {
                 new AbilityDef { name = "Kanca", kind = AbilityKind.MeleeLethal, useTime = 0.7f, noise = 2f, range = 1.25f, worksOnElite = true, description = "Yakın dövüş öldürme. Subayları da indirebilen tek kişi." },
                 new AbilityDef { name = "Kapış", kind = AbilityKind.MeleeKnockout, useTime = 1.3f, noise = 1.5f, range = 1.25f, description = "Boğarak bayıltır. 45 sn sonra ayılır. Subaya işlemez." },
-                new AbilityDef { name = "Nara", kind = AbilityKind.Shout, useTime = 0.4f, radius = 9f, cooldown = 6f, description = "Halkadaki muhafızlar sesi araştırmaya gelir. Subay sadece başını çevirir." },
+                new AbilityDef { name = "Nara", kind = AbilityKind.Shout, useTime = 0.4f, radius = 9f, cooldown = 6f, description = "Halkadaki muhafızlar sesi araştırmaya gelir. Subay ve sabit nöbetçi sadece başını çevirir." },
+                new AbilityDef { name = "Taş", kind = AbilityKind.Glance, useTime = 0.3f, range = 9f, radius = 3f, cooldown = 4f, description = "Fırlatılır: 3 m içindeki muhafızlar 3 sn oraya bakar ama yerinden ayrılmaz (Meraklı gidip bakar)." },
             });
             BuildPlayer("Leyla", "Gölge · İstihbarat", new Color(0.7f, 0.42f, 0.85f), new Vector3(-27.2f, 0f, 7.4f), 3, 4.0f, 2.4f, 1.8f, 1, new List<AbilityDef>
             {
                 new AbilityDef { name = "Şapka İğnesi", kind = AbilityKind.MeleeLethal, useTime = 0.45f, noise = 1.2f, range = 1.25f, description = "Hızlı ve sessiz öldürme. Subaya işlemez." },
                 new AbilityDef { name = "Kloroform", kind = AbilityKind.MeleeKnockout, useTime = 1.0f, noise = 0.8f, range = 1.25f, description = "Sessizce bayıltır. 45 sn sonra ayılır." },
-                new AbilityDef { name = "Kolonya", kind = AbilityKind.ThrowBlind, useTime = 0.35f, range = 10f, radius = 3f, cooldown = 10f, description = "Fırlatılır: 3 m içindeki muhafızlar 4.5 sn kör olur (subaylar dahil)." },
+                new AbilityDef { name = "Kolonya", kind = AbilityKind.ThrowBlind, useTime = 0.35f, range = 10f, radius = 3f, cooldown = 10f, description = "Fırlatılır: 3 m içindeki muhafızlar 4.5 sn kör olur. Kör subayı herkes indirebilir." },
+                new AbilityDef { name = "Sargı", kind = AbilityKind.Heal, useTime = 2.5f, ammo = 3, description = "2,5 m içindeki en yaralı arkadaşı (kendisi dahil) 1 can iyileştirir. 3 sargı, sıhhiye çantasından dolar." },
             });
             BuildPlayer("Hilmi", "Nişancı · Teknisyen", new Color(0.25f, 0.72f, 0.66f), new Vector3(-27.6f, 0f, 10.8f), 3, 3.0f, 1.8f, 1.6f, 1, new List<AbilityDef>
             {
-                new AbilityDef { name = "Mauser", kind = AbilityKind.Rifle, useTime = 0.6f, range = 18f, noise = 9f, cooldown = 2.5f, ammo = 3, description = "Uzaktan öldürür. 3 mermi. Ses duyanları atış yerine çeker. Subay zırhlı." },
+                new AbilityDef { name = "Mauser", kind = AbilityKind.Rifle, useTime = 0.6f, range = 18f, noise = 9f, cooldown = 2.5f, ammo = 3, description = "Uzaktan öldürür. 3 mermi. Ses duyanları atış yerine çeker. Subay zırhlıdır: ölmez, 4 sn sersemler." },
                 new AbilityDef { name = "Çalar Saat", kind = AbilityKind.Clock, useTime = 0.6f, range = 10f, radius = 7f, cooldown = 12f, description = "Yere kurulur, 5 sn sonra çalar: duyanlar o noktaya gelir." },
                 new AbilityDef { name = "Maymuncuk", kind = AbilityKind.Lockpick, useTime = 2f, description = "Kilitli kapıları açar." },
+                new AbilityDef { name = "Bozuk Para", kind = AbilityKind.Glance, useTime = 0.3f, range = 10f, radius = 3.5f, cooldown = 4f, description = "Fırlatılır: 3,5 m içindeki muhafızlar 3 sn oraya bakar ama yerinden ayrılmaz." },
             });
 
             var camRig = new GameObject("Kamera");
@@ -165,7 +168,7 @@ namespace IstanbulGolgeleri.EditorTools
             var enemies = new GameObject("Muhafizlar").transform;
             // Kişilikler: m1 Tembel, m2 Dikkatli, m3 Meraklı, m4 Subay (yoklamayı yapar), m5 Korkak (çana ilk o koşar), m6 Cesur
             BuildEnemy(enemies, "m1", false, Trait.Tembel, new[] { RP(-20f, 14f, 2.5f, 90f), RP(18f, 14f, 2.5f, 270f) });               // rıhtım devriyesi (vinç altından geçer)
-            BuildEnemy(enemies, "m2", false, Trait.Dikkatli, new[] { RP(-14f, -3.5f, 3f, -20f), RP(-14f, -3.5f, 3f, 40f) });               // depo kapısı nöbetçisi
+            BuildEnemy(enemies, "m2", false, Trait.Dikkatli, true, new[] { RP(-14f, -3.5f, 3f, -20f), RP(-14f, -3.5f, 3f, 40f) });               // depo kapısı nöbetçisi
             BuildEnemy(enemies, "m3", false, Trait.Merakli, new[] { RP(-20f, -15f, 2f, 0f), RP(-12.5f, -9f, 2f, 180f) });                 // depo içi devriye
             BuildEnemy(enemies, "m4", true, Trait.Normal, new[] { RP(9f, -8f, 3f, -30f), RP(9f, -8f, 3f, 30f) });                        // subay (elit), gümrük önü
             BuildEnemy(enemies, "m5", false, Trait.Korkak, new[] { RP(-8f, 4f, 2f, 90f), RP(10f, 4f, 2f, 270f) });                        // orta devriye
@@ -314,7 +317,9 @@ namespace IstanbulGolgeleri.EditorTools
             return go;
         }
 
-        static void BuildEnemy(Transform parent, string id, bool elite, Trait trait, RoutePoint[] route)
+        static void BuildEnemy(Transform parent, string id, bool elite, Trait trait, RoutePoint[] route) => BuildEnemy(parent, id, elite, trait, false, route);
+
+        static void BuildEnemy(Transform parent, string id, bool elite, Trait trait, bool stationary, RoutePoint[] route)
         {
             var go = new GameObject(elite ? "Subay_" + id : "Muhafiz_" + id);
             go.transform.SetParent(parent);
@@ -333,7 +338,7 @@ namespace IstanbulGolgeleri.EditorTools
                 band.GetComponent<Renderer>().sharedMaterial = Mat("Altin", new Color(0.85f, 0.65f, 0.2f));
             }
             var e = go.AddComponent<Enemy>();
-            e.id = id; e.elite = elite; e.trait = trait; e.model = model;
+            e.id = id; e.elite = elite; e.trait = trait; e.stationary = stationary; e.model = model;
             e.route = new List<RoutePoint>(route);
             var cone = go.AddComponent<VisionCone>();
             cone.enemy = e;

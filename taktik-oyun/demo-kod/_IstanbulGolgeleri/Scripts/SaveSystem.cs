@@ -41,6 +41,8 @@ namespace IstanbulGolgeleri
         public float ringTimer;
         public float lookTotal;
         public bool tied;
+        public bool saw, staggered;
+        public string reviveTarget;
     }
 
     [Serializable]
@@ -64,6 +66,7 @@ namespace IstanbulGolgeleri
         public int takedownCount;
         public bool bellRung;
         public float rollCallTimer = -1f;
+        public uint rngState;
         public List<UnitSave> units = new List<UnitSave>();
         public List<EnemySave> enemies = new List<EnemySave>();
         public List<InteractableSave> interactables = new List<InteractableSave>();
@@ -90,7 +93,7 @@ namespace IstanbulGolgeleri
             {
                 alarm = gm.AlarmActive, alarmTimer = gm.AlarmTimer, alerted = gm.Alerted, hasDocument = gm.HasDocument,
                 playTime = gm.PlayTime, alarmCount = gm.AlarmCount, takedownCount = gm.TakedownCount,
-                bellRung = gm.BellRung, rollCallTimer = gm.RollCallTimer
+                bellRung = gm.BellRung, rollCallTimer = gm.RollCallTimer, rngState = GameRandom.State
             };
             foreach (var p in gm.Players) if (p != null) d.units.Add(p.Capture());
             foreach (var e in gm.Enemies) if (e != null) d.enemies.Add(e.Capture());
@@ -106,6 +109,7 @@ namespace IstanbulGolgeleri
             if (d == null) return;
             gm.ApplyGlobalState(d.alarm, d.alarmTimer, d.alerted, d.hasDocument, d.playTime, d.alarmCount, d.takedownCount);
             gm.ApplyGuardState(d.bellRung, d.rollCallTimer);
+            if (d.rngState != 0) GameRandom.State = d.rngState;
 
             // Fenerler muhafızlardan önce (feneri yakmaya giden muhafız feneri sahiplenir)
             var items0 = UnityEngine.Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None);

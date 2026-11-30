@@ -69,7 +69,7 @@ namespace IstanbulGolgeleri
             string saveInfo = gm.LastSaveRealtime < 0f ? "Henüz kayıt yok" : "Son kayıt: " + FormatAgo(Time.realtimeSinceStartup - gm.LastSaveRealtime);
             topBarRect = new Rect(W * 0.5f - 280f, 8f, 560f, 30f);
             GUI.Box(topBarRect, GUIContent.none, box);
-            GUI.Label(new Rect(topBarRect.x + 10f, topBarRect.y + 5f, 540f, 22f), "Kaydet: F5 / K   ·   Yükle: F9 / L   ·   " + saveInfo + "   ·   Yardım: H", small);
+            GUI.Label(new Rect(topBarRect.x + 10f, topBarRect.y + 5f, 540f, 22f), "Kaydet: F5 / K   ·   Yükle: F9 / L   ·   " + saveInfo + "   ·   Yardım: F1   ·   Vurgula: H   ·   Göz: Q", small);
 
             // ---- durum rozeti ----
             string status; Color sc;
@@ -134,7 +134,7 @@ namespace IstanbulGolgeleri
                 GUI.Label(new Rect(r.x + 6f, r.y + 6f, 42f, 42f), p.displayName.Substring(0, 1), new GUIStyle(center) { fontSize = 22, normal = { textColor = new Color(0.1f, 0.08f, 0.06f) } });
                 GUI.Label(new Rect(r.x + 54f, r.y + 4f, 110f, 20f), (i + 1) + "  " + p.displayName, new GUIStyle(label) { fontStyle = FontStyle.Bold });
                 for (int h = 0; h < p.maxHealth; h++) GUI.DrawTexture(new Rect(r.x + 54f + h * 16f, r.y + 26f, 12f, 5f), h < p.Health ? accentTex : dimTex);
-                string ps = p.IsDead ? "Düştü" : controller.Planned.ContainsKey(p) ? "PLAN ✓" : p.InAction ? "Eylemde" : p.Crouched ? "Çömelmiş" : "";
+                string ps = p.IsDead ? "Düştü" : controller.Planned.ContainsKey(p) ? "PLAN hazır · Shift+" + (i + 1) : p.InAction ? "Eylemde" : p.Crouched ? "Çömelmiş" : "";
                 GUI.Label(new Rect(r.x + 54f, r.y + 33f, 110f, 18f), ps, small);
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none)) controller.Select(p);
             }
@@ -158,8 +158,8 @@ namespace IstanbulGolgeleri
                 }
 
                 // ---- alt orta yetenek çubuğu ----
-                string[] keys = { "A", "S", "D" };
-                int nAb = Mathf.Min(3, u.abilities.Count);
+                string[] keys = { "A", "S", "D", "F" };
+                int nAb = Mathf.Min(4, u.abilities.Count);
                 float bw = 100f, bh = 54f, gap = 6f; int n = nAb + 4;
                 float totalW = n * bw + (n - 1) * gap + 20f;
                 abilityBarRect = new Rect(W * 0.5f - totalW * 0.5f, H - bh - 30f, totalW, bh + 20f);
@@ -184,7 +184,12 @@ namespace IstanbulGolgeleri
                 x += bw + gap;
                 if (AbilityButton(new Rect(x, y, bw, bh), "T", "Bağla", false, "Yakındaki (8 m) baygın muhafızı bağla: ayılsa da kımıldayamaz.")) controller.TieKey();
                 x += bw + gap;
-                if (AbilityButton(new Rect(x, y, bw, bh), "Space", gm.PlanMode ? "Uygula" : "Plan", gm.PlanMode, "Zamanı durdur, her karaktere bir emir ver, hepsi aynı anda başlasın.")) controller.TogglePlan(gm);
+                bool planReady = controller.Planned.Count > 0;
+                if (planReady && !gm.PlanMode)
+                {
+                    if (AbilityButton(new Rect(x, y, bw, bh), "Enter", "Uygula (" + controller.Planned.Count + ")", true, "Bekleyen planı şimdi uygula. Shift + 1/2/3: tek karakter. Backspace: sil.")) controller.ExecuteAll(gm);
+                }
+                else if (AbilityButton(new Rect(x, y, bw, bh), "Space", gm.PlanMode ? "Planı kapat" : "Plan", gm.PlanMode, "Zamanı durdur, her karaktere bir emir ver. Plan saklanır: doğru anda Enter ile hepsi aynı anda başlar.")) controller.TogglePlan(gm);
 
                 // tooltip
                 if (!string.IsNullOrEmpty(GUI.tooltip))
@@ -244,19 +249,75 @@ namespace IstanbulGolgeleri
                     if (!e.IsUnconscious) continue;
                     mark = "z " + Mathf.CeilToInt(e.WakeTimeLeft); c = new Color(0.7f, 0.8f, 1f);
                 }
-                else if (e.IsBlind) { mark = "kör"; c = new Color(0.9f, 0.85f, 1f); }
+                else if (e.IsStaggered) { mark = "SERSEM " + Mathf.CeilToInt(e.VulnerableTimeLeft); c = new Color(1f, 0.35f, 0.3f); }
+                else if (e.IsBlind) { mark = "kör " + Mathf.CeilToInt(e.VulnerableTimeLeft); c = new Color(0.9f, 0.85f, 1f); }
                 else if (e.State == EnemyState.RunToBell) { mark = "ÇAN!"; c = new Color(1f, 0.3f, 0.25f); }
                 else if (e.State == EnemyState.Alarm) { mark = "!"; c = new Color(1f, 0.35f, 0.3f); }
                 else if (e.State == EnemyState.Investigate) { mark = e.IsRelighting ? "fener" : "?"; c = new Color(1f, 0.8f, 0.3f); }
+                // Hedeflenen yeteneğin halkasındaki muhafızlar: "duyar"
+                if (!e.IsDown && controller.PreviewRadius > 0.01f)
+                {
+                    Vector3 dd = e.transform.position - controller.PreviewCenter; dd.y = 0f;
+                    if (dd.magnitude <= controller.PreviewRadius * Traits.HearingMul(e.trait)) { mark = (mark != null ? mark + " " : "") + "duyar"; c = new Color(0.55f, 0.8f, 1f); }
+                }
+                if (controller.HighlightHeld && mark == null && !e.IsDown) { mark = e.DisplayName + (e.elite ? "" : " · " + Traits.Name(e.trait)); c = new Color(0.9f, 0.9f, 0.9f); }
                 if (mark == null) continue;
                 Vector3 sp = cam.WorldToScreenPoint(e.transform.position + Vector3.up * (e.IsDown ? 0.9f : 2.4f));
                 if (sp.z <= 0f) continue;
                 var st = new GUIStyle(center) { fontSize = mark.Length > 2 ? 13 : 20, normal = { textColor = c } };
                 var sh = new GUIStyle(st) { normal = { textColor = new Color(0f, 0f, 0f, 0.8f) } };
-                Rect r = new Rect(sp.x - 30f, Screen.height - sp.y - 14f, 60f, 28f);
+                Rect r = new Rect(sp.x - 80f, Screen.height - sp.y - 14f, 160f, 28f);
                 GUI.Label(new Rect(r.x + 1f, r.y + 1f, r.width, r.height), mark, sh);
                 GUI.Label(r, mark, st);
             }
+            if (controller.HighlightHeld) DrawHighlights(gm, cam);
+            if (controller.EyeActive) DrawEyeSummary(cam);
+        }
+
+        /// <summary>H: etkileşimli nesneler ve saklanma yerleri etiketlenir (Desperados / Shadow Tactics vurgulama tuşu).</summary>
+        void DrawHighlights(GameManager gm, Camera cam)
+        {
+            var st = new GUIStyle(small) { fontSize = 12, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            foreach (var it in gm.Interactables)
+            {
+                if (it == null || !it.isActiveAndEnabled) continue;
+                bool usable = controller.Selected != null && it.CanUse(controller.Selected);
+                Label3D(cam, it.InteractPosition + Vector3.up * 1.2f, it.label, usable ? new Color(0.5f, 0.95f, 0.55f) : new Color(0.75f, 0.72f, 0.66f), st);
+            }
+            foreach (var h in HidingSpot.All)
+            {
+                if (h == null) continue;
+                Label3D(cam, h.transform.position + Vector3.up * 0.9f, h.kind == HidingKind.Water ? "Su (ceset batar)" : h.label + (h.kind == HidingKind.Concealment ? " · saklan" : " · ceset sakla"), new Color(0.55f, 0.8f, 1f), st);
+            }
+            foreach (var e in gm.Enemies)
+            {
+                if (e == null || !e.IsDown || e.Sunk || e.CarriedBy != null) continue;
+                Label3D(cam, e.transform.position + Vector3.up * 0.6f, e.Hidden ? "(saklı)" : e.IsDead ? "Ceset" : e.Tied ? "Bağlı" : "Baygın", e.Hidden ? new Color(0.6f, 0.6f, 0.6f) : new Color(1f, 0.6f, 0.5f), st);
+            }
+        }
+
+        void DrawEyeSummary(Camera cam)
+        {
+            Vector3 sp = cam.WorldToScreenPoint(controller.EyePoint + Vector3.up * 0.4f);
+            if (sp.z <= 0f) return;
+            int crouch = 0; foreach (var h in controller.EyeHits) if (h.crouched) crouch++;
+            string t = controller.EyeHits.Count == 0 ? "Kimse görmüyor" : controller.EyeHits.Count + " muhafız görüyor" + (crouch > 0 ? " · " + crouch + " tanesi çömelmişi de" : " · çömelirsen görünmezsin");
+            Color c = controller.EyeHits.Count == 0 ? new Color(0.6f, 1f, 0.6f) : crouch > 0 ? new Color(1f, 0.5f, 0.45f) : new Color(1f, 0.85f, 0.4f);
+            var st = new GUIStyle(center) { fontSize = 14, normal = { textColor = c } };
+            Rect r = new Rect(sp.x - 170f, Screen.height - sp.y + 16f, 340f, 24f);
+            GUI.DrawTexture(r, Tex(new Color(0f, 0f, 0f, 0.6f)));
+            GUI.Label(r, t, st);
+        }
+
+        void Label3D(Camera cam, Vector3 world, string text, Color c, GUIStyle st)
+        {
+            Vector3 sp = cam.WorldToScreenPoint(world);
+            if (sp.z <= 0f) return;
+            Vector2 size = st.CalcSize(new GUIContent(text));
+            Rect r = new Rect(sp.x - size.x * 0.5f - 6f, Screen.height - sp.y - 10f, size.x + 12f, 20f);
+            GUI.DrawTexture(r, Tex(new Color(0f, 0f, 0f, 0.55f)));
+            var s2 = new GUIStyle(st) { normal = { textColor = c } };
+            GUI.Label(r, text, s2);
         }
 
         /// <summary>
@@ -330,15 +391,18 @@ namespace IstanbulGolgeleri
             Enemy e = controller.HoverEnemy != null ? controller.HoverEnemy : controller.HoverBody;
             if (e == null) return;
             Vector2 m = GameInput.MousePosition;
-            float x = Mathf.Min(m.x + 22f, Screen.width - 300f), y = Mathf.Clamp(Screen.height - m.y + 18f, 0f, Screen.height - 120f);
+            float x = Mathf.Min(m.x + 22f, Screen.width - 330f), y = Mathf.Clamp(Screen.height - m.y + 18f, 0f, Screen.height - 120f);
             string head = e.DisplayName + (e.elite ? "" : " · " + Traits.Name(e.trait));
-            string body = e.elite ? "Naraya ve çalar saate kanmaz, sadece başını çevirir. Kapış işlemez, tüfek zırhına işlemez. Yoklamayı o yapar."
-                                  : Traits.Description(e.trait);
-            Rect r = new Rect(x, y, 290f, 104f);
+            string body = e.elite ? "Naraya, saate ve taşa kanmaz, sadece başını çevirir. Kanca dışında yakın dövüş işlemez: önce tüfekle sersemlet ya da kolonyayla kör et. Yoklamayı o yapar."
+                                  : (e.stationary ? "Sabit nöbetçi: yem seslerine gitmez, sadece başını çevirir. " : "") + Traits.Description(e.trait);
+            float bh2 = small.CalcHeight(new GUIContent(body), 300f);
+            var stSt = new GUIStyle(small) { normal = { textColor = Gold } };
+            float sh2 = stSt.CalcHeight(new GUIContent("Durum: " + e.StateLabel), 300f);
+            Rect r = new Rect(x, Mathf.Min(y, Screen.height - (40f + bh2 + sh2)), 320f, 36f + bh2 + sh2);
             GUI.Box(r, GUIContent.none, box);
-            GUI.Label(new Rect(r.x + 10f, r.y + 6f, 270f, 20f), head, new GUIStyle(label) { fontStyle = FontStyle.Bold, normal = { textColor = e.elite ? Gold : Paper } });
-            GUI.Label(new Rect(r.x + 10f, r.y + 26f, 270f, 52f), body, small);
-            GUI.Label(new Rect(r.x + 10f, r.y + 80f, 270f, 20f), "Durum: " + e.StateLabel, new GUIStyle(small) { normal = { textColor = Gold } });
+            GUI.Label(new Rect(r.x + 10f, r.y + 6f, 300f, 20f), head, new GUIStyle(label) { fontStyle = FontStyle.Bold, normal = { textColor = e.elite ? Gold : Paper } });
+            GUI.Label(new Rect(r.x + 10f, r.y + 26f, 300f, bh2), body, small);
+            GUI.Label(new Rect(r.x + 10f, r.y + 28f + bh2, 300f, sh2), "Durum: " + e.StateLabel, stSt);
         }
 
         bool AbilityButton(Rect r, string key, string text, bool active, string tip)
@@ -366,19 +430,21 @@ namespace IstanbulGolgeleri
             {
                 "1 / 2 / 3: Haldun / Leyla / Hilmi (iki kez bas: kamerayı odakla) · Tab: sıradaki",
                 "Sol tık: yürü / etkileşim / ceset al · Shift + sol tık: koş (gürültülü)",
-                "A / S / D: seçili karakterin yetenekleri · Sağ tık / Esc: iptal",
+                "A / S / D / F: seçili karakterin yetenekleri · Sağ tık / Esc: iptal",
                 "C: çömel · E: ceset taşı / bırak · T: baygını bağla · Space: Plan Modu",
                 "J: bilgi defteri · I: bilgi kartlarını aç / kapat · Enter: kartı kapat",
-                "F5 / K: kayıt · F9 / L: yükle · V: koniler · H: yardım",
+                "F5 / K: kayıt · F9 / L: yükle · V: koniler · F1: yardım · H (basılı): vurgula · Q (basılı): göz işareti · F8: tekrar testi",
                 "Kamera: ok tuşları / ekran kenarı / orta tuş · Z / X: döndür · tekerlek: yakınlaştır · G: odakla",
                 "",
-                "Haldun: A Kanca (subaylar dahil) · S Kapış (bayılt) · D Nara (sese çek) · 2 ceset taşır",
-                "Leyla: A Şapka iğnesi · S Kloroform · D Kolonya (alandakileri kör eder) · en hızlısı",
-                "Hilmi: A Mauser (uzaktan, 3 mermi) · S Çalar saat (5 sn sonra çalar) · D Maymuncuk",
+                "Haldun: A Kanca (subaylar dahil) · S Kapış (bayılt) · D Nara (sese çek) · F Taş (baktırır) · 2 ceset taşır",
+                "Leyla: A Şapka iğnesi · S Kloroform · D Kolonya (kör eder) · F Sargı (iyileştirir) · en hızlısı",
+                "Hilmi: A Mauser (subayı sersemletir) · S Çalar saat · D Maymuncuk · F Bozuk para (baktırır)",
                 "",
                 "Çizgili bölgede çömelen görünmez. Saldırmak ve ateş etmek ayağa kaldırır.",
                 "Muhafızın yanında karakterler fısıldar, dibindeyken susar.",
-                "Plan Modu'nda her karaktere bir emir ver: Space ile hepsi aynı anda başlar.",
+                "Plan Modu: Space ile aç, her karaktere bir emir ver. Plan saklanır: Enter hepsini, Shift + 1/2/3 tek karakteri uygular, Backspace siler.",
+                "Subay: kanca dışında yakın dövüş işlemez. Tüfekle sersemlet ya da kolonyayla kör et, süre bitmeden herkes indirebilir.",
+                "Ayılan muhafız seni görmediyse sessizce yerine döner. Bayılan arkadaşını bulan muhafız onu uyandırır ve alarm verir.",
                 "",
                 "Fark edilirsen muhafız bağırır, yakındakiler gelir ve biri ÇANA koşar. Çan çalarsa bütün liman alarmda: koşucuyu durdur ya da ipi önceden kes.",
                 "Subay ara ara yoklama yapar: etkisiz hâle getirdiklerin aranır. Subayı indirirsen yoklama olmaz.",

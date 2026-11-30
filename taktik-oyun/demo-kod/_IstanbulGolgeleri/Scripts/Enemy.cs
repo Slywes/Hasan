@@ -30,6 +30,8 @@ namespace IstanbulGolgeleri
         public string id = "m1";
         public bool elite = false;
         public Trait trait = Trait.Normal;
+        [Tooltip("Yerinden ayrılmaz: yem seslerine (nara, saat, taş) sadece başını çevirir. Cesede ve alarma yine tepki verir.")]
+        public bool stationary = false;
 
         [Header("Rutin")]
         public List<RoutePoint> route = new List<RoutePoint>();
@@ -59,10 +61,21 @@ namespace IstanbulGolgeleri
         public bool SeesPlayerNow => seenPlayer != null;
         public PlayerUnit SeenPlayer => seenPlayer;
         public bool IsBlind => blindTimer > 0f;
+        /// <summary>Sersemledi (tüfek subayı sersemletir): görmez, kımıldamaz, herkesin yakın dövüşüne açıktır.</summary>
+        public bool IsStaggered => blindTimer > 0f && staggered;
+        /// <summary>Kör ya da sersem: subaylar bile herkesin yakın dövüşüne açıktır.</summary>
+        public bool IsVulnerable => blindTimer > 0f;
+        public float VulnerableTimeLeft => blindTimer;
+        /// <summary>Yem seslerine gitmez (subay ya da sabit nöbetçi).</summary>
+        public bool HoldsPost => elite || stationary;
+        bool staggered;
+        bool sawAttacker;
+        Enemy reviveTarget;
+        float headReturnYaw; bool headRestore;
         public float WakeTimeLeft => IsUnconscious ? wakeTimer : 0f;
         public bool IsRelighting => relightLamp != null;
         public Vector3 PostPosition => route.Count > 0 ? route[0].position : spawnPos;
-        public string DisplayName => elite ? "Subay" : "Muhafız";
+        public string DisplayName => elite ? "Subay" : stationary ? "Nöbetçi" : "Muhafız";
         float blindTimer;
 
         NavMeshAgent agent;
@@ -89,7 +102,6 @@ namespace IstanbulGolgeleri
         Enemy seenBody;
         Renderer[] renderers;
         Color[] baseColors;
-        System.Random rng;
 
         public NavMeshAgent Agent => agent;
 
@@ -104,12 +116,13 @@ namespace IstanbulGolgeleri
                     if (Tied) return "Bağlı · kımıldayamaz" + (Hidden ? " (saklı)" : "");
                     return "Baygın · " + Mathf.CeilToInt(wakeTimer) + " sn sonra ayılır · T: bağla";
                 }
-                if (IsBlind) return "Kör (kolonya)";
+                if (IsStaggered) return "Sersem · " + Mathf.CeilToInt(blindTimer) + " sn (herkes indirebilir)";
+                if (IsBlind) return "Kör (kolonya) · " + Mathf.CeilToInt(blindTimer) + " sn";
                 switch (State)
                 {
                     case EnemyState.RunToBell: return arrived ? "Çanı çalıyor!" : "Alarm çanına koşuyor!";
                     case EnemyState.Alarm: return seenPlayer != null ? "Ateş ediyor" : "Arıyor";
-                    case EnemyState.Investigate: return relightLamp != null ? "Feneri yakmaya gidiyor" : "Araştırıyor";
+                    case EnemyState.Investigate: return reviveTarget != null ? "Bayılan arkadaşını uyandırmaya gidiyor!" : relightLamp != null ? "Feneri yakmaya gidiyor" : "Araştırıyor";
                     default: return route.Count > 1 && route[0].position != route[route.Count - 1].position ? "Devriyede" : "Nöbette";
                 }
             }
@@ -121,7 +134,6 @@ namespace IstanbulGolgeleri
             renderers = GetComponentsInChildren<Renderer>();
             baseColors = new Color[renderers.Length];
             for (int i = 0; i < renderers.Length; i++) baseColors[i] = renderers[i].material.color;
-            rng = new System.Random(id.GetHashCode());
             spawnPos = transform.position;
         }
 
@@ -141,7 +153,7 @@ namespace IstanbulGolgeleri
                 agent.stoppingDistance = 0.15f;
             }
             baseYaw = transform.eulerAngles.y;
-            lampCheckTimer = (float)rng.NextDouble() * 0.3f;
+            lampCheckTimer = GameRandom.Value * 0.3f;
             if (route.Count > 0) { routeIndex = 0; GoTo(route[0].position, walkSpeed); }
         }
 
@@ -166,6 +178,7 @@ namespace IstanbulGolgeleri
                 ApplyRotation(dt);
                 if (blindTimer <= 0f)
                 {
+                    staggered = false;
                     if (State == EnemyState.RunToBell && runBell != null) GoTo(runBell.InteractPosition, runSpeed * 1.05f);
                     else if (State != EnemyState.Alarm) StartInvestigate(transform.position, false, false);
                 }
@@ -175,6 +188,16 @@ namespace IstanbulGolgeleri
             Perceive(dt);
             if (State == EnemyState.Down) return;
 
+            // Baş çevirme (taş, para, subay/nöbetçi için nara): devriye durur, bakar, sonra eski yönüne döner.
+            if (turnHeadTimer > 0f)
+            {
+                turnHeadTimer -= dt;
+                bool pause = State == EnemyState.Routine;
+                if (agent != null && agent.enabled) agent.isStopped = pause && turnHeadTimer > 0f;
+                if (turnHeadTimer <= 0f && headRestore) { headRestore = false; SetDesiredYaw(headReturnYaw); if (State == EnemyState.Routine && !arrived && route.Count > 0) GoTo(route[routeIndex].position, walkSpeed); }
+                if (pause && turnHeadTimer > 0f) { ApplyRotation(dt); return; }
+            }
+
             switch (State)
             {
                 case EnemyState.Routine: UpdateRoutine(dt); break;
@@ -183,7 +206,6 @@ namespace IstanbulGolgeleri
                 case EnemyState.RunToBell: UpdateRunToBell(dt); break;
             }
 
-            if (turnHeadTimer > 0f) turnHeadTimer -= dt;
             ApplyRotation(dt);
         }
 
@@ -258,6 +280,15 @@ namespace IstanbulGolgeleri
                             ReleaseLamp();
                             StartInvestigate(body.transform.position, true, false);
                         }
+                        else if (body.IsUnconscious)
+                        {
+                            // Bayılan / bağlı arkadaşını bulan muhafız önce onu uyandırır, sonra alarm verir. Arada durdurabilirsin.
+                            Barks.Guard(this, "body_ko", true);
+                            gm.Push("Bir muhafız bayılan arkadaşını buldu! Uyandırmadan durdur.", ToastKind.Alarm);
+                            ReleaseLamp();
+                            reviveTarget = body;
+                            StartInvestigate(body.transform.position, true, false);
+                        }
                         else
                         {
                             Barks.Guard(this, "body", true);
@@ -309,6 +340,13 @@ namespace IstanbulGolgeleri
                 return l;
             }
             return null;
+        }
+
+        void ReleaseRevive()
+        {
+            // Uyandırılmadan kalan arkadaş yeniden bulunabilir.
+            if (reviveTarget != null && reviveTarget.IsDown) reviveTarget.Discovered = false;
+            reviveTarget = null;
         }
 
         void ReleaseLamp()
@@ -371,19 +409,32 @@ namespace IstanbulGolgeleri
                 if (ReachedDestination(1.2f))
                 {
                     arrived = true;
-                    lookTotal = relightLamp != null ? (trait == Trait.Dikkatli ? 3f : 1.6f) : Traits.LookTime(trait);
+                    lookTotal = reviveTarget != null ? 3f : relightLamp != null ? (trait == Trait.Dikkatli ? 3f : 1.6f) : Traits.LookTime(trait);
                     lookTimer = lookTotal;
-                    baseYaw = relightLamp != null ? YawTo(relightLamp.transform.position) : transform.eulerAngles.y;
+                    baseYaw = reviveTarget != null ? YawTo(reviveTarget.transform.position) : relightLamp != null ? YawTo(relightLamp.transform.position) : transform.eulerAngles.y;
                     StopMoving();
                 }
                 return;
             }
             lookTimer -= dt;
             float ph = 1f - lookTimer / Mathf.Max(0.1f, lookTotal);
-            if (relightLamp != null) SetDesiredYaw(baseYaw);
+            if (reviveTarget != null && (!reviveTarget.IsDown || !reviveTarget.IsUnconscious || reviveTarget.CarriedBy != null || reviveTarget.Sunk))
+            {
+                // arkadaşı götürüldü: şüphelenip etrafı araştırır
+                reviveTarget = null; lookTimer = Traits.LookTime(trait); lookTotal = lookTimer;
+            }
+            if (reviveTarget != null || relightLamp != null) SetDesiredYaw(baseYaw);
             else SetDesiredYaw(baseYaw + (ph < 0.33f ? 0f : ph < 0.66f ? 80f : -80f));
             if (lookTimer <= 0f)
             {
+                if (reviveTarget != null)
+                {
+                    var t = reviveTarget; reviveTarget = null;
+                    t.Revive();
+                    Barks.Guard(this, "revived", true);
+                    GameManager.Instance.RaiseAlarm(t.transform.position, this);
+                    return;
+                }
                 if (relightLamp != null)
                 {
                     relightLamp.Relight();
@@ -407,6 +458,7 @@ namespace IstanbulGolgeleri
         {
             if (IsDown) return;
             ReleaseLamp();
+            ReleaseRevive();
             DetectProgress = 0f;
             if (State == EnemyState.RunToBell) { lastKnown = pos; return; } // koşucu yolundan dönmez
             State = EnemyState.Alarm;
@@ -508,7 +560,15 @@ namespace IstanbulGolgeleri
             if (IsDown || State == EnemyState.RunToBell) return; // koşucu hiçbir şeye bakmaz
             if (State == EnemyState.Alarm)
             {
-                if (kind != NoiseKind.Footstep) { lastKnown = pos; GoTo(pos, runSpeed); }
+                if (kind != NoiseKind.Footstep && kind != NoiseKind.Glance) { lastKnown = pos; GoTo(pos, runSpeed); }
+                return;
+            }
+            if (reviveTarget != null && kind != NoiseKind.Gunshot) return; // arkadaşını uyandırmaya odaklı
+            if (kind == NoiseKind.Glance)
+            {
+                // Taş / bozuk para: sadece başını çevirir. Meraklı ise gidip bakar.
+                if (trait == Trait.Merakli && !HoldsPost && State == EnemyState.Routine) { ReleaseLamp(); StartInvestigate(pos, false, true); return; }
+                TurnHead(pos, 3f);
                 return;
             }
             if (kind == NoiseKind.Gunshot)
@@ -517,11 +577,10 @@ namespace IstanbulGolgeleri
                 return;
             }
             if (kind == NoiseKind.Footstep && trait == Trait.Tembel) return;
-            if (elite && (kind == NoiseKind.Shout || kind == NoiseKind.Clock))
+            if (HoldsPost && (kind == NoiseKind.Shout || kind == NoiseKind.Clock || kind == NoiseKind.Footstep))
             {
-                // Subay yerinden ayrılmaz, sadece başını çevirir.
-                turnHeadTimer = 2.5f;
-                SetDesiredYaw(YawTo(pos));
+                // Subay ve sabit nöbetçi yerinden ayrılmaz, sadece başını çevirir.
+                TurnHead(pos, 2.5f);
                 return;
             }
             ReleaseLamp();
@@ -529,11 +588,28 @@ namespace IstanbulGolgeleri
             StartInvestigate(pos, run, true);
         }
 
+        void TurnHead(Vector3 pos, float seconds)
+        {
+            if (!headRestore) { headReturnYaw = hasDesiredYaw ? desiredYaw : transform.eulerAngles.y; headRestore = true; }
+            turnHeadTimer = seconds;
+            SetDesiredYaw(YawTo(pos));
+        }
+
         // ---------------- Körlük (kolonya) ----------------
         public void Blind(float seconds)
         {
             if (IsDown) return;
             if (blindTimer <= 0f) Barks.Guard(this, "blind", true);
+            blindTimer = Mathf.Max(blindTimer, seconds);
+            DetectProgress = 0f;
+        }
+
+        /// <summary>Sersemletme (tüfek subaya): görmez, kımıldamaz, süre bitene kadar herkes indirebilir.</summary>
+        public void Stagger(float seconds)
+        {
+            if (IsDown) return;
+            Barks.Guard(this, "stagger", true);
+            staggered = true;
             blindTimer = Mathf.Max(blindTimer, seconds);
             DetectProgress = 0f;
         }
@@ -546,9 +622,11 @@ namespace IstanbulGolgeleri
             GoDown();
         }
 
-        public void KnockOut()
+        /// <param name="sawAttacker">Saldıranı gördüyse ayılınca alarm verir; görmediyse sessizce yerine döner.</param>
+        public void KnockOut(bool sawAttacker = false)
         {
             if (IsDown) return;
+            this.sawAttacker = sawAttacker || InCombat;
             IsUnconscious = true; IsDead = false; Accident = false;
             wakeTimer = 45f;
             GoDown();
@@ -558,6 +636,8 @@ namespace IstanbulGolgeleri
         {
             bool wasRunner = State == EnemyState.RunToBell;
             ReleaseLamp();
+            ReleaseRevive();
+            staggered = false; blindTimer = 0f;
             runBell = null;
             State = EnemyState.Down;
             DetectProgress = 0f;
@@ -578,15 +658,37 @@ namespace IstanbulGolgeleri
         void WakeUp()
         {
             IsUnconscious = false;
+            Tied = false;
             Hidden = false;
             Discovered = false;
             SetLyingPose(false);
             Tint(1f);
             if (agent != null) { agent.enabled = true; agent.Warp(transform.position); }
-            GameManager.Instance.Push("Bayılan bir muhafız ayıldı! Muhafızlar tetikte.", ToastKind.Warn);
-            GameManager.Instance.MarkAlerted();
-            Barks.Guard(this, "wake", true);
-            StartInvestigate(transform.position, false, false);
+            if (sawAttacker)
+            {
+                GameManager.Instance.Push("Bayılan muhafız ayıldı ve saldıranı hatırlıyor! Muhafızlar tetikte.", ToastKind.Warn);
+                GameManager.Instance.MarkAlerted();
+                Barks.Guard(this, "wake", true);
+                StartInvestigate(transform.position, false, false);
+            }
+            else
+            {
+                // Saldıranı görmedi: utanır, kimseye söylemez, yerine döner (D3 / ST kuralı).
+                GameManager.Instance.Push("Bir muhafız ayıldı. Seni görmediği için sessizce yerine dönüyor.", ToastKind.Info);
+                Barks.Guard(this, "wake_quiet", true);
+                ResumeRoutine();
+            }
+            sawAttacker = false;
+        }
+
+        /// <summary>Arkadaşı tarafından uyandırıldı / çözüldü.</summary>
+        public void Revive()
+        {
+            if (!IsDown || !IsUnconscious) return;
+            sawAttacker = true;
+            wakeTimer = 0f;
+            Tied = false;
+            WakeUp();
         }
 
         /// <summary>Baygın muhafızı bağla: bir daha ayılmaz.</summary>
@@ -662,6 +764,7 @@ namespace IstanbulGolgeleri
                 hidden = Hidden, sunk = Sunk, accident = Accident, discovered = Discovered, wakeTimer = wakeTimer,
                 carriedBy = CarriedBy != null ? CarriedBy.displayName : "", detect = DetectProgress,
                 lastKnown = lastKnown, investigatePoint = investigatePoint, lookTimer = lookTimer, baseYaw = baseYaw, blind = blindTimer,
+                saw = sawAttacker, staggered = staggered, reviveTarget = reviveTarget != null ? reviveTarget.id : "",
                 tied = Tied, missed = Missed, relightLamp = relightLamp != null ? relightLamp.id : "", ringTimer = ringTimer, lookTotal = lookTotal
             };
         }
@@ -669,7 +772,10 @@ namespace IstanbulGolgeleri
         public void Restore(EnemySave s)
         {
             ReleaseLamp();
+            reviveTarget = null;
             State = (EnemyState)s.state;
+            sawAttacker = s.saw; staggered = s.staggered; turnHeadTimer = 0f; headRestore = false;
+            if (!string.IsNullOrEmpty(s.reviveTarget)) reviveTarget = GameManager.Instance.FindEnemy(s.reviveTarget);
             IsDead = s.dead; IsUnconscious = s.unconscious; Hidden = s.hidden; Sunk = s.sunk; Accident = s.accident;
             Discovered = s.discovered; wakeTimer = s.wakeTimer; DetectProgress = s.detect; Missed = s.missed; Tied = s.tied;
             routeIndex = Mathf.Clamp(s.routeIndex, 0, Mathf.Max(0, route.Count - 1));

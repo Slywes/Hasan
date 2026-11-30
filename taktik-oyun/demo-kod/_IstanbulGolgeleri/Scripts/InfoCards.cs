@@ -33,8 +33,8 @@ namespace IstanbulGolgeleri
         static InfoCards()
         {
             Add("baslangic", CardCategory.YeniSistem, "Rıhtım Testi",
-                "Depodaki sevk defterini al ve üç kişi birlikte iskeledeki yeşil alana ulaşın. Karakterleri 1, 2, 3 ile seç. Bütün kontroller H tuşunda.",
-                "1 / 2 / 3: karakter · Sol tık: yürü · H: yardım");
+                "Depodaki sevk defterini al ve üç kişi birlikte iskeledeki yeşil alana ulaşın. Karakterleri 1, 2, 3 ile seç. Bütün kontroller F1 tuşunda.",
+                "1 / 2 / 3: karakter · Sol tık: yürü · F1: yardım · H (basılı): vurgula");
             Add("koni", CardCategory.YeniSistem, "Görüş konisi",
                 "Muhafız konisinin içindekileri görür. Düz bölgede herkes görünür. 6 m'den sonraki çizgili bölgede çömelen görünmez. Sandık ve duvar görüşü keser.",
                 "V: bütün konileri göster · C: çömel");
@@ -45,8 +45,8 @@ namespace IstanbulGolgeleri
                 "Her riskli hamleden önce kaydet. Üst çubuk son kaydından bu yana geçen süreyi gösterir.",
                 "F5 / K: kaydet · F9 / L: yükle");
             Add("plan", CardCategory.YeniSistem, "Plan Modu",
-                "Space zamanı durdurur. Her karaktere bir emir ver, Space'e tekrar basınca hepsi aynı anda başlar. Birbirini gören muhafızları böyle indirirsin.",
-                "Space: plan / uygula · 1 / 2 / 3: karakter · Sağ tık: emri sil");
+                "Space zamanı durdurur. Her karaktere bir emir ver. Space ile çıkınca plan saklanır: doğru anda Enter hepsini aynı anda başlatır. Birbirini gören muhafızları böyle indirirsin.",
+                "Space: plan aç/kapat · Enter: uygula · Shift + 1/2/3: tek karakter · Backspace: sil");
             Add("fener", CardCategory.Cevre, "Fener ışığı",
                 "Sarı ışık halkasında çömelmek seni gizlemez ve daha hızlı fark edilirsin. Sandık arkasında çömelmek ışıkta da gizler. Feneri söndürebilirsin: gören muhafız yakmaya gelir.",
                 "Fenere tıkla: söndür");

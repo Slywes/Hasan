@@ -36,6 +36,7 @@ namespace IstanbulGolgeleri
                 ["ropecut"] = new[] { "Çan sustu. Bağıran bağırsın artık.", "İp kesildi. Kimse kimseyi çağıramaz." },
                 ["lamp"] = new[] { "Karanlık dostumuzdur.", "Işık söndü." },
                 ["tie"] = new[] { "Hamal düğümü. Çözemez.", "Yat bakalım. Sabaha kadar." },
+                ["heal"] = new[] { "Bir şey yok. Yürü." },
             },
             ["Leyla"] = new Dictionary<string, string[]>
             {
@@ -55,6 +56,7 @@ namespace IstanbulGolgeleri
                 ["ropecut"] = new[] { "Çan artık sadece süs.", "Bir ip, bir makas. Ne kadar basit." },
                 ["lamp"] = new[] { "Mum ışığını hep sevmişimdir. Hiç ışığı daha çok.", "Karanlıkta herkes daha güzel." },
                 ["tie"] = new[] { "Kurdele gibi oldu. Biraz sıkı ama.", "Hemşirelikte sargı yapmayı da öğrendik." },
+                ["heal"] = new[] { "Kımıldama. Hilal-i Ahmer'de daha beterlerini sardım.", "Acıyacak. Erkek adam ağlamaz, değil mi Yüzbaşım?", "Tamam, yaşayacaksın. Maalesef." },
             },
             ["Hilmi"] = new Dictionary<string, string[]>
             {
@@ -74,6 +76,7 @@ namespace IstanbulGolgeleri
                 ["ropecut"] = new[] { "Çanın dili koptu.", "Sesini kestik." },
                 ["lamp"] = new[] { "Karanlıkta göz değil kulak çalışır.", "Fener söndü, evlat." },
                 ["tie"] = new[] { "Saat kayışı gibi sıkı.", "Sabırlı ol, evlat. Kimse seni unutmadı." },
+                ["heal"] = new[] { "Yaşlı ellerim hâlâ işe yarıyor." },
             },
         };
 
@@ -109,6 +112,11 @@ namespace IstanbulGolgeleri
             ["rollcall_ok"] = new[] { "Yoklama! ... Tamam, herkes burada.", "Sayım tamam. Nöbete devam!" },
             ["rollcall_missing"] = new[] { "Yoklama! ... Cevap yok mu? Bulun onu!", "Biri eksik! Nöbet yerine bakın!" },
             ["search_missing"] = new[] { "Neredesin? Cevap ver!", "Yine uyuyakaldı herhalde..." },
+            ["body_ko"] = new[] { "Hey! Kalk! Kim yaptı bunu?", "Arkadaş! Uyan!" },
+            ["revived"] = new[] { "Uyan! ... Tamam. ALARM!", "Kalk, biri buraya girmiş!" },
+            ["stagger"] = new[] { "Ah! Göğsüm!", "Vuruldum... ama zırh tuttu!" },
+            ["wake_quiet"] = new[] { "Uyuyakalmışım... Kimse görmesin.", "Başım... Neyse, nöbete devam.", "Rüyamda biri beni boğuyordu. Garip." },
+            ["wake_quiet:Tembel"] = new[] { "Ooh, ne güzel uyumuşum. Kimse fark etmedi herhalde." },
         };
 
         static readonly Dictionary<Enemy, float> guardLast = new Dictionary<Enemy, float>();
