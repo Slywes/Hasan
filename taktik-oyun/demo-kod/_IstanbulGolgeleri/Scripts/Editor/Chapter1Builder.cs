@@ -144,36 +144,8 @@ namespace IstanbulGolgeleri.EditorTools
             gm.victoryTitle = "Chapter 1 Tamamlandı";
             gm.victoryBody = "\"Galata'nın Gecesi\" · Sırada: Chapter 2 \"Pera'da Bir Gece\"\nR: baştan başla";
 
-            var haldunGo = T.BuildPlayer("Haldun", "Hamal kâhyası · Eski yüzbaşı", new Color(0.88f, 0.48f, 0.22f), Start, 4, 3.5f, 2.0f, 2.8f, 2, new List<AbilityDef>
-            {
-                new AbilityDef { name = "Kanca", kind = AbilityKind.MeleeLethal, useTime = 0.7f, noise = 2f, range = 1.25f, worksOnElite = true, description = "Yakın dövüş öldürme. Subayları da indirebilen tek kişi." },
-                new AbilityDef { name = "Kapış", kind = AbilityKind.MeleeKnockout, useTime = 1.3f, noise = 1.5f, range = 1.25f, description = "Pehlivan kapışı: boğarak bayıltır. 45 sn sonra ayılır. Subaya işlemez." },
-                new AbilityDef { name = "Nara", kind = AbilityKind.Shout, useTime = 0.4f, radius = 9f, cooldown = 6f, description = "Halkadaki muhafızlar sesi araştırmaya gelir. Subay ve sabit nöbetçi sadece başını çevirir." },
-                new AbilityDef { name = "Çifte", kind = AbilityKind.Shotgun, useTime = 0.5f, range = 6f, noise = 22f, ammo = 2, description = "Yorgo'nun çiftesi: önündeki 30°'lik koni içinde 6 m'ye kadar herkesi indirir. 2 fişek. Bütün Galata duyar." },
-            });
-            haldunGo.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
-            var haldun = haldunGo.GetComponent<PlayerUnit>(); haldun.strong = true;
-            haldunGo.transform.position = Start + new Vector3(0f, 0f, -0.5f);
-
-            // v1.5: üç kişilik ekip. Leyla iskelede bekliyordu, Hilmi Haldun'la kayıktan çıktı.
-            var leylaGo = T.BuildPlayer("Leyla", "Tercüman · Kılık · Hız", new Color(0.7f, 0.42f, 0.85f), Start + new Vector3(0.5f, 0f, 2.4f), 3, 4.0f, 2.4f, 1.8f, 1, new List<AbilityDef>
-            {
-                new AbilityDef { name = "Şapka İğnesi", kind = AbilityKind.MeleeLethal, useTime = 0.45f, noise = 1.2f, range = 1.25f, description = "Hızlı ve sessiz öldürme (en hızlısı). Subaya işlemez." },
-                new AbilityDef { name = "Kloroform", kind = AbilityKind.MeleeKnockout, useTime = 1.0f, noise = 0.8f, range = 1.25f, description = "Sessizce bayıltır. 45 sn sonra ayılır." },
-                new AbilityDef { name = "Kolonya", kind = AbilityKind.ThrowBlind, useTime = 0.35f, range = 10f, radius = 3f, cooldown = 10f, description = "Fırlatılır: 3 m içindeki muhafızlar 4,5 sn kör olur. Kör subayı herkes indirebilir." },
-                new AbilityDef { name = "Sohbet", kind = AbilityKind.Charm, useTime = 0.5f, range = 1.8f, description = "Sadece kılıktayken: bir muhafızı sohbete tutar, bakışı Leyla'ya kilitlenir ve yerinden ayrılmaz. Diğerleri arkasından geçer. Subay kılığı tanır." },
-            });
-            leylaGo.transform.rotation = Quaternion.Euler(0f, 185f, 0f);
-            var leyla = leylaGo.GetComponent<PlayerUnit>(); leyla.canDisguise = true; leyla.canRead = true;
-            var hilmiGo = T.BuildPlayer("Hilmi", "Saatçi · Mekanizma · Menzil", new Color(0.25f, 0.72f, 0.66f), Start + new Vector3(1.6f, 0f, -1.0f), 3, 3.0f, 1.8f, 1.6f, 1, new List<AbilityDef>
-            {
-                new AbilityDef { name = "Mauser", kind = AbilityKind.Rifle, useTime = 0.6f, range = 18f, noise = 9f, cooldown = 2.5f, ammo = 3, description = "Uzaktan öldürür. 3 mermi. Ses duyanları atış yerine çeker. Subay zırhlıdır: ölmez, 4 sn sersemler." },
-                new AbilityDef { name = "Çalar Saat", kind = AbilityKind.Clock, useTime = 0.6f, range = 10f, radius = 7f, ammo = 1, description = "Yere kurulur, ayarlanan sürede (3 / 5 / 8 sn, tuşa tekrar bas) çalar: duyanlar oraya gelir. Tek saat: çaldıktan sonra geri al." },
-                new AbilityDef { name = "Tel Tuzağı", kind = AbilityKind.Trap, useTime = 1.2f, range = 6f, ammo = 2, description = "Yere tel gerer. Üstünden geçen ilk muhafız takılıp düşer ve sessizce bayılır. 2 tel." },
-                new AbilityDef { name = "İlk Yardım", kind = AbilityKind.Heal, useTime = 2.5f, ammo = 3, description = "2,5 m içindeki en yaralı arkadaşı (kendisi dahil) 1 can iyileştirir. 3 sargı." },
-            });
-            hilmiGo.transform.rotation = Quaternion.Euler(0f, -30f, 0f);
-            var hilmi = hilmiGo.GetComponent<PlayerUnit>(); hilmi.canPick = true; hilmi.ammoBonus = 1;
+            BuildTeam(Start, out var haldun, out var leyla, out var hilmi);
+            var haldunGo = haldun.gameObject;
 
             // ---------------- v1.5: imza nesneleri (her biri bir karakterin kapısını açar) ----------------
             BuildTeamProps(w);
@@ -336,6 +308,42 @@ namespace IstanbulGolgeleri.EditorTools
             Selection.activeGameObject = haldunGo;
             EditorUtility.DisplayDialog("İstanbul Gölgeleri",
                 "Chapter 1 \"Galata'nın Gecesi\" gri kutusu kuruldu:\n" + ScenePath + "\n\nPlay: kısa açılış (\"Kâhya Odası\", Space ile geçilir), sonra bölüm. Kontroller F1'de.", "Tamam");
+        }
+
+
+        /// <summary>Üç kişilik ekip (Haldun, Leyla, Hilmi) ve yetenekleri. Chapter 1 gri kutusu ve v2 haritası ortak kullanır.</summary>
+        internal static void BuildTeam(Vector3 Start, out PlayerUnit haldun, out PlayerUnit leyla, out PlayerUnit hilmi)
+        {
+            var haldunGo = T.BuildPlayer("Haldun", "Hamal kâhyası · Eski yüzbaşı", new Color(0.88f, 0.48f, 0.22f), Start, 4, 3.5f, 2.0f, 2.8f, 2, new List<AbilityDef>
+            {
+                new AbilityDef { name = "Kanca", kind = AbilityKind.MeleeLethal, useTime = 0.7f, noise = 2f, range = 1.25f, worksOnElite = true, description = "Yakın dövüş öldürme. Subayları da indirebilen tek kişi." },
+                new AbilityDef { name = "Kapış", kind = AbilityKind.MeleeKnockout, useTime = 1.3f, noise = 1.5f, range = 1.25f, description = "Pehlivan kapışı: boğarak bayıltır. 45 sn sonra ayılır. Subaya işlemez." },
+                new AbilityDef { name = "Nara", kind = AbilityKind.Shout, useTime = 0.4f, radius = 9f, cooldown = 6f, description = "Halkadaki muhafızlar sesi araştırmaya gelir. Subay ve sabit nöbetçi sadece başını çevirir." },
+                new AbilityDef { name = "Çifte", kind = AbilityKind.Shotgun, useTime = 0.5f, range = 6f, noise = 22f, ammo = 2, description = "Yorgo'nun çiftesi: önündeki 30°'lik koni içinde 6 m'ye kadar herkesi indirir. 2 fişek. Bütün Galata duyar." },
+            });
+            haldunGo.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+            haldun = haldunGo.GetComponent<PlayerUnit>(); haldun.strong = true;
+            haldunGo.transform.position = Start + new Vector3(0f, 0f, -0.5f);
+
+            // v1.5: üç kişilik ekip. Leyla iskelede bekliyordu, Hilmi Haldun'la kayıktan çıktı.
+            var leylaGo = T.BuildPlayer("Leyla", "Tercüman · Kılık · Hız", new Color(0.7f, 0.42f, 0.85f), Start + new Vector3(0.5f, 0f, 2.4f), 3, 4.0f, 2.4f, 1.8f, 1, new List<AbilityDef>
+            {
+                new AbilityDef { name = "Şapka İğnesi", kind = AbilityKind.MeleeLethal, useTime = 0.45f, noise = 1.2f, range = 1.25f, description = "Hızlı ve sessiz öldürme (en hızlısı). Subaya işlemez." },
+                new AbilityDef { name = "Kloroform", kind = AbilityKind.MeleeKnockout, useTime = 1.0f, noise = 0.8f, range = 1.25f, description = "Sessizce bayıltır. 45 sn sonra ayılır." },
+                new AbilityDef { name = "Kolonya", kind = AbilityKind.ThrowBlind, useTime = 0.35f, range = 10f, radius = 3f, cooldown = 10f, description = "Fırlatılır: 3 m içindeki muhafızlar 4,5 sn kör olur. Kör subayı herkes indirebilir." },
+                new AbilityDef { name = "Sohbet", kind = AbilityKind.Charm, useTime = 0.5f, range = 1.8f, description = "Sadece kılıktayken: bir muhafızı sohbete tutar, bakışı Leyla'ya kilitlenir ve yerinden ayrılmaz. Diğerleri arkasından geçer. Subay kılığı tanır." },
+            });
+            leylaGo.transform.rotation = Quaternion.Euler(0f, 185f, 0f);
+            leyla = leylaGo.GetComponent<PlayerUnit>(); leyla.canDisguise = true; leyla.canRead = true;
+            var hilmiGo = T.BuildPlayer("Hilmi", "Saatçi · Mekanizma · Menzil", new Color(0.25f, 0.72f, 0.66f), Start + new Vector3(1.6f, 0f, -1.0f), 3, 3.0f, 1.8f, 1.6f, 1, new List<AbilityDef>
+            {
+                new AbilityDef { name = "Mauser", kind = AbilityKind.Rifle, useTime = 0.6f, range = 18f, noise = 9f, cooldown = 2.5f, ammo = 3, description = "Uzaktan öldürür. 3 mermi. Ses duyanları atış yerine çeker. Subay zırhlıdır: ölmez, 4 sn sersemler." },
+                new AbilityDef { name = "Çalar Saat", kind = AbilityKind.Clock, useTime = 0.6f, range = 10f, radius = 7f, ammo = 1, description = "Yere kurulur, ayarlanan sürede (3 / 5 / 8 sn, tuşa tekrar bas) çalar: duyanlar oraya gelir. Tek saat: çaldıktan sonra geri al." },
+                new AbilityDef { name = "Tel Tuzağı", kind = AbilityKind.Trap, useTime = 1.2f, range = 6f, ammo = 2, description = "Yere tel gerer. Üstünden geçen ilk muhafız takılıp düşer ve sessizce bayılır. 2 tel." },
+                new AbilityDef { name = "İlk Yardım", kind = AbilityKind.Heal, useTime = 2.5f, ammo = 3, description = "2,5 m içindeki en yaralı arkadaşı (kendisi dahil) 1 can iyileştirir. 3 sargı." },
+            });
+            hilmiGo.transform.rotation = Quaternion.Euler(0f, -30f, 0f);
+            hilmi = hilmiGo.GetComponent<PlayerUnit>(); hilmi.canPick = true; hilmi.ammoBonus = 1;
         }
 
         // ================= Parçalar =================

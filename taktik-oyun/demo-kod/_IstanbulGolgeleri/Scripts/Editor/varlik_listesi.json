@@ -3199,6 +3199,118 @@
 "path": "Dokular/WoodSiding010/WoodSiding010_1K-JPG.zip",
 "size": 7664197,
 "zip": true
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/shrub_03/shrub_03_1k.fbx",
+"path": "Esyalar/shrub_03/shrub_03_1k.fbx",
+"size": 290956,
+"zip": false
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/shrub_03/shrub_03_nor_gl_1k.exr",
+"path": "Esyalar/shrub_03/textures/shrub_03_nor_gl_1k.exr",
+"size": 1020480,
+"zip": false
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/shrub_03/shrub_03_alpha_1k.png",
+"path": "Esyalar/shrub_03/textures/shrub_03_alpha_1k.png",
+"size": 79069,
+"zip": false
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_03/shrub_03_diff_1k.jpg",
+"path": "Esyalar/shrub_03/textures/shrub_03_diff_1k.jpg",
+"size": 481841,
+"zip": false
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/shrub_03/shrub_03_rough_1k.exr",
+"path": "Esyalar/shrub_03/textures/shrub_03_rough_1k.exr",
+"size": 314173,
+"zip": false
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/weed_plant_02/weed_plant_02_1k.fbx",
+"path": "Esyalar/weed_plant_02/weed_plant_02_1k.fbx",
+"size": 377244,
+"zip": false
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/weed_plant_02/weed_plant_02_nor_gl_1k.exr",
+"path": "Esyalar/weed_plant_02/textures/weed_plant_02_nor_gl_1k.exr",
+"size": 1494615,
+"zip": false
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/weed_plant_02/weed_plant_02_alpha_1k.png",
+"path": "Esyalar/weed_plant_02/textures/weed_plant_02_alpha_1k.png",
+"size": 182453,
+"zip": false
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/weed_plant_02/weed_plant_02_diff_1k.jpg",
+"path": "Esyalar/weed_plant_02/textures/weed_plant_02_diff_1k.jpg",
+"size": 457595,
+"zip": false
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/weed_plant_02/weed_plant_02_rough_1k.exr",
+"path": "Esyalar/weed_plant_02/textures/weed_plant_02_rough_1k.exr",
+"size": 564214,
+"zip": false
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/nettle_plant/nettle_plant_1k.fbx",
+"path": "Esyalar/nettle_plant/nettle_plant_1k.fbx",
+"size": 1014364,
+"zip": false
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/nettle_plant/nettle_plant_dry_diff_1k.png",
+"path": "Esyalar/nettle_plant/textures/nettle_plant_dry_diff_1k.png",
+"size": 3534391,
+"zip": false
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/nettle_plant/nettle_plant_nor_gl_1k.exr",
+"path": "Esyalar/nettle_plant/textures/nettle_plant_nor_gl_1k.exr",
+"size": 1413912,
+"zip": false
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/nettle_plant/nettle_plant_diff_1k.jpg",
+"path": "Esyalar/nettle_plant/textures/nettle_plant_diff_1k.jpg",
+"size": 388629,
+"zip": false
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/nettle_plant/nettle_plant_alpha_1k.png",
+"path": "Esyalar/nettle_plant/textures/nettle_plant_alpha_1k.png",
+"size": 189288,
+"zip": false
+},
+{
+"grp": "esya",
+"url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/nettle_plant/nettle_plant_rough_1k.exr",
+"path": "Esyalar/nettle_plant/textures/nettle_plant_rough_1k.exr",
+"size": 453489,
+"zip": false
 }
 ]
 }

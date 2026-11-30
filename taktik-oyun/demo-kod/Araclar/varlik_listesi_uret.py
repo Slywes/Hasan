@@ -67,7 +67,7 @@ PROPS = [
     "tea_set_01", "brass_pot_01", "metal_jug", "ceramic_vase_01", "planter_pot_clay", "wooden_display_shelves_01",
     "vintage_cabinet_01", "wooden_bookshelf_worn", "vintage_grandfather_clock_01", "vintage_suitcase",
     # bitki ve doğa (ağaçlar çok ağır: servi ve büyük ağaçlar kodla yapılır)
-    "shrub_01", "shrub_02", "shrub_04", "boulder_01",
+    "shrub_01", "shrub_02", "shrub_03", "shrub_04", "weed_plant_02", "nettle_plant", "boulder_01",
     # yapı parçası
     "water_manhole_cover", "large_castle_door", "gate_latch_01", "stone_fire_pit",
     # karakter eşyası
@@ -92,7 +92,7 @@ def get(url):
 
 
 def textures_only():
-    """--yalniz-doku: mevcut listedeki doku kayıtlarını harita malzemelerine göre yeniler (Rocketbox klonu gerekmez)."""
+    """--yalniz-doku: doku kayıtlarını harita malzemelerine göre yeniler, eksik eşyaları ekler (Rocketbox klonu gerekmez)."""
     with open(OUT, encoding="utf-8") as fp: data = json.load(fp)
     files = [f for f in data["files"] if f["grp"] != "doku"]
     missing = []
@@ -103,6 +103,17 @@ def textures_only():
         except Exception:
             missing.append(t); continue
         files.append({"grp": "doku", "url": dl["downloadLink"], "path": "Dokular/%s/%s_1K-JPG.zip" % (t, t), "size": dl.get("size", 0), "zip": True})
+    # haritanın kullandığı eksik Poly Haven eşyaları
+    have = {f["path"].split("/")[1] for f in files if f["grp"] == "esya"}
+    for a in PROPS:
+        if a in have: continue
+        try:
+            f = get("https://api.polyhaven.com/files/" + a)["fbx"]["1k"]["fbx"]
+        except Exception:
+            missing.append(a); continue
+        files.append({"grp": "esya", "url": f["url"], "path": "Esyalar/%s/%s" % (a, os.path.basename(f["url"])), "size": f.get("size", 0), "zip": False})
+        for rel, inc in f.get("include", {}).items():
+            files.append({"grp": "esya", "url": inc["url"], "path": "Esyalar/%s/%s" % (a, rel), "size": inc.get("size", 0), "zip": False})
     data["files"] = files
     with open(OUT, "w", encoding="utf-8") as fp: json.dump(data, fp, ensure_ascii=False, indent=0)
     print("doku:", sum(1 for f in files if f["grp"] == "doku"), "toplam dosya:", len(files), "≈ %.0f MB" % (sum(f["size"] for f in files) / 1e6))

@@ -1,3 +1,29 @@
+# v2.0 (2. adım): Chapter 1 v2 haritası Unity'de
+
+Yeni Galata haritası artık Unity'de kurulabiliyor ve oynanıyor. Doğal yamaç, kıvrılan sokaklar, onlarca farklı bina (6 çatı tipi, 8 çatı dokusu), hamam, mescit, kilise, külahsız Galata Kulesi, duvarlı bahçeler, pazar tenteleri, at arabaları, 85 sivil, 14 muhafız. Görseller: `docs/konsept/ch1-v2-dolu-*.png`.
+
+### Kurulum (Mac'te)
+1. Klasörü yine Assets'e kopyala (eskisinin üstüne).
+2. **İstanbul Gölgeleri → v2 · 1) Varlıkları İndir** → "Seçilenleri İndir". Harita için **yeni dokular ve bitkiler** eklendi (yaklaşık 1,4 GB toplam; önceden indirdiklerin atlanır, sadece yeniler iner).
+3. **v2 · 2) Karakterleri ve Animasyonları Kur** (daha önce yaptıysan gerek yok).
+4. **v2 · 3) Chapter 1 v2 Haritasını Kur (gündüz)** ya da **(gece, sokağa çıkma yasağı)**. Harita verisi büyük: kurulum birkaç dakika sürebilir, ilerleme çubuğu görünür.
+5. Kurulan sahne açılır (`Scenes/Ch1v2_Galata.unity` / `Ch1v2_Galata_Gece.unity`) → **Play**. Oyun başında NavMesh pişer (birkaç saniye).
+
+### İçinde ne var
+- **Ekip** Karaköy iskelesinde (Haldun, Leyla, Hilmi, bütün yetenekleriyle). **Hedef:** Kuledibi'ndeki Sığınak evinin kapısı (yeşil işaret).
+- **Muhafızlar:** karakol kapısı ve avlusu (avluda subay), Liman İdaresi kapısı ve avlusu, Yüksek Kaldırım'ın ağzındaki kontrol noktası, rıhtım devriyesi, kule düzlüğü, meydan. Gece devriyeleri fenerli.
+- **Siviller:** kahvehanede çay içenler, bankta oturan ve arada kalkıp gerinen yaşlılar, sırayla konuşup dinleyen gruplar, tezgâh başındaki satıcılar, kapı önlerinde oturan komşular, sokakta gidip gelenler, el ele yürüyen çiftler, rıhtımda balık tutanlar.
+- **Saklanma:** rıhtım kenarı (su), at arabalarının arkası, büyük çalılıklar. Bahçe duvarları, arabalar, yük yığınları gerçek siper.
+- Eşyaların malzemeleri URP Lit olarak yeniden kurulur (mor/pembe görünmez).
+
+### Henüz yok (sonraki adım)
+Chapter 1'in hikâyesi (açılış, Hasan'ın naaşı, sevk defteri, kulak misafiri sahneleri, bildiriler, yan görevler) ve tasarlanmış karşılaşmalar eski haritanın koordinatlarında; yeni haritaya taşınacak. Sivillerin alarma tepkisi (kaçma, muhafıza haber verme), fenerleri söndürme ve tırmanılabilir sarmaşıklar da sırada.
+
+### Haritayı değiştirmek
+Harita tek kaynaktan üretilir: `Araclar/harita/ch1v2_uret.py` (+ `binalar.py`). `python3 ch1v2_uret.py` çalıştırıp Unity'de **v2 · 3**'e yeniden bas. Tarayıcı önizlemesi: `Araclar/harita/onizleme` (`?gorunum=oyun&fx=..&fz=..`).
+
+---
+
 # v2.0 (1. adım): Gerçek karakterler
 
 Geri bildirimin üzerine oyunu baştan "oyun gibi" yapıyoruz. Plan ve kroki: `docs/konsept/ch1-v2-kroki.png`. İlk adım **gerçek insanlar**.

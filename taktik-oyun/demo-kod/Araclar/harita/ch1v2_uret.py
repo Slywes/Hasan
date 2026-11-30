@@ -1262,9 +1262,13 @@ def belltower(meshes, x0, y0, z0, w, h):
 PROPS_MESH = Mesh("Ortam_Esyalari")          # araba, kuyu, odun, kümes, tente: tek ağ, çarpışmalı (siper)
 
 
+CARTS = []
+
+
 def cart(x, z, ang, rnd):
     """At arabası / el arabası: kasa, iki tekerlek, oklar; yükü çuval ya da sandık. Yukarıdan bakışta okunur, siper olur."""
     q = Mesh("_c"); y = H(x, z)
+    CARTS.append((x, z, ang))
     big = rnd.random() < 0.6
     L, W = (2.6, 1.4) if big else (1.6, 0.9)
     q.box(-L / 2, y + 0.75, -W / 2, L / 2, y + 0.85, W / 2, "Tahta")
@@ -1556,7 +1560,20 @@ def props():
             a = rf.choice(["planter_pot_clay", "planter_pot_clay", "wooden_stool_01", "wine_barrel_01", "wicker_basket_01", "wooden_bucket_01", "ceramic_vase_01"])
             put(a, px, pz, sc=2.0 if a == "planter_pot_clay" else 1.0)
             if a == "planter_pot_clay": put("shrub_02", px, pz, sc=0.32, dy=0.42)
-    return {"props": P, "lights": L, "siviller": civilians(rnd), "muhafizlar": guards()}
+    hide = []                                                    # [tür, x, y, z, sx, sy, sz, etiket]
+    for x0 in range(-68, 70, 12):                               # rıhtım kenarı: suya iner (ceset de atılır)
+        hide.append(["Water", x0 + 6.0, 0.5, Z_SEA - 0.6, 12.0, 1.0, 1.2, "Su kenarı"])
+    for (x, z, ang) in CARTS:
+        if X0 < x < X1 and ZP0 < z < ZP1: hide.append(["Concealment", round(x, 2), round(H(x, z) + 0.5, 2), round(z, 2), 2.6, 1.0, 2.6, "Araba arkası"])
+    for pr in P:
+        if pr[0] in ("shrub_02", "shrub_03", "shrub_04", "nettle_plant") and pr[5] >= 1.1 and X0 < pr[1] < X1 and ZP0 < pr[3] < ZP1:
+            hide.append(["Concealment", pr[1], round(pr[2] + 0.5, 2), pr[3], 1.8, 1.0, 1.8, "Çalılık"])
+    ox, oz, a, y = HEROES["Siginak_Evi"]; ex, ez = L2W(ox, oz, a, 5, -1.4)
+    lx, lz = L2W(*HEROES["Liman_Idaresi"][:3], 12, 9.4)
+    pts = {"baslangic": [-54.5, 0.0, -56.0, 0.0], "cikis": [round(ex, 2), round(H(ex, ez), 2), round(ez, 2)],
+           "sevk_defteri": [round(lx, 2), round(HEROES["Liman_Idaresi"][3] + 0.8, 2), round(lz, 2)],
+           "nav_merkez": [0.0, 8.0, 4.0], "nav_boyut": [156.0, 34.0, 124.0]}
+    return {"props": P, "lights": L, "siviller": civilians(rnd), "muhafizlar": guards(), "saklanma": hide, "noktalar": pts}
 
 
 def civilians(rnd):
@@ -1615,17 +1632,48 @@ def civilians(rnd):
             else:
                 add(rnd.choice(roles), x, z, yaw, "yuru")
             k += 1
+    for c in C:                                                # yürüyenlere yol (Unity'de gidip gelirler)
+        c.append(street_path(c[1], c[3]) if c[5] in ("yuru", "cift") else [])
     return C
+
+
+def street_path(x, z, half=22, step=2):
+    """(x, z)'ye en yakın sokağın örneklerinden yürüme yolu: [[x, y, z], ...] (oynanabilir alanda kırpılır)."""
+    best = None
+    for name, (w, _, _, kind) in STREETS.items():
+        if name.startswith("Pera") or name.endswith("Dis"): continue
+        S = street_samples(name)
+        for i in range(len(S)):
+            d = math.hypot(S[i][0] - x, S[i][1] - z)
+            if best is None or d < best[0]: best = (d, name, i)
+    if best is None or best[0] > 12: return []
+    S = street_samples(best[1]); i = best[2]
+    pts = [S[k] for k in range(max(0, i - half), min(len(S), i + half), step)]
+    pts = [p for p in pts if X0 + 2 < p[0] < X1 - 2 and ZP0 < p[1] < ZP1]
+    return [[round(p[0], 2), round(H(*p) + 0.08, 2), round(p[1], 2)] for p in pts]
 
 
 def guards():
     """İşgal kuvvetleri muhafızları: [rol, x, y, z, bakış, durum (nobet/devriye)] — yasak bölgelerin kapıları ve rıhtım."""
     G = []
+    def route_for(x, y, z, yaw, durum):
+        """Nöbet: yerinde iki bakış. Devriye: en yakın sokak boyunca gidip gelir (yoksa baktığı yöne 8 m)."""
+        if durum == "nobet":
+            return [[round(x, 2), round(y, 2), round(z, 2), 6.0, round(yaw, 1)], [round(x, 2), round(y, 2), round(z, 2), 5.0, round(yaw + 35, 1)]]
+        path = street_path(x, z, half=9, step=9) if durum == "devriye" else []
+        if len(path) >= 2:
+            a, b = path[0], path[-1]
+            return [[a[0], a[1], a[2], 3.0, round(math.degrees(math.atan2(b[0] - a[0], b[2] - a[2])), 1)],
+                    [b[0], b[1], b[2], 3.0, round(math.degrees(math.atan2(a[0] - b[0], a[2] - b[2])), 1)]]
+        dx, dz = math.sin(math.radians(yaw)) * 8, math.cos(math.radians(yaw)) * 8
+        return [[round(x, 2), round(y, 2), round(z, 2), 3.0, round(yaw, 1)], [round(x + dx, 2), round(y, 2), round(z + dz, 2), 3.0, round(yaw + 180, 1)]]
     def lg(hero_name, lx, lz, yaw_local, durum="nobet", rol="Muhafiz1"):
         ox, oz, a, y = HEROES[hero_name]; x, z = L2W(ox, oz, a, lx, lz)
-        G.append([rol, round(x, 2), round(y + 0.02, 2), round(z, 2), round(yaw_local - math.degrees(a), 1), durum])
+        yaw = yaw_local - math.degrees(a)
+        G.append([rol, round(x, 2), round(y + 0.02, 2), round(z, 2), round(yaw, 1), durum, route_for(x, y + 0.02, z, yaw, durum if durum == "nobet" else "avlu")])
     def wg(x, z, yaw, durum="devriye", rol="Muhafiz2"):
-        G.append([rol, round(x, 2), round(H(x, z) + 0.06, 2), round(z, 2), round(yaw, 1), durum])
+        y = H(x, z) + 0.06
+        G.append([rol, round(x, 2), round(y, 2), round(z, 2), round(yaw, 1), durum, route_for(x, y, z, yaw, durum)])
     lg("Karakol", 10.2, -1.6, 180); lg("Karakol", 13.8, -1.6, 180, rol="Muhafiz2")
     lg("Karakol", 9, 9, 90, "devriye"); lg("Karakol", 16, 12, 270, "nobet", "Muhafiz2")
     lg("Liman_Idaresi", 10.4, -1.4, 180); lg("Liman_Idaresi", 13.6, -1.4, 180, rol="Muhafiz2"); lg("Liman_Idaresi", 12, 6, 0, "devriye")
@@ -1742,7 +1790,8 @@ def main():
     greenery(meshes)
     with open(os.path.join(OUT, "ch1v2_yerlesim.json"), "w") as f:
         json.dump(props(), f, separators=(",", ":"))
-    data = {"surum": 1, "materials": MATERIALS, "meshes": []}
+    data = {"surum": 2, "materials": MATERIALS, "meshes": [],
+            "materialList": [dict(name=k, **{kk: vv for kk, vv in v.items()}) for k, v in MATERIALS.items()]}
     for m in meshes:
         j = m.to_json()
         if getattr(m, "invisible", False): j["invisible"] = True
