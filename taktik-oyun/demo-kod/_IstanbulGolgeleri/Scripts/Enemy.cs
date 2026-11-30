@@ -84,6 +84,26 @@ namespace IstanbulGolgeleri
         public bool LanternLit => lanternRadius > 0f && !IsDown;
         bool hasQueuedAlarm; Vector3 queuedAlarm;
         bool restoredBeforeStart;
+        PlayerUnit engagedBy;
+        /// <summary>Leyla'yla sohbette: bakışı ona kilitli, yerinden ayrılmaz.</summary>
+        public PlayerUnit EngagedBy => engagedBy;
+
+        public void Engage(PlayerUnit p)
+        {
+            if (IsDown || InCombat) return;
+            ReleaseLamp();
+            engagedBy = p;
+            DetectProgress = 0f;
+            StopMoving();
+            Barks.Guard(this, "charm", true);
+        }
+
+        public void Disengage()
+        {
+            if (engagedBy == null) return;
+            engagedBy = null;
+            if (State == EnemyState.Routine && route.Count > 0) GoTo(route[routeIndex].position, walkSpeed);
+        }
         /// <summary>Yeni doğan muhafız (takviye): ilk karede alarma katılır.</summary>
         public void QueueAlarm(Vector3 p) { hasQueuedAlarm = true; queuedAlarm = p; }
         public Vector3 PostPosition => route.Count > 0 ? route[0].position : spawnPos;
@@ -128,6 +148,7 @@ namespace IstanbulGolgeleri
                     if (Tied) return "Bağlı · kımıldayamaz" + (Hidden ? " (saklı)" : "");
                     return "Baygın · " + Mathf.CeilToInt(wakeTimer) + " sn sonra ayılır · T: bağla";
                 }
+                if (engagedBy != null) return "Leyla'yla sohbette · bakışı ona kilitli";
                 if (IsStaggered) return "Sersem · " + Mathf.CeilToInt(blindTimer) + " sn (herkes indirebilir)";
                 if (IsBlind) return "Kör (kolonya) · " + Mathf.CeilToInt(blindTimer) + " sn";
                 switch (State)
@@ -207,6 +228,20 @@ namespace IstanbulGolgeleri
             Perceive(dt);
             if (State == EnemyState.Down) return;
 
+            // Sohbete tutulmuş: Leyla'ya bakar, kımıldamaz. Leyla uzaklaşır, kılığı düşer ya da alarm olursa biter.
+            if (engagedBy != null)
+            {
+                Vector3 dd = engagedBy.transform.position - transform.position; dd.y = 0f;
+                if (engagedBy.IsDead || !engagedBy.Disguised || dd.magnitude > 3.2f || InCombat) Disengage();
+                else
+                {
+                    StopMoving();
+                    SetDesiredYaw(YawTo(engagedBy.transform.position));
+                    ApplyRotation(dt);
+                    return;
+                }
+            }
+
             // Baş çevirme (taş, para, subay/nöbetçi için nara): devriye durur, bakar, sonra eski yönüne döner.
             if (turnHeadTimer > 0f)
             {
@@ -238,6 +273,8 @@ namespace IstanbulGolgeleri
                 if (p == null || p.IsDead || p.IgnoredByGuards) continue;
                 Vector3 pp = p.transform.position;
                 float d = FlatDistance(pp);
+                // Kılık: sıradan muhafız şüpheli bir şey yapmayan Leyla'yı görmezden gelir. Subay 6 m'den tanır.
+                if (p.Disguised && !p.SuspiciousNow && !(elite && d < 6f) && !InCombat) continue;
                 bool lit = Lamp.IsLitAt(pp);
                 // Arama sırasında dibine kadar gelen muhafız, çuvalın içinde de olsa seni bulur.
                 bool touch = State == EnemyState.Alarm && d < 1.8f;
@@ -266,6 +303,7 @@ namespace IstanbulGolgeleri
                 DetectProgress = Mathf.Min(DetectProgress + rate * dt, Vision.RangeOf(this) + 1f);
                 if (DetectProgress >= bestDist)
                 {
+                    if (best.Disguised) { best.SetDisguise(false); gm.Push(best.displayName + "'nın kılığı açığa çıktı!", ToastKind.Alarm); }
                     Barks.Guard(this, "spot", true);
                     gm.RaiseAlarm(best.transform.position, this);
                 }
@@ -660,6 +698,7 @@ namespace IstanbulGolgeleri
         void GoDown()
         {
             bool wasRunner = State == EnemyState.RunToBell;
+            engagedBy = null;
             ReleaseLamp();
             ReleaseRevive();
             staggered = false; blindTimer = 0f;
@@ -800,6 +839,7 @@ namespace IstanbulGolgeleri
         {
             ReleaseLamp();
             reviveTarget = null;
+            engagedBy = null;
             restoredBeforeStart = true;
             State = (EnemyState)s.state;
             sawAttacker = s.saw; staggered = s.staggered; turnHeadTimer = 0f; headRestore = false;

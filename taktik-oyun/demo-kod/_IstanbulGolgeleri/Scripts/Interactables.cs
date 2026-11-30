@@ -14,6 +14,10 @@ namespace IstanbulGolgeleri
 
         public Vector3 InteractPosition => interactPoint != null ? interactPoint.position : transform.position;
         public virtual bool CanUse(PlayerUnit u) => true;
+        /// <summary>Kullanamıyorsa nedeni (ipucunda ve tıklayınca gösterilir). Null: söylenecek bir şey yok.</summary>
+        public virtual string WhyNot(PlayerUnit u) => null;
+        /// <summary>Kullanım süresi karaktere göre değişebilir (maymuncuk 2 sn, omuzlama 0,8 sn).</summary>
+        public virtual float UseTimeFor(PlayerUnit u) => useTime;
         public abstract void Use(PlayerUnit u);
         public virtual bool StateFlag { get => false; set { } }
         /// <summary>İkiden fazla durumu olan nesneler için (kayıt). Varsayılan: StateFlag.</summary>

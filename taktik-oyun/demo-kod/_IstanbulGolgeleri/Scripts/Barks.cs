@@ -37,6 +37,8 @@ namespace IstanbulGolgeleri
                 ["lamp"] = new[] { "Karanlık dostumuzdur.", "Işık söndü." },
                 ["tie"] = new[] { "Hamal düğümü. Çözemez.", "Yat bakalım. Sabaha kadar." },
                 ["heal"] = new[] { "Bir şey yok. Yürü." },
+                ["shotgun"] = new[] { "Sessizlik bitti!", "İkisi de gitti." },
+                ["bash"] = new[] { "Kapı mı? Hangi kapı?", "Güreşte de böyle açardım." },
             },
             ["Leyla"] = new Dictionary<string, string[]>
             {
@@ -56,7 +58,9 @@ namespace IstanbulGolgeleri
                 ["ropecut"] = new[] { "Çan artık sadece süs.", "Bir ip, bir makas. Ne kadar basit." },
                 ["lamp"] = new[] { "Mum ışığını hep sevmişimdir. Hiç ışığı daha çok.", "Karanlıkta herkes daha güzel." },
                 ["tie"] = new[] { "Kurdele gibi oldu. Biraz sıkı ama.", "Hemşirelikte sargı yapmayı da öğrendik." },
-                ["heal"] = new[] { "Kımıldama. Hilal-i Ahmer'de daha beterlerini sardım.", "Acıyacak. Erkek adam ağlamaz, değil mi Yüzbaşım?", "Tamam, yaşayacaksın. Maalesef." },
+                ["disguise"] = new[] { "Hizmetçi Ayşe, emrinizde efendim.", "Önlük biraz bol, ama idare eder." },
+                ["charm"] = new[] { "Efendim, yolumu kaybettim de...", "Ne yakışıklı bir üniforma bu öyle!", "Bir sigaranız var mı?" },
+                ["note"] = new[] { "Fransızca... S.B. diye imzalamış. Tanıdık bir el yazısı.", "İlginç. Çok ilginç." },
             },
             ["Selim"] = new Dictionary<string, string[]>
             {
@@ -86,7 +90,9 @@ namespace IstanbulGolgeleri
                 ["ropecut"] = new[] { "Çanın dili koptu.", "Sesini kestik." },
                 ["lamp"] = new[] { "Karanlıkta göz değil kulak çalışır.", "Fener söndü, evlat." },
                 ["tie"] = new[] { "Saat kayışı gibi sıkı.", "Sabırlı ol, evlat. Kimse seni unutmadı." },
-                ["heal"] = new[] { "Yaşlı ellerim hâlâ işe yarıyor." },
+                ["heal"] = new[] { "Yaşlı ellerim hâlâ işe yarıyor. Kımıldama, evlat.", "Cephede bundan beterini sardım." },
+                ["trap"] = new[] { "Tel gerildi. Biri ayağını dikkatli atsın.", "Saat gibi: kurulur, bekler." },
+                ["wirecut"] = new[] { "Hat kesildi. Kimse kimseye haber veremez.", "Telgrafın sesi kesildi, evlat." },
             },
         };
 
@@ -126,6 +132,7 @@ namespace IstanbulGolgeleri
             ["revived"] = new[] { "Uyan! ... Tamam. ALARM!", "Kalk, biri buraya girmiş!" },
             ["stagger"] = new[] { "Ah! Göğsüm!", "Vuruldum... ama zırh tuttu!" },
             ["wake_quiet"] = new[] { "Uyuyakalmışım... Kimse görmesin.", "Başım... Neyse, nöbete devam.", "Rüyamda biri beni boğuyordu. Garip." },
+            ["charm"] = new[] { "Hanımefendi... Şey... Ben nöbetteyim aslında.", "Kayboldunuz mu? Ben yardım ederim!" },
             ["wake_quiet:Tembel"] = new[] { "Ooh, ne güzel uyumuşum. Kimse fark etmedi herhalde." },
         };
 

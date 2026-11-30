@@ -87,8 +87,23 @@ namespace IstanbulGolgeleri
         public bool IsLocked => !open;
         public override bool StateFlag { get => open; set => SetOpen(value); }
 
-        public override bool CanUse(PlayerUnit u) => !open && u != null && u.HasAbility(AbilityKind.Lockpick);
-        public override void Use(PlayerUnit u) => Unlock();
+        public override bool CanUse(PlayerUnit u) => !open && u != null && (u.canPick || u.strong || u.HasAbility(AbilityKind.Lockpick));
+        public override string WhyNot(PlayerUnit u) => open || u == null || CanUse(u) ? null : "Kilitli: Hilmi maymuncukla açar, Haldun omuzlar.";
+        public override float UseTimeFor(PlayerUnit u) => u != null && (u.canPick || u.HasAbility(AbilityKind.Lockpick)) ? 2f : 0.8f;
+        public override void Use(PlayerUnit u)
+        {
+            if (u != null && !u.canPick && !u.HasAbility(AbilityKind.Lockpick))
+            {
+                // Haldun omuzlar: hızlı ama gürültülü
+                Noise.Emit(transform.position, 10f, NoiseKind.Crash);
+                SetOpen(true);
+                GameManager.Instance.Push(u.displayName + " kapıyı omuzladı. Gürültü duyuldu!", ToastKind.Warn);
+                Barks.Say(u, "bash");
+                return;
+            }
+            Unlock();
+            if (u != null) Barks.Say(u, "lockpick");
+        }
 
         public void Unlock()
         {

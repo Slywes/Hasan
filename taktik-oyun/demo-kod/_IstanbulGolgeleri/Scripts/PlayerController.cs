@@ -22,6 +22,10 @@ namespace IstanbulGolgeleri
         public bool ShowHelp { get; set; }
         public bool ShowJournal { get; set; }
         public readonly Dictionary<PlayerUnit, Order> Planned = new Dictionary<PlayerUnit, Order>();
+        /// <summary>Haldun'un liderliği: sahadayken her karaktere ikinci (ardışık) bir emir.</summary>
+        public readonly Dictionary<PlayerUnit, Order> PlannedSecond = new Dictionary<PlayerUnit, Order>();
+        readonly Dictionary<PlayerUnit, Order> followUps = new Dictionary<PlayerUnit, Order>();
+        public bool LeaderPresent { get { var gm = GameManager.Instance; if (gm == null) return false; foreach (var p in gm.Players) if (p != null && p.leader && !p.IsDead && !p.aiControlled) return true; return false; } }
 
         /// <summary>H basılıyken: etkileşimli nesneler, saklanma yerleri ve muhafızlar vurgulanır.</summary>
         public bool HighlightHeld { get; private set; }
@@ -108,6 +112,7 @@ namespace IstanbulGolgeleri
                 if (Selected == null) return;
             }
 
+            UpdateFollowUps();
             UpdateHover(gm);
             HandleKeys(gm);
             HandleMouse(gm);
@@ -164,7 +169,7 @@ namespace IstanbulGolgeleri
             if (GameInput.RightDown)
             {
                 if (TargetingAbility >= 0) TargetingAbility = -1;
-                else if (gm.PlanMode) Planned.Remove(Selected);
+                else if (gm.PlanMode) { if (!PlannedSecond.Remove(Selected)) Planned.Remove(Selected); }
                 return;
             }
             if (!GameInput.LeftDown) return;
@@ -185,8 +190,8 @@ namespace IstanbulGolgeleri
             if (HoverInteractable != null)
             {
                 if (HoverInteractable.CanUse(Selected)) { Give(Order.InteractWith(HoverInteractable)); return; }
-                if (HoverInteractable is LockedDoor door && door.IsLocked) { gm.Push("Kilitli. Hilmi'nin maymuncuğu açabilir.", ToastKind.Warn); return; }
-                if (HoverInteractable is Climbable cl && cl.WhyNot(Selected) != null) { gm.Push(cl.WhyNot(Selected), ToastKind.Warn); return; }
+                string why = HoverInteractable.WhyNot(Selected);
+                if (why != null) { gm.Push(why, ToastKind.Warn); return; }
             }
             if (HoverBody != null && HoverBody.CarriedBy == null) { Give(Order.PickUpBody(HoverBody)); return; }
             if (mouseOnGround) Give(Order.MoveTo(mouseGround, GameInput.Held(GKey.LeftShift)));
@@ -216,7 +221,7 @@ namespace IstanbulGolgeleri
             if (GameInput.Down(GKey.F)) BeginAbility(3);
             HighlightHeld = GameInput.Held(GKey.H);
             EyeActive = GameInput.Held(GKey.Q);
-            if (GameInput.Down(GKey.Backspace) && Planned.Count > 0) { Planned.Clear(); gm.Push("Bütün planlar silindi.", ToastKind.Info); }
+            if (GameInput.Down(GKey.Backspace) && Planned.Count > 0) { Planned.Clear(); PlannedSecond.Clear(); gm.Push("Bütün planlar silindi.", ToastKind.Info); }
             if (GameInput.Down(GKey.F8)) gm.StartReplayCheck();
             if (GameInput.Down(GKey.C)) Selected.ToggleCrouch();
             if (GameInput.Down(GKey.E)) CarryKey();
@@ -258,6 +263,13 @@ namespace IstanbulGolgeleri
                 else TargetingAbility = i;
                 return;
             }
+            if (TargetingAbility == i && a.kind == AbilityKind.Clock)
+            {
+                // Hilmi'nin ayarlı saati: tuşa tekrar basmak süreyi değiştirir
+                Selected.CycleClockDelay();
+                GameManager.Instance.Push("Çalar saat: " + Selected.clockDelay + " sn", ToastKind.Info);
+                return;
+            }
             TargetingAbility = TargetingAbility == i ? -1 : i;
         }
 
@@ -275,6 +287,22 @@ namespace IstanbulGolgeleri
             if (nearest != null) Give(Order.PickUpBody(nearest));
             else if (Selected.Carrying.Count > 0) Selected.DropAll();
             else GameManager.Instance.Push("Yakında ceset yok.", ToastKind.Warn);
+        }
+
+        /// <summary>Liderlik: ilk emrini bitiren karaktere ikinci emri ver.</summary>
+        void UpdateFollowUps()
+        {
+            if (followUps.Count == 0) return;
+            var done = new List<PlayerUnit>();
+            foreach (var kv in followUps)
+            {
+                var u = kv.Key;
+                if (u == null || u.IsDead) { done.Add(u); continue; }
+                if (u.InAction || u.CurrentOrder.type != OrderType.None) continue;
+                u.Issue(kv.Value);
+                done.Add(u);
+            }
+            foreach (var u in done) followUps.Remove(u);
         }
 
         /// <summary>T: fare altındaki ya da en yakın (8 m) baygın muhafızı bağla.</summary>
@@ -312,8 +340,8 @@ namespace IstanbulGolgeleri
         {
             if (gm.PlanMode) gm.SetPlanMode(false);
             int n = 0;
-            foreach (var kv in Planned) if (kv.Key != null && !kv.Key.IsDead) { kv.Key.Issue(kv.Value); n++; }
-            Planned.Clear();
+            foreach (var kv in Planned) if (kv.Key != null && !kv.Key.IsDead) { kv.Key.Issue(kv.Value); n++; Order s2; if (PlannedSecond.TryGetValue(kv.Key, out s2)) followUps[kv.Key] = s2; }
+            Planned.Clear(); PlannedSecond.Clear();
             if (n > 1) gm.Push(n + " emir aynı anda uygulandı.", ToastKind.Good);
         }
 
@@ -322,6 +350,7 @@ namespace IstanbulGolgeleri
             Order o;
             if (u == null || !Planned.TryGetValue(u, out o)) { gm.Push((u != null ? u.displayName : "Karakter") + " için plan yok.", ToastKind.Warn); return; }
             Planned.Remove(u);
+            Order s2; if (PlannedSecond.TryGetValue(u, out s2)) { followUps[u] = s2; PlannedSecond.Remove(u); }
             if (gm.PlanMode) gm.SetPlanMode(false);
             u.Issue(o);
         }
@@ -331,11 +360,18 @@ namespace IstanbulGolgeleri
             var gm = GameManager.Instance;
             if (gm.PlanMode)
             {
+                if (Planned.ContainsKey(Selected) && LeaderPresent && !PlannedSecond.ContainsKey(Selected))
+                {
+                    PlannedSecond[Selected] = o;
+                    gm.Push(Selected.displayName + ": 2. emir eklendi (Haldun'un liderliği). İlk emir bitince başlar.", ToastKind.Info);
+                    return;
+                }
+                PlannedSecond.Remove(Selected);
                 Planned[Selected] = o;
                 gm.Push(Selected.displayName + ": plana eklendi (" + Planned.Count + " emir). Space: planı kapat · Enter: uygula.", ToastKind.Info);
                 return;
             }
-            Planned.Remove(Selected); // doğrudan emir o karakterin bekleyen planını iptal eder
+            Planned.Remove(Selected); PlannedSecond.Remove(Selected); followUps.Remove(Selected); // doğrudan emir bekleyen planı iptal eder
             Selected.Issue(o);
         }
 
@@ -362,7 +398,8 @@ namespace IstanbulGolgeleri
                     case AbilityTarget.Point:
                         float d = Vector3.Distance(Selected.transform.position, mouseGround);
                         HintValid = err == null;
-                        Hint = err ?? def.name + (d > def.range ? ": menzile kadar yürüyecek" : ": yere tıkla");
+                        string extraP = def.kind == AbilityKind.Clock ? " (" + Selected.clockDelay + " sn · tuşa tekrar bas: süre)" : def.kind == AbilityKind.Shotgun ? ": önündeki 30°'lik koni, " + def.range + " m · ÇOK GÜRÜLTÜLÜ" : "";
+                        Hint = err ?? def.name + extraP + (def.kind == AbilityKind.Shotgun ? " · yöne tıkla" : d > def.range ? ": menzile kadar yürüyecek" : ": yere tıkla");
                         break;
                     case AbilityTarget.Interactable:
                         HintValid = HoverInteractable is LockedDoor && err == null;
@@ -380,8 +417,7 @@ namespace IstanbulGolgeleri
             else if (EyeActive) Hint = "GÖZ: kırmızı çizgi çömelmişi de görür, sarı çizgi sadece ayaktakini görür";
             else if (Planned.Count > 0 && HoverInteractable == null && HoverBody == null) Hint = "Plan hazır (" + Planned.Count + " emir) · Enter: hepsini uygula · Shift + 1/2/3: tek karakter · Backspace: sil";
             else if (HoverInteractable != null && HoverInteractable.CanUse(Selected)) Hint = HoverInteractable.label + " · tıkla";
-            else if (HoverInteractable is LockedDoor ld && ld.IsLocked) { Hint = "Kilitli kapı · Hilmi açabilir"; HintValid = false; }
-            else if (HoverInteractable is Climbable hc && hc.WhyNot(Selected) != null) { Hint = hc.label + " · " + hc.WhyNot(Selected); HintValid = false; }
+            else if (HoverInteractable != null && HoverInteractable.WhyNot(Selected) != null) { Hint = HoverInteractable.label + " · " + HoverInteractable.WhyNot(Selected); HintValid = false; }
             else if (HoverBody != null) Hint = (HoverBody.IsDead ? "Ceset" : HoverBody.Tied ? "Bağlı muhafız" : "Baygın muhafız") + " · tıkla: taşı" + (HoverBody.IsUnconscious && !HoverBody.Tied ? " · T: bağla" : "");
             else Hint = null;
         }
@@ -419,6 +455,9 @@ namespace IstanbulGolgeleri
                     case AbilityKind.Glance:
                     case AbilityKind.Clock: r = def.radius; center = mouseGround; rr = def.range; break;
                     case AbilityKind.Sling: rr = def.range; break;
+                    case AbilityKind.Shotgun: rr = def.range; r = def.noise; center = Selected.transform.position; break;
+                    case AbilityKind.Trap: rr = def.range; break;
+                    case AbilityKind.Charm: if (HoverEnemy != null) DrawCircle(targetRing, HoverEnemy.transform.position, 0.7f); break;
                     case AbilityKind.Rifle: rr = def.range; if (HoverEnemy != null) { r = def.noise; center = Selected.transform.position; } break;
                     case AbilityKind.MeleeLethal:
                     case AbilityKind.MeleeKnockout: if (HoverEnemy != null) { r = def.noise; center = HoverEnemy.transform.position; } break;
@@ -458,6 +497,16 @@ namespace IstanbulGolgeleri
                 lr.positionCount = 2;
                 lr.SetPosition(0, kv.Key.transform.position + Vector3.up * 0.15f);
                 lr.SetPosition(1, to + Vector3.up * 0.15f);
+                Order s2;
+                if (PlannedSecond.TryGetValue(kv.Key, out s2))
+                {
+                    while (planLines.Count <= n) planLines.Add(MakeLine("PlanCizgisi", 0.1f, Color.white, false));
+                    var l2 = planLines[n++];
+                    Color c2 = kv.Key.color; c2.a = 0.5f; l2.startColor = l2.endColor = c2;
+                    l2.positionCount = 2;
+                    l2.SetPosition(0, to + Vector3.up * 0.15f);
+                    l2.SetPosition(1, PlannedPoint(s2, kv.Key) + Vector3.up * 0.15f);
+                }
             }
             for (int i = n; i < planLines.Count; i++) planLines[i].positionCount = 0;
         }

@@ -143,13 +143,15 @@ namespace IstanbulGolgeleri
         void OnGUI()
         {
             if (!Playing) return;
-            float W = Screen.width, H = Screen.height;
+            float sc = Mathf.Clamp(Screen.height / 1080f, 0.55f, 2.5f);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
+            float W = Screen.width / sc, H = Screen.height / sc;
             if (capSt == null)
             {
-                capSt = new GUIStyle(GUI.skin.label) { fontSize = 20, alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { textColor = new Color(0.93f, 0.87f, 0.78f) } };
-                cardT = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.95f, 0.72f, 0.29f) } };
-                cardS = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Italic, normal = { textColor = new Color(0.93f, 0.87f, 0.78f) } };
-                lineSt = new GUIStyle(GUI.skin.label) { fontSize = 19, alignment = TextAnchor.MiddleCenter, wordWrap = true, richText = true, normal = { textColor = Color.white } };
+                capSt = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { textColor = new Color(0.93f, 0.87f, 0.78f) } };
+                cardT = new GUIStyle(GUI.skin.label) { fontSize = 28, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.95f, 0.72f, 0.29f) } };
+                cardS = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Italic, normal = { textColor = new Color(0.93f, 0.87f, 0.78f) } };
+                lineSt = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.MiddleCenter, wordWrap = true, richText = true, normal = { textColor = Color.white } };
                 hintSt = new GUIStyle(GUI.skin.label) { fontSize = 12, alignment = TextAnchor.MiddleRight, normal = { textColor = new Color(1f, 1f, 1f, 0.5f) } };
             }
             var s = shots[index];
@@ -527,12 +529,14 @@ namespace IstanbulGolgeleri
         void OnGUI()
         {
             if (!playing) return;
-            float W = Screen.width, H = Screen.height;
+            float sc = Mathf.Clamp(Screen.height / 1080f, 0.55f, 2.5f);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
+            float W = Screen.width / sc, H = Screen.height / sc;
             if (txt == null)
             {
-                txt = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { textColor = new Color(0.93f, 0.87f, 0.78f) } };
+                txt = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { textColor = new Color(0.93f, 0.87f, 0.78f) } };
                 who = new GUIStyle(txt) { fontSize = 18, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.95f, 0.72f, 0.29f) } };
-                title = new GUIStyle(txt) { fontSize = 54, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.95f, 0.72f, 0.29f) } };
+                title = new GUIStyle(txt) { fontSize = 44, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.95f, 0.72f, 0.29f) } };
                 sub = new GUIStyle(txt) { fontSize = 16 };
             }
             Color prev = GUI.color;

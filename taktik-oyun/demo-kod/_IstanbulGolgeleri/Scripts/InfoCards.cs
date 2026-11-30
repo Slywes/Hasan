@@ -75,8 +75,8 @@ namespace IstanbulGolgeleri
                 "Gevşetilen iskele tahtası bir tuzaktır: üstünden geçen ilk muhafız suya düşer ve kaybolur. Ceset kalmaz, ama yoklamada eksik sayılır.",
                 "");
             Add("kilit", CardCategory.Cevre, "Kilitli kapı",
-                "Kilitli kapıları sadece Hilmi'nin maymuncuğu açar. Arka kapılar nöbetçilerin görmediği yollar açar.",
-                "Hilmi: D Maymuncuk");
+                "Hilmi kilidi sessizce açar (2 sn). Haldun kapıyı omuzlar: hızlı ama gürültülü, yakındakiler gelir. Arka kapılar nöbetçilerin görmediği yollar açar.",
+                "Kapıya tıkla");
             Add("can", CardCategory.Muhafiz, "Alarm çanı",
                 "Fark edilirsen muhafız önce bağırır, sadece duyanlar gelir. Biri çana koşar: çan çalarsa bütün liman alarma geçer. Çanın ipini önceden kesebilirsin.",
                 "Çana tıkla: ipi kes");
@@ -117,7 +117,7 @@ namespace IstanbulGolgeleri
                 "Çan çalarsa kışla kapısından 3 asker çıkar, alarm yerine koşar ve alarm sönse de orada nöbete kalır. Harita bu sayıyı baştan gösterir.",
                 "");
             Add("ikmal", CardCategory.Cevre, "İkmal",
-                "Hilmi'nin mermisi ve Leyla'nın sargısı sınırlıdır. Haritadaki mermi sandığı ve sıhhiye çantası bir kez doldurur. Hilmi'nin tek bir çalar saati var: çaldıktan sonra gidip geri al.",
+                "Hilmi'nin mermisi ve sargısı sınırlıdır. Mermi sandığı (Hilmi +1 fazla alır) ve sıhhiye çantası bir kez doldurur. Tek bir çalar saat var: çaldıktan sonra gidip geri al.",
                 "Sandığa tıkla: ikmal");
             Add("fenerli", CardCategory.Muhafiz, "Fenerli devriye",
                 "Elinde fener taşıyan muhafız önündeki halkayı aydınlatır. O ışıkta çömelmek gizlemez, başka muhafızlar da seni uzaktan görebilir. Feneri, sahibini indirince söner.",
@@ -137,6 +137,36 @@ namespace IstanbulGolgeleri
             Add("sapan", CardCategory.Karakter, "Sapan (Selim)",
                 "Selim'in sapanı hedefi 5 sn sersemletir: görmez, kımıldamaz. O sürede Haldun ikisini de indirebilir. Selim'i 2 ile seç.",
                 "2: Selim · A: Sapan · Space: plan · Enter: uygula");
+            Add("liderlik", CardCategory.Karakter, "Liderlik (Haldun)",
+                "Haldun sahadayken Plan Modu'nda her karaktere ikinci bir emir verebilirsin: aynı karaktere tekrar emir ver, ilk emir bitince başlar. Haldun düşerse bu biter.",
+                "Space: plan · aynı karaktere 2. emir · Enter: uygula");
+            Add("cifte", CardCategory.Karakter, "Çifte (Haldun)",
+                "İki fişek. Önündeki 30°'lik koni içinde 6 m'ye kadar herkesi indirir, subayı sersemletir. Ama bütün liman duyar: alarm kesin. Son çare.",
+                "F: Çifte · yöne tıkla");
+            Add("devirme", CardCategory.Karakter, "Güç (Haldun)",
+                "Haldun sandık yığınlarını devirir (altında kalan muhafız kaza ile ölür) ve kilitli kapıları omuzlar (gürültülü). Ağır işler onun.",
+                "Yığına / kapıya tıkla");
+            Add("kilik", CardCategory.Karakter, "Kılık (Leyla)",
+                "Kıyafet sepetinden hizmetçi kıyafeti giyer. Koşmaz, çömelmez, ceset taşımaz ve saldırmazsa sıradan muhafızlar onu görmez. Subay 6 m'den tanır. Görülürse kılık açığa çıkar.",
+                "Sepete tıkla: giy / çıkar");
+            Add("sohbet", CardCategory.Karakter, "Sohbete tutmak (Leyla)",
+                "Kılıktayken bir muhafızın yanına gidip sohbete tutar: bakışı Leyla'ya kilitlenir, yerinden ayrılmaz. Diğerleri arkasından geçer ya da onu indirir. Leyla 3 m'den uzaklaşınca biter.",
+                "F: Sohbet · muhafıza tıkla (tekrar: bitir)");
+            Add("not", CardCategory.Karakter, "Belge okumak (Leyla)",
+                "Fransızca notları sadece Leyla okur. Gizli notlar isteğe bağlı hedeftir ve hikâyeye ipucu verir.",
+                "Nota tıkla");
+            Add("teltuzak", CardCategory.Karakter, "Tel tuzağı (Hilmi)",
+                "Devriye yoluna tel ger. Üstünden geçen ilk muhafız takılıp düşer ve sessizce bayılır. 2 tel var. Kurarken çömelmiş kalır.",
+                "D: Tel tuzağı · yere tıkla");
+            Add("saat", CardCategory.Karakter, "Ayarlı saat (Hilmi)",
+                "Çalar saati hedeflerken S'ye tekrar bas: 3, 5 ya da 8 sn. Senkron planlarda saat, Plan Modu'ndaki emirlerle aynı anda çalacak şekilde kurulur.",
+                "S: hedefle · S: süreyi değiştir");
+            Add("hat", CardCategory.Karakter, "Hat kesmek (Hilmi)",
+                "Telgraf kutusundaki hattı keserse çan çalsa bile kışladan takviye gelmez. Sessiz ve kalıcı.",
+                "Telgraf kutusuna tıkla");
+            Add("ilkyardim", CardCategory.Karakter, "İlk yardım (Hilmi)",
+                "Hilmi 2,5 m içindeki en yaralı arkadaşını 1 can iyileştirir. 3 sargı, sıhhiye çantasından dolar.",
+                "F: İlk yardım · onaylamak için tekrar bas");
             Add("arama", CardCategory.Muhafiz, "Alarm ve arama",
                 "Alarmda muhafızlar son görüldüğün yerin çevresini paylaşarak arar: çuvallara ve sandıklara da bakarlar. Uzaklaş, siper al, alarm sönene kadar bekle.",
                 "");
@@ -305,6 +335,27 @@ namespace IstanbulGolgeleri
             foreach (var e in gm.Enemies) if (e != null && e.IsStaggered) { InfoCards.Show("sersem"); break; }
             var tdef = controller.Selected != null && controller.TargetingAbility >= 0 && controller.TargetingAbility < controller.Selected.abilities.Count ? controller.Selected.abilities[controller.TargetingAbility] : null;
             if (tdef != null && tdef.kind == AbilityKind.Glance) InfoCards.Show("tas");
+            if (tdef != null && tdef.kind == AbilityKind.Shotgun) InfoCards.Show("cifte");
+            if (tdef != null && tdef.kind == AbilityKind.Trap) InfoCards.Show("teltuzak");
+            if (tdef != null && tdef.kind == AbilityKind.Clock) InfoCards.Show("saat");
+            if (tdef != null && tdef.kind == AbilityKind.Charm) InfoCards.Show("sohbet");
+            if (gm.PlanMode && controller.LeaderPresent) InfoCards.Show("liderlik");
+            foreach (var p in gm.Players)
+            {
+                if (p == null || p.IsDead) continue;
+                if (p.Health < p.maxHealth) InfoCards.Show("ilkyardim");
+                if (p.Disguised) InfoCards.Show("sohbet");
+                foreach (var it in gm.Interactables)
+                {
+                    if (it == null) continue;
+                    float dd = Flat(p.transform.position, it.InteractPosition);
+                    if (dd > 7f) continue;
+                    if (it is TopplingStack || it is LockedDoor) InfoCards.Show("devirme");
+                    else if (it is DisguiseCrate) InfoCards.Show("kilik");
+                    else if (it is SecretNote) InfoCards.Show("not");
+                    else if (it is TelegraphBox) InfoCards.Show("hat");
+                }
+            }
             if (gm.AlarmActive) InfoCards.Show("arama");
             if (gm.BellRung) InfoCards.Show("takviye");
             if (gm.Officer != null && !gm.AlarmActive && gm.RollCallTimer < 25f) InfoCards.Show("yoklama");

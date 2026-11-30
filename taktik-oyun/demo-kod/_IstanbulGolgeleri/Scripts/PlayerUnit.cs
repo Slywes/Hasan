@@ -16,7 +16,10 @@ namespace IstanbulGolgeleri
         Lockpick,      // maymuncuk
         Glance,        // taş / bozuk para: sadece baktırır
         Heal,          // sargı: yakındaki yaralıyı iyileştirir
-        Sling          // sapan (Selim): hedefi sersemletir
+        Sling,         // sapan (Selim): hedefi sersemletir
+        Shotgun,       // çifte (Haldun): önündeki koniyi temizler, çok gürültülü
+        Charm,         // sohbete tutma (Leyla, kılıkta): muhafızın bakışını kilitler
+        Trap           // tel tuzağı (Hilmi): ilk geçen muhafızı bayıltır
     }
 
     public enum AbilityTarget { Enemy, Point, Self, Interactable }
@@ -45,8 +48,11 @@ namespace IstanbulGolgeleri
                     case AbilityKind.MeleeLethal:
                     case AbilityKind.MeleeKnockout:
                     case AbilityKind.Rifle:
+                    case AbilityKind.Charm:
                     case AbilityKind.Sling: return AbilityTarget.Enemy;
                     case AbilityKind.ThrowBlind:
+                    case AbilityKind.Shotgun:
+                    case AbilityKind.Trap:
                     case AbilityKind.Glance:
                     case AbilityKind.Clock: return AbilityTarget.Point;
                     case AbilityKind.Lockpick: return AbilityTarget.Interactable;
@@ -98,11 +104,33 @@ namespace IstanbulGolgeleri
         [Tooltip("Sarmaşık, cumba ve saçaklara tırmanabilir (Leyla). Merdivenleri herkes kullanır.")]
         public bool climber = false;
 
+        [Header("İmzalar (karaktere özel)")]
+        [Tooltip("Liderlik: sahadayken Plan Modu'nda her karaktere ikinci bir emir verilebilir (Haldun).")]
+        public bool leader = false;
+        [Tooltip("Güç: yığın devirir, kilitli kapıyı omuzlar (gürültülü) (Haldun).")]
+        public bool strong = false;
+        [Tooltip("Kilit ve mekanizma: maymuncuk, telgraf hattı kesme (Hilmi).")]
+        public bool canPick = false;
+        [Tooltip("Kılık değiştirebilir ve belge okur (Leyla).")]
+        public bool canDisguise = false;
+        public bool canRead = false;
+        [Tooltip("Mühimmat sandıklarından fazladan mermi (Hilmi).")]
+        public int ammoBonus = 0;
+        public Color disguiseColor = new Color(0.32f, 0.3f, 0.36f);
+
         [Header("Yoldaş (prolog)")]
         [Tooltip("Yapay zekâ kontrolünde: oyuncu seçemez, muhafızlar onu hedef almaz (yoldaş kuralı).")]
         public bool aiControlled = false;
         public bool selectable = true;
         public bool IgnoredByGuards => aiControlled;
+
+        /// <summary>Kılıkta (Leyla): sıradan muhafızlar şüpheli bir şey yapmadıkça görmez. Subay 6 m'den tanır.</summary>
+        public bool Disguised { get; private set; }
+        /// <summary>Kılıktayken şüpheli davranış: koşmak, çömelmek, ceset taşımak, saldırmak.</summary>
+        public bool SuspiciousNow => Running || Crouched || Carrying.Count > 0 || (InAction && pendingStands);
+        /// <summary>Hilmi'nin çalar saat ayarı (S'ye tekrar basınca 3 / 5 / 8 sn).</summary>
+        public float clockDelay = 5f;
+        Color[] origColors;
 
         [Header("Yetenekler (A / S / D)")]
         public List<AbilityDef> abilities = new List<AbilityDef>();
@@ -186,8 +214,15 @@ namespace IstanbulGolgeleri
             {
                 case AbilityTarget.Enemy:
                     if (target == null || target.IsDown) return "Bir muhafız seç";
-                    if (target.elite && !a.worksOnElite && !target.IsVulnerable && a.kind != AbilityKind.Rifle && a.kind != AbilityKind.Sling)
+                    if (target.elite && !a.worksOnElite && !target.IsVulnerable && a.kind != AbilityKind.Rifle && a.kind != AbilityKind.Sling && a.kind != AbilityKind.Charm)
                         return "Subaya işlemez: önce sersemlet (tüfek, sapan) ya da kör et (kolonya). Kanca her zaman işler";
+                    if (a.kind == AbilityKind.Charm)
+                    {
+                        if (!Disguised) return "Önce kılık gerekir: kıyafet sepetinden giyin";
+                        if (target.elite) return "Subay kılığı tanır";
+                        if (target.InCombat) return "Alarmdayken sohbet olmaz";
+                        return null;
+                    }
                     if (a.kind == AbilityKind.Rifle || a.kind == AbilityKind.Sling)
                     {
                         if (Flat(target.transform.position) > a.range) return "Menzil dışı";
@@ -316,6 +351,20 @@ namespace IstanbulGolgeleri
 
         public bool IsElevated => transform.position.y > 1.5f;
 
+        public void SetDisguise(bool on)
+        {
+            Disguised = on && canDisguise;
+            if (model == null) return;
+            var rs = model.GetComponentsInChildren<Renderer>();
+            if (origColors == null || origColors.Length != rs.Length) { origColors = new Color[rs.Length]; for (int i = 0; i < rs.Length; i++) origColors[i] = rs[i].material.color; }
+            for (int i = 0; i < rs.Length; i++) rs[i].material.color = Disguised ? (i == 0 ? disguiseColor : origColors[i] * 0.9f) : origColors[i];
+        }
+
+        public void CycleClockDelay()
+        {
+            clockDelay = clockDelay < 4f ? 5f : clockDelay < 6f ? 8f : 3f;
+        }
+
         public void Heal(int amount) { if (!IsDead) Health = Mathf.Min(maxHealth, Health + amount); }
 
         /// <summary>Mermi / sargı sandığından ikmal. Dolu değilse true.</summary>
@@ -324,7 +373,7 @@ namespace IstanbulGolgeleri
             for (int i = 0; i < abilities.Count; i++)
             {
                 if (abilities[i].kind != kind || abilities[i].ammo < 0) continue;
-                int max = abilities[i].ammo;
+                int max = abilities[i].ammo + (kind == AbilityKind.Rifle ? ammoBonus : 0);
                 if (ammo[i] >= max) return false;
                 ammo[i] = Mathf.Min(max, ammo[i] + amount);
                 return true;
@@ -417,7 +466,7 @@ namespace IstanbulGolgeleri
                     {
                         var it = o.interactable;
                         if (it == null || !it.CanUse(this)) { CurrentOrder = default; return; }
-                        BeginAction(it.useTime, false, it.transform.position, () => { if (it.CanUse(this)) it.Use(this); });
+                        BeginAction(it.UseTimeFor(this), false, it.transform.position, () => { if (it.CanUse(this)) it.Use(this); });
                     });
                     break;
                 case OrderType.PickUp:
@@ -534,6 +583,52 @@ namespace IstanbulGolgeleri
                     });
                     break;
                 }
+                case AbilityKind.Charm:
+                {
+                    var t = o.target;
+                    if (t == null || t.IsDown) { CurrentOrder = default; Stop(); return; }
+                    if (t.EngagedBy == this) { t.Disengage(); CurrentOrder = default; return; }
+                    UpdateApproach(t.transform.position, a.range, () =>
+                    {
+                        if (CanUse(i, t, Vector3.zero, null) != null) { CurrentOrder = default; return; }
+                        BeginAction(a.useTime, false, t.transform.position, () =>
+                        {
+                            if (t.IsDown || !Disguised) return;
+                            t.Engage(this);
+                            Barks.Say(this, "charm");
+                        });
+                    });
+                    break;
+                }
+                case AbilityKind.Shotgun:
+                {
+                    Vector3 p = o.point;
+                    Stop();
+                    BeginAction(a.useTime, true, p, () =>
+                    {
+                        UseAmmo(i);
+                        cooldowns[i] = a.cooldown;
+                        Vector3 dir = p - transform.position; dir.y = 0f;
+                        if (dir.sqrMagnitude < 0.01f) dir = transform.forward;
+                        dir.Normalize();
+                        Vector3 muzzle = transform.position + Vector3.up * 1.3f;
+                        for (int k = -1; k <= 1; k++) Tracer.Spawn(muzzle, muzzle + Quaternion.Euler(0f, k * 22f, 0f) * dir * a.range);
+                        int hits = 0;
+                        foreach (var e in GameManager.Instance.Enemies.ToArray())
+                        {
+                            if (e == null || e.IsDown) continue;
+                            Vector3 rel = e.transform.position - transform.position; rel.y = 0f;
+                            if (rel.magnitude > a.range || Vector3.Angle(dir, rel) > 30f) continue;
+                            if (Physics.Raycast(muzzle, (e.transform.position + Vector3.up * 1.2f - muzzle).normalized, rel.magnitude - 0.4f, Vision.ObstacleMask, QueryTriggerInteraction.Ignore)) continue;
+                            if (e.elite) e.Stagger(4f);
+                            else { e.Kill(false); GameManager.Instance.TakedownCount++; hits++; }
+                        }
+                        Noise.Emit(transform.position, a.noise, NoiseKind.Gunshot);
+                        GameManager.Instance.Push("Çifte! " + (hits > 0 ? hits + " muhafız düştü. " : "") + "Bütün liman duydu.", ToastKind.Warn);
+                        Barks.Say(this, "shotgun");
+                    });
+                    break;
+                }
                 case AbilityKind.Sling:
                 {
                     var t = o.target;
@@ -582,6 +677,7 @@ namespace IstanbulGolgeleri
                     break;
                 case AbilityKind.ThrowBlind:
                 case AbilityKind.Glance:
+                case AbilityKind.Trap:
                 case AbilityKind.Clock:
                 {
                     Vector3 p = o.point;
@@ -592,11 +688,18 @@ namespace IstanbulGolgeleri
                         return;
                     }
                     Stop();
-                    BeginAction(a.useTime, a.kind != AbilityKind.Clock, p, () =>
+                    BeginAction(a.useTime, a.kind != AbilityKind.Clock && a.kind != AbilityKind.Trap, p, () =>
                     {
                         cooldowns[i] = a.cooldown;
                         UseAmmo(i);
-                        if (a.kind == AbilityKind.Glance)
+                        if (a.kind == AbilityKind.Trap)
+                        {
+                            Vector3 side = Vector3.Cross(Vector3.up, (p - transform.position).normalized);
+                            TripWire.Spawn(p, side.sqrMagnitude > 0.01f ? Quaternion.LookRotation(side).eulerAngles.y : 0f);
+                            GameManager.Instance.Push("Tel tuzağı kuruldu. İlk geçen muhafız düşüp bayılır.", ToastKind.Good);
+                            Barks.Say(this, "trap");
+                        }
+                        else if (a.kind == AbilityKind.Glance)
                         {
                             NoiseRing.Spawn(p, a.radius, NoiseKind.Glance, new Color(0.85f, 0.85f, 0.6f));
                             Noise.Emit(p, a.radius, NoiseKind.Glance, false);
@@ -610,7 +713,7 @@ namespace IstanbulGolgeleri
                         }
                         else
                         {
-                            AlarmClock.Spawn(p, 5f, a.radius);
+                            AlarmClock.Spawn(p, clockDelay, a.radius);
                             Barks.Say(this, "clock");
                         }
                     });
@@ -735,7 +838,7 @@ namespace IstanbulGolgeleri
         // ---------------- Kayıt ----------------
         public UnitSave Capture()
         {
-            var s = new UnitSave { name = displayName, pos = transform.position, yaw = transform.eulerAngles.y, hp = Health, crouched = Crouched };
+            var s = new UnitSave { name = displayName, pos = transform.position, yaw = transform.eulerAngles.y, hp = Health, crouched = Crouched, disguised = Disguised, clockDelay = clockDelay };
             s.cooldowns.AddRange(cooldowns);
             s.ammo.AddRange(ammo);
             foreach (var e in Carrying) if (e != null) s.carrying.Add(e.id);
@@ -750,6 +853,8 @@ namespace IstanbulGolgeleri
             for (int i = 0; i < cooldowns.Length && i < s.cooldowns.Count; i++) cooldowns[i] = s.cooldowns[i];
             for (int i = 0; i < ammo.Length && i < s.ammo.Count; i++) ammo[i] = s.ammo[i];
             Crouched = s.crouched;
+            SetDisguise(s.disguised);
+            if (s.clockDelay > 0f) clockDelay = s.clockDelay;
             if (model != null && !IsDead) { model.localRotation = Quaternion.identity; ApplyPose(); }
             transform.rotation = Quaternion.Euler(0f, s.yaw, 0f);
             if (agent != null) { agent.enabled = true; agent.Warp(s.pos); agent.ResetPath(); }

@@ -131,27 +131,34 @@ namespace IstanbulGolgeleri.EditorTools
             gm.rollCallInterval = 100f;
             gm.shoutRadius = 15f;
 
-            var player = BuildPlayer("Haldun", "Yüzbaşı · Lider", new Color(0.88f, 0.48f, 0.22f), new Vector3(-26f, 0f, 9f), 4, 3.5f, 2.0f, 2.8f, 2, new List<AbilityDef>
+            // ---------------- Karakterler: her birinin kendine özgü imzası var (v0.8) ----------------
+            var player = BuildPlayer("Haldun", "Güç · Liderlik", new Color(0.88f, 0.48f, 0.22f), new Vector3(-26f, 0f, 9f), 4, 3.5f, 2.0f, 2.8f, 2, new List<AbilityDef>
             {
                 new AbilityDef { name = "Kanca", kind = AbilityKind.MeleeLethal, useTime = 0.7f, noise = 2f, range = 1.25f, worksOnElite = true, description = "Yakın dövüş öldürme. Subayları da indirebilen tek kişi." },
-                new AbilityDef { name = "Kapış", kind = AbilityKind.MeleeKnockout, useTime = 1.3f, noise = 1.5f, range = 1.25f, description = "Boğarak bayıltır. 45 sn sonra ayılır. Subaya işlemez." },
+                new AbilityDef { name = "Kapış", kind = AbilityKind.MeleeKnockout, useTime = 1.3f, noise = 1.5f, range = 1.25f, description = "Pehlivan kapışı: boğarak bayıltır. 45 sn sonra ayılır. Subaya işlemez." },
                 new AbilityDef { name = "Nara", kind = AbilityKind.Shout, useTime = 0.4f, radius = 9f, cooldown = 6f, description = "Halkadaki muhafızlar sesi araştırmaya gelir. Subay ve sabit nöbetçi sadece başını çevirir." },
-                new AbilityDef { name = "Taş", kind = AbilityKind.Glance, useTime = 0.3f, range = 9f, radius = 3f, cooldown = 4f, description = "Fırlatılır: 3 m içindeki muhafızlar 3 sn oraya bakar ama yerinden ayrılmaz (Meraklı gidip bakar)." },
+                new AbilityDef { name = "Çifte", kind = AbilityKind.Shotgun, useTime = 0.5f, range = 6f, noise = 22f, ammo = 2, description = "Kısa namlulu çifte: önündeki 30°'lik koni içinde 6 m'ye kadar herkesi indirir (subay sersemler). 2 fişek. Bütün liman duyar: son çare." },
             });
-            BuildPlayer("Leyla", "Gölge · İstihbarat", new Color(0.7f, 0.42f, 0.85f), new Vector3(-27.2f, 0f, 7.4f), 3, 4.0f, 2.4f, 1.8f, 1, new List<AbilityDef>
+            var ph = player.GetComponent<PlayerUnit>(); ph.leader = true; ph.strong = true;
+            var leylaGo = BuildPlayer("Leyla", "Sosyal · Hız", new Color(0.7f, 0.42f, 0.85f), new Vector3(-27.2f, 0f, 7.4f), 3, 4.0f, 2.4f, 1.8f, 1, new List<AbilityDef>
             {
-                new AbilityDef { name = "Şapka İğnesi", kind = AbilityKind.MeleeLethal, useTime = 0.45f, noise = 1.2f, range = 1.25f, description = "Hızlı ve sessiz öldürme. Subaya işlemez." },
+                new AbilityDef { name = "Şapka İğnesi", kind = AbilityKind.MeleeLethal, useTime = 0.45f, noise = 1.2f, range = 1.25f, description = "Hızlı ve sessiz öldürme (en hızlısı). Subaya işlemez." },
                 new AbilityDef { name = "Kloroform", kind = AbilityKind.MeleeKnockout, useTime = 1.0f, noise = 0.8f, range = 1.25f, description = "Sessizce bayıltır. 45 sn sonra ayılır." },
-                new AbilityDef { name = "Kolonya", kind = AbilityKind.ThrowBlind, useTime = 0.35f, range = 10f, radius = 3f, cooldown = 10f, description = "Fırlatılır: 3 m içindeki muhafızlar 4.5 sn kör olur. Kör subayı herkes indirebilir." },
-                new AbilityDef { name = "Sargı", kind = AbilityKind.Heal, useTime = 2.5f, ammo = 3, description = "2,5 m içindeki en yaralı arkadaşı (kendisi dahil) 1 can iyileştirir. 3 sargı, sıhhiye çantasından dolar." },
+                new AbilityDef { name = "Kolonya", kind = AbilityKind.ThrowBlind, useTime = 0.35f, range = 10f, radius = 3f, cooldown = 10f, description = "Fırlatılır: 3 m içindeki muhafızlar 4,5 sn kör olur. Kör subayı herkes indirebilir." },
+                new AbilityDef { name = "Sohbet", kind = AbilityKind.Charm, useTime = 0.5f, range = 1.8f, description = "Sadece kılıktayken: bir muhafızı sohbete tutar, bakışı Leyla'ya kilitlenir ve yerinden ayrılmaz. Diğerleri arkasından geçer. Uzaklaşınca biter. Subay kılığı tanır." },
             });
-            BuildPlayer("Hilmi", "Nişancı · Teknisyen", new Color(0.25f, 0.72f, 0.66f), new Vector3(-27.6f, 0f, 10.8f), 3, 3.0f, 1.8f, 1.6f, 1, new List<AbilityDef>
+            var pl = leylaGo.GetComponent<PlayerUnit>(); pl.canDisguise = true; pl.canRead = true;
+            var hilmiGo = BuildPlayer("Hilmi", "Mekanizma · Menzil", new Color(0.25f, 0.72f, 0.66f), new Vector3(-27.6f, 0f, 10.8f), 3, 3.0f, 1.8f, 1.6f, 1, new List<AbilityDef>
             {
                 new AbilityDef { name = "Mauser", kind = AbilityKind.Rifle, useTime = 0.6f, range = 18f, noise = 9f, cooldown = 2.5f, ammo = 3, description = "Uzaktan öldürür. 3 mermi. Ses duyanları atış yerine çeker. Subay zırhlıdır: ölmez, 4 sn sersemler." },
-                new AbilityDef { name = "Çalar Saat", kind = AbilityKind.Clock, useTime = 0.6f, range = 10f, radius = 7f, ammo = 1, description = "Yere kurulur, 5 sn sonra çalar: duyanlar o noktaya gelir. Tek saat: çaldıktan sonra gidip geri almalısın." },
-                new AbilityDef { name = "Maymuncuk", kind = AbilityKind.Lockpick, useTime = 2f, description = "Kilitli kapıları açar." },
-                new AbilityDef { name = "Bozuk Para", kind = AbilityKind.Glance, useTime = 0.3f, range = 10f, radius = 3.5f, cooldown = 4f, description = "Fırlatılır: 3,5 m içindeki muhafızlar 3 sn oraya bakar ama yerinden ayrılmaz." },
+                new AbilityDef { name = "Çalar Saat", kind = AbilityKind.Clock, useTime = 0.6f, range = 10f, radius = 7f, ammo = 1, description = "Yere kurulur, ayarlanan sürede (3 / 5 / 8 sn, tuşa tekrar bas) çalar: duyanlar oraya gelir. Tek saat: çaldıktan sonra geri al. Senkron planların aracı." },
+                new AbilityDef { name = "Tel Tuzağı", kind = AbilityKind.Trap, useTime = 1.2f, range = 6f, ammo = 2, description = "Yere tel gerer. Üstünden geçen ilk muhafız takılıp düşer ve sessizce bayılır. 2 tel. Devriye yoluna kur." },
+                new AbilityDef { name = "İlk Yardım", kind = AbilityKind.Heal, useTime = 2.5f, ammo = 3, description = "2,5 m içindeki en yaralı arkadaşı (kendisi dahil) 1 can iyileştirir. 3 sargı, sıhhiye çantasından dolar." },
             });
+            var pm = hilmiGo.GetComponent<PlayerUnit>(); pm.canPick = true; pm.ammoBonus = 1;
+
+            // ---------------- v0.8: imzalara özel yerler ----------------
+            BuildSignatureProps(world);
 
             var camRig = new GameObject("Kamera");
             var camGo = new GameObject("Main Camera");
@@ -464,7 +471,7 @@ namespace IstanbulGolgeleri.EditorTools
             box.isStatic = false;
             var sc = box.AddComponent<SupplyCrate>();
             sc.id = id; sc.kind = kind; sc.amount = amount; sc.useTime = 0.8f;
-            sc.label = kind == AbilityKind.Rifle ? "Mermi sandığı (Hilmi)" : "Sıhhiye çantası (Leyla)";
+            sc.label = kind == AbilityKind.Rifle ? "Mermi sandığı (Hilmi)" : "Sıhhiye çantası (Hilmi)";
             var ip = new GameObject("AlmaNoktasi").transform; ip.SetParent(box.transform, true); ip.position = pos + new Vector3(0f, 0f, 0.9f);
             sc.interactPoint = ip;
         }
@@ -479,6 +486,44 @@ namespace IstanbulGolgeleri.EditorTools
             rp.transform.position = new Vector3(23f, 0f, -6.6f);
             var r = rp.AddComponent<ReinforcementPoint>();
             r.count = 3; r.label = "Kışla";
+        }
+
+        /// <summary>
+        /// Karakter imzalarının haritadaki karşılıkları: kıyafet sepeti (Leyla), devrilebilir yığın (Haldun),
+        /// telgraf kutusu (Hilmi), Fransızca gizli not (Leyla).
+        /// </summary>
+        internal static void BuildSignatureProps(Transform world)
+        {
+            // Kıyafet sepeti: başlangıç noktasının yanında
+            var basket = Box(world, "Kiyafet_Sepeti", new Vector3(-25.8f, 0.35f, 4.6f), new Vector3(0.9f, 0.7f, 0.7f), "Sepet", new Color(0.62f, 0.5f, 0.32f));
+            Object.DestroyImmediate(basket.GetComponent<Collider>()); basket.isStatic = false;
+            var dc = basket.AddComponent<DisguiseCrate>(); dc.id = "kiyafet_sepeti"; dc.label = "Kıyafet sepeti (Leyla: kılık)"; dc.useTime = 1.2f;
+            var dip = new GameObject("GiyinmeNoktasi").transform; dip.SetParent(basket.transform, true); dip.position = new Vector3(-25.8f, 0f, 5.5f); dc.interactPoint = dip;
+
+            // Devrilebilir yığın: rıhtım devriyesinin (m1, z = 14) şeridine kuzeye devrilir
+            var stackRoot = new GameObject("Devrilir_Yigin").transform; stackRoot.SetParent(world); stackRoot.position = new Vector3(-6f, 0f, 11.4f);
+            var stack = Box(stackRoot, "Yigin", new Vector3(-6f, 1.2f, 11.4f), new Vector3(1.6f, 2.4f, 1.6f), "SandikYigini", new Color(0.45f, 0.33f, 0.22f));
+            Object.DestroyImmediate(stack.GetComponent<Collider>()); stack.isStatic = false;
+            var ts = stackRoot.gameObject.AddComponent<TopplingStack>();
+            ts.id = "devrilir_yigin"; ts.label = "Yığını devir (Haldun · kaza)"; ts.useTime = 1f; ts.stack = stack.transform;
+            ts.fallDirection = Vector3.forward; ts.fallLength = 3.6f; ts.laneWidth = 1.8f;
+            var tip = new GameObject("ItmeNoktasi").transform; tip.SetParent(stackRoot); tip.position = new Vector3(-6f, 0f, 10.2f); ts.interactPoint = tip;
+
+            // Telgraf kutusu: hanın batı duvarında, kışlanın arkasında
+            var tel = Box(world, "Telgraf_Kutusu", new Vector3(17.75f, 1.4f, -16f), new Vector3(0.3f, 0.7f, 0.5f), "Kol", new Color(0.3f, 0.3f, 0.34f));
+            Object.DestroyImmediate(tel.GetComponent<Collider>()); tel.isStatic = false;
+            var tb = tel.AddComponent<TelegraphBox>(); tb.id = "telgraf_kutusu"; tb.label = "Telgraf hattını kes (Hilmi)"; tb.useTime = 2f;
+            var tlp = new GameObject("KesmeNoktasi").transform; tlp.SetParent(tel.transform, true); tlp.position = new Vector3(17f, 0f, -16f); tb.interactPoint = tlp;
+            var wire = tel.AddComponent<LineRenderer>();
+            wire.positionCount = 2; wire.widthMultiplier = 0.03f; wire.useWorldSpace = true;
+            wire.sharedMaterial = Mat("Halat", new Color(0.8f, 0.75f, 0.6f));
+            wire.SetPosition(0, new Vector3(17.75f, 1.75f, -16f)); wire.SetPosition(1, new Vector3(17.75f, 5f, -16f));
+
+            // Gizli not: rıhtım ortasındaki alçak sandığın üstünde (Leyla okur)
+            var note = Box(world, "Gizli_Not", new Vector3(13f, 1.13f, 0f), new Vector3(0.35f, 0.04f, 0.45f), "Belge", new Color(0.95f, 0.9f, 0.75f));
+            Object.DestroyImmediate(note.GetComponent<Collider>()); note.isStatic = false;
+            var sn = note.AddComponent<SecretNote>(); sn.id = "gizli_not"; sn.label = "Fransızca not (Leyla okur)"; sn.useTime = 1.5f;
+            var np = new GameObject("OkumaNoktasi").transform; np.SetParent(note.transform, true); np.position = new Vector3(13f, 0f, -1f); sn.interactPoint = np;
         }
 
         internal static void BuildBarrels(Transform world)

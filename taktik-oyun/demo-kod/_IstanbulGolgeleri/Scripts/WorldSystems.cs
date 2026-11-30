@@ -25,7 +25,7 @@ namespace IstanbulGolgeleri
             u.ClimbTo(destination.position);
         }
 
-        public string WhyNot(PlayerUnit u)
+        public override string WhyNot(PlayerUnit u)
         {
             if (u == null || !AtThisLevel(u)) return null;
             if (u.Carrying.Count > 0) return "Ceset taşırken tırmanılmaz.";
@@ -48,7 +48,7 @@ namespace IstanbulGolgeleri
         public override void Use(PlayerUnit u)
         {
             if (used) return;
-            if (!u.Refill(kind, amount)) { GameManager.Instance.Push(u.displayName + ": zaten dolu.", ToastKind.Info); return; }
+            if (!u.Refill(kind, amount + (kind == AbilityKind.Rifle ? u.ammoBonus : 0))) { GameManager.Instance.Push(u.displayName + ": zaten dolu.", ToastKind.Info); return; }
             used = true;
             Refresh();
             GameManager.Instance.Push(u.displayName + " ikmal yaptı: " + (kind == AbilityKind.Rifle ? "+" + amount + " mermi" : kind == AbilityKind.Heal ? "+" + amount + " sargı" : "dolduruldu"), ToastKind.Good);
@@ -76,9 +76,13 @@ namespace IstanbulGolgeleri
         public Vector3 Center { get; private set; }
         readonly List<Enemy> spawned = new List<Enemy>();
 
+        /// <summary>Telgraf hattı kesildi: çan çalsa da takviye çağrılamaz (Hilmi).</summary>
+        public bool lineCut;
+
         public void Trigger(Vector3 alarmPos)
         {
             if (Spawned) return;
+            if (lineCut) { GameManager.Instance.Push("Çan çaldı ama telgraf hattı kesik: kışladan takviye gelmedi!", ToastKind.Good); return; }
             Spawn(alarmPos, true);
             GameManager.Instance.Push("Takviye geldi: kışladan " + count + " asker çıktı!", ToastKind.Alarm);
         }

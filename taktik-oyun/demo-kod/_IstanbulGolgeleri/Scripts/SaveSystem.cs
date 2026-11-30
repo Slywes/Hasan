@@ -15,6 +15,8 @@ namespace IstanbulGolgeleri
         public List<float> cooldowns = new List<float>();
         public List<int> ammo = new List<int>();
         public List<string> carrying = new List<string>();
+        public bool disguised;
+        public float clockDelay;
     }
 
     [Serializable]
@@ -74,6 +76,7 @@ namespace IstanbulGolgeleri
         public List<EnemySave> enemies = new List<EnemySave>();
         public List<InteractableSave> interactables = new List<InteractableSave>();
         public List<ClockSave> clocks = new List<ClockSave>();
+        public List<Vector4> traps = new List<Vector4>(); // x, y, z, yaw
     }
 
     [Serializable]
@@ -104,6 +107,7 @@ namespace IstanbulGolgeleri
             foreach (var p in gm.Players) if (p != null) d.units.Add(p.Capture());
             foreach (var e in gm.Enemies) if (e != null) d.enemies.Add(e.Capture());
             foreach (var c in UnityEngine.Object.FindObjectsByType<AlarmClock>(FindObjectsSortMode.None)) d.clocks.Add(c.Capture());
+            foreach (var t in UnityEngine.Object.FindObjectsByType<TripWire>(FindObjectsSortMode.None)) d.traps.Add(new Vector4(t.transform.position.x, t.transform.position.y, t.transform.position.z, t.transform.eulerAngles.y));
             foreach (var it in UnityEngine.Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (!string.IsNullOrEmpty(it.id) && !(it is AlarmClock)) d.interactables.Add(new InteractableSave { id = it.id, flag = it.StateFlag, value = it.StateValue });
             return JsonUtility.ToJson(d);
@@ -145,6 +149,8 @@ namespace IstanbulGolgeleri
 
             foreach (var c in UnityEngine.Object.FindObjectsByType<AlarmClock>(FindObjectsSortMode.None)) UnityEngine.Object.Destroy(c.gameObject);
             foreach (var c in d.clocks) { var ac = AlarmClock.Spawn(c.pos, c.timer, c.radius); ac.rung = c.rung; }
+            foreach (var t in UnityEngine.Object.FindObjectsByType<TripWire>(FindObjectsSortMode.None)) UnityEngine.Object.Destroy(t.gameObject);
+            foreach (var t in d.traps) TripWire.Spawn(new Vector3(t.x, t.y, t.z), t.w);
 
         }
     }

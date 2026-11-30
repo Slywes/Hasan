@@ -40,6 +40,8 @@ namespace IstanbulGolgeleri
         public bool SuppressEndScreen { get; set; }
         /// <summary>Senaryo adımı (prolog öğreticisi). Kayda girer, yüklenince senaryo o adıma döner.</summary>
         public int ScriptStep { get; set; }
+        public int SecretsFound { get { int n = 0; foreach (var s in SecretNote.All) if (s != null && s.IsRead) n++; return n; } }
+        public int SecretsTotal => SecretNote.All.Count;
         /// <summary>Sinematik oynarken zaman durur; yönetici zaman ölçeğine dokunmaz.</summary>
         public bool CinematicPause { get; set; }
 

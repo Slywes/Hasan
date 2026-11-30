@@ -1,3 +1,47 @@
+# Demo Prototip v0.8: "Karakter İmzaları" + sade arayüz
+
+**v0.8'de yeni:** Her karakterin artık **sadece kendisinin yapabildiği** işleri var. Aynı yeteneğin farklı isimli kopyaları çıkarıldı. Arayüz de küçültüldü ve sadeleştirildi.
+
+## Karakter imzaları
+| | **Haldun** · güç ve liderlik | **Leyla** · sosyal ve hız | **Hilmi** · mekanizma ve menzil |
+|---|---|---|---|
+| **A** | Kanca (subaylar dahil) | Şapka iğnesi (en hızlı öldürme) | Mauser (uzak, subayı sersemletir) |
+| **S** | Kapış (bayılt) | Kloroform (sessiz bayılt) | Çalar saat (**3 / 5 / 8 sn**, tuşa tekrar bas) |
+| **D** | Nara (sese çek) | Kolonya (alanı kör et) | **Tel tuzağı** (ilk geçen bayılır) |
+| **F** | **Çifte** (2 fişek, önündeki koni, çok gürültülü) | **Sohbet** (kılıktayken bakışı kilitler) | **İlk yardım** (sargı, Leyla'dan alındı) |
+| **Sadece o** | **Yığın devirir** (kaza) · **kapı omuzlar** (gürültülü) · 2 ceset taşır · **Liderlik:** Plan Modu'nda her karaktere 2. emir | **Kılık** (kıyafet sepeti) · **Fransızca not okur** · sarmaşığa tırmanır | **Sessiz kilit açma** · **telgraf hattı keser** (takviye gelmez) · mermi sandığından +1 fazla |
+
+**Nasıl çalışıyorlar:**
+- **Çifte:** yöne tıkla. 6 m'lik 30°'lik koni içindeki herkes düşer, subay sersemler. 22 m'den duyulur, yani alarm kesin. Son çare.
+- **Liderlik:** Haldun sahadayken Plan Modu'nda aynı karaktere ikinci kez emir verirsen bu, onun **2. emri** olur ve ilki bitince başlar. Plan çizgisi soluk renkle devam eder. Haldun düşerse bu özellik biter.
+- **Kılık:** Leyla başlangıçtaki **kıyafet sepetinden** hizmetçi kıyafetini giyer (portresi koyulaşır, kadroda "kılıkta" yazar). Koşmaz, çömelmez, ceset taşımaz ve saldırmazsa sıradan muhafızlar onu **görmez**. **Subay 6 m'den tanır.** Bir muhafız onu fark ederse kılık açığa çıkar. Sepete tekrar tıklayınca çıkarır.
+- **Sohbet (F):** kılıktaki Leyla bir muhafızın yanına gider. Muhafızın bakışı Leyla'ya kilitlenir ve yerinden ayrılmaz (başında "sohbette" yazar). Bu sırada diğerleri arkasından geçer ya da onu indirir. Leyla 3 m'den uzaklaşırsa ya da tekrar F'ye basarsa sohbet biter.
+- **Tel tuzağı:** devriye yoluna tel gerilir (2 tel). İlk geçen muhafız takılıp düşer ve sessizce bayılır.
+- **Hat kesme:** hanın batı duvarındaki **telgraf kutusu**. Hilmi keserse çan çalsa da kışladan takviye gelmez. Haritadaki etiket "hat kesik, takviye gelmez" olur.
+- **Yığın devirme:** rıhtımın ortasında, kuzeye devrilen bir sandık yığını. Rıhtım devriyesi (m1) altından geçerken Haldun iterse kaza olur.
+- **Kapı omuzlama:** depo arka kapısını Haldun 0,8 sn'de açar ama ses 10 m'den duyulur. Hilmi aynı kapıyı 2 sn'de sessizce açar.
+- **Gizli not:** rıhtımın ortasındaki sandığın üstünde Fransızca bir not var. Sadece Leyla okur. Bu isteğe bağlı bir hedef: sol üstte sayacı görünür.
+- Başkası yapamayacağı bir şeye tıklarsa nedeni yazar: "Çok ağır. Sadece Haldun devirebilir." gibi.
+
+## Sade arayüz
+- Her şey 1080 yüksekliğe göre tasarlandı ve **pencere boyutuna ölçekleniyor**. Unity'nin küçük Game penceresinde artık dev görünmez.
+- Paneller ince ve yarı saydam. Yazılar 11–15 punto.
+  - **Yetenek çubuğu:** 62×44'lük yuvalar. Bekleme süresi yuvanın üstüne kararma olarak iner, mermi sağ üst köşede yazar.
+  - **Kadro kartları:** 138×38.
+  - **Portre:** 210×64.
+  - **Bilgi kartı:** ekran genişliğinin %22'si.
+- Üst ortada sadece "Son kayıt · F1 yardım" var. Kayıt 2 dakikadan eskiyse turuncuya döner. Uzun tuş listesi F1'e taşındı.
+- **İnce ayar:** sahnedeki `Oyuncu_Kontrol` nesnesinin HUD bileşeninde **uiScale** (0,6–1,5) ile bütün arayüzü ayrıca küçültüp büyütebilirsin.
+
+## v0.8'de denenecekler
+- **Leyla kılıkta:** sepetten giyin, devriyelerin arasından yürü. Subaya 6 m'den fazla yaklaşma.
+- **Sohbet + indirme:** Leyla depo kapısındaki nöbetçiyi (m2) sohbete tutsun, Haldun arkadan gelip indirsin.
+- **Liderlik zinciri:** Plan Modu'nda Hilmi'ye "tel kur" ve ardından "saklan" emri ver, Haldun'a "yığını devir", Leyla'ya "sohbet". Hepsini Enter ile başlat.
+- **Hat kes, sonra çanı umursama:** Hilmi telgrafı kessin, bilerek fark edil. Çan çalar ama takviye gelmez.
+- **Çifte:** iki muhafızı aynı anda indir ve sonucunu gör (F9 ile geri dön).
+
+---
+
 # Demo Prototip v0.7: "Prolog · 16 Mart" (gri kutu) + Rıhtım Testi v0.6
 
 v0.7 ile **iki ayrı sahne** var:
@@ -183,7 +227,7 @@ Depodaki **sevk defterini** al ve **üç kişi birlikte** iskelenin ucundaki **y
 | Z / X · tekerlek · G | Döndür · yakınlaştır · seçiliye odakla |
 | V · F1 | Koniler · yardım |
 | H (basılı) · Q (basılı) | Vurgulama · göz işareti |
-| F | 4. yetenek: Haldun taş · Leyla sargı · Hilmi bozuk para |
+| F | 4. yetenek: Haldun çifte · Leyla sohbet · Hilmi ilk yardım |
 | Merdivene / sarmaşığa tıkla | Çık / in (sarmaşık sadece Leyla) |
 | Enter · Shift + 1/2/3 · Backspace | Bekleyen planı uygula · tek karakterinkini uygula · planları sil |
 | F8 | Tekrar testi (determinizm) |
