@@ -86,6 +86,24 @@ namespace IstanbulGolgeleri
             Add("yoklama", CardCategory.Muhafiz, "Yoklama",
                 "Subay ara ara yoklama yapar. Etkisiz hâle getirdiğin ama bulunmamış muhafızlar eksik sayılır ve aranır. Subayı indirirsen yoklama olmaz. Sayaç sağ üstte.",
                 "");
+            Add("vurgu", CardCategory.YeniSistem, "Vurgulama",
+                "H tuşunu basılı tut: kullanılabilir nesneler, saklanma yerleri, cesetler ve muhafızların kişilikleri etiketlenir. Haritayı okumanın en hızlı yolu.",
+                "H (basılı): vurgula");
+            Add("goz", CardCategory.YeniSistem, "Göz işareti",
+                "Q tuşunu basılı tutup bir noktaya bak: o noktayı gören muhafızlara çizgi çekilir. Kırmızı çizgi çömelmişi de görür, sarı çizgi sadece ayaktakini.",
+                "Q (basılı): göz işareti");
+            Add("tas", CardCategory.YeniSistem, "Baktırmak",
+                "Taş ve bozuk para muhafızı yerinden ayırmaz, sadece 3 sn o tarafa baktırır. Yanından geçmek ya da arkasına geçmek için birebir. Meraklı muhafız gidip bakar.",
+                "Haldun F: Taş · Hilmi F: Bozuk para");
+            Add("sersem", CardCategory.Muhafiz, "Subayı sersemletmek",
+                "Subay zırhlıdır: tüfek onu öldürmez, 4 sn sersemletir. Kolonya da kör eder. Sersem ya da kör subayı herkes indirebilir. Haldun'un kancası her zaman işler.",
+                "");
+            Add("ayilma", CardCategory.Muhafiz, "Ayılma",
+                "Bayılan muhafız seni görmediyse ayılınca sessizce yerine döner, kimseye söylemez. Önden bayıltırsan seni hatırlar. Bayılan arkadaşını bulan muhafız onu uyandırır ve alarm verir: arada durdur.",
+                "T: bağla (hiç ayılmaz)");
+            Add("nobetci", CardCategory.Muhafiz, "Sabit nöbetçi",
+                "Bazı nöbetçiler yerinden ayrılmaz: nara, saat ve taş sadece başını çevirir. Onları yemle değil, arkadan ya da Plan Modu'yla al.",
+                "");
             Add("arama", CardCategory.Muhafiz, "Alarm ve arama",
                 "Alarmda muhafızlar son görüldüğün yerin çevresini paylaşarak arar: çuvallara ve sandıklara da bakarlar. Uzaklaş, siper al, alarm sönene kadar bekle.",
                 "");
@@ -178,6 +196,8 @@ namespace IstanbulGolgeleri
 
             if (t > 1.5f) InfoCards.Show("baslangic");
             if (t > 8f) InfoCards.Show("koni");
+            if (t > 25f) InfoCards.Show("vurgu");
+            if (t > 50f) InfoCards.Show("goz");
             if (t > 70f) InfoCards.Show("kayit");
             if (t > 120f) InfoCards.Show("plan");
 
@@ -210,9 +230,11 @@ namespace IstanbulGolgeleri
             {
                 InfoCards.Show("kisilik");
                 if (he.elite) InfoCards.Show("subay");
+                if (he.stationary) InfoCards.Show("nobetci");
                 var def = controller.Selected != null && controller.TargetingAbility >= 0 && controller.TargetingAbility < controller.Selected.abilities.Count
                     ? controller.Selected.abilities[controller.TargetingAbility] : null;
                 if (def != null && (def.kind == AbilityKind.MeleeLethal || def.kind == AbilityKind.MeleeKnockout)) InfoCards.Show("baglam");
+                if (def != null && he.elite && def.kind != AbilityKind.Rifle && !def.worksOnElite) InfoCards.Show("sersem");
             }
             if (controller.HoverInteractable is LockedDoor ld && ld.IsLocked) InfoCards.Show("kilit");
 
@@ -220,10 +242,13 @@ namespace IstanbulGolgeleri
             {
                 if (e == null || !e.IsDown || e.Sunk) continue;
                 InfoCards.Show("ceset");
-                if (e.IsUnconscious && !e.Tied) InfoCards.Show("bagla");
+                if (e.IsUnconscious && !e.Tied) { InfoCards.Show("bagla"); InfoCards.Show("ayilma"); }
             }
 
             if (gm.Runner != null) InfoCards.Show("kosucu");
+            foreach (var e in gm.Enemies) if (e != null && e.IsStaggered) { InfoCards.Show("sersem"); break; }
+            var tdef = controller.Selected != null && controller.TargetingAbility >= 0 && controller.TargetingAbility < controller.Selected.abilities.Count ? controller.Selected.abilities[controller.TargetingAbility] : null;
+            if (tdef != null && tdef.kind == AbilityKind.Glance) InfoCards.Show("tas");
             if (gm.AlarmActive) InfoCards.Show("arama");
             if (gm.Officer != null && !gm.AlarmActive && gm.RollCallTimer < 25f) InfoCards.Show("yoklama");
         }

@@ -1,8 +1,27 @@
-# Demo Prototip v0.4: "Rıhtım Testi · Bağlam ve Kaza"
+# Demo Prototip v0.5: "Rıhtım Testi · Türün Temeli"
 
-Gri kutu test haritası. v0.3'teki yaşayan muhafızların üstüne **bilgi kartları**, **bağlam hamleleri**, **bağlama** ve **iki yeni kaza** eklendi.
+Gri kutu test haritası. Oynanış araştırmasının (`docs/12-oynanis-sistemleri-arastirmasi.md`) çıkardığı "türün temel sözleşmesi" eksikleri kapatıldı: bekleyen plan, göz işareti, vurgulama, baktırma, doğru ayılma kuralı, sabit nöbetçi, subayı sersemletme, tekrarlanabilir kayıt.
 
-**v0.4'te yeni:**
+**v0.5'te yeni:**
+- **Plan Modu artık planı saklıyor (Desperados III düzeni):** Space ile aç, her karaktere bir emir ver, Space ile çık. Zaman akar, plan bekler, çizgileri ekranda kalır. **Enter** hepsini aynı anda başlatır, **Shift + 1/2/3** sadece o karakterinkini, **Backspace** hepsini siler. Bir karaktere doğrudan emir verirsen onun bekleyen planı iptal olur. Plan hazırken alt çubuktaki Space düğmesi "Uygula" olur.
+- **Göz işareti (Q basılı):** fare altındaki noktayı gören her muhafıza çizgi çekilir. **Kırmızı:** çömelmişi de görür. **Sarı:** sadece ayaktakini görür. Altında "2 muhafız görüyor · 1 tanesi çömelmişi de" yazar.
+- **Vurgulama (H basılı):** kullanılabilir nesneler (yeşil), saklanma yerleri (mavi), cesetler ve muhafızların türü ile kişiliği etiketlenir. **Yardım F1'e taşındı.**
+- **Ses önizlemesi:** nara, taş, saat, kolonya ya da tüfek hedeflerken halkadaki muhafızların başında mavi **"duyar"** yazar.
+- **Baktırmak (F):** Haldun'un **taşı**, Hilmi'nin **bozuk parası**. Muhafız 3 sn o tarafa bakar ama yerinden ayrılmaz, devriye durup bakar ve sonra eski yönüne döner. **Meraklı** muhafız gidip bakar.
+- **Leyla'nın sargısı (F):** 2,5 m içindeki en yaralı arkadaşı (kendisi dahil) 1 can iyileştirir. 3 sargı.
+- **Ayılma kuralı:** bayılan muhafız seni **görmediyse** ayılınca sessizce yerine döner ("Uyuyakalmışım... Kimse görmesin."). **Önden** bayıltırsan ya da alarmdayken bayıltırsan seni hatırlar ve tetikte olur.
+- **Bayılan arkadaşını bulmak:** baygın ya da bağlı arkadaşını bulan muhafız ona koşar, 3 sn'de uyandırır, sonra **alarm verir**. Arada indirirsen alarm olmaz. Ceset (ölü) bulunursa hemen alarm.
+- **Sabit nöbetçi:** depo kapısındaki m2 artık "Nöbetçi": nara, saat, taş ve ayak sesi sadece başını çevirir, yerinden ayrılmaz.
+- **Subayı sersemletmek:** Hilmi'nin tüfeği subayı öldürmez, **4 sn sersemletir** (başında kırmızı "SERSEM 3"). Sersem ya da kolonyayla kör subayı **herkes** indirebilir. Haldun'un kancası her zaman işler.
+- **Vurulunca kısa dokunulmazlık:** art arda iki kurşunla düşmemek için 1,2 sn.
+- **Tekrarlanabilir kayıt:** oyun kurallarını etkileyen bütün rastgelelik tek tohumdan gelir ve kayda girer. **F8 = tekrar testi:** anlık görüntü alır, 8 sn oynatır, geri sarar, tekrar oynatır ve muhafız konumlarını karşılaştırır ("en büyük sapma 0,12 m · iyi"). Test sırasında hiçbir şeye dokunma.
+- **Yeni bilgi kartları:** vurgulama, göz işareti, baktırmak, subayı sersemletmek, ayılma, sabit nöbetçi.
+
+---
+
+## v0.4: "Bağlam ve Kaza"
+
+**v0.4'te gelenler:**
 - **Bilgi kartları:** yeni bir şeyle ilk karşılaştığında ekranın **sol ortasında orta boy bir kart** belirir. Kartta kategori (YENİ SİSTEM / MUHAFIZ / ÇEVRE), başlık, kısa kural ve tuşlar yazar. Oyun durmaz. Enter ya da tıklayınca kapanır, kendiliğinden 14 sn sonra solar. Haritada 19 kart var: başlangıç, koni, fark edilmek, fener, kişilikler, subay, bağlam hamleleri, ceset, bağlama, pusu, kaza, tuzak, kilitli kapı, çan, koşucu, yoklama, arama, kayıt, Plan Modu. Ayrıntılı tasarım: `docs/13-ogretici-tasarimi.md`.
 - **Bilgi defteri (J):** görülen bütün kartlar burada kalır. **I** kartları açar / kapatır.
 - **Bağlam hamleleri:** yakın dövüşün nereden yapıldığı süreyi, sesi ve sonucu değiştirir. Hedeflerken ipucunda bağlam yazar:
@@ -81,11 +100,15 @@ Depodaki **sevk defterini** al ve **üç kişi birlikte** iskelenin ucundaki **y
 | T | Yakındaki baygın muhafızı bağla |
 | J · I · Enter | Bilgi defteri · kartları aç / kapat · kartı kapat |
 | E | Ceset taşı / bırak (Haldun 2, diğerleri 1) |
-| Space | **Plan Modu**: zaman durur, her karaktere bir emir, Space ile hepsi aynı anda |
+| Space | **Plan Modu** aç / kapat (plan saklanır) |
 | F5 / K · F9 / L | Hızlı kayıt / hızlı yükle |
 | Ok tuşları · ekran kenarı · orta tuş | Kamerayı kaydır |
 | Z / X · tekerlek · G | Döndür · yakınlaştır · seçiliye odakla |
-| V · H | Koniler · yardım (yeni muhafız kuralları yardımda) |
+| V · F1 | Koniler · yardım |
+| H (basılı) · Q (basılı) | Vurgulama · göz işareti |
+| F | 4. yetenek: Haldun taş · Leyla sargı · Hilmi bozuk para |
+| Enter · Shift + 1/2/3 · Backspace | Bekleyen planı uygula · tek karakterinkini uygula · planları sil |
+| F8 | Tekrar testi (determinizm) |
 | İmleç muhafızın üstünde | Bilgi kartı: tür, kişilik, durum |
 | Sağ tık / Esc | İptal |
 
