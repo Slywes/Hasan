@@ -334,7 +334,7 @@ class _Builder:
     # ---------------- çatı ----------------
     def roof(self):
         k = self.kind; m = self.m
-        ov = {"osmanli": 1.1, "kucuk": 0.6, "dukkan": 0.5, "levanten": 0.35, "han": 0.2}[k]
+        ov = {"osmanli": 0.8, "kucuk": 0.45, "dukkan": 0.4, "levanten": 0.35, "han": 0.2}[k]
         extra = self.overhang * (len(self.fh) - 1)
         x0, z0, x1, z1 = self.x0 - ov, self.z0 - ov, self.x1 + ov, self.z1 + ov
         # sokak cephesinde çıkma kadar uzat
@@ -368,24 +368,57 @@ class _Builder:
             m.poly([(x0, y, z0), r0, r1, (x1, y, z0)], self.roofm); m.poly([(x1, y, z1), r1, r0, (x0, y, z1)], self.roofm)
             m.poly([(x0, y, z1), r0, (x0, y, z0)], self.roofm); m.poly([(x1, y, z0), r1, (x1, y, z1)], self.roofm)
             ridge = (r0, r1)
+            for (c, r_) in (((x0, y, z0), r0), ((x0, y, z1), r0), ((x1, y, z0), r1), ((x1, y, z1), r1)): self.cap_line(c, r_, 0.12)
         else:
             r0 = ((x0 + x1) / 2, y + rh, z0 + w / 2); r1 = ((x0 + x1) / 2, y + rh, z1 - w / 2)
             m.poly([(x0, y, z1), r1, r0, (x0, y, z0)], self.roofm); m.poly([(x1, y, z0), r0, r1, (x1, y, z1)], self.roofm)
             m.poly([(x0, y, z0), r0, (x1, y, z0)], self.roofm); m.poly([(x1, y, z1), r1, (x0, y, z1)], self.roofm)
             ridge = (r0, r1)
+            for (c, r_) in (((x0, y, z0), r0), ((x1, y, z0), r0), ((x0, y, z1), r1), ((x1, y, z1), r1)): self.cap_line(c, r_, 0.12)
         if self.roof_info is None: self.roof_info = ("kirma", x0, z0, x1, z1, y, rh, w >= d)
         self.chimneys_and_ridge(ridge, y, rh)
         self.roof_extras()
 
     def chimneys_and_ridge(self, ridge, y, rh):
         m = self.m
-        # mahya (sırt) kiremitleri
+        # mahya (sırt) kiremitleri: yarım silindir, uçlarda biraz taşar
         a, b2 = ridge
-        m.box(min(a[0], b2[0]) - 0.1, a[1] - 0.05, min(a[2], b2[2]) - 0.1, max(a[0], b2[0]) + 0.1, a[1] + 0.12, max(a[2], b2[2]) + 0.1, self.roofm)
+        self.cap_line(a, b2, 0.14, extend=0.15)
         # bacalar (1-3): tuğla, çift ağızlı, geniş taş ya da ince demir boru
         for i in range(self.rnd.choice([1, 2, 2, 3])):
             cx = self.x0 + (self.x1 - self.x0) * self.rnd.uniform(0.2, 0.8); cz = self.z0 + (self.z1 - self.z0) * self.rnd.uniform(0.25, 0.75)
             self.chimney(cx, cz, y, rh)
+
+    def cap_line(self, p0, p1, r=0.12, extend=0.0, mat=None):
+        """Mahya / köşe (kırma) kiremiti: p0→p1 boyunca yarım sekizgen tüp; gerçek geometri, yukarıdan gölge verir."""
+        m = self.m; mat = mat or self.roofm
+        d = (p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]); L = math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2)
+        if L < 0.05: return
+        f = (d[0] / L, d[1] / L, d[2] / L)
+        p0 = (p0[0] - f[0] * extend, p0[1] - f[1] * extend, p0[2] - f[2] * extend)
+        p1 = (p1[0] + f[0] * extend, p1[1] + f[1] * extend, p1[2] + f[2] * extend)
+        up = (0.0, 1.0, 0.0)
+        side = (f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0])
+        sl = math.sqrt(side[0] ** 2 + side[1] ** 2 + side[2] ** 2) or 1.0; side = (side[0] / sl, side[1] / sl, side[2] / sl)
+        top = (side[1] * f[2] - side[2] * f[1], side[2] * f[0] - side[0] * f[2], side[0] * f[1] - side[1] * f[0])
+        if top[1] < 0: top = (-top[0], -top[1], -top[2])
+        seg = 5
+        def ring(c, k):
+            a = math.pi * k / seg
+            o = (side[0] * math.cos(a) + top[0] * math.sin(a), side[1] * math.cos(a) + top[1] * math.sin(a), side[2] * math.cos(a) + top[2] * math.sin(a))
+            return (c[0] + o[0] * r, c[1] + o[1] * r - r * 0.25, c[2] + o[2] * r), o
+        # boyuna 0,4 m'lik kiremit halkaları: her birinin ucu hafif kalkık (bindirme izi)
+        n = max(1, int(L / 0.4))
+        for i in range(n):
+            ca = tuple(p0[j] + (p1[j] - p0[j]) * i / n for j in range(3)); cb = tuple(p0[j] + (p1[j] - p0[j]) * (i + 1) / n for j in range(3))
+            for k in range(seg):
+                (a0, n0), (a1, n1) = ring(ca, k), ring(ca, k + 1)
+                (b0, _), (b1, _) = ring(cb, k), ring(cb, k + 1)
+                nm = ((n0[0] + n1[0]) / 2, (n0[1] + n1[1]) / 2, (n0[2] + n1[2]) / 2)
+                bump = 1.06
+                b0 = (cb[0] + (b0[0] - cb[0]) * bump, cb[1] + (b0[1] - cb[1]) * bump, cb[2] + (b0[2] - cb[2]) * bump)
+                b1 = (cb[0] + (b1[0] - cb[0]) * bump, cb[1] + (b1[1] - cb[1]) * bump, cb[2] + (b1[2] - cb[2]) * bump)
+                m.poly([a0, b0, b1, a1], mat, nm)
 
     def chimney(self, cx, cz, y, rh):
         m = self.m; r = self.rnd
@@ -518,7 +551,7 @@ class _Builder:
         m.quad((self.x0, y, sz1), (self.x0, fz(sz1), sz1), (self.x1, fz(sz1), sz1), (self.x1, y, sz1), self.wall, (0, 0, 1))
         self.roof_extras()
 
-    def dome(self, cx, cy, cz, r, mat="Kursun", seg=14, rings=5, drum=0.35):
+    def dome(self, cx, cy, cz, r, mat="Kursun", seg=28, rings=10, drum=0.35):
         m = self.m
         if drum > 0:
             for j in range(seg):
@@ -554,11 +587,11 @@ class _Builder:
             if w >= d:
                 for zz in (z0 + rr + 0.4, z1 - rr - 0.4):
                     cx = x0 + w * f
-                    if abs(cx - (x0 + x1) / 2) > R + rr: self.dome(cx, y + 0.05, zz, rr, rings=4, seg=10, drum=0.2)
+                    if abs(cx - (x0 + x1) / 2) > R + rr: self.dome(cx, y + 0.05, zz, rr, rings=6, seg=16, drum=0.2)
             else:
                 for xx in (x0 + rr + 0.4, x1 - rr - 0.4):
                     cz = z0 + d * f
-                    if abs(cz - (z0 + z1) / 2) > R + rr: self.dome(xx, y + 0.05, cz, rr, rings=4, seg=10, drum=0.2)
+                    if abs(cz - (z0 + z1) / 2) > R + rr: self.dome(xx, y + 0.05, cz, rr, rings=6, seg=16, drum=0.2)
         if self.kind == "dukkan" or getattr(self, "hamam", False):    # hamam ışık gözleri (fil gözü)
             for i in range(10):
                 a = 2 * math.pi * i / 10; rr = R * 0.6

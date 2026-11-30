@@ -2900,307 +2900,6 @@
 "zip": false
 },
 {
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=Bark007_1K-JPG.zip",
-"path": "Dokular/Bark007/Bark007_1K-JPG.zip",
-"size": 10003533,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=Bricks085_1K-JPG.zip",
-"path": "Dokular/Bricks085/Bricks085_1K-JPG.zip",
-"size": 4835502,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=Bricks090_1K-JPG.zip",
-"path": "Dokular/Bricks090/Bricks090_1K-JPG.zip",
-"size": 7493107,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=Bricks097_1K-JPG.zip",
-"path": "Dokular/Bricks097/Bricks097_1K-JPG.zip",
-"size": 5172084,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=Concrete034_1K-JPG.zip",
-"path": "Dokular/Concrete034/Concrete034_1K-JPG.zip",
-"size": 3657575,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=CorrugatedSteel005_1K-JPG.zip",
-"path": "Dokular/CorrugatedSteel005/CorrugatedSteel005_1K-JPG.zip",
-"size": 5894008,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=Fabric087_1K-JPG.zip",
-"path": "Dokular/Fabric087/Fabric087_1K-JPG.zip",
-"size": 10132372,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=Grass004_1K-JPG.zip",
-"path": "Dokular/Grass004/Grass004_1K-JPG.zip",
-"size": 11003149,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=Ground054_1K-JPG.zip",
-"path": "Dokular/Ground054/Ground054_1K-JPG.zip",
-"size": 8674949,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=Ground103_1K-JPG.zip",
-"path": "Dokular/Ground103/Ground103_1K-JPG.zip",
-"size": 9596711,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=LeafSet029_1K-JPG.zip",
-"path": "Dokular/LeafSet029/LeafSet029_1K-JPG.zip",
-"size": 4001320,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=Metal063_1K-JPG.zip",
-"path": "Dokular/Metal063/Metal063_1K-JPG.zip",
-"size": 5620613,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=PaintedPlaster008_1K-JPG.zip",
-"path": "Dokular/PaintedPlaster008/PaintedPlaster008_1K-JPG.zip",
-"size": 8780455,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=PaintedPlaster010_1K-JPG.zip",
-"path": "Dokular/PaintedPlaster010/PaintedPlaster010_1K-JPG.zip",
-"size": 9450075,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=PaintedPlaster012_1K-JPG.zip",
-"path": "Dokular/PaintedPlaster012/PaintedPlaster012_1K-JPG.zip",
-"size": 8009940,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=PaintedPlaster014_1K-JPG.zip",
-"path": "Dokular/PaintedPlaster014/PaintedPlaster014_1K-JPG.zip",
-"size": 8823293,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=PaintedPlaster016_1K-JPG.zip",
-"path": "Dokular/PaintedPlaster016/PaintedPlaster016_1K-JPG.zip",
-"size": 9361420,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=PaintedPlaster017_1K-JPG.zip",
-"path": "Dokular/PaintedPlaster017/PaintedPlaster017_1K-JPG.zip",
-"size": 4721132,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=PavingStones016_1K-JPG.zip",
-"path": "Dokular/PavingStones016/PavingStones016_1K-JPG.zip",
-"size": 8995292,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=PavingStones046_1K-JPG.zip",
-"path": "Dokular/PavingStones046/PavingStones046_1K-JPG.zip",
-"size": 8341959,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=PavingStones119_1K-JPG.zip",
-"path": "Dokular/PavingStones119/PavingStones119_1K-JPG.zip",
-"size": 8986871,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=PavingStones130_1K-JPG.zip",
-"path": "Dokular/PavingStones130/PavingStones130_1K-JPG.zip",
-"size": 9135555,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=PavingStones150_1K-JPG.zip",
-"path": "Dokular/PavingStones150/PavingStones150_1K-JPG.zip",
-"size": 5336973,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=Planks037A_1K-JPG.zip",
-"path": "Dokular/Planks037A/Planks037A_1K-JPG.zip",
-"size": 5823702,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=Plaster002_1K-JPG.zip",
-"path": "Dokular/Plaster002/Plaster002_1K-JPG.zip",
-"size": 7519098,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=Plaster007_1K-JPG.zip",
-"path": "Dokular/Plaster007/Plaster007_1K-JPG.zip",
-"size": 8071422,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=Rock030_1K-JPG.zip",
-"path": "Dokular/Rock030/Rock030_1K-JPG.zip",
-"size": 9677446,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=RoofingTiles003_1K-JPG.zip",
-"path": "Dokular/RoofingTiles003/RoofingTiles003_1K-JPG.zip",
-"size": 7675939,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=RoofingTiles006_1K-JPG.zip",
-"path": "Dokular/RoofingTiles006/RoofingTiles006_1K-JPG.zip",
-"size": 6660039,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=RoofingTiles007_1K-JPG.zip",
-"path": "Dokular/RoofingTiles007/RoofingTiles007_1K-JPG.zip",
-"size": 7024086,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=RoofingTiles008_1K-JPG.zip",
-"path": "Dokular/RoofingTiles008/RoofingTiles008_1K-JPG.zip",
-"size": 7797539,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=RoofingTiles011A_1K-JPG.zip",
-"path": "Dokular/RoofingTiles011A/RoofingTiles011A_1K-JPG.zip",
-"size": 4581707,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=RoofingTiles011C_1K-JPG.zip",
-"path": "Dokular/RoofingTiles011C/RoofingTiles011C_1K-JPG.zip",
-"size": 8244155,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=RoofingTiles012A_1K-JPG.zip",
-"path": "Dokular/RoofingTiles012A/RoofingTiles012A_1K-JPG.zip",
-"size": 4757375,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=RoofingTiles012B_1K-JPG.zip",
-"path": "Dokular/RoofingTiles012B/RoofingTiles012B_1K-JPG.zip",
-"size": 6558360,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=RoofingTiles013A_1K-JPG.zip",
-"path": "Dokular/RoofingTiles013A/RoofingTiles013A_1K-JPG.zip",
-"size": 4347855,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=RoofingTiles013B_1K-JPG.zip",
-"path": "Dokular/RoofingTiles013B/RoofingTiles013B_1K-JPG.zip",
-"size": 6166979,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=RoofingTiles014A_1K-JPG.zip",
-"path": "Dokular/RoofingTiles014A/RoofingTiles014A_1K-JPG.zip",
-"size": 5001373,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=RoofingTiles015A_1K-JPG.zip",
-"path": "Dokular/RoofingTiles015A/RoofingTiles015A_1K-JPG.zip",
-"size": 4222671,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=WoodFloor051_1K-JPG.zip",
-"path": "Dokular/WoodFloor051/WoodFloor051_1K-JPG.zip",
-"size": 5104319,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=WoodSiding001_1K-JPG.zip",
-"path": "Dokular/WoodSiding001/WoodSiding001_1K-JPG.zip",
-"size": 7245494,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=WoodSiding004_1K-JPG.zip",
-"path": "Dokular/WoodSiding004/WoodSiding004_1K-JPG.zip",
-"size": 6517921,
-"zip": true
-},
-{
-"grp": "doku",
-"url": "https://ambientcg.com/get?file=WoodSiding010_1K-JPG.zip",
-"path": "Dokular/WoodSiding010/WoodSiding010_1K-JPG.zip",
-"size": 7664197,
-"zip": true
-},
-{
 "grp": "esya",
 "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/shrub_03/shrub_03_1k.fbx",
 "path": "Esyalar/shrub_03/shrub_03_1k.fbx",
@@ -3311,6 +3010,2491 @@
 "path": "Esyalar/nettle_plant/textures/nettle_plant_rough_1k.exr",
 "size": 453489,
 "zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_diff_2k.jpg",
+"path": "Dokular/beige_wall_001/beige_wall_001_diff_2k.jpg",
+"size": 235868,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_nor_gl_2k.jpg",
+"path": "Dokular/beige_wall_001/beige_wall_001_nor_gl_2k.jpg",
+"size": 815507,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_rough_2k.jpg",
+"path": "Dokular/beige_wall_001/beige_wall_001_rough_2k.jpg",
+"size": 656368,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_ao_2k.jpg",
+"path": "Dokular/beige_wall_001/beige_wall_001_ao_2k.jpg",
+"size": 514646,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_disp_2k.jpg",
+"path": "Dokular/beige_wall_001/beige_wall_001_disp_2k.jpg",
+"size": 569866,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_painted_planks/blue_painted_planks_diff_2k.jpg",
+"path": "Dokular/blue_painted_planks/blue_painted_planks_diff_2k.jpg",
+"size": 2185046,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_painted_planks/blue_painted_planks_nor_gl_2k.jpg",
+"path": "Dokular/blue_painted_planks/blue_painted_planks_nor_gl_2k.jpg",
+"size": 2939983,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_painted_planks/blue_painted_planks_rough_2k.jpg",
+"path": "Dokular/blue_painted_planks/blue_painted_planks_rough_2k.jpg",
+"size": 950844,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_painted_planks/blue_painted_planks_ao_2k.jpg",
+"path": "Dokular/blue_painted_planks/blue_painted_planks_ao_2k.jpg",
+"size": 1535363,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_painted_planks/blue_painted_planks_disp_2k.jpg",
+"path": "Dokular/blue_painted_planks/blue_painted_planks_disp_2k.jpg",
+"size": 476026,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_plaster_weathered/blue_plaster_weathered_diff_2k.jpg",
+"path": "Dokular/blue_plaster_weathered/blue_plaster_weathered_diff_2k.jpg",
+"size": 2736265,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_plaster_weathered/blue_plaster_weathered_nor_gl_2k.jpg",
+"path": "Dokular/blue_plaster_weathered/blue_plaster_weathered_nor_gl_2k.jpg",
+"size": 2984372,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_plaster_weathered/blue_plaster_weathered_rough_2k.jpg",
+"path": "Dokular/blue_plaster_weathered/blue_plaster_weathered_rough_2k.jpg",
+"size": 1083651,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_plaster_weathered/blue_plaster_weathered_ao_2k.jpg",
+"path": "Dokular/blue_plaster_weathered/blue_plaster_weathered_ao_2k.jpg",
+"size": 1813440,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_plaster_weathered/blue_plaster_weathered_disp_2k.jpg",
+"path": "Dokular/blue_plaster_weathered/blue_plaster_weathered_disp_2k.jpg",
+"size": 1118994,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud/brown_mud_diff_2k.jpg",
+"path": "Dokular/brown_mud/brown_mud_diff_2k.jpg",
+"size": 2093509,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud/brown_mud_nor_gl_2k.jpg",
+"path": "Dokular/brown_mud/brown_mud_nor_gl_2k.jpg",
+"size": 3073051,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud/brown_mud_rough_2k.jpg",
+"path": "Dokular/brown_mud/brown_mud_rough_2k.jpg",
+"size": 1425213,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud/brown_mud_ao_2k.jpg",
+"path": "Dokular/brown_mud/brown_mud_ao_2k.jpg",
+"size": 1567892,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud/brown_mud_disp_2k.jpg",
+"path": "Dokular/brown_mud/brown_mud_disp_2k.jpg",
+"size": 656319,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ceramic_roof_01/ceramic_roof_01_diff_2k.jpg",
+"path": "Dokular/ceramic_roof_01/ceramic_roof_01_diff_2k.jpg",
+"size": 1718697,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ceramic_roof_01/ceramic_roof_01_nor_gl_2k.jpg",
+"path": "Dokular/ceramic_roof_01/ceramic_roof_01_nor_gl_2k.jpg",
+"size": 2357322,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ceramic_roof_01/ceramic_roof_01_rough_2k.jpg",
+"path": "Dokular/ceramic_roof_01/ceramic_roof_01_rough_2k.jpg",
+"size": 919148,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ceramic_roof_01/ceramic_roof_01_ao_2k.jpg",
+"path": "Dokular/ceramic_roof_01/ceramic_roof_01_ao_2k.jpg",
+"size": 1301232,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ceramic_roof_01/ceramic_roof_01_disp_2k.jpg",
+"path": "Dokular/ceramic_roof_01/ceramic_roof_01_disp_2k.jpg",
+"size": 487347,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles/clay_roof_tiles_diff_2k.jpg",
+"path": "Dokular/clay_roof_tiles/clay_roof_tiles_diff_2k.jpg",
+"size": 3143097,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles/clay_roof_tiles_nor_gl_2k.jpg",
+"path": "Dokular/clay_roof_tiles/clay_roof_tiles_nor_gl_2k.jpg",
+"size": 4068632,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles/clay_roof_tiles_rough_2k.jpg",
+"path": "Dokular/clay_roof_tiles/clay_roof_tiles_rough_2k.jpg",
+"size": 1055124,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles/clay_roof_tiles_ao_2k.jpg",
+"path": "Dokular/clay_roof_tiles/clay_roof_tiles_ao_2k.jpg",
+"size": 2313391,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles/clay_roof_tiles_disp_2k.jpg",
+"path": "Dokular/clay_roof_tiles/clay_roof_tiles_disp_2k.jpg",
+"size": 1246846,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_02/clay_roof_tiles_02_diff_2k.jpg",
+"path": "Dokular/clay_roof_tiles_02/clay_roof_tiles_02_diff_2k.jpg",
+"size": 3459427,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_02/clay_roof_tiles_02_nor_gl_2k.jpg",
+"path": "Dokular/clay_roof_tiles_02/clay_roof_tiles_02_nor_gl_2k.jpg",
+"size": 3526539,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_02/clay_roof_tiles_02_rough_2k.jpg",
+"path": "Dokular/clay_roof_tiles_02/clay_roof_tiles_02_rough_2k.jpg",
+"size": 1392056,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_02/clay_roof_tiles_02_ao_2k.jpg",
+"path": "Dokular/clay_roof_tiles_02/clay_roof_tiles_02_ao_2k.jpg",
+"size": 2053038,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_02/clay_roof_tiles_02_disp_2k.jpg",
+"path": "Dokular/clay_roof_tiles_02/clay_roof_tiles_02_disp_2k.jpg",
+"size": 1011709,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_03/clay_roof_tiles_03_diff_2k.jpg",
+"path": "Dokular/clay_roof_tiles_03/clay_roof_tiles_03_diff_2k.jpg",
+"size": 3737900,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_03/clay_roof_tiles_03_nor_gl_2k.jpg",
+"path": "Dokular/clay_roof_tiles_03/clay_roof_tiles_03_nor_gl_2k.jpg",
+"size": 4062956,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_03/clay_roof_tiles_03_rough_2k.jpg",
+"path": "Dokular/clay_roof_tiles_03/clay_roof_tiles_03_rough_2k.jpg",
+"size": 1563680,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_03/clay_roof_tiles_03_ao_2k.jpg",
+"path": "Dokular/clay_roof_tiles_03/clay_roof_tiles_03_ao_2k.jpg",
+"size": 2179577,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_03/clay_roof_tiles_03_disp_2k.jpg",
+"path": "Dokular/clay_roof_tiles_03/clay_roof_tiles_03_disp_2k.jpg",
+"size": 1017029,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_04/cobblestone_floor_04_diff_2k.jpg",
+"path": "Dokular/cobblestone_floor_04/cobblestone_floor_04_diff_2k.jpg",
+"size": 2261344,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_04/cobblestone_floor_04_nor_gl_2k.jpg",
+"path": "Dokular/cobblestone_floor_04/cobblestone_floor_04_nor_gl_2k.jpg",
+"size": 2937425,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_04/cobblestone_floor_04_rough_2k.jpg",
+"path": "Dokular/cobblestone_floor_04/cobblestone_floor_04_rough_2k.jpg",
+"size": 1697046,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_04/cobblestone_floor_04_ao_2k.jpg",
+"path": "Dokular/cobblestone_floor_04/cobblestone_floor_04_ao_2k.jpg",
+"size": 1499291,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_04/cobblestone_floor_04_disp_2k.jpg",
+"path": "Dokular/cobblestone_floor_04/cobblestone_floor_04_disp_2k.jpg",
+"size": 523398,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_large_01/cobblestone_large_01_diff_2k.jpg",
+"path": "Dokular/cobblestone_large_01/cobblestone_large_01_diff_2k.jpg",
+"size": 2583728,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_large_01/cobblestone_large_01_nor_gl_2k.jpg",
+"path": "Dokular/cobblestone_large_01/cobblestone_large_01_nor_gl_2k.jpg",
+"size": 4129342,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_large_01/cobblestone_large_01_rough_2k.jpg",
+"path": "Dokular/cobblestone_large_01/cobblestone_large_01_rough_2k.jpg",
+"size": 1870413,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_large_01/cobblestone_large_01_ao_2k.jpg",
+"path": "Dokular/cobblestone_large_01/cobblestone_large_01_ao_2k.jpg",
+"size": 1612861,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_large_01/cobblestone_large_01_disp_2k.jpg",
+"path": "Dokular/cobblestone_large_01/cobblestone_large_01_disp_2k.jpg",
+"size": 596013,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_square/cobblestone_square_diff_2k.jpg",
+"path": "Dokular/cobblestone_square/cobblestone_square_diff_2k.jpg",
+"size": 2585506,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_square/cobblestone_square_nor_gl_2k.jpg",
+"path": "Dokular/cobblestone_square/cobblestone_square_nor_gl_2k.jpg",
+"size": 1770896,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_square/cobblestone_square_rough_2k.jpg",
+"path": "Dokular/cobblestone_square/cobblestone_square_rough_2k.jpg",
+"size": 2130237,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_square/cobblestone_square_ao_2k.jpg",
+"path": "Dokular/cobblestone_square/cobblestone_square_ao_2k.jpg",
+"size": 837999,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_square/cobblestone_square_disp_2k.jpg",
+"path": "Dokular/cobblestone_square/cobblestone_square_disp_2k.jpg",
+"size": 484753,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_plaster/damaged_plaster_diff_2k.jpg",
+"path": "Dokular/damaged_plaster/damaged_plaster_diff_2k.jpg",
+"size": 3392885,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_plaster/damaged_plaster_nor_gl_2k.jpg",
+"path": "Dokular/damaged_plaster/damaged_plaster_nor_gl_2k.jpg",
+"size": 3665302,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_plaster/damaged_plaster_rough_2k.jpg",
+"path": "Dokular/damaged_plaster/damaged_plaster_rough_2k.jpg",
+"size": 1639547,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_plaster/damaged_plaster_ao_2k.jpg",
+"path": "Dokular/damaged_plaster/damaged_plaster_ao_2k.jpg",
+"size": 1678731,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_plaster/damaged_plaster_disp_2k.jpg",
+"path": "Dokular/damaged_plaster/damaged_plaster_disp_2k.jpg",
+"size": 718604,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirt_floor/dirt_floor_diff_2k.jpg",
+"path": "Dokular/dirt_floor/dirt_floor_diff_2k.jpg",
+"size": 3944426,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirt_floor/dirt_floor_nor_gl_2k.jpg",
+"path": "Dokular/dirt_floor/dirt_floor_nor_gl_2k.jpg",
+"size": 4977831,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirt_floor/dirt_floor_rough_2k.jpg",
+"path": "Dokular/dirt_floor/dirt_floor_rough_2k.jpg",
+"size": 1808214,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirt_floor/dirt_floor_ao_2k.jpg",
+"path": "Dokular/dirt_floor/dirt_floor_ao_2k.jpg",
+"size": 2781172,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirt_floor/dirt_floor_disp_2k.jpg",
+"path": "Dokular/dirt_floor/dirt_floor_disp_2k.jpg",
+"size": 1552069,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/distressed_painted_planks/distressed_painted_planks_diff_2k.jpg",
+"path": "Dokular/distressed_painted_planks/distressed_painted_planks_diff_2k.jpg",
+"size": 1422193,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/distressed_painted_planks/distressed_painted_planks_nor_gl_2k.jpg",
+"path": "Dokular/distressed_painted_planks/distressed_painted_planks_nor_gl_2k.jpg",
+"size": 1705372,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/distressed_painted_planks/distressed_painted_planks_rough_2k.jpg",
+"path": "Dokular/distressed_painted_planks/distressed_painted_planks_rough_2k.jpg",
+"size": 1338592,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/distressed_painted_planks/distressed_painted_planks_ao_2k.jpg",
+"path": "Dokular/distressed_painted_planks/distressed_painted_planks_ao_2k.jpg",
+"size": 754196,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/distressed_painted_planks/distressed_painted_planks_disp_2k.jpg",
+"path": "Dokular/distressed_painted_planks/distressed_painted_planks_disp_2k.jpg",
+"size": 442638,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/green_rough_planks/green_rough_planks_diff_2k.jpg",
+"path": "Dokular/green_rough_planks/green_rough_planks_diff_2k.jpg",
+"size": 1977787,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/green_rough_planks/green_rough_planks_nor_gl_2k.jpg",
+"path": "Dokular/green_rough_planks/green_rough_planks_nor_gl_2k.jpg",
+"size": 2504307,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/green_rough_planks/green_rough_planks_rough_2k.jpg",
+"path": "Dokular/green_rough_planks/green_rough_planks_rough_2k.jpg",
+"size": 785268,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/green_rough_planks/green_rough_planks_ao_2k.jpg",
+"path": "Dokular/green_rough_planks/green_rough_planks_ao_2k.jpg",
+"size": 1822706,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/green_rough_planks/green_rough_planks_disp_2k.jpg",
+"path": "Dokular/green_rough_planks/green_rough_planks_disp_2k.jpg",
+"size": 492142,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_roof_tiles_02/grey_roof_tiles_02_diff_2k.jpg",
+"path": "Dokular/grey_roof_tiles_02/grey_roof_tiles_02_diff_2k.jpg",
+"size": 1530646,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_roof_tiles_02/grey_roof_tiles_02_nor_gl_2k.jpg",
+"path": "Dokular/grey_roof_tiles_02/grey_roof_tiles_02_nor_gl_2k.jpg",
+"size": 2553079,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_roof_tiles_02/grey_roof_tiles_02_rough_2k.jpg",
+"path": "Dokular/grey_roof_tiles_02/grey_roof_tiles_02_rough_2k.jpg",
+"size": 1410010,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_roof_tiles_02/grey_roof_tiles_02_ao_2k.jpg",
+"path": "Dokular/grey_roof_tiles_02/grey_roof_tiles_02_ao_2k.jpg",
+"size": 1320080,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_roof_tiles_02/grey_roof_tiles_02_disp_2k.jpg",
+"path": "Dokular/grey_roof_tiles_02/grey_roof_tiles_02_disp_2k.jpg",
+"size": 398755,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_red_brick/medieval_red_brick_diff_2k.jpg",
+"path": "Dokular/medieval_red_brick/medieval_red_brick_diff_2k.jpg",
+"size": 3392093,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_red_brick/medieval_red_brick_nor_gl_2k.jpg",
+"path": "Dokular/medieval_red_brick/medieval_red_brick_nor_gl_2k.jpg",
+"size": 4720254,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_red_brick/medieval_red_brick_rough_2k.jpg",
+"path": "Dokular/medieval_red_brick/medieval_red_brick_rough_2k.jpg",
+"size": 1709093,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_red_brick/medieval_red_brick_ao_2k.jpg",
+"path": "Dokular/medieval_red_brick/medieval_red_brick_ao_2k.jpg",
+"size": 2777792,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_red_brick/medieval_red_brick_disp_2k.jpg",
+"path": "Dokular/medieval_red_brick/medieval_red_brick_disp_2k.jpg",
+"size": 1446841,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_cobblestone/mossy_cobblestone_diff_2k.jpg",
+"path": "Dokular/mossy_cobblestone/mossy_cobblestone_diff_2k.jpg",
+"size": 4620918,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_cobblestone/mossy_cobblestone_nor_gl_2k.jpg",
+"path": "Dokular/mossy_cobblestone/mossy_cobblestone_nor_gl_2k.jpg",
+"size": 4134638,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_cobblestone/mossy_cobblestone_rough_2k.jpg",
+"path": "Dokular/mossy_cobblestone/mossy_cobblestone_rough_2k.jpg",
+"size": 2441706,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_cobblestone/mossy_cobblestone_ao_2k.jpg",
+"path": "Dokular/mossy_cobblestone/mossy_cobblestone_ao_2k.jpg",
+"size": 2752337,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_cobblestone/mossy_cobblestone_disp_2k.jpg",
+"path": "Dokular/mossy_cobblestone/mossy_cobblestone_disp_2k.jpg",
+"size": 1207059,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_stone_wall/old_stone_wall_diff_2k.jpg",
+"path": "Dokular/old_stone_wall/old_stone_wall_diff_2k.jpg",
+"size": 3603324,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_stone_wall/old_stone_wall_nor_gl_2k.jpg",
+"path": "Dokular/old_stone_wall/old_stone_wall_nor_gl_2k.jpg",
+"size": 4329690,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_stone_wall/old_stone_wall_rough_2k.jpg",
+"path": "Dokular/old_stone_wall/old_stone_wall_rough_2k.jpg",
+"size": 1044808,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_stone_wall/old_stone_wall_ao_2k.jpg",
+"path": "Dokular/old_stone_wall/old_stone_wall_ao_2k.jpg",
+"size": 1920755,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_stone_wall/old_stone_wall_disp_2k.jpg",
+"path": "Dokular/old_stone_wall/old_stone_wall_disp_2k.jpg",
+"size": 804973,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_diff_2k.jpg",
+"path": "Dokular/painted_plaster_wall/painted_plaster_wall_diff_2k.jpg",
+"size": 3132937,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_nor_gl_2k.jpg",
+"path": "Dokular/painted_plaster_wall/painted_plaster_wall_nor_gl_2k.jpg",
+"size": 4048392,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_rough_2k.jpg",
+"path": "Dokular/painted_plaster_wall/painted_plaster_wall_rough_2k.jpg",
+"size": 1595466,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_ao_2k.jpg",
+"path": "Dokular/painted_plaster_wall/painted_plaster_wall_ao_2k.jpg",
+"size": 2176195,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_disp_2k.jpg",
+"path": "Dokular/painted_plaster_wall/painted_plaster_wall_disp_2k.jpg",
+"size": 1565195,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/peeling_painted_wall/peeling_painted_wall_diff_2k.jpg",
+"path": "Dokular/peeling_painted_wall/peeling_painted_wall_diff_2k.jpg",
+"size": 1742944,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/peeling_painted_wall/peeling_painted_wall_nor_gl_2k.jpg",
+"path": "Dokular/peeling_painted_wall/peeling_painted_wall_nor_gl_2k.jpg",
+"size": 4067269,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/peeling_painted_wall/peeling_painted_wall_rough_2k.jpg",
+"path": "Dokular/peeling_painted_wall/peeling_painted_wall_rough_2k.jpg",
+"size": 514284,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/peeling_painted_wall/peeling_painted_wall_ao_2k.jpg",
+"path": "Dokular/peeling_painted_wall/peeling_painted_wall_ao_2k.jpg",
+"size": 3671013,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/peeling_painted_wall/peeling_painted_wall_disp_2k.jpg",
+"path": "Dokular/peeling_painted_wall/peeling_painted_wall_disp_2k.jpg",
+"size": 867840,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/raw_plank_wall/raw_plank_wall_diff_2k.jpg",
+"path": "Dokular/raw_plank_wall/raw_plank_wall_diff_2k.jpg",
+"size": 2522671,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/raw_plank_wall/raw_plank_wall_nor_gl_2k.jpg",
+"path": "Dokular/raw_plank_wall/raw_plank_wall_nor_gl_2k.jpg",
+"size": 3223836,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/raw_plank_wall/raw_plank_wall_rough_2k.jpg",
+"path": "Dokular/raw_plank_wall/raw_plank_wall_rough_2k.jpg",
+"size": 1637646,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/raw_plank_wall/raw_plank_wall_ao_2k.jpg",
+"path": "Dokular/raw_plank_wall/raw_plank_wall_ao_2k.jpg",
+"size": 2527943,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/raw_plank_wall/raw_plank_wall_disp_2k.jpg",
+"path": "Dokular/raw_plank_wall/raw_plank_wall_disp_2k.jpg",
+"size": 813999,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_plaster_weathered/red_plaster_weathered_diff_2k.jpg",
+"path": "Dokular/red_plaster_weathered/red_plaster_weathered_diff_2k.jpg",
+"size": 3129853,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_plaster_weathered/red_plaster_weathered_nor_gl_2k.jpg",
+"path": "Dokular/red_plaster_weathered/red_plaster_weathered_nor_gl_2k.jpg",
+"size": 2912807,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_plaster_weathered/red_plaster_weathered_rough_2k.jpg",
+"path": "Dokular/red_plaster_weathered/red_plaster_weathered_rough_2k.jpg",
+"size": 2606525,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_plaster_weathered/red_plaster_weathered_ao_2k.jpg",
+"path": "Dokular/red_plaster_weathered/red_plaster_weathered_ao_2k.jpg",
+"size": 2429662,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_plaster_weathered/red_plaster_weathered_disp_2k.jpg",
+"path": "Dokular/red_plaster_weathered/red_plaster_weathered_disp_2k.jpg",
+"size": 1578291,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_09/roof_09_diff_2k.jpg",
+"path": "Dokular/roof_09/roof_09_diff_2k.jpg",
+"size": 2059711,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_09/roof_09_nor_gl_2k.jpg",
+"path": "Dokular/roof_09/roof_09_nor_gl_2k.jpg",
+"size": 1055465,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_09/roof_09_rough_2k.jpg",
+"path": "Dokular/roof_09/roof_09_rough_2k.jpg",
+"size": 1889815,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_09/roof_09_ao_2k.jpg",
+"path": "Dokular/roof_09/roof_09_ao_2k.jpg",
+"size": 599507,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_09/roof_09_disp_2k.jpg",
+"path": "Dokular/roof_09/roof_09_disp_2k.jpg",
+"size": 340947,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_tiles/roof_tiles_diff_2k.jpg",
+"path": "Dokular/roof_tiles/roof_tiles_diff_2k.jpg",
+"size": 4415733,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_tiles/roof_tiles_nor_gl_2k.jpg",
+"path": "Dokular/roof_tiles/roof_tiles_nor_gl_2k.jpg",
+"size": 3695438,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_tiles/roof_tiles_rough_2k.jpg",
+"path": "Dokular/roof_tiles/roof_tiles_rough_2k.jpg",
+"size": 3739177,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_tiles/roof_tiles_ao_2k.jpg",
+"path": "Dokular/roof_tiles/roof_tiles_ao_2k.jpg",
+"size": 2171908,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_tiles/roof_tiles_disp_2k.jpg",
+"path": "Dokular/roof_tiles/roof_tiles_disp_2k.jpg",
+"size": 1076889,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_tiles_14/roof_tiles_14_diff_2k.jpg",
+"path": "Dokular/roof_tiles_14/roof_tiles_14_diff_2k.jpg",
+"size": 1389810,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_tiles_14/roof_tiles_14_nor_gl_2k.jpg",
+"path": "Dokular/roof_tiles_14/roof_tiles_14_nor_gl_2k.jpg",
+"size": 1673189,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_tiles_14/roof_tiles_14_rough_2k.jpg",
+"path": "Dokular/roof_tiles_14/roof_tiles_14_rough_2k.jpg",
+"size": 1251599,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_tiles_14/roof_tiles_14_ao_2k.jpg",
+"path": "Dokular/roof_tiles_14/roof_tiles_14_ao_2k.jpg",
+"size": 830637,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_tiles_14/roof_tiles_14_disp_2k.jpg",
+"path": "Dokular/roof_tiles_14/roof_tiles_14_disp_2k.jpg",
+"size": 481440,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_corrugated_iron/rusty_corrugated_iron_diff_2k.jpg",
+"path": "Dokular/rusty_corrugated_iron/rusty_corrugated_iron_diff_2k.jpg",
+"size": 2552964,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_corrugated_iron/rusty_corrugated_iron_nor_gl_2k.jpg",
+"path": "Dokular/rusty_corrugated_iron/rusty_corrugated_iron_nor_gl_2k.jpg",
+"size": 2841262,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_corrugated_iron/rusty_corrugated_iron_rough_2k.jpg",
+"path": "Dokular/rusty_corrugated_iron/rusty_corrugated_iron_rough_2k.jpg",
+"size": 1380607,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_corrugated_iron/rusty_corrugated_iron_ao_2k.jpg",
+"path": "Dokular/rusty_corrugated_iron/rusty_corrugated_iron_ao_2k.jpg",
+"size": 1310780,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_corrugated_iron/rusty_corrugated_iron_disp_2k.jpg",
+"path": "Dokular/rusty_corrugated_iron/rusty_corrugated_iron_disp_2k.jpg",
+"size": 1089734,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_diff_2k.jpg",
+"path": "Dokular/sparse_grass/sparse_grass_diff_2k.jpg",
+"size": 3733797,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_nor_gl_2k.jpg",
+"path": "Dokular/sparse_grass/sparse_grass_nor_gl_2k.jpg",
+"size": 5892473,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_rough_2k.jpg",
+"path": "Dokular/sparse_grass/sparse_grass_rough_2k.jpg",
+"size": 1729786,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_ao_2k.jpg",
+"path": "Dokular/sparse_grass/sparse_grass_ao_2k.jpg",
+"size": 3904928,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_disp_2k.jpg",
+"path": "Dokular/sparse_grass/sparse_grass_disp_2k.jpg",
+"size": 2312240,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/square_cobblestone/square_cobblestone_diff_2k.jpg",
+"path": "Dokular/square_cobblestone/square_cobblestone_diff_2k.jpg",
+"size": 4454725,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/square_cobblestone/square_cobblestone_nor_gl_2k.jpg",
+"path": "Dokular/square_cobblestone/square_cobblestone_nor_gl_2k.jpg",
+"size": 3990570,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/square_cobblestone/square_cobblestone_rough_2k.jpg",
+"path": "Dokular/square_cobblestone/square_cobblestone_rough_2k.jpg",
+"size": 2547335,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/square_cobblestone/square_cobblestone_ao_2k.jpg",
+"path": "Dokular/square_cobblestone/square_cobblestone_ao_2k.jpg",
+"size": 3360661,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/square_cobblestone/square_cobblestone_disp_2k.jpg",
+"path": "Dokular/square_cobblestone/square_cobblestone_disp_2k.jpg",
+"size": 1159975,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stony_dirt_path/stony_dirt_path_diff_2k.jpg",
+"path": "Dokular/stony_dirt_path/stony_dirt_path_diff_2k.jpg",
+"size": 4722246,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stony_dirt_path/stony_dirt_path_nor_gl_2k.jpg",
+"path": "Dokular/stony_dirt_path/stony_dirt_path_nor_gl_2k.jpg",
+"size": 5855159,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stony_dirt_path/stony_dirt_path_rough_2k.jpg",
+"path": "Dokular/stony_dirt_path/stony_dirt_path_rough_2k.jpg",
+"size": 1876917,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stony_dirt_path/stony_dirt_path_ao_2k.jpg",
+"path": "Dokular/stony_dirt_path/stony_dirt_path_ao_2k.jpg",
+"size": 3587911,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stony_dirt_path/stony_dirt_path_disp_2k.jpg",
+"path": "Dokular/stony_dirt_path/stony_dirt_path_disp_2k.jpg",
+"size": 2109557,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_diff_2k.jpg",
+"path": "Dokular/weathered_brown_planks/weathered_brown_planks_diff_2k.jpg",
+"size": 911358,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_nor_gl_2k.jpg",
+"path": "Dokular/weathered_brown_planks/weathered_brown_planks_nor_gl_2k.jpg",
+"size": 1029733,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_rough_2k.jpg",
+"path": "Dokular/weathered_brown_planks/weathered_brown_planks_rough_2k.jpg",
+"size": 944154,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_ao_2k.jpg",
+"path": "Dokular/weathered_brown_planks/weathered_brown_planks_ao_2k.jpg",
+"size": 600648,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_disp_2k.jpg",
+"path": "Dokular/weathered_brown_planks/weathered_brown_planks_disp_2k.jpg",
+"size": 374197,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_plank_siding/weathered_plank_siding_diff_2k.jpg",
+"path": "Dokular/weathered_plank_siding/weathered_plank_siding_diff_2k.jpg",
+"size": 2362951,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_plank_siding/weathered_plank_siding_nor_gl_2k.jpg",
+"path": "Dokular/weathered_plank_siding/weathered_plank_siding_nor_gl_2k.jpg",
+"size": 2507695,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_plank_siding/weathered_plank_siding_rough_2k.jpg",
+"path": "Dokular/weathered_plank_siding/weathered_plank_siding_rough_2k.jpg",
+"size": 1604928,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_plank_siding/weathered_plank_siding_ao_2k.jpg",
+"path": "Dokular/weathered_plank_siding/weathered_plank_siding_ao_2k.jpg",
+"size": 1400515,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_plank_siding/weathered_plank_siding_disp_2k.jpg",
+"path": "Dokular/weathered_plank_siding/weathered_plank_siding_disp_2k.jpg",
+"size": 648380,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco/white_stucco_diff_2k.jpg",
+"path": "Dokular/white_stucco/white_stucco_diff_2k.jpg",
+"size": 2326889,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco/white_stucco_nor_gl_2k.jpg",
+"path": "Dokular/white_stucco/white_stucco_nor_gl_2k.jpg",
+"size": 4025312,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco/white_stucco_rough_2k.jpg",
+"path": "Dokular/white_stucco/white_stucco_rough_2k.jpg",
+"size": 1348405,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco/white_stucco_ao_2k.jpg",
+"path": "Dokular/white_stucco/white_stucco_ao_2k.jpg",
+"size": 1821323,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco/white_stucco_disp_2k.jpg",
+"path": "Dokular/white_stucco/white_stucco_disp_2k.jpg",
+"size": 2056092,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_peeling_paint_weathered/wood_peeling_paint_weathered_diff_2k.jpg",
+"path": "Dokular/wood_peeling_paint_weathered/wood_peeling_paint_weathered_diff_2k.jpg",
+"size": 3287908,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_peeling_paint_weathered/wood_peeling_paint_weathered_nor_gl_2k.jpg",
+"path": "Dokular/wood_peeling_paint_weathered/wood_peeling_paint_weathered_nor_gl_2k.jpg",
+"size": 3817729,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_peeling_paint_weathered/wood_peeling_paint_weathered_rough_2k.jpg",
+"path": "Dokular/wood_peeling_paint_weathered/wood_peeling_paint_weathered_rough_2k.jpg",
+"size": 1291885,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_peeling_paint_weathered/wood_peeling_paint_weathered_ao_2k.jpg",
+"path": "Dokular/wood_peeling_paint_weathered/wood_peeling_paint_weathered_ao_2k.jpg",
+"size": 1485394,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_peeling_paint_weathered/wood_peeling_paint_weathered_disp_2k.jpg",
+"path": "Dokular/wood_peeling_paint_weathered/wood_peeling_paint_weathered_disp_2k.jpg",
+"size": 535744,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_corrugated_iron/worn_corrugated_iron_diff_2k.jpg",
+"path": "Dokular/worn_corrugated_iron/worn_corrugated_iron_diff_2k.jpg",
+"size": 3254293,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_corrugated_iron/worn_corrugated_iron_nor_gl_2k.jpg",
+"path": "Dokular/worn_corrugated_iron/worn_corrugated_iron_nor_gl_2k.jpg",
+"size": 4264832,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_corrugated_iron/worn_corrugated_iron_rough_2k.jpg",
+"path": "Dokular/worn_corrugated_iron/worn_corrugated_iron_rough_2k.jpg",
+"size": 2207801,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_corrugated_iron/worn_corrugated_iron_ao_2k.jpg",
+"path": "Dokular/worn_corrugated_iron/worn_corrugated_iron_ao_2k.jpg",
+"size": 2611993,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_corrugated_iron/worn_corrugated_iron_disp_2k.jpg",
+"path": "Dokular/worn_corrugated_iron/worn_corrugated_iron_disp_2k.jpg",
+"size": 935306,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_mossy_plasterwall/worn_mossy_plasterwall_diff_2k.jpg",
+"path": "Dokular/worn_mossy_plasterwall/worn_mossy_plasterwall_diff_2k.jpg",
+"size": 3987892,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_mossy_plasterwall/worn_mossy_plasterwall_nor_gl_2k.jpg",
+"path": "Dokular/worn_mossy_plasterwall/worn_mossy_plasterwall_nor_gl_2k.jpg",
+"size": 3874111,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_mossy_plasterwall/worn_mossy_plasterwall_rough_2k.jpg",
+"path": "Dokular/worn_mossy_plasterwall/worn_mossy_plasterwall_rough_2k.jpg",
+"size": 2601005,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_mossy_plasterwall/worn_mossy_plasterwall_ao_2k.jpg",
+"path": "Dokular/worn_mossy_plasterwall/worn_mossy_plasterwall_ao_2k.jpg",
+"size": 2026052,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_mossy_plasterwall/worn_mossy_plasterwall_disp_2k.jpg",
+"path": "Dokular/worn_mossy_plasterwall/worn_mossy_plasterwall_disp_2k.jpg",
+"size": 1624923,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_plaster_wall/worn_plaster_wall_diff_2k.jpg",
+"path": "Dokular/worn_plaster_wall/worn_plaster_wall_diff_2k.jpg",
+"size": 3096042,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_plaster_wall/worn_plaster_wall_nor_gl_2k.jpg",
+"path": "Dokular/worn_plaster_wall/worn_plaster_wall_nor_gl_2k.jpg",
+"size": 2935964,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_plaster_wall/worn_plaster_wall_rough_2k.jpg",
+"path": "Dokular/worn_plaster_wall/worn_plaster_wall_rough_2k.jpg",
+"size": 1012956,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_plaster_wall/worn_plaster_wall_ao_2k.jpg",
+"path": "Dokular/worn_plaster_wall/worn_plaster_wall_ao_2k.jpg",
+"size": 1675976,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_plaster_wall/worn_plaster_wall_disp_2k.jpg",
+"path": "Dokular/worn_plaster_wall/worn_plaster_wall_disp_2k.jpg",
+"size": 387205,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/yellow_plaster/yellow_plaster_diff_2k.jpg",
+"path": "Dokular/yellow_plaster/yellow_plaster_diff_2k.jpg",
+"size": 1431013,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/yellow_plaster/yellow_plaster_nor_gl_2k.jpg",
+"path": "Dokular/yellow_plaster/yellow_plaster_nor_gl_2k.jpg",
+"size": 1841039,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/yellow_plaster/yellow_plaster_rough_2k.jpg",
+"path": "Dokular/yellow_plaster/yellow_plaster_rough_2k.jpg",
+"size": 944337,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/yellow_plaster/yellow_plaster_ao_2k.jpg",
+"path": "Dokular/yellow_plaster/yellow_plaster_ao_2k.jpg",
+"size": 1136733,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/yellow_plaster/yellow_plaster_disp_2k.jpg",
+"path": "Dokular/yellow_plaster/yellow_plaster_disp_2k.jpg",
+"size": 495606,
+"zip": false
+},
+{
+"grp": "gokyuzu",
+"url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_sunrise_puresky_2k.hdr",
+"path": "Gokyuzu/qwantani_sunrise_puresky.hdr",
+"size": 4193865,
+"zip": false
+},
+{
+"grp": "gokyuzu",
+"url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_morning_puresky_2k.hdr",
+"path": "Gokyuzu/qwantani_morning_puresky.hdr",
+"size": 4459710,
+"zip": false
+},
+{
+"grp": "gokyuzu",
+"url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_noon_puresky_2k.hdr",
+"path": "Gokyuzu/qwantani_noon_puresky.hdr",
+"size": 4184949,
+"zip": false
+},
+{
+"grp": "gokyuzu",
+"url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_afternoon_puresky_2k.hdr",
+"path": "Gokyuzu/qwantani_afternoon_puresky.hdr",
+"size": 4225710,
+"zip": false
+},
+{
+"grp": "gokyuzu",
+"url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_sunset_puresky_2k.hdr",
+"path": "Gokyuzu/qwantani_sunset_puresky.hdr",
+"size": 4171959,
+"zip": false
+},
+{
+"grp": "gokyuzu",
+"url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_dusk_2_puresky_2k.hdr",
+"path": "Gokyuzu/qwantani_dusk_2_puresky.hdr",
+"size": 4612798,
+"zip": false
+},
+{
+"grp": "gokyuzu",
+"url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_night_puresky_2k.hdr",
+"path": "Gokyuzu/qwantani_night_puresky.hdr",
+"size": 5461210,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_01",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_01/Export/Female_Adult_01.fbx",
+"path": "Karakterler/Female_Adult_01/Female_Adult_01.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_01",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_01/Textures/f001_body_color.tga",
+"path": "Karakterler/Female_Adult_01/Textures/f001_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_01",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_01/Textures/f001_body_normal.tga",
+"path": "Karakterler/Female_Adult_01/Textures/f001_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_01",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_01/Textures/f001_head_color.tga",
+"path": "Karakterler/Female_Adult_01/Textures/f001_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_01",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_01/Textures/f001_head_normal.tga",
+"path": "Karakterler/Female_Adult_01/Textures/f001_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_01",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_01/Textures/f001_head_normal_wrinkle.tga",
+"path": "Karakterler/Female_Adult_01/Textures/f001_head_normal_wrinkle.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_01",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_01/Textures/f001_opacity_color.tga",
+"path": "Karakterler/Female_Adult_01/Textures/f001_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_02",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_02/Export/Female_Adult_02.fbx",
+"path": "Karakterler/Female_Adult_02/Female_Adult_02.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_02",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_02/Textures/f002_body_color.tga",
+"path": "Karakterler/Female_Adult_02/Textures/f002_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_02",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_02/Textures/f002_body_normal.tga",
+"path": "Karakterler/Female_Adult_02/Textures/f002_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_02",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_02/Textures/f002_head_color.tga",
+"path": "Karakterler/Female_Adult_02/Textures/f002_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_02",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_02/Textures/f002_head_normal.tga",
+"path": "Karakterler/Female_Adult_02/Textures/f002_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_02",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_02/Textures/f002_opacity_color.tga",
+"path": "Karakterler/Female_Adult_02/Textures/f002_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_03",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_03/Export/Female_Adult_03.fbx",
+"path": "Karakterler/Female_Adult_03/Female_Adult_03.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_03",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_03/Textures/f003_body_color.tga",
+"path": "Karakterler/Female_Adult_03/Textures/f003_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_03",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_03/Textures/f003_body_normal.tga",
+"path": "Karakterler/Female_Adult_03/Textures/f003_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_03",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_03/Textures/f003_head_color.tga",
+"path": "Karakterler/Female_Adult_03/Textures/f003_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_03",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_03/Textures/f003_head_normal.tga",
+"path": "Karakterler/Female_Adult_03/Textures/f003_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_03",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_03/Textures/f003_opacity_color.tga",
+"path": "Karakterler/Female_Adult_03/Textures/f003_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_04",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_04/Export/Female_Adult_04.fbx",
+"path": "Karakterler/Female_Adult_04/Female_Adult_04.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_04",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_04/Textures/f004_body_color.tga",
+"path": "Karakterler/Female_Adult_04/Textures/f004_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_04",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_04/Textures/f004_body_normal.tga",
+"path": "Karakterler/Female_Adult_04/Textures/f004_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_04",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_04/Textures/f004_head_color.tga",
+"path": "Karakterler/Female_Adult_04/Textures/f004_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_04",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_04/Textures/f004_head_normal.tga",
+"path": "Karakterler/Female_Adult_04/Textures/f004_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_04",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_04/Textures/f004_opacity_color.tga",
+"path": "Karakterler/Female_Adult_04/Textures/f004_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_05",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_05/Export/Female_Adult_05.fbx",
+"path": "Karakterler/Female_Adult_05/Female_Adult_05.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_05",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_05/Textures/f005_body_color.tga",
+"path": "Karakterler/Female_Adult_05/Textures/f005_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_05",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_05/Textures/f005_body_normal.tga",
+"path": "Karakterler/Female_Adult_05/Textures/f005_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_05",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_05/Textures/f005_head_color.tga",
+"path": "Karakterler/Female_Adult_05/Textures/f005_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_05",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_05/Textures/f005_head_normal.tga",
+"path": "Karakterler/Female_Adult_05/Textures/f005_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_05",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_05/Textures/f005_opacity_color.tga",
+"path": "Karakterler/Female_Adult_05/Textures/f005_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_07",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_07/Export/Female_Adult_07.fbx",
+"path": "Karakterler/Female_Adult_07/Female_Adult_07.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_07",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_07/Textures/f007_body_color.tga",
+"path": "Karakterler/Female_Adult_07/Textures/f007_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_07",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_07/Textures/f007_body_normal.tga",
+"path": "Karakterler/Female_Adult_07/Textures/f007_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_07",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_07/Textures/f007_head_color.tga",
+"path": "Karakterler/Female_Adult_07/Textures/f007_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_07",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_07/Textures/f007_head_normal.tga",
+"path": "Karakterler/Female_Adult_07/Textures/f007_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_07",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_07/Textures/f007_opacity_color.tga",
+"path": "Karakterler/Female_Adult_07/Textures/f007_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_08",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_08/Export/Female_Adult_08.fbx",
+"path": "Karakterler/Female_Adult_08/Female_Adult_08.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_08",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_08/Textures/f008_body_color.tga",
+"path": "Karakterler/Female_Adult_08/Textures/f008_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_08",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_08/Textures/f008_body_normal.tga",
+"path": "Karakterler/Female_Adult_08/Textures/f008_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_08",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_08/Textures/f008_head_color.tga",
+"path": "Karakterler/Female_Adult_08/Textures/f008_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_08",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_08/Textures/f008_head_normal.tga",
+"path": "Karakterler/Female_Adult_08/Textures/f008_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_08",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_08/Textures/f008_opacity_color.tga",
+"path": "Karakterler/Female_Adult_08/Textures/f008_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_09",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_09/Export/Female_Adult_09.fbx",
+"path": "Karakterler/Female_Adult_09/Female_Adult_09.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_09",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_09/Textures/f009_body_color.tga",
+"path": "Karakterler/Female_Adult_09/Textures/f009_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_09",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_09/Textures/f009_body_normal.tga",
+"path": "Karakterler/Female_Adult_09/Textures/f009_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_09",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_09/Textures/f009_head_color.tga",
+"path": "Karakterler/Female_Adult_09/Textures/f009_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_09",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_09/Textures/f009_head_normal.tga",
+"path": "Karakterler/Female_Adult_09/Textures/f009_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_09",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_09/Textures/f009_opacity_color.tga",
+"path": "Karakterler/Female_Adult_09/Textures/f009_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_13",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_13/Export/Female_Adult_13.fbx",
+"path": "Karakterler/Female_Adult_13/Female_Adult_13.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_13",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_13/Textures/f019_body_color.tga",
+"path": "Karakterler/Female_Adult_13/Textures/f019_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_13",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_13/Textures/f019_body_normal.tga",
+"path": "Karakterler/Female_Adult_13/Textures/f019_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_13",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_13/Textures/f019_head_color.tga",
+"path": "Karakterler/Female_Adult_13/Textures/f019_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_13",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_13/Textures/f019_head_normal.tga",
+"path": "Karakterler/Female_Adult_13/Textures/f019_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_13",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_13/Textures/f019_opacity_color.tga",
+"path": "Karakterler/Female_Adult_13/Textures/f019_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_14",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_14/Export/Female_Adult_14.fbx",
+"path": "Karakterler/Female_Adult_14/Female_Adult_14.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_14",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_14/Textures/f017_body_color.tga",
+"path": "Karakterler/Female_Adult_14/Textures/f017_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_14",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_14/Textures/f017_body_normal.tga",
+"path": "Karakterler/Female_Adult_14/Textures/f017_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_14",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_14/Textures/f017_head_color.tga",
+"path": "Karakterler/Female_Adult_14/Textures/f017_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_14",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_14/Textures/f017_head_normal.tga",
+"path": "Karakterler/Female_Adult_14/Textures/f017_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_14",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_14/Textures/f017_opacity_color.tga",
+"path": "Karakterler/Female_Adult_14/Textures/f017_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_15",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_15/Export/Female_Adult_15.fbx",
+"path": "Karakterler/Female_Adult_15/Female_Adult_15.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_15",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_15/Textures/f018_body_color.tga",
+"path": "Karakterler/Female_Adult_15/Textures/f018_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_15",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_15/Textures/f018_body_normal.tga",
+"path": "Karakterler/Female_Adult_15/Textures/f018_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_15",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_15/Textures/f018_head_color.tga",
+"path": "Karakterler/Female_Adult_15/Textures/f018_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_15",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_15/Textures/f018_head_normal.tga",
+"path": "Karakterler/Female_Adult_15/Textures/f018_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_15",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_15/Textures/f018_opacity_color.tga",
+"path": "Karakterler/Female_Adult_15/Textures/f018_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_17",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_17/Export/Female_Adult_17.fbx",
+"path": "Karakterler/Female_Adult_17/Female_Adult_17.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_17",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_17/Textures/f006_body_color.tga",
+"path": "Karakterler/Female_Adult_17/Textures/f006_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_17",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_17/Textures/f006_body_normal.tga",
+"path": "Karakterler/Female_Adult_17/Textures/f006_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_17",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_17/Textures/f006_head_color.tga",
+"path": "Karakterler/Female_Adult_17/Textures/f006_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_17",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_17/Textures/f006_head_normal.tga",
+"path": "Karakterler/Female_Adult_17/Textures/f006_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Female_Adult_17",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_17/Textures/f006_opacity_color.tga",
+"path": "Karakterler/Female_Adult_17/Textures/f006_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_01",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_01/Export/Male_Adult_01.fbx",
+"path": "Karakterler/Male_Adult_01/Male_Adult_01.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_01",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_01/Textures/m002_body_color.tga",
+"path": "Karakterler/Male_Adult_01/Textures/m002_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_01",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_01/Textures/m002_body_normal.tga",
+"path": "Karakterler/Male_Adult_01/Textures/m002_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_01",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_01/Textures/m002_head_color.tga",
+"path": "Karakterler/Male_Adult_01/Textures/m002_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_01",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_01/Textures/m002_head_normal.tga",
+"path": "Karakterler/Male_Adult_01/Textures/m002_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_01",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_01/Textures/m002_opacity_color.tga",
+"path": "Karakterler/Male_Adult_01/Textures/m002_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_04",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_04/Export/Male_Adult_04.fbx",
+"path": "Karakterler/Male_Adult_04/Male_Adult_04.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_04",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_04/Textures/m006_body_color.tga",
+"path": "Karakterler/Male_Adult_04/Textures/m006_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_04",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_04/Textures/m006_body_normal.tga",
+"path": "Karakterler/Male_Adult_04/Textures/m006_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_04",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_04/Textures/m006_head_color.tga",
+"path": "Karakterler/Male_Adult_04/Textures/m006_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_04",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_04/Textures/m006_head_normal.tga",
+"path": "Karakterler/Male_Adult_04/Textures/m006_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_04",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_04/Textures/m006_opacity_color.tga",
+"path": "Karakterler/Male_Adult_04/Textures/m006_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_06",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_06/Export/Male_Adult_06.fbx",
+"path": "Karakterler/Male_Adult_06/Male_Adult_06.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_06",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_06/Textures/m011_body_color.tga",
+"path": "Karakterler/Male_Adult_06/Textures/m011_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_06",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_06/Textures/m011_body_normal.tga",
+"path": "Karakterler/Male_Adult_06/Textures/m011_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_06",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_06/Textures/m011_head_color.tga",
+"path": "Karakterler/Male_Adult_06/Textures/m011_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_06",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_06/Textures/m011_head_normal.tga",
+"path": "Karakterler/Male_Adult_06/Textures/m011_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_06",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_06/Textures/m011_opacity_color.tga",
+"path": "Karakterler/Male_Adult_06/Textures/m011_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_09",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_09/Export/Male_Adult_09.fbx",
+"path": "Karakterler/Male_Adult_09/Male_Adult_09.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_09",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_09/Textures/m017_body_color.tga",
+"path": "Karakterler/Male_Adult_09/Textures/m017_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_09",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_09/Textures/m017_body_normal.tga",
+"path": "Karakterler/Male_Adult_09/Textures/m017_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_09",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_09/Textures/m017_head_color.tga",
+"path": "Karakterler/Male_Adult_09/Textures/m017_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_09",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_09/Textures/m017_head_normal.tga",
+"path": "Karakterler/Male_Adult_09/Textures/m017_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_09",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_09/Textures/m017_opacity_color.tga",
+"path": "Karakterler/Male_Adult_09/Textures/m017_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_10",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_10/Export/Male_Adult_10.fbx",
+"path": "Karakterler/Male_Adult_10/Male_Adult_10.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_10",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_10/Textures/m024_body_color.tga",
+"path": "Karakterler/Male_Adult_10/Textures/m024_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_10",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_10/Textures/m024_body_normal.tga",
+"path": "Karakterler/Male_Adult_10/Textures/m024_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_10",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_10/Textures/m024_head_color.tga",
+"path": "Karakterler/Male_Adult_10/Textures/m024_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_10",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_10/Textures/m024_head_normal.tga",
+"path": "Karakterler/Male_Adult_10/Textures/m024_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_10",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_10/Textures/m024_opacity_color.tga",
+"path": "Karakterler/Male_Adult_10/Textures/m024_opacity_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_12",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_12/Export/Male_Adult_12.fbx",
+"path": "Karakterler/Male_Adult_12/Male_Adult_12.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_12",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_12/Textures/m007_body_color.tga",
+"path": "Karakterler/Male_Adult_12/Textures/m007_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_12",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_12/Textures/m007_body_normal.tga",
+"path": "Karakterler/Male_Adult_12/Textures/m007_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_12",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_12/Textures/m007_head_color.tga",
+"path": "Karakterler/Male_Adult_12/Textures/m007_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_12",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_12/Textures/m007_head_normal.tga",
+"path": "Karakterler/Male_Adult_12/Textures/m007_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_14",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_14/Export/Male_Adult_14.fbx",
+"path": "Karakterler/Male_Adult_14/Male_Adult_14.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_14",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_14/Textures/m012_body_color.tga",
+"path": "Karakterler/Male_Adult_14/Textures/m012_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_14",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_14/Textures/m012_body_normal.tga",
+"path": "Karakterler/Male_Adult_14/Textures/m012_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_14",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_14/Textures/m012_head_color.tga",
+"path": "Karakterler/Male_Adult_14/Textures/m012_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_14",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_14/Textures/m012_head_normal.tga",
+"path": "Karakterler/Male_Adult_14/Textures/m012_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_16",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_16/Export/Male_Adult_16.fbx",
+"path": "Karakterler/Male_Adult_16/Male_Adult_16.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_16",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_16/Textures/m019_body_color.tga",
+"path": "Karakterler/Male_Adult_16/Textures/m019_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_16",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_16/Textures/m019_body_normal.tga",
+"path": "Karakterler/Male_Adult_16/Textures/m019_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_16",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_16/Textures/m019_head_color.tga",
+"path": "Karakterler/Male_Adult_16/Textures/m019_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_16",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_16/Textures/m019_head_normal.tga",
+"path": "Karakterler/Male_Adult_16/Textures/m019_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_19",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_19/Export/Male_Adult_19.fbx",
+"path": "Karakterler/Male_Adult_19/Male_Adult_19.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_19",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_19/Textures/m250_body_color.tga",
+"path": "Karakterler/Male_Adult_19/Textures/m250_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_19",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_19/Textures/m250_body_normal.tga",
+"path": "Karakterler/Male_Adult_19/Textures/m250_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_19",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_19/Textures/m250_head_color.tga",
+"path": "Karakterler/Male_Adult_19/Textures/m250_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_19",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_19/Textures/m250_head_normal.tga",
+"path": "Karakterler/Male_Adult_19/Textures/m250_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_19",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_19/Textures/m250_keffiyeh_color.tga",
+"path": "Karakterler/Male_Adult_19/Textures/m250_keffiyeh_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_19",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_19/Textures/m250_keffiyeh_normal.tga",
+"path": "Karakterler/Male_Adult_19/Textures/m250_keffiyeh_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_20",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_20/Export/Male_Adult_20.fbx",
+"path": "Karakterler/Male_Adult_20/Male_Adult_20.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_20",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_20/Textures/m027_body_color.tga",
+"path": "Karakterler/Male_Adult_20/Textures/m027_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_20",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_20/Textures/m027_body_normal.tga",
+"path": "Karakterler/Male_Adult_20/Textures/m027_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_20",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_20/Textures/m027_head_color.tga",
+"path": "Karakterler/Male_Adult_20/Textures/m027_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_20",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_20/Textures/m027_head_normal.tga",
+"path": "Karakterler/Male_Adult_20/Textures/m027_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_21",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_21/Export/Male_Adult_21.fbx",
+"path": "Karakterler/Male_Adult_21/Male_Adult_21.fbx",
+"size": 600000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_21",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_21/Textures/m251_body_color.tga",
+"path": "Karakterler/Male_Adult_21/Textures/m251_body_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_21",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_21/Textures/m251_body_normal.tga",
+"path": "Karakterler/Male_Adult_21/Textures/m251_body_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_21",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_21/Textures/m251_head_color.tga",
+"path": "Karakterler/Male_Adult_21/Textures/m251_head_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_21",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_21/Textures/m251_head_normal.tga",
+"path": "Karakterler/Male_Adult_21/Textures/m251_head_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_21",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_21/Textures/m251_keffiyeh_color.tga",
+"path": "Karakterler/Male_Adult_21/Textures/m251_keffiyeh_color.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "sivil:Male_Adult_21",
+"url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Male_Adult_21/Textures/m251_keffiyeh_normal.tga",
+"path": "Karakterler/Male_Adult_21/Textures/m251_keffiyeh_normal.tga",
+"size": 13000000,
+"zip": false
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=Bark007_1K-JPG.zip",
+"path": "Dokular/Bark007/Bark007_1K-JPG.zip",
+"size": 10003533,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=Bricks085_1K-JPG.zip",
+"path": "Dokular/Bricks085/Bricks085_1K-JPG.zip",
+"size": 4835502,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=Bricks097_1K-JPG.zip",
+"path": "Dokular/Bricks097/Bricks097_1K-JPG.zip",
+"size": 5172084,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=Concrete034_1K-JPG.zip",
+"path": "Dokular/Concrete034/Concrete034_1K-JPG.zip",
+"size": 3657575,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=Fabric087_1K-JPG.zip",
+"path": "Dokular/Fabric087/Fabric087_1K-JPG.zip",
+"size": 10132372,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=Ground103_1K-JPG.zip",
+"path": "Dokular/Ground103/Ground103_1K-JPG.zip",
+"size": 9596711,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=LeafSet029_1K-JPG.zip",
+"path": "Dokular/LeafSet029/LeafSet029_1K-JPG.zip",
+"size": 4001320,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=Metal063_1K-JPG.zip",
+"path": "Dokular/Metal063/Metal063_1K-JPG.zip",
+"size": 5620613,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=PaintedPlaster012_1K-JPG.zip",
+"path": "Dokular/PaintedPlaster012/PaintedPlaster012_1K-JPG.zip",
+"size": 8009940,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=PaintedPlaster017_1K-JPG.zip",
+"path": "Dokular/PaintedPlaster017/PaintedPlaster017_1K-JPG.zip",
+"size": 4721132,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=PavingStones046_1K-JPG.zip",
+"path": "Dokular/PavingStones046/PavingStones046_1K-JPG.zip",
+"size": 8341959,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=PavingStones119_1K-JPG.zip",
+"path": "Dokular/PavingStones119/PavingStones119_1K-JPG.zip",
+"size": 8986871,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=Planks037A_1K-JPG.zip",
+"path": "Dokular/Planks037A/Planks037A_1K-JPG.zip",
+"size": 5823702,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=Plaster002_1K-JPG.zip",
+"path": "Dokular/Plaster002/Plaster002_1K-JPG.zip",
+"size": 7519098,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=Plaster007_1K-JPG.zip",
+"path": "Dokular/Plaster007/Plaster007_1K-JPG.zip",
+"size": 8071422,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=Rock030_1K-JPG.zip",
+"path": "Dokular/Rock030/Rock030_1K-JPG.zip",
+"size": 9677446,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=RoofingTiles011A_1K-JPG.zip",
+"path": "Dokular/RoofingTiles011A/RoofingTiles011A_1K-JPG.zip",
+"size": 4581707,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=RoofingTiles012A_1K-JPG.zip",
+"path": "Dokular/RoofingTiles012A/RoofingTiles012A_1K-JPG.zip",
+"size": 4757375,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=RoofingTiles013A_1K-JPG.zip",
+"path": "Dokular/RoofingTiles013A/RoofingTiles013A_1K-JPG.zip",
+"size": 4347855,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=RoofingTiles014A_1K-JPG.zip",
+"path": "Dokular/RoofingTiles014A/RoofingTiles014A_1K-JPG.zip",
+"size": 5001373,
+"zip": true
+},
+{
+"grp": "doku",
+"url": "https://ambientcg.com/get?file=WoodFloor051_1K-JPG.zip",
+"path": "Dokular/WoodFloor051/WoodFloor051_1K-JPG.zip",
+"size": 5104319,
+"zip": true
 }
 ]
 }

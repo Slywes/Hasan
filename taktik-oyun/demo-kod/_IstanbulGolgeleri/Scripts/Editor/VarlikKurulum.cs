@@ -124,7 +124,10 @@ namespace IstanbulGolgeleri.EditorTools
             var male = MakeController("IG_Erkek", false);
             var female = MakeController("IG_Kadin", true);
             int made = 0; var report = new List<string>();
-            foreach (var r in Roles)
+            var all = new List<(string role, string avatar, bool female)>(Roles);
+            foreach (var av in Sivil.Avatarlar)                      // siviller: indirildiyse "S_<avatar>" prefabı
+                if (AssetDatabase.IsValidFolder(V + "/Karakterler/" + av)) all.Add(("S_" + av, av, av.StartsWith("Female")));
+            foreach (var r in all)
             {
                 string folder = V + "/Karakterler/" + r.avatar;
                 string fbx = folder + "/" + r.avatar + ".fbx";

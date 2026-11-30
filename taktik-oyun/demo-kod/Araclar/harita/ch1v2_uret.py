@@ -24,12 +24,12 @@ SEA = -1.3         # deniz seviyesi
 
 # malzeme → (doku, metre başına tekrar, ton) · Unity ve önizleme aynı tabloyu kullanır
 MATERIALS = {
-    "Kaldirim":     {"tex": "PavingStones119", "tile": 2.2, "tint": [0.6, 0.58, 0.55], "rough": 0.85},   # eskimiş arnavut kaldırımı
-    "Parke":        {"tex": "PavingStones046", "tile": 1.3, "tint": [0.55, 0.55, 0.54], "rough": 0.8},    # granit parke (ana cadde)
-    "Kaldirim2":    {"tex": "PavingStones130", "tile": 2.6, "tint": [0.62, 0.58, 0.54], "rough": 0.85},
-    "Toprak2":      {"tex": "Ground054", "tile": 3.0, "tint": [0.9, 0.85, 0.78], "rough": 0.95},
-    "Rihtim":       {"tex": "PavingStones119", "tile": 3.0, "tint": [0.7, 0.67, 0.63], "rough": 0.85},
-    "Toprak":       {"tex": "Ground103", "tile": 3.0, "tint": [0.9, 0.85, 0.8], "rough": 0.95},
+    "Kaldirim":       {"set": "ph", "tex": "square_cobblestone", "tile": 2.0, "tint": [0.88, 0.86, 0.82], "rough": 1.0, "depth": 0.03},
+    "Parke":          {"set": "ph", "tex": "cobblestone_square", "tile": 1.0, "tint": [0.9, 0.9, 0.9], "rough": 1.0, "depth": 0.02},
+    "Kaldirim2":      {"set": "ph", "tex": "mossy_cobblestone", "tile": 2.0, "tint": [0.92, 0.92, 0.9], "rough": 1.0, "depth": 0.03},
+    "Toprak2":        {"set": "ph", "tex": "dirt_floor", "tile": 2.07, "tint": [0.72, 0.68, 0.62], "rough": 1.0, "depth": 0.015},
+    "Rihtim":         {"set": "ph", "tex": "square_cobblestone", "tile": 3.2, "tint": [0.8, 0.79, 0.76], "rough": 1.0, "depth": 0.03},
+    "Toprak":         {"set": "ph", "tex": "dirt_floor", "tile": 2.07, "tint": [0.8, 0.76, 0.7], "rough": 1.0, "depth": 0.015},
     # duvar paleti: neredeyse beyaz sıva dokusu boyanarak (Galata 1920: hardal, gül kurusu, aşı boyası, krem, açık yeşil, açık mavi, beyaz)
     # duvar paleti (1920 İstanbul fotoğraflarından): soluk, kirlenmiş, toprak tonları
     "Siva1":        {"tex": "Plaster007", "tile": 3.0, "tint": [0.76, 0.66, 0.51], "rough": 0.92},   # soluk hardal
@@ -44,21 +44,21 @@ MATERIALS = {
     "AhsapAsi":     {"tex": "WoodFloor051", "tile": 2.2, "tint": [0.6, 0.38, 0.3], "rough": 0.82},    # solmuş aşı boyalı ahşap
     "AhsapSari":    {"tex": "WoodFloor051", "tile": 2.2, "tint": [0.74, 0.64, 0.46], "rough": 0.82},  # solmuş sarı ahşap
     "AhsapGri":     {"tex": "WoodFloor051", "tile": 2.2, "tint": [0.5, 0.48, 0.45], "rough": 0.85},   # yıpranmış gri ahşap
-    "Tas":          {"tex": "Bricks097", "tile": 1.6, "tint": [0.9, 0.86, 0.8], "rough": 0.85},
-    "TasDuvar":     {"tex": "Bricks085", "tile": 2.0, "tint": [0.85, 0.82, 0.78], "rough": 0.9},
+    "Tas":            {"set": "ph", "tex": "beige_wall_001", "tile": 3.0, "tint": [0.74, 0.7, 0.64], "rough": 1.0, "depth": 0.006},
+    "TasDuvar":       {"set": "ph", "tex": "old_stone_wall", "tile": 2.0, "tint": [0.95, 0.93, 0.9], "rough": 1.0, "depth": 0.04},
     # çatı paleti: gerçek kil kiremit dokuları
     "Kiremit":      {"tex": "RoofingTiles012A", "tile": 2.0, "tint": [0.7, 0.52, 0.46], "rough": 0.8},   # koyu terrakota
     "Kiremit2":     {"tex": "RoofingTiles014A", "tile": 2.0, "tint": [0.78, 0.62, 0.56], "rough": 0.8},   # kızıl kahve
     "Kiremit3":     {"tex": "RoofingTiles011A", "tile": 2.0, "tint": [0.85, 0.78, 0.74], "rough": 0.82},  # koyu kızıl
-    "Kiremit4":     {"tex": "RoofingTiles006", "tile": 2.0, "tint": [0.72, 0.66, 0.62], "rough": 0.85},    # eski kahverengi
+    "Kiremit4":       {"set": "ph", "tex": "roof_09", "tile": 4.0, "tint": [1.0, 0.96, 0.94], "rough": 1.0, "depth": 0.05},
     "Kiremit5":     {"tex": "RoofingTiles014A", "tile": 2.0, "tint": [0.46, 0.43, 0.41], "rough": 0.88},   # isli, yosunlu
     "Kiremit6":     {"tex": "RoofingTiles012A", "tile": 2.0, "tint": [0.62, 0.5, 0.42], "rough": 0.88},  # soluk, tozlu
-    "Ahsap":        {"tex": "WoodFloor051", "tile": 1.5, "tint": [0.5, 0.36, 0.25], "rough": 0.75},
+    "Ahsap":          {"set": "ph", "tex": "weathered_brown_planks", "tile": 1.8, "tint": [0.7, 0.62, 0.55], "rough": 1.0, "depth": 0.01},
     "Kepenk":       {"tex": "WoodFloor051", "tile": 1.0, "tint": [0.32, 0.4, 0.34], "rough": 0.8},   # soluk yeşil panjur
     "Kepenk2":      {"tex": "WoodFloor051", "tile": 1.0, "tint": [0.45, 0.33, 0.25], "rough": 0.8},  # kahverengi panjur
     "Kepenk3":      {"tex": "WoodFloor051", "tile": 1.0, "tint": [0.55, 0.47, 0.38], "rough": 0.8},  # boyasız ahşap kafes
     "AhsapBoya":    {"tex": "WoodFloor051", "tile": 1.0, "tint": [0.78, 0.76, 0.7], "rough": 0.7},   # boyalı pencere kasası
-    "Tahta":        {"tex": "Planks037A", "tile": 2.0, "tint": [0.6, 0.48, 0.36], "rough": 0.85},
+    "Tahta":          {"set": "ph", "tex": "weathered_brown_planks", "tile": 1.8, "tint": [0.9, 0.86, 0.8], "rough": 1.0, "depth": 0.012},
     "Tente":        {"tex": "Fabric087", "tile": 1.5, "tint": [0.7, 0.28, 0.22], "rough": 0.95},
     "Tente2":       {"tex": "Fabric087", "tile": 1.5, "tint": [0.32, 0.48, 0.3], "rough": 0.95},
     "Tente3":       {"tex": "Fabric087", "tile": 1.5, "tint": [0.85, 0.75, 0.5], "rough": 0.95},
@@ -70,46 +70,58 @@ MATERIALS = {
     "Cam":          {"tex": None, "tile": 1.0, "tint": [0.07, 0.08, 0.1], "rough": 0.15},
     "CamIsik":      {"tex": None, "tile": 1.0, "tint": [1.0, 0.72, 0.38], "rough": 0.3, "emit": [1.0, 0.68, 0.32], "emit_power": 1.6},
     "Su":           {"tex": None, "tile": 1.0, "tint": [0.05, 0.12, 0.2], "rough": 0.05, "water": True},
-    "Yaprak":       {"tex": "YaprakKume", "tile": 1.0, "tint": [0.92, 0.96, 0.88], "rough": 0.7, "alpha": True},   # üretilmiş yaprak kümesi (yaprak_kumesi_uret.py)
-    "Yaprak2":      {"tex": "YaprakKume2", "tile": 1.0, "tint": [0.9, 0.95, 0.85], "rough": 0.7, "alpha": True},
+    "Yaprak":       {"tex": "YaprakKume", "tile": 1.0, "tint": [0.92, 0.96, 0.88], "rough": 0.88, "alpha": True},   # üretilmiş yaprak kümesi (yaprak_kumesi_uret.py)
+    "Yaprak2":      {"tex": "YaprakKume2", "tile": 1.0, "tint": [0.9, 0.95, 0.85], "rough": 0.88, "alpha": True},
     "ServiYaprak":  {"tex": "YaprakKume2", "tile": 1.0, "tint": [0.5, 0.62, 0.46], "rough": 0.75, "alpha": True},
     "Sarmasik":     {"tex": "LeafSet029", "tile": 1.0, "tint": [0.8, 0.95, 0.75], "rough": 0.7, "alpha": True},
     "Kabuk":        {"tex": "Bark007", "tile": 1.2, "tint": [0.8, 0.75, 0.7], "rough": 0.9},
-    "Cim":          {"tex": "Grass004", "tile": 2.0, "tint": [0.8, 0.85, 0.7], "rough": 0.95},
-    "Kursun":       {"tex": "Metal063", "tile": 4.0, "tint": [0.55, 0.58, 0.62], "rough": 0.45},
+    "Cim":            {"set": "ph", "tex": "sparse_grass", "tile": 2.0, "tint": [0.95, 1.0, 0.9], "rough": 1.0, "depth": 0.02},
+    "Kursun":       {"tex": "Metal063", "tile": 4.0, "tint": [0.4, 0.41, 0.43], "rough": 0.62},
     # --- v4 doku çeşitliliği (ambientCG): zemin
-    "ZeminToprak":  {"tex": "Ground103", "tile": 4.0, "tint": [0.55, 0.53, 0.5], "rough": 0.95},   # sıkışmış koyu toprak
-    "Cakil":        {"tex": "Ground054", "tile": 3.0, "tint": [0.66, 0.63, 0.58], "rough": 0.95},   # çakıllı açık toprak
-    "Camur":        {"tex": "Ground103", "tile": 3.0, "tint": [0.36, 0.33, 0.3], "rough": 0.6},     # nemli koyu toprak
-    "BahceCim":     {"tex": "Grass004", "tile": 2.5, "tint": [0.62, 0.66, 0.5], "rough": 0.95},
-    "Arnavut":      {"tex": "PavingStones016", "tile": 2.0, "tint": [0.8, 0.68, 0.54], "rough": 0.85},   # Arnavut kaldırımı (yokuşlar)
-    "MeydanTas":    {"tex": "PavingStones150", "tile": 2.6, "tint": [0.92, 0.9, 0.86], "rough": 0.85},
+    "ZeminToprak":    {"set": "ph", "tex": "stony_dirt_path", "tile": 2.17, "tint": [0.9, 0.88, 0.85], "rough": 1.0, "depth": 0.02},
+    "Cakil":          {"set": "ph", "tex": "dirt_floor", "tile": 2.07, "tint": [0.66, 0.62, 0.56], "rough": 1.0, "depth": 0.015},
+    "Camur":          {"set": "ph", "tex": "brown_mud", "tile": 1.3, "tint": [0.9, 0.88, 0.85], "rough": 1.0, "depth": 0.015},
+    "BahceCim":       {"set": "ph", "tex": "sparse_grass", "tile": 2.0, "tint": [0.95, 1.0, 0.9], "rough": 1.0, "depth": 0.02},
+    "Arnavut":        {"set": "ph", "tex": "cobblestone_floor_04", "tile": 1.5, "tint": [0.95, 0.93, 0.9], "rough": 1.0, "depth": 0.035},
+    "MeydanTas":      {"set": "ph", "tex": "cobblestone_large_01", "tile": 4.0, "tint": [0.95, 0.93, 0.9], "rough": 1.0, "depth": 0.03},
     # çatı aileleri: her biri ayrı doku, yukarıdan ayrı okunur
-    "KiremitYeni":     {"tex": "RoofingTiles012B", "tile": 2.0, "tint": [0.95, 0.92, 0.9], "rough": 0.8},    # yeni turuncu kiremit
-    "KiremitMarsilya": {"tex": "RoofingTiles007", "tile": 2.0, "tint": [1.3, 1.25, 1.2], "rough": 0.8},     # eskimiş Marsilya kiremidi
-    "KiremitKoyu":     {"tex": "RoofingTiles008", "tile": 2.0, "tint": [1.6, 1.5, 1.45], "rough": 0.82},    # koyu kızıl, isli
-    "KiremitYosun":    {"tex": "RoofingTiles011C", "tile": 2.0, "tint": [1.0, 1.0, 1.0], "rough": 0.85},    # yosunlu eski kiremit
-    "KiremitSolgun":   {"tex": "RoofingTiles015A", "tile": 2.0, "tint": [1.05, 0.95, 0.88], "rough": 0.85},  # solmuş gri-pembe
-    "KiremitKatran":   {"tex": "RoofingTiles013B", "tile": 2.0, "tint": [1.15, 1.12, 1.1], "rough": 0.8},   # katranlı koyu
-    "Arduvaz":         {"tex": "RoofingTiles003", "tile": 2.0, "tint": [1.05, 1.07, 1.1], "rough": 0.7},    # arduvaz (Levanten)
-    "Cinko":           {"tex": "CorrugatedSteel005", "tile": 2.5, "tint": [0.5, 0.49, 0.48], "rough": 0.78}, # paslı oluklu çinko
+    "KiremitYeni":    {"set": "ph", "tex": "clay_roof_tiles_02", "tile": 2.5, "tint": [0.95, 0.9, 0.86], "rough": 1.0, "depth": 0.05},
+    "KiremitMarsilya":  {"set": "ph", "tex": "clay_roof_tiles_03", "tile": 2.6, "tint": [1.0, 0.96, 0.92], "rough": 1.0, "depth": 0.045},
+    "KiremitKoyu":    {"set": "ph", "tex": "clay_roof_tiles", "tile": 4.0, "tint": [1.0, 0.95, 0.92], "rough": 1.0, "depth": 0.05},
+    "KiremitYosun":   {"set": "ph", "tex": "ceramic_roof_01", "tile": 3.5, "tint": [1.0, 1.0, 0.98], "rough": 1.0, "depth": 0.05},
+    "KiremitSolgun":  {"set": "ph", "tex": "roof_tiles", "tile": 2.0, "tint": [1.0, 0.97, 0.95], "rough": 1.0, "depth": 0.045},
+    "KiremitKatran":  {"set": "ph", "tex": "roof_tiles_14", "tile": 1.5, "tint": [0.95, 0.95, 0.95], "rough": 1.0, "depth": 0.04},
+    "Arduvaz":        {"set": "ph", "tex": "grey_roof_tiles_02", "tile": 1.5, "tint": [1.0, 1.0, 1.0], "rough": 1.0, "depth": 0.03},
+    "Cinko":          {"set": "ph", "tex": "worn_corrugated_iron", "tile": 1.8, "tint": [0.9, 0.9, 0.92], "rough": 1.0, "depth": 0.03},
     # cepheler: dökülen sıvalar, boyalı ve çıplak ahşap kaplama, tuğla
-    "AhsapKahve":   {"tex": "WoodSiding001", "tile": 1.8, "tint": [1.45, 1.35, 1.3], "rough": 0.85},
-    "AhsapEski":    {"tex": "WoodSiding004", "tile": 1.8, "tint": [1.3, 1.25, 1.2], "rough": 0.85},
-    "AhsapGriK":    {"tex": "WoodSiding010", "tile": 1.8, "tint": [1.2, 1.18, 1.15], "rough": 0.85},
-    "AhsapAsiK":    {"tex": "WoodSiding010", "tile": 1.8, "tint": [1.75, 1.1, 0.9], "rough": 0.85},     # solmuş aşı boyası
-    "AhsapSariK":   {"tex": "WoodSiding010", "tile": 1.8, "tint": [1.85, 1.62, 1.05], "rough": 0.85},   # solmuş sarı
-    "AhsapMaviK":   {"tex": "WoodSiding010", "tile": 1.8, "tint": [1.15, 1.32, 1.48], "rough": 0.85},   # solmuş mavi
-    "AhsapYesilK":  {"tex": "WoodSiding010", "tile": 1.8, "tint": [1.12, 1.42, 1.15], "rough": 0.85},   # solmuş yeşil
-    "SivaOkra":     {"tex": "PaintedPlaster010", "tile": 3.0, "tint": [1.4, 1.15, 0.8], "rough": 0.92},
-    "SivaGul":      {"tex": "PaintedPlaster014", "tile": 3.0, "tint": [1.25, 1.0, 0.95], "rough": 0.92},
-    "SivaKrem":     {"tex": "PaintedPlaster014", "tile": 3.0, "tint": [1.3, 1.25, 1.1], "rough": 0.92},
-    "SivaGri":      {"tex": "PaintedPlaster008", "tile": 3.0, "tint": [1.15, 1.15, 1.15], "rough": 0.92},
-    "SivaSomon":    {"tex": "PaintedPlaster016", "tile": 3.0, "tint": [1.35, 1.05, 0.9], "rough": 0.92},
-    "SivaSari":     {"tex": "PaintedPlaster016", "tile": 3.0, "tint": [1.4, 1.28, 0.85], "rough": 0.92},
-    "SivaMavi":     {"tex": "PaintedPlaster008", "tile": 3.0, "tint": [1.15, 1.25, 1.35], "rough": 0.92},
-    "SivaBeyaz":    {"tex": "PaintedPlaster014", "tile": 3.0, "tint": [1.35, 1.33, 1.28], "rough": 0.92},
-    "Tugla":        {"tex": "Bricks090", "tile": 1.8, "tint": [0.85, 0.8, 0.78], "rough": 0.9},
+    "AhsapKahve":     {"set": "ph", "tex": "weathered_plank_siding", "tile": 1.57, "tint": [1.0, 0.97, 0.94], "rough": 1.0, "depth": 0.015},
+    "AhsapEski":      {"set": "ph", "tex": "weathered_brown_planks", "tile": 1.8, "tint": [1.0, 0.97, 0.94], "rough": 1.0, "depth": 0.012},
+    "AhsapGriK":      {"set": "ph", "tex": "distressed_painted_planks", "tile": 1.6, "tint": [0.95, 0.95, 0.95], "rough": 1.0, "depth": 0.012},
+    "AhsapAsiK":      {"set": "ph", "tex": "wood_peeling_paint_weathered", "tile": 0.76, "tint": [1.0, 0.95, 0.92], "rough": 1.0, "depth": 0.01},
+    "AhsapSariK":     {"set": "ph", "tex": "raw_plank_wall", "tile": 1.87, "tint": [0.95, 0.9, 0.82], "rough": 1.0, "depth": 0.012},
+    "AhsapMaviK":     {"set": "ph", "tex": "blue_painted_planks", "tile": 1.0, "tint": [0.85, 0.92, 0.95], "rough": 1.0, "depth": 0.012},
+    "AhsapYesilK":    {"set": "ph", "tex": "green_rough_planks", "tile": 1.5, "tint": [0.9, 0.95, 0.9], "rough": 1.0, "depth": 0.012},
+    "SivaOkra":       {"set": "ph", "tex": "yellow_plaster", "tile": 2.0, "tint": [1.0, 0.86, 0.68], "rough": 1.0, "depth": 0.008},
+    "SivaGul":        {"set": "ph", "tex": "peeling_painted_wall", "tile": 1.8, "tint": [1.0, 0.9, 0.9], "rough": 1.0, "depth": 0.012},
+    "SivaKrem":       {"set": "ph", "tex": "white_stucco", "tile": 2.0, "tint": [0.96, 0.9, 0.8], "rough": 1.0, "depth": 0.008},
+    "SivaGri":        {"set": "ph", "tex": "worn_plaster_wall", "tile": 1.8, "tint": [0.95, 0.95, 0.95], "rough": 1.0, "depth": 0.012},
+    "SivaSomon":      {"set": "ph", "tex": "peeling_painted_wall", "tile": 1.8, "tint": [1.0, 0.98, 0.95], "rough": 1.0, "depth": 0.012},
+    "SivaSari":       {"set": "ph", "tex": "yellow_plaster", "tile": 2.0, "tint": [1.0, 0.97, 0.88], "rough": 1.0, "depth": 0.008},
+    "SivaMavi":       {"set": "ph", "tex": "blue_plaster_weathered", "tile": 2.0, "tint": [0.82, 0.88, 0.88], "rough": 1.0, "depth": 0.01},
+    "SivaBeyaz":      {"set": "ph", "tex": "painted_plaster_wall", "tile": 2.0, "tint": [0.92, 0.9, 0.86], "rough": 1.0, "depth": 0.006},
+    "Tugla":          {"set": "ph", "tex": "medieval_red_brick", "tile": 2.0, "tint": [0.95, 0.92, 0.9], "rough": 1.0, "depth": 0.02},
+    "SivaYosun":      {"set": "ph", "tex": "worn_mossy_plasterwall", "tile": 1.8, "tint": [0.95, 0.95, 0.92], "rough": 1.0, "depth": 0.012},
+    "SivaAsi":        {"set": "ph", "tex": "red_plaster_weathered", "tile": 2.0, "tint": [0.95, 0.9, 0.88], "rough": 1.0, "depth": 0.01},
+    "SivaDokuk":      {"set": "ph", "tex": "damaged_plaster", "tile": 1.85, "tint": [0.95, 0.93, 0.9], "rough": 1.0, "depth": 0.02},
+    "CinkoPas":       {"set": "ph", "tex": "rusty_corrugated_iron", "tile": 2.0, "tint": [1.0, 1.0, 1.0], "rough": 1.0, "depth": 0.03},
+    "TramKirmizi":  {"tex": "Plaster007", "tile": 2.0, "tint": [0.55, 0.12, 0.1], "rough": 0.45},
+    "TramKrem":     {"tex": "Plaster007", "tile": 2.0, "tint": [0.86, 0.8, 0.66], "rough": 0.45},
+    "Deri":         {"tex": "Fabric087", "tile": 1.0, "tint": [0.18, 0.13, 0.1], "rough": 0.6},
+    "AtKil":        {"tex": "Fabric087", "tile": 0.8, "tint": [0.22, 0.13, 0.08], "rough": 0.7},
+    "AtYele":       {"tex": "Fabric087", "tile": 0.5, "tint": [0.1, 0.07, 0.05], "rough": 0.8},
+    "KayikBoya":    {"set": "ph", "tex": "blue_painted_planks", "tile": 1.0, "tint": [0.85, 0.9, 0.95], "rough": 1.0, "depth": 0.005},
+    "VapurSiyah":   {"tex": "Metal063", "tile": 3.0, "tint": [0.12, 0.12, 0.13], "rough": 0.5},
+    "VapurBeyaz":   {"tex": "Plaster007", "tile": 3.0, "tint": [0.92, 0.9, 0.85], "rough": 0.5},
     "UzakSiva":     {"tex": "Plaster002", "tile": 6.0, "tint": [0.82, 0.78, 0.72], "rough": 0.95},
 }
 
@@ -162,12 +174,14 @@ class Mesh:
 
     def quad(self, a, b, c, d, mat, normal=None): self.poly([a, b, c, d], mat, normal)
 
-    def card(self, pts, mat, normal):
-        """Doku kartı: 4 köşeye dokunun tamamı (0..1) yayılır, iki yüzlü (yaprak kümeleri için)."""
+    def card(self, pts, mat, normal, center=None):
+        """Doku kartı: 4 köşeye dokunun tamamı (0..1) yayılır, iki yüzlü (yaprak kümeleri için).
+        center verilirse köşe normalleri taç merkezinden dışa bakar (iki yüz de): taç tek tek kart değil, hacimli kütle gibi gölgelenir."""
         normal = norm(normal)
         uvs = [(0, 0), (0, 1), (1, 1), (1, 0)]
         for nn, order in ((normal, (0, 1, 2, 3)), (mul(normal, -1), (3, 2, 1, 0))):
-            idx = [self._vert(pts[i], nn, uvs[i]) for i in order]
+            vn = [norm(add(mul(norm(add(sub(pts[i], center), (0, 0.6, 0))), 0.55), mul(nn, 0.45))) if center else nn for i in range(4)]
+            idx = [self._vert(pts[i], vn[i], uvs[i]) for i in order]
             tl = self.tris.setdefault(mat, [])
             for a, b, c in ((idx[0], idx[1], idx[2]), (idx[0], idx[2], idx[3])):
                 pa, pb, pc = self.v[a], self.v[b], self.v[c]
@@ -415,7 +429,7 @@ def skyline(meshes):
 
 def tree(m, x, y, z, kind, rnd):
     """Ağaç: gövde (kabuk) + dallar + yaprak kartları (çapraz düzlemler, saydam yaprak dokusu)."""
-    def leaf_card(cx, cy, cz, size, mat, out):
+    def leaf_card(cx, cy, cz, size, mat, out, center=None):
         # kart, dışa bakan normale dik; üst kenarı yukarı (dokudaki dal tabanı aşağıda kalır)
         nx, ny, nz = out
         up = (0, 1, 0)
@@ -424,7 +438,7 @@ def tree(m, x, y, z, kind, rnd):
         if u[1] < 0: u = mul(u, -1)
         h = size / 2
         P = lambda a, b: (cx + r[0] * a + u[0] * b, cy + r[1] * a + u[1] * b, cz + r[2] * a + u[2] * b)
-        m.card([P(-h, -h), P(-h, h), P(h, h), P(h, -h)], mat, (nx, ny, nz))
+        m.card([P(-h, -h), P(-h, h), P(h, h), P(h, -h)], mat, (nx, ny, nz), center)
 
     if kind == "servi":
         h = rnd.uniform(9, 13); r = rnd.uniform(0.9, 1.25)
@@ -443,7 +457,7 @@ def tree(m, x, y, z, kind, rnd):
             for a in range(4):
                 ang = rnd.uniform(0, 2 * math.pi)
                 o = (math.cos(ang), rnd.uniform(-0.1, 0.25), math.sin(ang))
-                leaf_card(x + o[0] * rr * 0.45, yy, z + o[2] * rr * 0.45, rr * 2.0 + 0.3, "ServiYaprak", o)
+                leaf_card(x + o[0] * rr * 0.45, yy, z + o[2] * rr * 0.45, rr * 2.0 + 0.3, "ServiYaprak", o, (x, yy - 0.3, z))
         return
     # çınar / incir: kalın gövde, dallar, yaprak kümesi kartlarından düzensiz taç
     big = kind == "cinar"
@@ -472,12 +486,14 @@ def tree(m, x, y, z, kind, rnd):
     # her lob bir küme bulutu: yüzeye yakın kartlar dışa bakar, içtekiler rastgele (taç dolu görünsün)
     mats = ("Yaprak", "Yaprak2")
     for (lx, ly, lz, lr) in lobes:
-        for k in range(16 if big else 10):
-            th = rnd.uniform(0, 2 * math.pi); ph = math.acos(rnd.uniform(-0.55, 1.0))
+        # taç hacmine dağılmış, rastgele yönlü, daha küçük ve çok kartlar: dışa bakan kabuk (köşeli küre) görünümü olmaz
+        for k in range(34 if big else 18):
+            th = rnd.uniform(0, 2 * math.pi); ph = math.acos(rnd.uniform(-0.5, 1.0))
             d = (math.sin(ph) * math.cos(th), math.cos(ph), math.sin(ph) * math.sin(th))
-            rr = lr * rnd.uniform(0.55, 1.0)
+            rr = lr * (rnd.random() ** 0.5) * 1.05
             px, py, pz = lx + d[0] * rr, ly + d[1] * rr * 0.75, lz + d[2] * rr
-            leaf_card(px, py, pz, rnd.uniform(2.2, 3.0) if big else rnd.uniform(1.4, 1.9), rnd.choice(mats), d)
+            o = norm((rnd.uniform(-1, 1), rnd.uniform(-0.3, 1.0), rnd.uniform(-1, 1)))
+            leaf_card(px, py, pz, rnd.uniform(1.5, 2.1) if big else rnd.uniform(1.0, 1.4), rnd.choice(mats), o, (x, cy0 - Ry * 0.2, z))
 
 
 # ======================================================================================
@@ -485,7 +501,20 @@ def tree(m, x, y, z, kind, rnd):
 #  Arazi kesintisiz yükselen bir tepe; sokaklar kıvrılarak tırmanır; binalar sokağa göre döner,
 #  eğime oturur (yokuş aşağı tarafta taş temel), kümeler arasında boş arsa ve bahçeler kalır.
 # ======================================================================================
-X0, X1, ZP0, ZP1 = -72.0, 72.0, -50.0, 62.0   # oynanabilir alan
+# Sıkıştırma (oyuncu geri bildirimi: "biraz daha kompakt"): rıhtım caddesinin kuzeyi %85 ölçekle toplanır.
+# Sokak düzeni, kotlar ve yerleşim aynı kalır; arazi H() aynı dönüşümün tersinden okunur.
+KMP, Z_PIVOT = 0.85, -26.0
+
+
+def T(x, z):
+    return (x * KMP, z if z < Z_PIVOT else Z_PIVOT + (z - Z_PIVOT) * KMP)
+
+
+def Tinv(x, z):
+    return (x / KMP, z if z < Z_PIVOT else Z_PIVOT + (z - Z_PIVOT) / KMP)
+
+
+X0, X1, ZP0, ZP1 = -72.0 * KMP, 72.0 * KMP, -50.0, T(0, 62.0)[1]   # oynanabilir alan
 Z_SEA = -50.0                                  # rıhtım duvarı
 Z_APRON = -36.0                                # apronun kuzey kenarı (rıhtım caddesi başlar)
 
@@ -513,6 +542,7 @@ _FL = []
 
 
 def H(x, z):
+    x, z = Tinv(x, z)
     if not _FL: _FL.extend(H0(c[0], c[1]) for c in FLATS)
     h = H0(x, z)
     for (cx, cz, ri, ro), lv in zip(FLATS, _FL):
@@ -534,7 +564,7 @@ STREETS = {
     "UstSokakDogu": (4.0, "Arnavut", [(28, 44), (50, 41), (72, 43), (180, 40)], "sokak"),
     "MeydanGecidi": (4.0, "Arnavut", [(-30, -27), (-29.5, -20), (-29, -12)], "gecit"),
     "KahveGecidi": (3.5, "Arnavut", [(-16, 10.5), (-9, 11.5), (-2.5, 10.5)], "gecit"),
-    "LimanArkasi": (3.2, "Arnavut", [(33, -27), (32, -18), (28, -9)], "gecit"),
+    "LimanArkasi": (3.2, "Arnavut", [(33, -27), (32, -18), (29.5, -12.5)], "gecit"),
     "BatiDis": (5.0, "Arnavut", [(-104, -27), (-108, 0), (-98, 22), (-106, 42), (-97, 76), (-103, 106), (-98, 140)], "yokus"),
     "DoguDis": (5.0, "Arnavut", [(106, -27), (100, 0), (108, 22), (99, 42), (106, 76), (99, 106), (104, 140)], "yokus"),
     "Pera1": (4.5, "Arnavut", [(-180, 78), (-60, 74), (0, 80), (60, 75), (180, 79)], "sokak"),
@@ -544,9 +574,9 @@ STREETS = {
     "Pera_Bag2": (4.0, "Arnavut", [(36, 74), (44, 90), (38, 104), (46, 130)], "yokus"),
 }
 # meydanlar: (ad, merkez x, z, yarıçap, malzeme)
-PLAZAS = [("Meydan", -28.0, 0.0, 13.5, "MeydanTas"), ("Kule_Meydani", 12.0, 52.0, 15.0, "Kaldirim2")]
+PLAZAS = [(n, *T(x, z), r * KMP, m) for (n, x, z, r, m) in [("Meydan", -28.0, 0.0, 13.5, "MeydanTas"), ("Kule_Meydani", 12.0, 52.0, 15.0, "Kaldirim2")]]
 # boş bırakılacak alanlar (bina yok): meydanlar, kule, hazire, karakol, kahvehane, bahçeler
-KEEP_OUT = [(-28, 0, 15.5), (12, 52, 16.5), (-14, 49, 11.5), (-15, 31, 7.0), (38, 13, 5.0), (60, -15, 6.5), (-62, 4, 6.0)]
+KEEP_OUT = [(*T(x, z), r * KMP) for (x, z, r) in [(-28, 0, 15.5), (12, 52, 16.5), (-14, 49, 11.5), (-15, 31, 7.0), (38, 13, 5.0), (60, -15, 6.5), (-62, 4, 6.0)]]
 
 
 def catmull(pts, step=1.0):
@@ -568,7 +598,7 @@ _SAMPLES = {}
 
 
 def street_samples(name):
-    if name not in _SAMPLES: _SAMPLES[name] = catmull(STREETS[name][2])
+    if name not in _SAMPLES: _SAMPLES[name] = catmull([T(*p) for p in STREETS[name][2]])
     return _SAMPLES[name]
 
 
@@ -659,9 +689,14 @@ def _inside(p, P):
 OCC = []        # dolu taban çokgenleri
 
 
-def clear(P, margin=0.5):
+GAP = -0.8      # binalar arası en az 0,8 m (çatı saçakları komşu duvara girmesin)
+
+
+def clear(P, margin=0.5, gap=None, ignore=()):
+    g = GAP if gap is None else gap
     for Q in OCC:
-        if overlap(P, Q): return False
+        if any(Q is I for I in ignore): continue
+        if overlap(P, Q, tol=g): return False
     pts = _poly_pts(P)
     for (cx, cz, r) in KEEP_OUT:
         if any(math.hypot(p[0] - cx, p[1] - cz) < r for p in pts): return False
@@ -710,7 +745,7 @@ def ground(meshes):
     for x in range(-68, 72, 9):
         q.box(x - 0.18, 0.0, Z_SEA + 0.3, x + 0.18, 0.55, Z_SEA + 0.66, "Demir")
     meshes.append(q)
-    for name, (x0, x1, z0) in (("Iskele_Bati", (-57.0, -52.0, Z_SEA - 12.0)), ("Iskele_Orta", (-14.0, -10.0, Z_SEA - 7.0))):
+    for name, (x0, x1, z0) in (("Iskele_Bati", (-57.0 * KMP, -57.0 * KMP + 5.0, Z_SEA - 12.0)), ("Iskele_Orta", (-14.0 * KMP, -14.0 * KMP + 4.0, Z_SEA - 7.0))):
         p = Mesh(name)
         p.box(x0, -0.25, z0, x1, 0.0, Z_SEA, "Tahta", faces="YxXz")
         for x in (x0 + 0.3, x1 - 0.3):
@@ -805,14 +840,14 @@ ROOF_POOLS = {
     "kucuk": ["KiremitMarsilya", "KiremitYosun", "KiremitYeni", "KiremitKatran", "Kiremit4", "KiremitKoyu", "Cinko"],
     "levanten": ["Arduvaz", "KiremitYeni", "KiremitMarsilya", "KiremitKatran", "KiremitKoyu", "KiremitYosun"],
     "han": ["Kursun", "KiremitYosun", "KiremitKoyu", "Kiremit4"],
-    "dukkan": ["Cinko", "KiremitSolgun", "KiremitYeni", "KiremitYosun", "KiremitMarsilya"],
+    "dukkan": ["Cinko", "KiremitSolgun", "KiremitYeni", "KiremitYosun", "KiremitMarsilya", "CinkoPas"],
 }
 WALL_POOLS = {
     "osmanli": ["AhsapKahve", "AhsapEski", "AhsapGriK", "AhsapAsiK", "AhsapSariK", "AhsapMaviK", "AhsapYesilK"],
-    "levanten": ["SivaOkra", "SivaGul", "SivaKrem", "SivaGri", "SivaSomon", "SivaSari", "SivaMavi", "SivaBeyaz"],
+    "levanten": ["SivaOkra", "SivaGul", "SivaKrem", "SivaGri", "SivaSomon", "SivaSari", "SivaMavi", "SivaBeyaz", "SivaAsi", "SivaDokuk", "SivaYosun"],
     "han": ["Tas", "TasDuvar", "Tugla"],
     "dukkan": ["SivaOkra", "SivaKrem", "Tugla", "AhsapEski", "SivaGri", "AhsapAsiK", "SivaSomon"],
-    "kucuk": ["SivaGul", "SivaKrem", "SivaSari", "Tugla", "AhsapGriK", "SivaMavi", "AhsapKahve", "SivaBeyaz"],
+    "kucuk": ["SivaGul", "SivaKrem", "SivaSari", "Tugla", "AhsapGriK", "SivaMavi", "AhsapKahve", "SivaBeyaz", "SivaAsi", "SivaYosun", "SivaDokuk"],
 }
 
 
@@ -889,6 +924,9 @@ def front_on_street(street, x_target, side, extra=0.7, z_hint=None):
 HEROES = {}     # kahraman yapıların yerel çerçeveleri (eşya ve siviller için)
 
 
+HERO_WARN = []
+
+
 def hero(meshes, name, cx, cz, fx, fz, w, d, build, y0=None):
     ox, oz, a = frame_front(cx, cz, fx, fz, w)
     y = H(cx, cz) + 0.08 if y0 is None else y0
@@ -900,36 +938,78 @@ def hero(meshes, name, cx, cz, fx, fz, w, d, build, y0=None):
     return ox, oz, a, y
 
 
+def hero_ok(P):
+    """Kahraman yapı denetimi: sokaklara ve komşu binalara değmesin (koruma alanları bilerek yok sayılır)."""
+    if any(overlap(P, Q, tol=-0.5) for Q in OCC): return False
+    pts = _poly_pts(P)
+    for name, (w, _, _, _) in STREETS.items():
+        S = street_samples(name); lim = w / 2 + 0.3
+        for i in range(len(S) - 1):
+            a, b = S[i], S[i + 1]
+            if abs(a[0] - pts[0][0]) > 60 or abs(a[1] - pts[0][1]) > 60: continue
+            if _inside(a, P) or any(_seg_dist(p, a, b) < lim for p in pts): return False
+    return True
+
+
+def fit_hero(meshes, name, cands, make):
+    """Adaylar (cx, cz, fx, fz, w, d) sırayla denenir; sokağa ve komşuya değmeyen ilk aday kurulur."""
+    for (cx, cz, fx, fz, w, d) in cands:
+        ox, oz, a = frame_front(cx, cz, fx, fz, w)
+        if hero_ok(rect_poly(ox, oz, a, 0, 0, w, d)):
+            return hero(meshes, name, cx, cz, fx, fz, w, d, make(w, d))
+    cx, cz, fx, fz, w, d = cands[-1]
+    HERO_WARN.append(name)
+    return hero(meshes, name, cx, cz, fx, fz, w, d, make(w, d))
+
+
+def street_cands(street, xs, side, sizes, z_hint=None):
+    out = []
+    for (w, d) in sizes:
+        for x in xs:
+            cx, cz, fx, fz = front_on_street(street, x, side, z_hint=z_hint)
+            out.append((cx, cz, fx, fz, w, d))
+    return out
+
+
 def buildings(meshes):
-    # ---- kahraman yapılar (elle yerleşir)
-    cx, cz, fx, fz = front_on_street("RihtimCaddesi", 16, +1)
-    hero(meshes, "Liman_Idaresi", cx, cz, fx, fz, 24, 14, lambda t, y: courtyard(t, "Liman_Idaresi", 0, 0, 24, 14, 6, 3.5, 18, 10.5, "levanten", 3, y,
-         gates=[("S", 12, 3.2), ("E", 7, 2.0)], mat="SivaKrem", seed=51, floors_side=2, roof="teras"))
-    cx, cz, fx, fz = front_on_street("RihtimCaddesi", -66, +1)
-    hero(meshes, "Han", cx, cz, fx, fz, 20, 15, lambda t, y: courtyard(t, "Han", 0, 0, 20, 15, 4, 4, 16, 15, "han", 2, y,
-         gates=[("S", 10, 3.0)], mat="Tas", seed=71, roof="kirma", roofm="Kursun"))
-    hero(meshes, "Ambar_Bati", -36, -44.5, 0, -1, 16, 8.0, lambda t, y: K(t, "Ambar_Bati", 0, 0, 16, 8, "han", 1, y0=y, mat="TasDuvar", roof="besik", roofm="Cinko", doors="SN"), y0=0.0)
-    hero(meshes, "Ambar_Dogu", 40, -44.5, 0, -1, 14, 7.5, lambda t, y: K(t, "Ambar_Dogu", 0, 0, 14, 7.5, "han", 1, y0=y, mat="Tugla", roof="besik", roofm="Cinko", doors="SN"), y0=0.0)
-    hero(meshes, "Kahvehane", -13.5, 2.0, -1, 0.05, 10, 8, lambda t, y: (K(t, "Kahvehane", 0, 0, 10, 8, "dukkan", 2, y0=y, mat="AhsapEski", roofm="KiremitYosun"),
-                                                                          pergola(t, 0.8, y, -4.6, 9.2, -0.4)))
-    hero(meshes, "Karakol", 24, -7.2, -0.12, -1, 24, 20, lambda t, y: courtyard(t, "Karakol", 0, 0, 24, 20, 5, 5, 19, 15, "levanten", 2, y,
-         gates=[("S", 12, 3.2), ("W", 10, 2.0)], mat="SivaOkra", seed=61, roof="kirma", roofm="KiremitKoyu"))
-    cx, cz, fx, fz = front_on_street("KonturSokagi", 13, +1)
-    hero(meshes, "Siginak_Evi", cx, cz, fx, fz, 10, 8, lambda t, y: K(t, "Siginak_Evi", 0, 0, 10, 8, "osmanli", 2, y0=y, mat="AhsapGriK", roofm="KiremitYosun"))
+    # ---- kahraman yapılar: aday konum ve boyutlar arasından sokağa/komşuya değmeyen ilki
+    rng = lambda c, span, st: [c + k * st for k in range(0, int(span / st) + 1)] + [c - k * st for k in range(1, int(span / st) + 1)]
+    fit_hero(meshes, "Liman_Idaresi", street_cands("RihtimCaddesi", rng(14, 8, 1), +1, [(22, 14), (20, 13), (18, 12)]),
+             lambda w, d: (lambda t, y: courtyard(t, "Liman_Idaresi", 0, 0, w, d, 5, 3.4, w - 5, d - 3.4, "levanten", 3, y,
+                                                  gates=[("S", w / 2, 3.2), ("E", d / 2, 2.0)], mat="SivaKrem", seed=51, floors_side=2, roof="teras")))
+    fit_hero(meshes, "Han", street_cands("RihtimCaddesi", rng(-58, 8, 1), +1, [(20, 15), (18, 14), (16, 13)]),
+             lambda w, d: (lambda t, y: courtyard(t, "Han", 0, 0, w, d, 4, 4, w - 4, d, "han", 2, y, gates=[("S", w / 2, 3.0)], mat="Tas", seed=71, roof="kirma", roofm="Kursun")))
+    hero(meshes, "Ambar_Bati", *T(-36, -44.5), 0, -1, 16, 8.0, lambda t, y: K(t, "Ambar_Bati", 0, 0, 16, 8, "han", 1, y0=y, mat="TasDuvar", roof="besik", roofm="Cinko", doors="SN"), y0=0.0)
+    hero(meshes, "Ambar_Dogu", *T(40, -44.5), 0, -1, 14, 7.5, lambda t, y: K(t, "Ambar_Dogu", 0, 0, 14, 7.5, "han", 1, y0=y, mat="Tugla", roof="besik", roofm="CinkoPas", doors="SN"), y0=0.0)
+    kc = [(*T(-12.2 + dx, 2.0 + dz), -1, 0.05, w, d) for (w, d) in ((10, 8), (10, 7), (9, 6.5)) for dx in (0, -1, -2, -3, -4, -5, -6, -7) for dz in (0, -2, 2, 4, -4)]
+    fit_hero(meshes, "Kahvehane", kc, lambda w, d: (lambda t, y: (K(t, "Kahvehane", 0, 0, w, d, "dukkan", 2, y0=y, mat="AhsapEski", roofm="KiremitYosun"),
+                                                                    pergola(t, 0.8, y, -4.6, w - 0.8, -0.4))))
+    kk = [(*T(24 + dx, -6.6 + dz), -0.12, -1, w, d) for (w, d) in ((24, 20), (22, 18), (20, 17)) for dx in (0, -2, 2, -4) for dz in (0, 1.5, 3)]
+    fit_hero(meshes, "Karakol", kk, lambda w, d: (lambda t, y: courtyard(t, "Karakol", 0, 0, w, d, 5, 5, w - 5, d - 5, "levanten", 2, y,
+                                                                         gates=[("S", w / 2, 3.2), ("W", d / 2, 2.0)], mat="SivaOkra", seed=61, roof="kirma", roofm="KiremitKoyu")))
+    fit_hero(meshes, "Siginak_Evi", street_cands("KonturSokagi", rng(13 * KMP, 10, 1), +1, [(10, 8), (9, 7)]),
+             lambda w, d: (lambda t, y: K(t, "Siginak_Evi", 0, 0, w, d, "osmanli", 2, y0=y, mat="AhsapGriK", roofm="KiremitYosun")))
     # simge yapılar: yukarıdan bakışta haritaya kimlik verir
-    cx, cz, fx, fz = front_on_street("BatiYokusu", -47, +1, z_hint=8)
-    hero(meshes, "Hamam", cx, cz, fx, fz, 12, 17, lambda t, y: (K(t, "Hamam_Sicaklik", 0, 6, 12, 17, "han", 1, y0=y, mat="Tas", roof="kubbe", hamam=True, doors=""),
-                                                                 K(t, "Hamam_Sogukluk", 1.5, 0, 10.5, 6.2, "dukkan", 1, y0=y, mat="SivaBeyaz", roof="kirma", roofm="Kursun", doors="S")))
-    cx, cz, fx, fz = front_on_street("KonturSokagi", -42, -1)
-    hero(meshes, "Mescit", cx, cz, fx, fz, 9, 9, lambda t, y: (K(t, "Mescit", 0, 0, 9, 9, "han", 1, y0=y, mat="SivaBeyaz", roof="kubbe", doors="S"),
-                                                               portico(t, 0, y, -2.6, 9, 0), minaret(t, 9.9, y, 7.8, 17.0)))
-    cx, cz, fx, fz = front_on_street("UstSokakDogu", 56, +1)
-    hero(meshes, "Kilise", cx, cz, fx, fz, 11, 18, lambda t, y: (K(t, "Kilise", 0, 0, 11, 18, "levanten", 2, y0=y, mat="SivaGri", roof="besik", roofm="Arduvaz", doors="S"),
-                                                                 belltower(t, 11.2, y, 0.0, 3.6, 17.0)))
-    tower(meshes, 12, 52, 4.6, H(12, 52))
-    OCC.append(rect_poly(12 - 5.5, 52 - 5.5, 0, 0, 0, 11, 11))
-    fountain(meshes, -28, H(-28, 0) + 0.12, 0)
-    hazire(meshes, -14, 49, 9.5)
+    hc = [c for sz in ([(12, 17)], [(11, 15)], [(10, 13)]) for side in (+1, -1) for zh in range(-8, 32, 2)
+          for c in street_cands("BatiYokusu", [-48 * KMP], side, sz, z_hint=T(0, zh)[1])]
+    hc += [c for sz in ([(12, 15)], [(10, 13)]) for side in (+1, -1) for c in street_cands("KonturSokagi", rng(-58 * KMP, 12, 1.5), side, sz)]
+    fit_hero(meshes, "Hamam", hc,
+             lambda w, d: (lambda t, y: (K(t, "Hamam_Sicaklik", 0, d * 0.35, w, d, "han", 1, y0=y, mat="Tas", roof="kubbe", hamam=True, doors=""),
+                                         K(t, "Hamam_Sogukluk", 1.5, 0, w - 1.5, d * 0.35 + 0.2, "dukkan", 1, y0=y, mat="SivaBeyaz", roof="kirma", roofm="Kursun", doors="S"))))
+    mc = street_cands("KonturSokagi", rng(-42 * KMP, 14, 1.5), -1, [(9, 9), (8, 8)])
+    mc += street_cands("KonturSokagi", rng(-30 * KMP, 20, 1.5), +1, [(9, 9), (8, 8)])
+    mc += [c for zh in range(20, 50, 2) for c in street_cands("BatiYokusu", [-48 * KMP], -1, [(9, 9)], z_hint=T(0, zh)[1])]
+    mc += street_cands("UstSokakBati", rng(-70 * KMP, 15, 1.5), -1, [(9, 9)])
+    fit_hero(meshes, "Mescit", mc,
+             lambda w, d: (lambda t, y: (K(t, "Mescit", 0, 0, w, d, "han", 1, y0=y, mat="SivaBeyaz", roof="kubbe", doors="S"),
+                                         portico(t, 0, y, -2.6, w, 0), minaret(t, w + 0.9, y, d - 1.2, 17.0))))
+    fit_hero(meshes, "Kilise", street_cands("UstSokakDogu", rng(56 * KMP, 10, 1), +1, [(11, 18), (10, 16)]),
+             lambda w, d: (lambda t, y: (K(t, "Kilise", 0, 0, w, d, "levanten", 2, y0=y, mat="SivaGri", roof="besik", roofm="Arduvaz", doors="S"),
+                                         belltower(t, w + 0.2, y, 0.0, 3.6, 17.0))))
+    tx_, tz_ = T(12, 52); tower(meshes, tx_, tz_, 4.6, H(tx_, tz_))
+    OCC.append(rect_poly(tx_ - 5.5, tz_ - 5.5, 0, 0, 0, 11, 11))
+    fx_, fz_ = T(-28, 0); fountain(meshes, fx_, H(fx_, fz_) + 0.12, fz_)
+    hazire(meshes, *T(-14, 49), 8.2)
     # ---- sokak boyunca parseller: kümeler (3-5 bina), arada boş arsa/bahçe
     rnd = random.Random(1920)
     detailed = Mesh("Arka_Binalar", collide=False)   # oynanabilir alan dışı: sade bina, tek ağ
@@ -941,7 +1021,7 @@ def buildings(meshes):
             if name == "RihtimCaddesi" and side == -1: continue       # güney yüzü apron (açık)
             lots(meshes, detailed, name, side, rnd)
     infill(meshes, detailed, rnd)
-    fill_voids(rnd)
+    # bağımsız (binasız) bahçeler kaldırıldı: bahçe yalnızca bir binanın arkasında olur (oyuncu geri bildirimi)
     meshes.append(BG_GARDEN)
     meshes.append(detailed); meshes.append(GARDEN_MESH)
     life(rnd)
@@ -980,9 +1060,10 @@ def life(rnd):
                 laundry_span(ea, eb, H(*S[i]) + rnd.uniform(4.6, 6.4), rnd); n += 1; acc = 0.0
     for (x, z, ang, mat) in ((-39.6, -5, math.pi / 2, "Tente"), (-39.6, 0, math.pi / 2, "Tente3"), (-39.6, 5, math.pi / 2, "Tente2"),
                              (-34, 11, 0.3, "Tente3"), (-22, 11.5, -0.2, "Tente"), (-19, -9.5, 0.5, "Tente2")):
-        awning(x, z, ang, 2.6, 2.0, mat)
+        x, z = T(x, z); awning(x, z, ang, 2.6, 2.0, mat)
     for (x, z, ang) in ((-44, -40, 0.2), (-18, -43, 1.6), (12, -40.5, -0.1), (34, -43, 1.5), (58, -40, 0.4), (-60, -33, 0.0),
                         (-36, -24.5, 0.1), (20, -23.8, 3.0), (-52, 14, 1.4), (46, 12, 1.7), (-40, 4.5, 1.57), (8, 40, 0.2)):
+        x, z = T(x, z)
         if not _occupied(x, z, 0.2): cart(x, z, ang, rnd)
 
 
@@ -1043,10 +1124,10 @@ def lots(meshes, bg, street, side, rnd):
             ww = rnd.uniform(3.6, min(6.5, w * 0.6)); wd2 = rnd.uniform(4.0, 7.0)
             wx0 = {"L": 0.0 if rnd.random() < 0.5 else w - ww, "T": (w - ww) / 2, "U": 0.0}[shape]
             Pw = rect_poly(ox, oz, a, wx0, d - 0.1, wx0 + ww, d + wd2)
-            if clear(Pw): wing = (wx0, ww, wd2, Pw)
+            if clear(Pw, ignore=(P,), gap=0.15): wing = (wx0, ww, wd2, Pw)
             if wing and shape == "U" and w > 2 * ww + 1.5:
                 Pw2 = rect_poly(ox, oz, a, w - ww, d - 0.1, w, d + wd2)
-                if clear(Pw2): wing2 = (w - ww, ww, wd2, Pw2)
+                if clear(Pw2, ignore=(P, Pw), gap=0.15): wing2 = (w - ww, ww, wd2, Pw2)
         OCC.append(P)
         if wing: OCC.append(wing[3])
         if wing2: OCC.append(wing2[3])
@@ -1056,7 +1137,7 @@ def lots(meshes, bg, street, side, rnd):
             gx0, gx1 = (wing[0] + wing[1], w) if wing and wing[0] == 0.0 else ((0.0, wing[0]) if wing else (0.0, w))
             if gx1 - gx0 > 3.0:
                 Pg = rect_poly(ox, oz, a, gx0, d, gx1, d + gd)
-                if clear(Pg, margin=0.3):
+                if clear(Pg, margin=0.3, gap=-0.3, ignore=(P,) + ((wing[3],) if wing else ()) + ((wing2[3],) if wing2 else ())):
                     OCC.append(Pg)
                     garden(GARDEN_MESH if inside else bg, ox, oz, a, gx0 + 0.15, d, gx1 - 0.15, d + gd, rnd.choice([1.0, 1.9, 1.9]), rnd)
                     gc = L2W(ox, oz, a, (gx0 + gx1) / 2, d + gd / 2)
@@ -1080,7 +1161,7 @@ def lots(meshes, bg, street, side, rnd):
             tmp = []
             podium(tmp, nm, ox, oz, a, w, d, y)
             for m in tmp: merge(bg, m)
-        s += w + rnd.choice([0.0, 0.0, 0.0, 0.4, 1.2]); run += 1
+        s += w + rnd.uniform(0.9, 1.8); run += 1
 
 
 def wall_line(m, p0, p1, h, mat="TasDuvar", cap="Tas", t=0.3):
@@ -1170,7 +1251,7 @@ def fill_voids(rnd):
 BG_GARDEN = Mesh("Arka_Bahceler", collide=False)
 
 
-def infill(meshes, bg, rnd, tries=2600):
+def infill(meshes, bg, rnd, tries=7000):
     """Sokak parsellerinden sonra kalan boşluklar: arka sıra evler, ahır/kulübe, en yakın sokağa döner."""
     for _ in range(tries):
         x = rnd.uniform(-176, 176); z = rnd.uniform(Z_APRON + 12, 150)
@@ -1187,7 +1268,7 @@ def infill(meshes, bg, rnd, tries=2600):
         w = rnd.uniform(4.0, 6.0) if small else rnd.uniform(6.5, 10.0); d = rnd.uniform(4.0, 5.5) if small else rnd.uniform(8.0, 11.0)
         ox, oz, a = frame_front(x, z, fx, fz, w)
         P = rect_poly(ox, oz, a, 0, 0, w, d)
-        if not clear(P, margin=0.8): continue
+        if not clear(P, margin=0.6): continue
         OCC.append(P)
         inside = all(X0 - 2 < q[0] < X1 + 2 and q[1] < ZP1 + 4 for q in P)
         y = H(x, z) + 0.08
@@ -1409,14 +1490,14 @@ def greenery(meshes):
     rnd = random.Random(7)
     m = Mesh("Agaclar", collide=False)
     # meydan: iki çınar (gölgesi saklanma yeri), çeşme açık kalır
-    tree(m, -35, H(-35, 7), 7, "cinar", rnd); tree(m, -19, H(-19, -7), -7, "cinar", rnd)
+    for (x, z) in (T(-35, 7), T(-19, -7)): tree(m, x, H(x, z), z, "cinar", rnd)
     # hazire servileri
     for k in range(11):
         a = 2 * math.pi * k / 11 + rnd.uniform(-0.2, 0.2); d = rnd.uniform(2.5, 7.5)
-        x, z = -14 + math.cos(a) * d, 49 + math.sin(a) * d
+        hx, hz = T(-14, 49); x, z = hx + math.cos(a) * d * 0.85, hz + math.sin(a) * d * 0.85
         tree(m, x, H(x, z), z, "servi", rnd)
     # kule meydanı, karakol ve han avluları
-    tree(m, 0, H(0, 45), 45, "cinar", rnd); tree(m, 24, H(24, 60), 60, "cinar", rnd)
+    for (x, z) in (T(0, 45), T(24, 60)): tree(m, x, H(x, z), z, "cinar", rnd)
     for name, (lx, lz, kind) in (("Karakol", (12, 10, "incir")), ("Han", (10, 9, "incir")), ("Liman_Idaresi", (12, 7, "servi"))):
         if name in HEROES:
             ox, oz, a, y = HEROES[name]; x, z = L2W(ox, oz, a, lx, lz)
@@ -1425,7 +1506,7 @@ def greenery(meshes):
     for (x, z) in GAPS:
         if rnd.random() < 0.6 and not _occupied(x, z) and not _on_street(x, z, 1.8):
             tree(m, x, H(x, z), z, rnd.choice(["incir", "cinar", "servi", "incir"]), rnd)
-    for (x, z) in [(-15, 31), (-18, 27), (-11, 34), (38, 13), (60, -15), (-62, 4)]:
+    for (x, z) in [T(*q) for q in [(-15, 31), (-18, 27), (-11, 34), (38, 13), (60, -15), (-62, 4)]]:
         if not _occupied(x, z) and not _on_street(x, z, 1.5):
             tree(m, x, H(x, z), z, rnd.choice(["incir", "cinar"]), rnd)
     meshes.append(m)
@@ -1437,12 +1518,16 @@ def greenery(meshes):
 def props():
     rnd = random.Random(316)
     P = []; L = []
+    RAW = [False]          # True: koordinat zaten dünyada (sokak, kahraman çerçevesi, bina önü); False: elle yazılmış, sıkıştırılır
     def put(a, x, z, rot=None, y=None, sc=1.0, dy=0.0):
+        if not RAW[0]: x, z = T(x, z)
         yy = (H(x, z) + 0.06 if y is None else y) + dy
         P.append([a, round(x, 2), round(yy, 2), round(z, 2), round(rnd.uniform(0, 360) if rot is None else rot, 1), sc])
     def lput(hero_name, a, lx, lz, rot=0.0, dy=0.0, sc=1.0):
         ox, oz, ang, y = HEROES[hero_name]; x, z = L2W(ox, oz, ang, lx, lz)
+        old = RAW[0]; RAW[0] = True
         put(a, x, z, rot - math.degrees(ang), y=y, sc=sc, dy=dy)
+        RAW[0] = old
         return x, z, y
     def barrels(x, z, n, stack=True):
         pts = [(0, 0), (0.78, 0), (0.39, 0.68), (-0.39, 0.68), (1.17, 0.68), (-0.78, 0)]
@@ -1458,7 +1543,10 @@ def props():
         crates(x, z, rot); put("wooden_crate_02", x + 0.3, z + 0.05, rot + 8, dy=0.92)
         barrels(x + 2.0, z - 0.4, 3); sacks(x - 2.6, z - 0.6, 4)
     def lamp_post(x, z, y=None):
+        if not RAW[0]: x, z = T(x, z)
+        old = RAW[0]; RAW[0] = True
         put("street_lamp_01", x, z, 0, y=y)
+        RAW[0] = old
         L.append(["nokta", x, (H(x, z) if y is None else y) + 3.6, z, "ffb060", 1.0, 13])
     def wall_lantern(hero_name, lx, lz, h=2.5):
         x, z, y = lput(hero_name, "wooden_lantern_01", lx, lz, 180, dy=h)
@@ -1485,6 +1573,7 @@ def props():
             put("wooden_crate_01" if rnd.random() < 0.3 else "wine_barrel_01", x0, z); z += rnd.uniform(1.2, 2.4)
     # --- kontrol noktası: Yüksek Kaldırım'ın ağzı (kum torbası hattı, geçit dar)
     sandbags(-1.5, -24.5, 1.2, -24.5); put("wooden_military_crate", 4.5, -24.2, 15); put("old_military_crate", 4.5, -24.2, 20, dy=0.42)
+    RAW[0] = True
     # --- sokak fenerleri: her 24 m'de bir, kenarlar dönüşümlü
     for name, (w, _, _, kind) in STREETS.items():
         if name.startswith("Pera") or name.endswith("Dis"): continue
@@ -1501,6 +1590,7 @@ def props():
         x, z = cx + fx * 0.8, cz + fz * 0.8
         put("wicker_basket_02", x, z); put("ceramic_vase_01", x + fz * 0.6, z - fx * 0.6)
         if rnd.random() < 0.5: barrels(x - fz * 1.6, z + fx * 1.6, rnd.choice([1, 2]), stack=False)
+    RAW[0] = False
     # --- meydan: tezgâhlar batı kenarında, çeşme çevresinde banklar, saksılar
     for zz in (-5, 0, 5):
         put("WoodenTable_01", -39.5, zz, 90)
@@ -1508,6 +1598,7 @@ def props():
         put("wooden_crate_01", -40.6, zz + 1.3, 90)
     for (x, z, r) in [(-28, -4.8, 0), (-28, 4.8, 180), (-32.8, 0, 90)]: put("painted_wooden_bench", x, z, r)
     for (x, z) in [(-38, -9), (-18, 9), (-38, 9)]: put("planter_pot_clay", x, z, sc=2.4); put("shrub_02", x, z, sc=0.35, dy=0.45)
+    RAW[0] = True
     # --- kahvehane çardağı altında masalar
     for (lx, lz) in [(2.2, -2.6), (4.6, -1.6), (7.0, -2.8), (8.4, -1.2)]:
         x, z, y = lput("Kahvehane", "round_wooden_table_01", lx, lz, 0, sc=0.75)
@@ -1530,9 +1621,11 @@ def props():
     L.append(["nokta", x, y + 1.5, z, "ffb868", 0.8, 6])
     wall_lantern("Liman_Idaresi", 9.5, -0.1, 3.0); wall_lantern("Liman_Idaresi", 14.5, -0.1, 3.0)
     wall_lantern("Siginak_Evi", 5, -0.1, 2.3); wall_lantern("Han", 10, -0.1, 2.6)
+    RAW[0] = False
     # --- kule meydanı
     for (x, z, r) in [(4, 52, 90), (12, 43.5, 0), (20, 46, 200)]: put("painted_wooden_bench", x, z, r)
     put("boulder_01", -2, 58, 30, sc=0.7); barrels(22, 54, 2, stack=False)
+    RAW[0] = True
     # --- bahçe eşyası: boş arsalarda kova, sepet, çamaşır sepeti
     for (x, z) in GAPS[:40]:
         if X0 < x < X1 and ZP0 < z < ZP1 and rnd.random() < 0.35 and not _occupied(x, z) and not _on_street(x, z, 1.2):
@@ -1548,7 +1641,9 @@ def props():
             put(rv.choice(["weed_plant_02", "nettle_plant", "shrub_03"]), x + rv.uniform(-1.2, 1.2), z + rv.uniform(-1.2, 1.2), sc=rv.uniform(0.7, 1.2), dy=-0.02)
         n += 1
     # lağım kapakları (gizli yollar)
+    RAW[0] = False
     for (x, z) in [(-22, -6), (31, -20), (40, 2)]: put("water_manhole_cover", x, z, 0, sc=1.4, dy=0.04)
+    RAW[0] = True
     # kapı önleri: saksı, tabure, fıçı, sepet, süpürge yerine kova
     rf = random.Random(55)
     for (x, z, fx, fz) in FRONTS:
@@ -1570,9 +1665,10 @@ def props():
             hide.append(["Concealment", pr[1], round(pr[2] + 0.5, 2), pr[3], 1.8, 1.0, 1.8, "Çalılık"])
     ox, oz, a, y = HEROES["Siginak_Evi"]; ex, ez = L2W(ox, oz, a, 5, -1.4)
     lx, lz = L2W(*HEROES["Liman_Idaresi"][:3], 12, 9.4)
-    pts = {"baslangic": [-54.5, 0.0, -56.0, 0.0], "cikis": [round(ex, 2), round(H(ex, ez), 2), round(ez, 2)],
+    sx_, sz_ = T(-54.5, -56.0)
+    pts = {"baslangic": [round(sx_, 2), 0.0, sz_, 0.0], "cikis": [round(ex, 2), round(H(ex, ez), 2), round(ez, 2)],
            "sevk_defteri": [round(lx, 2), round(HEROES["Liman_Idaresi"][3] + 0.8, 2), round(lz, 2)],
-           "nav_merkez": [0.0, 8.0, 4.0], "nav_boyut": [156.0, 34.0, 124.0]}
+           "nav_merkez": [0.0, 8.0, 0.0], "nav_boyut": [134.0, 34.0, 106.0]}
     return {"props": P, "lights": L, "siviller": civilians(rnd), "muhafizlar": guards(), "saklanma": hide, "noktalar": pts}
 
 
@@ -1580,7 +1676,10 @@ def civilians(rnd):
     """[rol, x, y, z, bakış, etkinlik, grup] · etkinlik: otur, kahve, sohbet/dinle, bekle, satici, yuru, cift, balik."""
     C = []
     men = ["Erkek1", "Erkek2", "Erkek3", "Yasli"]
-    def add(role, x, z, yaw, act, grp=0, y=None): C.append([role, round(x, 2), round(H(x, z) + 0.06 if y is None else y, 2), round(z, 2), round(yaw, 1), act, grp])
+    RAW = [True]
+    def add(role, x, z, yaw, act, grp=0, y=None):
+        if not RAW[0]: x, z = T(x, z)
+        C.append([role, round(x, 2), round(H(x, z) + 0.06 if y is None else y, 2), round(z, 2), round(yaw, 1), act, grp])
     def face(x, z, tx, tz): return math.degrees(math.atan2(tx - x, tz - z))
     ox, oz, a, y = HEROES["Kahvehane"]
     for gi, (lx, lz) in enumerate([(2.2, -2.6), (4.6, -1.6), (7.0, -2.8)]):
@@ -1588,6 +1687,7 @@ def civilians(rnd):
         for k in range(rnd.choice([2, 3])):
             ang = math.radians(k * 120 + 10); sx, sz = tx + math.cos(ang) * 0.95, tz + math.sin(ang) * 0.95
             add(rnd.choice(men), sx, sz, face(sx, sz, tx, tz), "kahve" if k == 0 else "otur", 10 + gi, y=y)
+    RAW[0] = False
     add("Erkek2", -40.6, -5, 90, "satici"); add("Yasli", -40.6, 0, 90, "satici"); add("Kadin1", -38.2, 0.4, 270, "bekle")
     add("Yasli", -32.6, 0.4, 90, "otur"); add("Erkek1", -28, -4.6, 0, "otur")
     add("Kadin1", -24.4, 3.0, 300, "sohbet", 22); add("Kadin2", -25.2, 2.4, 60, "dinle", 22)
@@ -1600,6 +1700,7 @@ def civilians(rnd):
     add("Erkek2", 24.5, -38.5, 90, "bekle")
     add("Kadin2", 4.2, 51.6, 90, "otur", 50); add("Erkek1", 4.2, 52.4, 90, "otur", 50)
     add("Kadin1", 16, 56, 0, "cift", 51); add("Erkek2", 16.6, 56, 0, "cift", 51)
+    RAW[0] = True
     # kapı önlerinde oturan, bekleyen, sohbet eden komşular
     roles = ["Erkek1", "Erkek2", "Erkek3", "Yasli", "Kadin1", "Kadin2", "Kadin3"]
     fr = [f for f in FRONTS if X0 < f[0] < X1 and ZP0 < f[1] < ZP1]
@@ -1672,6 +1773,7 @@ def guards():
         yaw = yaw_local - math.degrees(a)
         G.append([rol, round(x, 2), round(y + 0.02, 2), round(z, 2), round(yaw, 1), durum, route_for(x, y + 0.02, z, yaw, durum if durum == "nobet" else "avlu")])
     def wg(x, z, yaw, durum="devriye", rol="Muhafiz2"):
+        x, z = T(x, z)
         y = H(x, z) + 0.06
         G.append([rol, round(x, 2), round(y, 2), round(z, 2), round(yaw, 1), durum, route_for(x, y, z, yaw, durum)])
     lg("Karakol", 10.2, -1.6, 180); lg("Karakol", 13.8, -1.6, 180, rol="Muhafiz2")
@@ -1780,6 +1882,167 @@ def pergola(meshes, x0, y0, z0, x1, z1):
     meshes.append(m)
 
 
+# ======================================================================================
+#  Yaşayan şehir: dönem araçları (yerel koordinatta; +x ileri). Unity'de "Arac" bileşeni yolları boyunca sürer.
+# ======================================================================================
+def _cyl(m, cx, cy, cz, r, w, mat, seg=10, axis="z"):
+    """Tekerlek gibi kısa silindir (eksen z: yan yüzler ±z)."""
+    for j in range(seg):
+        a0, a1 = 2 * math.pi * j / seg, 2 * math.pi * (j + 1) / seg
+        P = lambda a, zz: (cx + math.cos(a) * r, cy + math.sin(a) * r, zz)
+        m.poly([P(a0, cz - w / 2), P(a1, cz - w / 2), (cx, cy, cz - w / 2)], mat, (0, 0, -1))
+        m.poly([P(a1, cz + w / 2), P(a0, cz + w / 2), (cx, cy, cz + w / 2)], mat, (0, 0, 1))
+        m.quad(P(a0, cz - w / 2), P(a0, cz + w / 2), P(a1, cz + w / 2), P(a1, cz - w / 2), mat, (math.cos((a0 + a1) / 2), math.sin((a0 + a1) / 2), 0))
+
+
+def tram_mesh():
+    """Karaköy elektrikli tramvayı (1914): kırmızı-krem gövde, açık sahanlıklar, pencere sırası, tavan ve troley oku."""
+    m = Mesh("Arac_Tramvay", collide=False)
+    L, W = 8.6, 2.2
+    m.box(-L / 2, 0.55, -W / 2, L / 2, 0.75, W / 2, "Demir")                                   # şasi
+    for x in (-2.6, 2.6):
+        for z in (-W / 2 + 0.05, W / 2 - 0.15): _cyl(m, x, 0.42, z + 0.05, 0.38, 0.1, "Demir")
+    m.box(-L / 2 + 1.2, 0.75, -W / 2, L / 2 - 1.2, 1.55, W / 2, "TramKirmizi")                  # alt gövde
+    m.box(-L / 2 + 1.2, 1.55, -W / 2, L / 2 - 1.2, 2.55, W / 2, "TramKrem")                     # pencere kuşağı
+    for i in range(6):                                                                          # pencereler (iki yan)
+        x0 = -L / 2 + 1.45 + i * 1.0
+        for sz, n in ((-W / 2 - 0.01, (0, 0, -1)), (W / 2 + 0.01, (0, 0, 1))):
+            pts = [(x0, 1.7, sz), (x0, 2.4, sz), (x0 + 0.75, 2.4, sz), (x0 + 0.75, 1.7, sz)]
+            m.poly(pts if n[2] < 0 else pts[::-1], "Cam", n)
+    m.box(-L / 2 + 1.2, 2.55, -W / 2 - 0.05, L / 2 - 1.2, 2.7, W / 2 + 0.05, "TramKirmizi")
+    m.box(-L / 2, 2.7, -W / 2 - 0.1, L / 2, 2.82, W / 2 + 0.1, "Kursun")                         # tavan
+    m.box(-L / 2 + 1.0, 2.82, -0.6, L / 2 - 1.0, 3.05, 0.6, "Kursun")                            # tavan feneri
+    for x in (-L / 2, L / 2 - 1.2):                                                             # açık sahanlıklar
+        m.box(x, 0.75, -W / 2, x + 1.2, 0.85, W / 2, "Tahta")
+        for z in (-W / 2, W / 2 - 0.06): m.box(x + (0 if x < 0 else 1.14), 0.85, z, x + (0.06 if x < 0 else 1.2), 2.7, z + 0.06, "Demir")
+        m.box(x + (0 if x < 0 else 1.14), 0.85, -W / 2, x + (0.06 if x < 0 else 1.2), 1.8, W / 2, "TramKirmizi")
+    m.box(-0.06, 3.05, -0.06, 0.06, 3.25, 0.06, "Demir")                                        # troley oku
+    q = Mesh("_o"); q.box(0, -0.03, -0.03, 4.2, 0.03, 0.03, "Demir"); merge(m, xform(q, 0.0, 0.0, 0.0))
+    for v in range(len(m.v) - len(q.v), len(m.v)):                                              # ok eğik yukarı
+        x, y, z = m.v[v]; m.v[v] = (x * 0.9 - 0.5, 3.25 + x * 0.42, z)
+    return m
+
+
+def horse(m, x0, y0):
+    """Basit ama oranlı at (yukarıdan okunur): gövde, boyun, baş, dört bacak, kuyruk. Yerel +x ileri."""
+    seg = 8
+    def ell(cx, cy, cz, rx, ry, rz, mat):
+        for i in range(4):
+            a0, a1 = math.pi * i / 4 - math.pi / 2, math.pi * (i + 1) / 4 - math.pi / 2
+            for j in range(seg):
+                b0, b1 = 2 * math.pi * j / seg, 2 * math.pi * (j + 1) / seg
+                P = lambda a, b: (cx + rx * math.cos(a) * math.cos(b), cy + ry * math.sin(a), cz + rz * math.cos(a) * math.sin(b))
+                am, bm = (a0 + a1) / 2, (b0 + b1) / 2
+                m.poly([P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1)], mat, (math.cos(am) * math.cos(bm) / rx, math.sin(am) / ry, math.cos(am) * math.sin(bm) / rz))
+    ell(x0, y0 + 1.25, 0, 0.95, 0.38, 0.32, "AtKil")                       # gövde
+    q = Mesh("_n"); ell2 = None
+    for (dx, dz) in ((0.62, -0.17), (0.62, 0.17), (-0.62, -0.17), (-0.62, 0.17)):   # bacaklar
+        m.box(x0 + dx - 0.07, y0, dz - 0.07, x0 + dx + 0.07, y0 + 1.05, dz + 0.07, "AtKil")
+        m.box(x0 + dx - 0.08, y0, dz - 0.08, x0 + dx + 0.08, y0 + 0.12, dz + 0.08, "Demir")
+    # boyun ve baş
+    for k in range(5):
+        t = k / 4.0
+        cx, cy = x0 + 0.85 + t * 0.45, y0 + 1.4 + t * 0.55
+        m.box(cx - 0.14, cy - 0.16, -0.12, cx + 0.14, cy + 0.16, 0.12, "AtKil")
+    m.box(x0 + 1.25, y0 + 1.85, -0.11, x0 + 1.75, y0 + 2.08, 0.11, "AtKil")          # baş
+    m.box(x0 + 1.35, y0 + 2.08, -0.06, x0 + 1.45, y0 + 2.2, 0.06, "AtKil")           # kulak
+    m.box(x0 + 0.95, y0 + 1.75, -0.04, x0 + 1.35, y0 + 2.05, 0.04, "AtYele")         # yele
+    m.box(x0 - 1.05, y0 + 0.75, -0.05, x0 - 0.9, y0 + 1.35, 0.05, "AtYele")          # kuyruk
+
+
+def carriage_mesh(name):
+    """Fayton: dört tekerlekli, körüklü, sürücü koltuğu; önünde at, oklar."""
+    m = Mesh(name, collide=False)
+    m.box(-1.2, 0.75, -0.7, 1.0, 0.9, 0.7, "Ahsap")                     # taban
+    m.box(-1.2, 0.9, -0.7, 0.3, 1.45, 0.7, "TramKirmizi")               # yolcu kasası (koyu bordo)
+    m.box(-1.15, 1.45, -0.62, -0.2, 1.62, 0.62, "Deri")                 # koltuk
+    for i in range(5):                                                  # körük (yarım daire, yukarıdan okunur)
+        a0, a1 = math.pi * i / 5, math.pi * (i + 1) / 5
+        P = lambda a, z: (-1.25 + 0.7 * (1 - math.cos(a)) * 0.5, 1.45 + 0.75 * math.sin(a), z)
+        m.quad(P(a0, -0.72), P(a1, -0.72), P(a1, 0.72), P(a0, 0.72), "Deri", (-math.cos((a0 + a1) / 2), math.sin((a0 + a1) / 2), 0))
+    m.box(0.35, 0.9, -0.55, 0.95, 1.7, 0.55, "Ahsap")                   # sürücü koltuğu
+    for (x, r) in ((-0.85, 0.55), (0.75, 0.42)):
+        for z in (-0.78, 0.72): _cyl(m, x, r, z + 0.03, r, 0.06, "Ahsap", seg=12)
+    for z in (-0.4, 0.4): m.box(1.0, 0.85, z - 0.03, 2.6, 0.9, z + 0.03, "Ahsap")   # oklar
+    horse(m, 2.2, 0.0)
+    return m
+
+
+def rowboat_mesh(name):
+    """Kayık: sivri baş ve kıç, oturak tahtaları, iki kürek."""
+    m = Mesh(name, collide=False)
+    L, W, H = 4.8, 1.3, 0.55
+    prof = [(-L / 2, 0.0), (-L / 2 + 0.6, 0.75), (0, 1.0), (L / 2 - 0.7, 0.75), (L / 2, 0.0)]
+    for i in range(len(prof) - 1):
+        (xa, wa), (xb, wb) = prof[i], prof[i + 1]
+        for sd in (-1, 1):
+            a0, a1 = (xa, H, sd * W / 2 * wa), (xb, H, sd * W / 2 * wb)
+            b0, b1 = (xa, 0.0, sd * W / 2 * wa * 0.5), (xb, 0.0, sd * W / 2 * wb * 0.5)
+            m.poly([b0, a0, a1, b1] if sd > 0 else [b1, a1, a0, b0], "KayikBoya", (0, 0.2, sd))
+        m.poly([(xa, 0.0, -W / 4 * wa), (xa, 0.0, W / 4 * wa), (xb, 0.0, W / 4 * wb), (xb, 0.0, -W / 4 * wb)], "Tahta", (0, 1, 0))
+        m.poly([(xa, 0.02, -W / 4 * wa), (xb, 0.02, -W / 4 * wb), (xb, 0.02, W / 4 * wb), (xa, 0.02, W / 4 * wa)], "Tahta", (0, -1, 0))
+    for x in (-1.0, 0.4): m.box(x, 0.35, -W / 2 * 0.9, x + 0.25, 0.4, W / 2 * 0.9, "Tahta")
+    for sd in (-1, 1): m.box(-0.2, 0.42, sd * 0.55, 0.0, 0.46, sd * 2.0, "Ahsap")
+    m.box(-L / 2 - 0.05, H - 0.05, -0.04, L / 2 + 0.05, H + 0.03, 0.04, "Ahsap")
+    return m
+
+
+def ferry_mesh():
+    """Vapur (Şirket-i Hayriye tipi): siyah gövde, beyaz üst yapı, tek uzun baca, iki yan çark kutusu."""
+    m = Mesh("Arac_Vapur", collide=False)
+    L, W = 42.0, 7.5
+    prof = [(-L / 2, 0.55), (-L / 2 + 6, 1.0), (L / 2 - 8, 1.0), (L / 2, 0.15)]
+    for i in range(len(prof) - 1):
+        (xa, wa), (xb, wb) = prof[i], prof[i + 1]
+        for sd in (-1, 1):
+            p = [(xa, -1.2, sd * W / 2 * wa * 0.8), (xa, 2.2, sd * W / 2 * wa), (xb, 2.2, sd * W / 2 * wb), (xb, -1.2, sd * W / 2 * wb * 0.8)]
+            m.poly(p if sd > 0 else p[::-1], "VapurSiyah", (0, 0, sd))
+        m.poly([(xa, 2.2, -W / 2 * wa), (xa, 2.2, W / 2 * wa), (xb, 2.2, W / 2 * wb), (xb, 2.2, -W / 2 * wb)], "Tahta", (0, 1, 0))
+    m.box(-13, 2.2, -2.6, 12, 4.8, 2.6, "VapurBeyaz")                     # salonlar
+    for i in range(14):
+        x0 = -12.3 + i * 1.75
+        for sd in (-1, 1):
+            pts = [(x0, 3.0, sd * 2.61), (x0, 4.1, sd * 2.61), (x0 + 1.1, 4.1, sd * 2.61), (x0 + 1.1, 3.0, sd * 2.61)]
+            m.poly(pts if sd > 0 else pts[::-1], "CamIsik", (0, 0, sd))
+    m.box(-14, 4.8, -3.4, 13, 5.0, 3.4, "Tahta")                           # üst güverte
+    m.box(5, 5.0, -1.6, 9, 6.6, 1.6, "VapurBeyaz")                         # kaptan köşkü
+    for sd in (-1, 1): m.box(-3, 1.4, sd * (W / 2 - 0.2), 3, 4.4, sd * (W / 2 + 1.4), "VapurSiyah")   # çark kutuları
+    seg = 12
+    for j in range(seg):                                                    # baca
+        a0, a1 = 2 * math.pi * j / seg, 2 * math.pi * (j + 1) / seg
+        P = lambda a, y, r=0.9: (-1 + math.cos(a) * r, y, math.sin(a) * r)
+        n = (math.cos((a0 + a1) / 2), 0, math.sin((a0 + a1) / 2))
+        m.quad(P(a0, 5.0), P(a0, 11.5), P(a1, 11.5), P(a1, 5.0), "VapurSiyah", n)
+        m.quad(P(a0, 9.6), P(a0, 10.4, 0.93), P(a1, 10.4, 0.93), P(a1, 9.6), "TramKrem", n)
+    m.box(14, 5.0, -0.08, 14.15, 12.0, 0.08, "Ahsap")                       # direk
+    return m
+
+
+def vehicles(meshes):
+    """Araç ağları (yerel) + yolları. Yol noktaları dünyada; Unity'de Arac bileşeni sürer, önizleme başlangıç konumunda çizer."""
+    V = []
+    def add(mesh, path, speed, mode, t0, bob=0.0):
+        meshes.append(mesh)
+        V.append({"ag": mesh.name, "yol": [[round(p[0], 2), round(p[1], 2), round(p[2], 2)] for p in path], "hiz": speed, "kip": mode, "t0": t0, "salinim": bob})
+    S = street_samples("RihtimCaddesi")
+    tram = [(p[0], H(*p) + 0.09, p[1]) for p in S[::2] if X0 - 25 < p[0] < X1 + 25]
+    add(tram_mesh(), tram, 3.2, "gidipgel", 0.35)
+    def lane(name, off, step=2, lo=X0 - 6, hi=X1 + 6):
+        S = street_samples(name); out = []
+        for i in range(0, len(S), step):
+            tx, tz = tangent(S, i); nx, nz = -tz, tx
+            x, z = S[i][0] + nx * off, S[i][1] + nz * off
+            if lo < x < hi and ZP0 < z < ZP1 + 4: out.append((x, H(x, z) + 0.06, z))
+        return out
+    add(carriage_mesh("Arac_Fayton_1"), lane("RihtimCaddesi", -3.1), 2.4, "gidipgel", 0.42)
+    add(carriage_mesh("Arac_Fayton_2"), lane("KonturSokagi", 0.0), 1.9, "gidipgel", 0.6)
+    for k, (cx, cz, r) in enumerate(((-30, -66, 9), (18, -72, 12), (-4, -90, 16))):
+        path = [(cx + math.cos(2 * math.pi * i / 24) * r * 1.6, SEA + 0.02, cz + math.sin(2 * math.pi * i / 24) * r) for i in range(25)]
+        add(rowboat_mesh("Arac_Kayik_%d" % (k + 1)), path, 1.1, "dongu", k * 0.3, bob=0.08)
+    add(ferry_mesh(), [(-360, SEA + 0.0, -150), (360, SEA + 0.0, -150)], 5.5, "gidipgel", 0.55, bob=0.05)
+    return V
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     meshes = []
@@ -1788,8 +2051,18 @@ def main():
     surroundings(meshes)
     skyline(meshes)
     greenery(meshes)
+    araclar = vehicles(meshes)
+    yer = props(); yer["araclar"] = araclar
     with open(os.path.join(OUT, "ch1v2_yerlesim.json"), "w") as f:
-        json.dump(props(), f, separators=(",", ":"))
+        json.dump(yer, f, separators=(",", ":"))
+    # çakışma raporu: taban çokgenleri (bina, kanat, bahçe) birbirine 5 cm'den fazla girmesin
+    bad = 0
+    for i in range(len(OCC)):
+        for j in range(i + 1, len(OCC)):
+            if overlap(OCC[i], OCC[j], tol=0.2):     # kanatlar ana kütleye bilerek 10 cm biner
+                bad += 1
+                ci = [sum(p[k] for p in OCC[i]) / 4 for k in (0, 1)]; print("  çakışma:", [round(c, 1) for c in ci])
+    print("çakışan taban çifti:", bad, "· sokakla/komşuyla çakışan kahraman yapı:", HERO_WARN or "yok")
     data = {"surum": 2, "materials": MATERIALS, "meshes": [],
             "materialList": [dict(name=k, **{kk: vv for kk, vv in v.items()}) for k, v in MATERIALS.items()]}
     for m in meshes:

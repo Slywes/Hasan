@@ -32,7 +32,7 @@ namespace IstanbulGolgeleri.EditorTools
         const string Esya = T.Root + "/Varliklar/Esyalar";
         const int IgnoreRaycast = 2;
 
-        [Serializable] class JMat { public string name, tex; public float tile = 1f; public float[] tint; public float rough = 0.8f; public bool alpha, water; public float[] emit; public float emit_power = 1f; }
+        [Serializable] class JMat { public string name, tex, set; public float tile = 1f; public float[] tint; public float rough = 0.8f, depth; public bool alpha, water; public float[] emit; public float emit_power = 1f; }
         [Serializable] class JSub { public string mat; public int[] tri; }
         [Serializable] class JMesh { public string name; public bool collide = true, invisible; public float[] v, n, uv; public JSub[] sub; }
         [Serializable] class JData { public int surum; public JMat[] materialList; public JMesh[] meshes; }
@@ -40,16 +40,42 @@ namespace IstanbulGolgeleri.EditorTools
         static readonly List<string> missing = new List<string>();
         static readonly Dictionary<string, Material> propMats = new Dictionary<string, Material>();
         static bool night;
+        static Saat saat;
 
-        [MenuItem("İstanbul Gölgeleri/v2 · 3) Chapter 1 v2 Haritasını Kur (gündüz)", priority = 102)]
-        static void BuildDay() => Build(false);
-
-        [MenuItem("İstanbul Gölgeleri/v2 · 3) Chapter 1 v2 Haritasını Kur (gece, sokağa çıkma yasağı)", priority = 103)]
-        static void BuildNight() => Build(true);
-
-        static void Build(bool atNight)
+        /// <summary>Günün saati: önizlemeyle (onizleme/index.html PRESET) aynı değerler. Güneş yönü Unity koordinatında (x doğu, y yukarı, z kuzey).</summary>
+        class Saat
         {
-            night = atNight;
+            public string ad, dosya, hdri; public Vector3 sunDir; public Color sun; public float sunI, env, fogD, lamps, windows, expo, temp; public Color fog;
+            public Saat(string ad, string dosya, string hdri, Vector3 sd, int sunHex, float sunI, float env, int fogHex, float fogD, float lamps, float windows, float expo, float temp)
+            { this.ad = ad; this.dosya = dosya; this.hdri = hdri; sunDir = sd.normalized; sun = HexI(sunHex); this.sunI = sunI; this.env = env; fog = HexI(fogHex); this.fogD = fogD; this.lamps = lamps; this.windows = windows; this.expo = expo; this.temp = temp; }
+            public bool Night => lamps >= 0.9f;
+        }
+        static Color HexI(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f);
+        static readonly Saat[] Saatler =
+        {
+            new Saat("Gün doğumu", "Safak", "qwantani_sunrise_puresky", new Vector3(0.95f, 0.13f, -0.28f), 0xff9a5c, 2.7f, 0.7f, 0xe0a888, 0.0032f, 0.35f, 0.45f, 1.0f, 22f),
+            new Saat("Sabah", "Sabah", "qwantani_morning_puresky", new Vector3(0.62f, 0.45f, -0.62f), 0xfff0dc, 3.0f, 0.95f, 0xc6d2dc, 0.0022f, 0f, 0.08f, 0.95f, 5f),
+            new Saat("Öğle (güneş tepede)", "Ogle", "qwantani_noon_puresky", new Vector3(0.08f, 0.97f, -0.22f), 0xffffff, 3.7f, 1.0f, 0xc0ccd8, 0.0015f, 0f, 0.05f, 0.88f, 0f),
+            new Saat("İkindi", "Ikindi", "qwantani_afternoon_puresky", new Vector3(-0.58f, 0.5f, -0.62f), 0xffe2bc, 3.2f, 0.95f, 0xc8ccd0, 0.0018f, 0f, 0.08f, 0.95f, 8f),
+            new Saat("Gün batımı", "Gunbatimi", "qwantani_sunset_puresky", new Vector3(-0.95f, 0.1f, -0.22f), 0xff7a3a, 2.9f, 0.62f, 0xd07a50, 0.0028f, 0.55f, 0.65f, 1.0f, 26f),
+            new Saat("Akşam (mavi saat)", "Aksam", "qwantani_dusk_2_puresky", new Vector3(-0.9f, 0.06f, 0.1f), 0xff9a62, 0.35f, 0.55f, 0x3c3a4c, 0.0026f, 1.0f, 1.0f, 1.05f, -8f),
+            new Saat("Gece (ay ışığı, sokağa çıkma yasağı)", "Gece", "qwantani_night_puresky", new Vector3(0.35f, 0.75f, -0.4f), 0x8fa8ff, 0.45f, 0.22f, 0x0a0f1c, 0.0035f, 1.1f, 1.0f, 1.05f, -20f),
+            new Saat("Zifiri karanlık", "Zifiri", "qwantani_night_puresky", new Vector3(0.2f, 0.8f, -0.3f), 0x8090c0, 0.03f, 0.07f, 0x040508, 0.006f, 1.3f, 1.0f, 1.25f, -12f),
+        };
+
+        [MenuItem("İstanbul Gölgeleri/v2 · 3) Chapter 1 v2 Haritasını Kur/1 · Gün doğumu", priority = 102)] static void B0() => Build(0);
+        [MenuItem("İstanbul Gölgeleri/v2 · 3) Chapter 1 v2 Haritasını Kur/2 · Sabah", priority = 103)] static void B1() => Build(1);
+        [MenuItem("İstanbul Gölgeleri/v2 · 3) Chapter 1 v2 Haritasını Kur/3 · Öğle (güneş tepede)", priority = 104)] static void B2() => Build(2);
+        [MenuItem("İstanbul Gölgeleri/v2 · 3) Chapter 1 v2 Haritasını Kur/4 · İkindi", priority = 105)] static void B3() => Build(3);
+        [MenuItem("İstanbul Gölgeleri/v2 · 3) Chapter 1 v2 Haritasını Kur/5 · Gün batımı", priority = 106)] static void B4() => Build(4);
+        [MenuItem("İstanbul Gölgeleri/v2 · 3) Chapter 1 v2 Haritasını Kur/6 · Akşam (mavi saat)", priority = 107)] static void B5() => Build(5);
+        [MenuItem("İstanbul Gölgeleri/v2 · 3) Chapter 1 v2 Haritasını Kur/7 · Gece (sokağa çıkma yasağı)", priority = 108)] static void B6() => Build(6);
+        [MenuItem("İstanbul Gölgeleri/v2 · 3) Chapter 1 v2 Haritasını Kur/8 · Zifiri karanlık", priority = 109)] static void B7() => Build(7);
+
+        static void Build(int which)
+        {
+            saat = Saatler[which];
+            night = saat.Night;
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             string gz = Dir + "/ch1v2_yapilar.json.gz", yer = Dir + "/ch1v2_yerlesim.json";
             if (!File.Exists(gz) || !File.Exists(yer)) { EditorUtility.DisplayDialog("Ch1 v2", "Harita verisi bulunamadı:\n" + gz + "\n" + yer, "Tamam"); return; }
@@ -103,8 +129,26 @@ namespace IstanbulGolgeleri.EditorTools
                     L.transform.SetParent(lights); L.transform.position = new Vector3(F(l[1]), F(l[2]), F(l[3]));
                     L.type = LightType.Point; L.color = Hex(S(l[4])); L.range = F(l[6]);
                     L.intensity = (S(l[0]) == "ates" ? 3.2f : 2.4f) * F(l[5]); L.shadows = LightShadows.None;
-                    L.enabled = night || S(l[0]) == "ates";
+                    L.intensity *= Mathf.Max(saat.lamps, 0.6f);
+                    L.enabled = saat.lamps > 0.01f || S(l[0]) == "ates";
                 }
+
+                // ---- yaşayan şehir: araçlar yolları boyunca, martılar, vapur dumanı
+                var vroot = new GameObject("Araclar").transform;
+                if (place.TryGetValue("araclar", out var al) && al is List<object> alist)
+                    foreach (Dictionary<string, object> v in alist)
+                    {
+                        if (!vehicles.TryGetValue(S(v["ag"]), out var vgo)) continue;
+                        vgo.transform.SetParent(vroot, true);
+                        var a = vgo.AddComponent<Arac>();
+                        foreach (List<object> p in (List<object>)v["yol"]) a.yol.Add(new Vector3(F(p[0]), F(p[1]), F(p[2])));
+                        a.hiz = F(v["hiz"]); a.dongu = S(v["kip"]) == "dongu"; a.t0 = F(v["t0"]); a.salinim = F(v["salinim"]);
+                        a.ciftYon = vgo.name.Contains("Tramvay"); a.bekleme = vgo.name.Contains("Tramvay") ? 8f : vgo.name.Contains("Vapur") ? 0f : 4f;
+                        if (vgo.name.Contains("Vapur")) Smoke(vgo.transform, new Vector3(-1f, 11.6f, 0f), 2.4f);
+                    }
+                vehicles.Clear();
+                var gulls = new GameObject("Martilar"); gulls.transform.position = new Vector3(0f, 0f, -46f);
+                gulls.AddComponent<MartiSurusu>();
 
                 // ---- saklanma yerleri
                 var hides = new GameObject("Saklanma").transform;
@@ -145,7 +189,7 @@ namespace IstanbulGolgeleri.EditorTools
                 var camRig = new GameObject("Kamera");
                 var camGo = new GameObject("Main Camera"); camGo.tag = "MainCamera"; camGo.transform.SetParent(camRig.transform, false);
                 var cam = camGo.AddComponent<Camera>();
-                cam.clearFlags = night ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
+                cam.clearFlags = CameraClearFlags.Skybox;
                 cam.backgroundColor = new Color(0.03f, 0.04f, 0.08f);
                 cam.nearClipPlane = 0.3f; cam.farClipPlane = 700f; cam.fieldOfView = 30f;
                 camGo.AddComponent<AudioListener>();
@@ -154,15 +198,22 @@ namespace IstanbulGolgeleri.EditorTools
                 var ctrlGo = new GameObject("Oyuncu_Kontrol");
                 var ctrl = ctrlGo.AddComponent<PlayerController>(); ctrl.cam = cam; ctrl.isoCamera = iso;
                 var hud = ctrlGo.AddComponent<HUD>(); hud.controller = ctrl; hud.demoHints = true; hud.skipIntroCards = true;
+                Kalite.CameraData(camGo);
+                Kalite.PostFx(Out, saat.expo, saat.temp, saat.Night, saat.ad.StartsWith("Zifiri"));
+                Kalite.PipelineSettings();
+                var probe = new GameObject("Yansima_Sondasi").AddComponent<ReflectionProbe>();
+                probe.transform.position = new Vector3(0f, 12f, 0f); probe.size = new Vector3(320f, 90f, 320f);
+                probe.mode = ReflectionProbeMode.Realtime; probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+                probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.AllFacesAtOnce; probe.resolution = 256; probe.intensity = Mathf.Clamp(saat.env, 0.2f, 1.2f);
 
-                string scenePath = T.Root + "/Scenes/Ch1v2_Galata" + (night ? "_Gece" : "") + ".unity";
+                string scenePath = T.Root + "/Scenes/Ch1v2_Galata_" + saat.dosya + ".unity";
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene, scenePath);
                 T.AddToBuildSettings(scenePath);
                 Selection.activeGameObject = haldun.gameObject;
                 EditorUtility.ClearProgressBar();
                 string warn = missing.Count > 0 ? "\n\nBulunamayan dokular/eşyalar (önce v2 · 1) Varlıkları İndir):\n" + string.Join(", ", missing.GetRange(0, Mathf.Min(12, missing.Count))) : "";
-                EditorUtility.DisplayDialog("İstanbul Gölgeleri", "Chapter 1 v2 haritası kuruldu" + (night ? " (gece)" : " (gündüz)") + ":\n" + scenePath +
+                EditorUtility.DisplayDialog("İstanbul Gölgeleri", "Chapter 1 v2 haritası kuruldu (" + saat.ad + "):\n" + scenePath +
                     "\n\nPlay: ekip Karaköy iskelesinde. Hedef: Kuledibi'ndeki Sığınak evinin kapısı." + warn, "Tamam");
             }
             catch (Exception e)
@@ -178,24 +229,39 @@ namespace IstanbulGolgeleri.EditorTools
         {
             var sun = new GameObject(night ? "Ay_Isigi" : "Gunes").AddComponent<Light>();
             sun.type = LightType.Directional; sun.shadows = LightShadows.Soft;
-            if (night)
+            sun.shadowResolution = UnityEngine.Rendering.LightShadowResolution.VeryHigh;
+            sun.shadowStrength = night ? 0.7f : 0.92f; sun.shadowNormalBias = 0.3f;
+            sun.color = saat.sun; sun.intensity = saat.sunI * 0.42f;
+            sun.transform.rotation = Quaternion.LookRotation(-saat.sunDir);     // ışık güneşten zemine
+            // gökyüzü: Poly Haven HDRI (yoksa yordamsal gökyüzü); ortam ışığı ve yansıma gökyüzünden
+            string hdr = T.Root + "/Varliklar/Gokyuzu/" + saat.hdri + ".hdr";
+            Material sky = null;
+            if (File.Exists(hdr))
             {
-                sun.color = new Color(0.55f, 0.62f, 0.95f); sun.intensity = 0.35f; sun.transform.rotation = Quaternion.Euler(52f, 30f, 0f);
-                RenderSettings.ambientMode = AmbientMode.Trilight;
-                RenderSettings.ambientSkyColor = new Color(0.16f, 0.2f, 0.32f); RenderSettings.ambientEquatorColor = new Color(0.1f, 0.12f, 0.18f); RenderSettings.ambientGroundColor = new Color(0.05f, 0.05f, 0.06f);
-                RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Exponential; RenderSettings.fogColor = new Color(0.07f, 0.09f, 0.15f); RenderSettings.fogDensity = 0.006f;
-                RenderSettings.skybox = null;
+                var ti = AssetImporter.GetAtPath(hdr) as TextureImporter;
+                if (ti != null && (ti.maxTextureSize < 2048 || ti.mipmapEnabled == false)) { ti.maxTextureSize = 2048; ti.mipmapEnabled = true; ti.wrapModeU = TextureWrapMode.Repeat; ti.wrapModeV = TextureWrapMode.Clamp; ti.SaveAndReimport(); }
+                var tex = AssetDatabase.LoadAssetAtPath<Texture>(hdr);
+                var sh = Shader.Find("Skybox/Panoramic");
+                if (tex != null && sh != null)
+                {
+                    sky = new Material(sh); sky.SetTexture("_MainTex", tex); sky.SetFloat("_Mapping", 1f); sky.SetFloat("_ImageType", 0f);
+                    sky.SetFloat("_Exposure", saat.env);
+                    AssetDatabase.CreateAsset(sky, Out + "/Gokyuzu_" + saat.dosya + ".mat");
+                }
             }
-            else
+            else missing.Add("gökyüzü " + saat.hdri);
+            if (sky == null)
             {
-                // güneş ~42° yükseklikte, gölgeler kameraya göre çapraz düşer (docs/15, 4.2)
-                sun.color = new Color(1f, 0.94f, 0.85f); sun.intensity = 1.35f; sun.transform.rotation = Quaternion.Euler(42f, 140f, 0f);
-                RenderSettings.ambientMode = AmbientMode.Trilight;
-                RenderSettings.ambientSkyColor = new Color(0.56f, 0.64f, 0.76f); RenderSettings.ambientEquatorColor = new Color(0.48f, 0.47f, 0.45f); RenderSettings.ambientGroundColor = new Color(0.25f, 0.22f, 0.19f);
-                RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Exponential; RenderSettings.fogColor = new Color(0.71f, 0.75f, 0.8f); RenderSettings.fogDensity = 0.0017f;
-                RenderSettings.skybox = AssetDatabase.GetBuiltinExtraResource<Material>("Default-Skybox.mat");
+                sky = new Material(Shader.Find("Skybox/Procedural")); sky.SetFloat("_Exposure", night ? 0.15f : 1.1f); sky.SetFloat("_AtmosphereThickness", 1.1f);
+                AssetDatabase.CreateAsset(sky, Out + "/Gokyuzu_" + saat.dosya + ".mat");
             }
+            RenderSettings.skybox = sky;
+            RenderSettings.ambientMode = AmbientMode.Skybox; RenderSettings.ambientIntensity = Mathf.Clamp(saat.env, 0.15f, 1.3f);
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox; RenderSettings.reflectionIntensity = Mathf.Clamp(saat.env, 0.2f, 1f);
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = saat.fog; RenderSettings.fogDensity = saat.fogD;
             RenderSettings.sun = sun;
+            DynamicGI.UpdateEnvironment();
         }
 
         // ================= Malzemeler =================
@@ -255,13 +321,66 @@ namespace IstanbulGolgeleri.EditorTools
             if (twoSided) { m.SetFloat("_Cull", 0f); m.doubleSidedGI = true; }
         }
 
+        /// <summary>Pürüzlülük dokusundan URP metal-parlaklık dokusu (R = 0 metal, A = 1 − pürüzlülük).</summary>
+        static Texture2D SmoothnessMap(string roughPath, string outPath)
+        {
+            if (!File.Exists(roughPath)) return null;
+            if (!File.Exists(outPath))
+            {
+                var r = new Texture2D(2, 2, TextureFormat.RGBA32, false); r.LoadImage(File.ReadAllBytes(roughPath));
+                var px = r.GetPixels32();
+                for (int i = 0; i < px.Length; i++) { byte a = (byte)(255 - px[i].g); px[i] = new Color32(0, 0, 0, a); }
+                var o = new Texture2D(r.width, r.height, TextureFormat.RGBA32, false); o.SetPixels32(px); o.Apply();
+                File.WriteAllBytes(outPath, o.EncodeToPNG());
+                AssetDatabase.ImportAsset(outPath);
+                var ti = AssetImporter.GetAtPath(outPath) as TextureImporter;
+                if (ti != null) { ti.sRGBTexture = false; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.maxTextureSize = 2048; ti.SaveAndReimport(); }
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(outPath);
+        }
+
+        static Texture2D LoadPh(string path, bool normal, bool linear = false)
+        {
+            if (!File.Exists(path)) return null;
+            var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (ti != null)
+            {
+                bool dirty = false;
+                if (normal && ti.textureType != TextureImporterType.NormalMap) { ti.textureType = TextureImporterType.NormalMap; dirty = true; }
+                if (linear && ti.sRGBTexture) { ti.sRGBTexture = false; dirty = true; }
+                if (ti.maxTextureSize != 2048) { ti.maxTextureSize = 2048; dirty = true; }
+                if (ti.anisoLevel < 8) { ti.anisoLevel = 8; dirty = true; }
+                if (dirty) ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
         static Material MakeMaterial(JMat j)
         {
             var m = NewLit(MatDir + "/" + j.name + ".mat");
             Color tint = j.tint != null && j.tint.Length >= 3 ? new Color(j.tint[0], j.tint[1], j.tint[2]) : Color.white;
             m.SetColor("_BaseColor", tint);
             m.SetFloat("_Smoothness", Mathf.Clamp01((1f - j.rough) * 0.7f)); m.SetFloat("_Metallic", 0f);
-            if (!string.IsNullOrEmpty(j.tex))
+            if (j.set == "ph" && !string.IsNullOrEmpty(j.tex))
+            {
+                // Poly Haven 2K PBR: renk, normal, ortam gölgesi, yükseklik (paralaks), pürüzlülük → parlaklık
+                string d = Doku1 + "/" + j.tex, b = d + "/" + j.tex + "_";
+                var col = LoadPh(b + "diff_2k.jpg", false);
+                if (col == null) missing.Add(j.tex);
+                else
+                {
+                    m.SetTexture("_BaseMap", col);
+                    var nrm = LoadPh(b + "nor_gl_2k.jpg", true);
+                    if (nrm != null) { m.SetTexture("_BumpMap", nrm); m.EnableKeyword("_NORMALMAP"); m.SetFloat("_BumpScale", 1.15f); }
+                    var ao = LoadPh(b + "ao_2k.jpg", false, true);
+                    if (ao != null) { m.SetTexture("_OcclusionMap", ao); m.SetFloat("_OcclusionStrength", 1f); m.EnableKeyword("_OCCLUSIONMAP"); }
+                    var disp = LoadPh(b + "disp_2k.jpg", false, true);
+                    if (disp != null && j.depth > 0f) { m.SetTexture("_ParallaxMap", disp); m.SetFloat("_Parallax", Mathf.Clamp(j.depth / Mathf.Max(0.3f, j.tile), 0.005f, 0.08f)); m.EnableKeyword("_PARALLAXMAP"); }
+                    var ms = SmoothnessMap(b + "rough_2k.jpg", d + "/" + j.tex + "_MS.png");
+                    if (ms != null) { m.SetTexture("_MetallicGlossMap", ms); m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.SetFloat("_Smoothness", 1f); m.SetFloat("_GlossMapScale", 1f); }
+                }
+            }
+            else if (!string.IsNullOrEmpty(j.tex))
             {
                 string d = TexDir(j.tex);
                 if (d == null) missing.Add(j.tex);
@@ -279,7 +398,7 @@ namespace IstanbulGolgeleri.EditorTools
             if (j.emit != null && j.emit.Length >= 3)
             {
                 m.EnableKeyword("_EMISSION");
-                m.SetColor("_EmissionColor", new Color(j.emit[0], j.emit[1], j.emit[2]) * j.emit_power * (night ? 1.6f : 0.15f));
+                m.SetColor("_EmissionColor", new Color(j.emit[0], j.emit[1], j.emit[2]) * j.emit_power * Mathf.Max(0.05f, saat.windows) * 1.6f);
                 m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             }
             if (j.water) { m.SetColor("_BaseColor", night ? new Color(0.04f, 0.08f, 0.12f) : new Color(0.12f, 0.26f, 0.32f)); m.SetFloat("_Smoothness", 0.93f); m.SetFloat("_Metallic", 0.15f); }
@@ -288,10 +407,13 @@ namespace IstanbulGolgeleri.EditorTools
         }
 
         // ================= Ağlar =================
+        static readonly Dictionary<string, GameObject> vehicles = new Dictionary<string, GameObject>();
+
         static void BuildMesh(Transform world, JMesh jm, int k, Dictionary<string, Material> mats)
         {
             int n = jm.v.Length / 3;
             if (n == 0 || jm.sub == null || jm.sub.Length == 0) return;
+            bool arac = jm.name.StartsWith("Arac_");
             var mesh = new Mesh { name = jm.name };
             if (n > 65000) mesh.indexFormat = IndexFormat.UInt32;
             var V = new Vector3[n]; var N = new Vector3[n]; var U = new Vector2[n];
@@ -323,6 +445,7 @@ namespace IstanbulGolgeleri.EditorTools
                 bool noShadow = jm.name.StartsWith("Deniz") || jm.name.StartsWith("Tarihi") || jm.name.StartsWith("Zemin_Lekeleri");
                 r.shadowCastingMode = noShadow ? ShadowCastingMode.Off : ShadowCastingMode.On;
             }
+            if (arac) { go.layer = IgnoreRaycast; vehicles[jm.name] = go; return; }     // araç: hareketli, NavMesh'e pişmez
             if (jm.collide || jm.invisible)
             {
                 var mc = go.AddComponent<MeshCollider>(); mc.sharedMesh = mesh;
@@ -413,6 +536,35 @@ namespace IstanbulGolgeleri.EditorTools
                     dst[i] = m;
                 }
                 r.sharedMaterials = dst;
+            }
+        }
+
+        /// <summary>Baca dumanı: yavaş yükselen, rüzgârla sürüklenen, büyüyüp sönen gri parçacıklar.</summary>
+        static void Smoke(Transform parent, Vector3 local, float size)
+        {
+            var go = new GameObject("Duman"); go.transform.SetParent(parent, false); go.transform.localPosition = local;
+            go.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main; main.startLifetime = 9f; main.startSpeed = 1.4f; main.startSize = size; main.maxParticles = 120;
+            main.startColor = new Color(0.32f, 0.31f, 0.3f, 0.55f); main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var em = ps.emission; em.rateOverTime = 5f;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 8f; sh.radius = 0.5f;
+            var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World; vel.x = new ParticleSystem.MinMaxCurve(1.6f); vel.y = new ParticleSystem.MinMaxCurve(0.4f); vel.z = new ParticleSystem.MinMaxCurve(0.5f);
+            var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 3.2f));
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(new Color(0.3f, 0.3f, 0.3f), 0f), new GradientColorKey(new Color(0.55f, 0.55f, 0.55f), 1f) },
+                                          new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.55f, 0.12f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            var sh2 = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (sh2 != null)
+            {
+                var m = new Material(sh2); m.SetFloat("_Surface", 1f); m.SetColor("_BaseColor", Color.white);
+                var tex = AssetDatabase.GetBuiltinExtraResource<Texture2D>("Default-Particle.psd"); if (tex != null) m.SetTexture("_BaseMap", tex);
+                m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.renderQueue = 3000;
+                m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha); m.SetFloat("_ZWrite", 0f);
+                AssetDatabase.CreateAsset(m, Out + "/Duman_" + parent.name + ".mat");
+                r.sharedMaterial = m;
             }
         }
 

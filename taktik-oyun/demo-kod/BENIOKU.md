@@ -1,3 +1,26 @@
+# v2.0 (3. adım): Derinlikli dokular, günün saatleri, yaşayan şehir
+
+Geri bildirim üzerine: harita sıkılaştırıldı, iç içe giren binalar ve binasız bahçeler kaldırıldı, yüzeyler gerçek derinlik kazandı, sekiz saat varyasyonu, farklı insanlar ve dönem araçları geldi. Görseller: `docs/konsept/ch1-v2-saatler.png`, `ch1-v2-son-*.png`.
+
+### Kurulum (Mac'te)
+1. Klasörü yine Assets'e kopyala (eskisinin üstüne).
+2. **v2 · 1) Varlıkları İndir.** Yeni gruplar var: **Dokular (Poly Haven 2K PBR)**, **Gökyüzü (HDRI)**, **Siviller (23 kişi, isteğe bağlı)**. Toplam ~3,1 GB (siviller olmadan ~1,6 GB). İndirdiklerin atlanır.
+3. **v2 · 2) Karakterleri ve Animasyonları Kur** (siviller indirildiyse onlar da kurulur).
+4. **v2 · 3) Chapter 1 v2 Haritasını Kur →** saat seç: **Gün doğumu · Sabah · Öğle · İkindi · Gün batımı · Akşam · Gece · Zifiri karanlık**. Her biri ayrı sahne olarak kaydedilir (`Scenes/Ch1v2_Galata_<Saat>.unity`).
+5. Play.
+
+### Neler değişti
+- **Derinlik:** Bütün ana yüzeyler Poly Haven 2K PBR (renk, normal, ortam gölgesi, pürüzlülük, **yükseklik**). URP'nin yükseklik haritası (paralaks) ile kiremit, tuğla, taş ve Arnavut kaldırımı gerçekten kabarık görünür; mahya ve kırma köşe kiremitleri gerçek geometri.
+- **Işık:** Her saat için gerçek gökyüzü (aynı yerde gün boyu çekilmiş HDRI serisi), gökyüzünden ortam ışığı ve yansıma, ACES tonemapping, renk ayarı, bloom, vinyet, beyaz dengesi; gölge mesafesi 150 m, 4 kademe, 4096 harita; SSAO açılır; SMAA. (Proje ayarlarındaki URP varlığı da güncellenir.)
+- **Harita:** %15 daha sıkı; binalar arası en az 0,8 m (çatılar komşu duvara girmez); bahçeler yalnızca bina arkasında; kahraman yapılar sokağa değmeyecek şekilde kendini yerleştirir.
+- **İnsanlar:** Siviller artık hikâye karakterlerinin kopyası değil: Rocketbox'taki 23 farklı yetişkin, dönem tonlarında kıyafet, fes/kasket/takke. (Not: Rocketbox kıyafetleri bugünün kıyafetleri; ton ve başlıkla dönem havasına yaklaştırıldı.)
+- **Yaşayan şehir:** Rıhtım caddesinde raylar üzerinde **elektrikli tramvay** (durakta bekler), **iki fayton** (atlı), denizde **kayıklar** ve dumanı tüten **vapur**, rıhtımın üstünde **martı sürüsü**.
+
+### Hâlâ sırada
+Chapter 1 hikâyesi ve karşılaşmalarının yeni haritaya taşınması (hikâye önerisi için mesaja bak), sivillerin alarma tepkisi, fener söndürme, tırmanılabilir sarmaşıklar.
+
+---
+
 # v2.0 (2. adım): Chapter 1 v2 haritası Unity'de
 
 Yeni Galata haritası artık Unity'de kurulabiliyor ve oynanıyor. Doğal yamaç, kıvrılan sokaklar, onlarca farklı bina (6 çatı tipi, 8 çatı dokusu), hamam, mescit, kilise, külahsız Galata Kulesi, duvarlı bahçeler, pazar tenteleri, at arabaları, 85 sivil, 14 muhafız. Görseller: `docs/konsept/ch1-v2-dolu-*.png`.

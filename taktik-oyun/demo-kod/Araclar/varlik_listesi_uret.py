@@ -78,11 +78,31 @@ TEXTURES = ["PavingStones046", "PavingStones119", "Plaster007", "Plaster002", "P
             "RoofingTiles013A", "Planks037A", "WoodFloor051", "Ground103", "Rock030", "Metal063", "Fabric087", "Concrete034"]
 
 
-def map_textures():
-    """Ch1 v2 harita üreticisinin kullandığı bütün ambientCG dokuları (üretilmiş YaprakKume* depoda gelir)."""
+def _mats():
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "harita"))
     import ch1v2_uret
-    return sorted({m["tex"] for m in ch1v2_uret.MATERIALS.values() if m.get("tex") and not m["tex"].startswith("YaprakKume")})
+    return ch1v2_uret.MATERIALS
+
+
+def map_textures():
+    """Ch1 v2 haritasının kullandığı ambientCG dokuları (üretilmiş YaprakKume* depoda gelir)."""
+    return sorted({m["tex"] for m in _mats().values() if m.get("tex") and m.get("set") != "ph" and not m["tex"].startswith("YaprakKume")})
+
+
+def map_ph_textures():
+    """Ch1 v2 haritasının Poly Haven 2K PBR dokuları (renk, normal, pürüzlülük, ortam gölgesi, yükseklik)."""
+    return sorted({m["tex"] for m in _mats().values() if m.get("set") == "ph"})
+
+
+# günün saatleri: aynı yerde gün boyu çekilmiş gökyüzü serisi (Poly Haven, CC0)
+HDRIS = ["qwantani_sunrise_puresky", "qwantani_morning_puresky", "qwantani_noon_puresky", "qwantani_afternoon_puresky",
+         "qwantani_sunset_puresky", "qwantani_dusk_2_puresky", "qwantani_night_puresky"]
+
+# siviller: Rocketbox yetişkinlerinin hepsi (hikâye karakterleri hariç); şortlu, kapüşonlu, parti elbiseli ve burka hariç
+CIVILIANS = ["Female_Adult_01", "Female_Adult_02", "Female_Adult_03", "Female_Adult_04", "Female_Adult_05", "Female_Adult_07", "Female_Adult_08",
+             "Female_Adult_09", "Female_Adult_13", "Female_Adult_14", "Female_Adult_15", "Female_Adult_17",
+             "Male_Adult_01", "Male_Adult_04", "Male_Adult_06", "Male_Adult_09", "Male_Adult_10", "Male_Adult_12", "Male_Adult_14",
+             "Male_Adult_16", "Male_Adult_19", "Male_Adult_20", "Male_Adult_21"]
 
 
 def get(url):
@@ -94,8 +114,35 @@ def get(url):
 def textures_only():
     """--yalniz-doku: doku kayıtlarını harita malzemelerine göre yeniler, eksik eşyaları ekler (Rocketbox klonu gerekmez)."""
     with open(OUT, encoding="utf-8") as fp: data = json.load(fp)
-    files = [f for f in data["files"] if f["grp"] != "doku"]
+    files = [f for f in data["files"] if f["grp"] not in ("doku", "gokyuzu") and not f["grp"].startswith("sivil:")]
     missing = []
+    for t in map_ph_textures():
+        try:
+            d = get("https://api.polyhaven.com/files/" + t)
+            for key in ("Diffuse", "nor_gl", "Rough", "AO", "Displacement"):
+                f = d[key]["2k"]["jpg"]
+                files.append({"grp": "doku", "url": f["url"], "path": "Dokular/%s/%s" % (t, os.path.basename(f["url"])), "size": f.get("size", 0), "zip": False})
+        except Exception:
+            missing.append(t)
+    for h in HDRIS:
+        try:
+            f = get("https://api.polyhaven.com/files/" + h)["hdri"]["2k"]["hdr"]
+            files.append({"grp": "gokyuzu", "url": f["url"], "path": "Gokyuzu/%s.hdr" % h, "size": f.get("size", 0), "zip": False})
+        except Exception:
+            missing.append(h)
+    rb = os.path.expanduser("~/microsoft/microsoft-rocketbox")
+    if os.path.isdir(rb):
+        tree = subprocess.run(["git", "-C", rb, "ls-tree", "-r", "--name-only", "HEAD"], capture_output=True, text=True).stdout.splitlines()
+        for av in CIVILIANS:
+            base = "Assets/Avatars/Adults/%s/" % av
+            for p in tree:
+                if not p.startswith(base): continue
+                name = os.path.basename(p)
+                if p == base + "Export/%s.fbx" % av or ("/Textures/" in p and name.endswith(".tga") and "specular" not in name and " - " not in name):
+                    files.append({"grp": "sivil:" + av, "url": RB_RAW + p.replace(" ", "%20"), "path": "Karakterler/%s/%s" % (av, ("Textures/" if "/Textures/" in p else "") + name),
+                                  "size": 13_000_000 if name.endswith(".tga") else 600_000, "zip": False})
+    else:
+        print("Rocketbox klonu yok (~/microsoft/microsoft-rocketbox): siviller eklenmedi")
     for t in sorted(set(TEXTURES) | set(map_textures())):
         try:
             d = get("https://ambientcg.com/api/v2/full_json?id=%s&include=downloadData" % t)

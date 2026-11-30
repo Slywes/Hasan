@@ -51,14 +51,15 @@ namespace IstanbulGolgeleri.EditorTools
             foreach (var e in manifest.files) { string k = GroupName(e); if (!groups.ContainsKey(k)) groups[k] = true; }
         }
 
-        static string GroupName(Entry e) => e.grp.StartsWith("karakter:") ? "Karakter · " + e.grp.Substring(9) : e.grp == "animasyon" ? "Animasyonlar (Rocketbox mocap)" : e.grp == "esya" ? "Eşyalar (Poly Haven)" : "Dokular (ambientCG)";
+        static string GroupName(Entry e) => e.grp.StartsWith("karakter:") ? "Karakter · " + e.grp.Substring(9) : e.grp.StartsWith("sivil:") ? "Siviller (Rocketbox, 23 kişi · isteğe bağlı)" :
+            e.grp == "animasyon" ? "Animasyonlar (Rocketbox mocap)" : e.grp == "esya" ? "Eşyalar (Poly Haven)" : e.grp == "gokyuzu" ? "Gökyüzü (Poly Haven HDRI · günün saatleri)" : "Dokular (Poly Haven 2K PBR + ambientCG)";
 
         void OnGUI()
         {
             if (manifest == null) { EditorGUILayout.HelpBox("varlik_listesi.json bulunamadı. Scripts/Editor klasöründe olmalı.", MessageType.Error); if (GUILayout.Button("Yeniden dene")) Load(); return; }
             EditorGUILayout.LabelField("İstanbul Gölgeleri v2 · bedava varlıklar", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox("Karakterler ve animasyonlar: Microsoft Rocketbox (MIT lisansı). Eşyalar: Poly Haven (CC0). Dokular: ambientCG (CC0). " +
-                                    "Hepsi ticari kullanıma açık. İnternet bağlantısı gerekir. Toplam yaklaşık 1,2 GB.", MessageType.Info);
+                                    "Hepsi ticari kullanıma açık. İnternet bağlantısı gerekir. Toplam yaklaşık 3,1 GB (siviller olmadan 1,6 GB).", MessageType.Info);
             scroll = EditorGUILayout.BeginScrollView(scroll, GUILayout.Height(300));
             var sizes = new Dictionary<string, long>(); var counts = new Dictionary<string, int>();
             foreach (var e in manifest.files) { string k = GroupName(e); sizes[k] = (sizes.TryGetValue(k, out var s) ? s : 0) + e.size; counts[k] = (counts.TryGetValue(k, out var c) ? c : 0) + 1; }

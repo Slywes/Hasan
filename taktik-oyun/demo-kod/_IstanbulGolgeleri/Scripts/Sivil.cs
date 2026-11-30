@@ -33,15 +33,37 @@ namespace IstanbulGolgeleri
         bool standing;
         Sivil partner;
 
+        /// <summary>Sivil gövdeleri (Rocketbox yetişkinleri, hikâye karakterleri hariç). İndirildiyse "S_&lt;avatar&gt;" prefabı kullanılır.</summary>
+        public static readonly string[] Avatarlar =
+        {
+            "Female_Adult_01", "Female_Adult_02", "Female_Adult_03", "Female_Adult_04", "Female_Adult_05", "Female_Adult_07", "Female_Adult_08",
+            "Female_Adult_09", "Female_Adult_13", "Female_Adult_14", "Female_Adult_15", "Female_Adult_17",
+            "Male_Adult_01", "Male_Adult_04", "Male_Adult_06", "Male_Adult_09", "Male_Adult_10", "Male_Adult_12", "Male_Adult_14",
+            "Male_Adult_16", "Male_Adult_19", "Male_Adult_20", "Male_Adult_21",
+        };
+
+        /// <summary>Role uygun, indirilmiş bir sivil gövde seç (kadın/erkek); yoksa eski eşleme.</summary>
+        string PickBody()
+        {
+            bool female = rol.StartsWith("Kadin");
+            var pool = new List<string>();
+            foreach (var av in Avatarlar)
+                if (av.StartsWith("Female") == female && InsanGovde.Prefab("S_" + av) != null) pool.Add("S_" + av);
+            if (pool.Count > 0) return pool[rnd.Next(pool.Count)];
+            return Govde.TryGetValue(rol, out var b) ? b : "Hasan";
+        }
+
         static readonly Dictionary<string, string> Govde = new Dictionary<string, string>
         {
             { "Erkek1", "Selim" }, { "Erkek2", "Hasan" }, { "Erkek3", "Hilmi" }, { "Yasli", "NuriBaba" },
             { "Kadin1", "Kadin1" }, { "Kadin2", "Kadin2" }, { "Kadin3", "Kadin1" },
         };
+        // dönem paleti: koyu yün, kahve, haki, gri, soluk mavi; çarpımla bugünün kıyafetleri (kot, tişört) dönem kumaşına yaklaşır
         static readonly Color[] Tones =
         {
             new Color(0.62f, 0.52f, 0.42f), new Color(0.45f, 0.4f, 0.36f), new Color(0.55f, 0.32f, 0.26f), new Color(0.34f, 0.38f, 0.44f),
             new Color(0.5f, 0.46f, 0.3f), new Color(0.7f, 0.66f, 0.58f), new Color(0.32f, 0.3f, 0.28f), new Color(0.48f, 0.36f, 0.5f),
+            new Color(0.4f, 0.33f, 0.26f), new Color(0.58f, 0.55f, 0.48f), new Color(0.36f, 0.4f, 0.36f), new Color(0.52f, 0.42f, 0.34f),
         };
         static readonly List<Sivil> all = new List<Sivil>();
 
@@ -51,7 +73,7 @@ namespace IstanbulGolgeleri
         void Start()
         {
             rnd = new System.Random(GetInstanceID() ^ (grup * 7919));
-            string body = Govde.TryGetValue(rol, out var b) ? b : "Hasan";
+            string body = PickBody();
             h = InsanGovde.Create(transform, body, gameObject.layer);
             if (h == null) { Fallback(); return; }
             h.Tint(Tones[rnd.Next(Tones.Length)]);
