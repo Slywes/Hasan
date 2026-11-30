@@ -21,6 +21,7 @@ namespace IstanbulGolgeleri
         readonly List<AudioSource> pool = new List<AudioSource>();
         AudioSource tension;
         MusicGenerator music;
+        AudioSource musicSrc;
         float lastBabble;
         System.Random rnd = new System.Random(316);
 
@@ -38,6 +39,8 @@ namespace IstanbulGolgeleri
             src.clip = AudioClip.Create("sessiz", Rate, 1, Rate, false);
             src.loop = true; src.volume = 1f; src.playOnAwake = false;
             music = mgo.AddComponent<MusicGenerator>();
+            musicSrc = src;
+            src.ignoreListenerPause = true;
             src.Play();
         }
 
@@ -124,7 +127,7 @@ namespace IstanbulGolgeleri
             float pan = 0f;
             if (cam != null) { Vector3 vp = cam.WorldToViewportPoint(pos); pan = Mathf.Clamp((vp.x - 0.5f) * 1.6f, -0.9f, 0.9f); }
             src.clip = arr[rnd.Next(arr.Length)];
-            src.volume = Mathf.Clamp01(att * volume);
+            src.volume = Mathf.Clamp01(att * volume * GameSettings.Sfx);
             src.pitch = 1f + (float)(rnd.NextDouble() * 2 - 1) * pitchVar;
             src.panStereo = pan;
             src.Play();
@@ -134,7 +137,7 @@ namespace IstanbulGolgeleri
         {
             if (!clips.TryGetValue(key, out var arr) || arr.Length == 0) return;
             var src = Free(); if (src == null) return;
-            src.clip = arr[rnd.Next(arr.Length)]; src.volume = volume; src.pitch = pitch; src.panStereo = 0f; src.Play();
+            src.clip = arr[rnd.Next(arr.Length)]; src.volume = volume; src.pitch = pitch; src.panStereo = 0f; src.ignoreListenerPause = true; src.Play();
         }
 
         AudioSource Free()
@@ -161,7 +164,7 @@ namespace IstanbulGolgeleri
             int idx = Mathf.Clamp(length / 12, 0, set.Length - 1);
             idx = Mathf.Clamp(idx + rnd.Next(-1, 2), 0, set.Length - 1);
             var src = Free(); if (src == null) return;
-            src.clip = set[idx]; src.volume = whisper ? 0.25f : 0.35f; src.pitch = 0.95f + (float)rnd.NextDouble() * 0.1f; src.panStereo = 0f; src.Play();
+            src.clip = set[idx]; src.volume = (whisper ? 0.25f : 0.35f) * GameSettings.Sfx; src.pitch = 0.95f + (float)rnd.NextDouble() * 0.1f; src.panStereo = 0f; src.Play();
         }
 
         AudioClip MakeBabble(float basePitch, int syll, bool whisper)
@@ -190,8 +193,15 @@ namespace IstanbulGolgeleri
         void Update()
         {
             if (GameInput.Down(GKey.M)) { MusicOn = !MusicOn; GameManager.Instance?.Push(MusicOn ? "Müzik açık" : "Müzik kapalı (efektler açık)", ToastKind.Info); }
+            if (musicSrc != null) musicSrc.volume = GameSettings.Music;
             var gm = GameManager.Instance;
-            if (gm == null) return;
+            if (gm == null)
+            {
+                // menü ve sığınak: sakin müzik, gerilim sesi yok
+                tension.volume = 0f;
+                if (music != null) music.SetState(MusicOn ? 0 : -1, false);
+                return;
+            }
             float det = 0f; bool investigating = false;
             foreach (var e in gm.Enemies)
             {
@@ -203,7 +213,7 @@ namespace IstanbulGolgeleri
                 }
                 if (e.State == EnemyState.Investigate || e.State == EnemyState.RunToBell) investigating = true;
             }
-            float tv = gm.AlarmActive || gm.Victory || gm.GameOver ? 0f : det * 0.5f;
+            float tv = gm.AlarmActive || gm.Victory || gm.GameOver || gm.Paused ? 0f : det * 0.5f * GameSettings.Sfx;
             tension.volume = Mathf.Lerp(tension.volume, tv, 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime));
             tension.pitch = 0.8f + det * 0.9f;
             if (music != null)

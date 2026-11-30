@@ -60,6 +60,8 @@ namespace IstanbulGolgeleri
         public bool Victory { get; private set; }
         public bool HasDocument { get; set; }
         public float PlayTime { get; private set; }
+        /// <summary>Duraklatma menüsü açık (v1.6): zaman durur, oyun girdisi kapanır.</summary>
+        public bool Paused { get; set; }
         public int AlarmCount { get; private set; }
         public int TakedownCount { get; set; }
         public float LastSaveRealtime { get; private set; } = -1f;
@@ -159,6 +161,8 @@ namespace IstanbulGolgeleri
             if (GetComponent<ErrorOverlay>() == null) gameObject.AddComponent<ErrorOverlay>();
             if (GetComponent<AudioManager>() == null) gameObject.AddComponent<AudioManager>();
             if (GetComponent<ScenePlayer>() == null) gameObject.AddComponent<ScenePlayer>();
+            if (GetComponent<PauseMenu>() == null) gameObject.AddComponent<PauseMenu>();
+            GameSettings.ApplyOnce();
             ObjectiveItem.BaseObjective = null;
             Time.timeScale = 1f;
             Barks.Reset();
@@ -243,7 +247,7 @@ namespace IstanbulGolgeleri
             Barks.Tick(this);
             UpdateReplayCheck();
             if (hitStop > 0f) hitStop -= Time.unscaledDeltaTime;
-            if (!PlanMode && !GameOver && !CinematicPause && !Victory) Time.timeScale = hitStop > 0f ? 0.05f : SlowMotion ? slowMotionScale : (FastForward && !AlarmActive ? 3f : 1f);
+            if (!PlanMode && !GameOver && !CinematicPause && !Victory && !Paused) Time.timeScale = hitStop > 0f ? 0.05f : SlowMotion ? slowMotionScale : (FastForward && !AlarmActive ? 3f : 1f);
 
             for (int i = Toasts.Count - 1; i >= 0; i--)
                 if (Time.unscaledTime - Toasts[i].time > 3.2f) Toasts.RemoveAt(i);
@@ -496,6 +500,7 @@ namespace IstanbulGolgeleri
             Victory = true;
             Time.timeScale = 0f;
             if (useBadges) BadgeResults = Badges.Evaluate(this);
+            Flow.CompleteCurrent(this);
             Push("Görev tamamlandı!", ToastKind.Good);
         }
 
@@ -556,6 +561,7 @@ namespace IstanbulGolgeleri
             SaveCount++;
             PlayerPrefs.SetString(PrefKey, saveJson);
             PlayerPrefs.Save();
+            SaveSlots.Write(SaveSlots.Quick, this); // v1.6: menüden "Devam et" de bulsun
             LastSaveRealtime = Time.realtimeSinceStartup;
             Push("Hızlı kayıt alındı.", ToastKind.Good);
         }
@@ -564,6 +570,7 @@ namespace IstanbulGolgeleri
         {
             string json = saveJson;
             if (string.IsNullOrEmpty(json)) json = PlayerPrefs.GetString(PrefKey, "");
+            if (string.IsNullOrEmpty(json)) { var q = SaveSlots.Read(SaveSlots.Quick); if (q != null && q.scene == UnityEngine.SceneManagement.SceneManager.GetActiveScene().name) json = q.json; }
             if (string.IsNullOrEmpty(json)) { Push("Henüz kayıt yok.", ToastKind.Warn); return; }
             GameOver = false;
             Victory = false;
@@ -587,6 +594,7 @@ namespace IstanbulGolgeleri
         /// <summary>Senaryo bitişi (prolog sonu): zaman durur, bitiş ekranı senaryodan gelir.</summary>
         public void FinishScripted()
         {
+            Flow.CompleteCurrent(this);
             Victory = true;
             Time.timeScale = 0f;
         }

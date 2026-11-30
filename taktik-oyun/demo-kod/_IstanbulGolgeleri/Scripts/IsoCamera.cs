@@ -56,7 +56,7 @@ namespace IstanbulGolgeleri
             if (GameInput.Held(GKey.Down)) move -= fwd;
             if (GameInput.Held(GKey.Right)) move += right;
             if (GameInput.Held(GKey.Left)) move -= right;
-            if (edgePan > 0f && Application.isFocused)
+            if (edgePan > 0f && GameSettings.EdgePan && Application.isFocused)
             {
                 Vector2 m = GameInput.MousePosition;
                 if (m.x < 0f || m.y < 0f || m.x > Screen.width || m.y > Screen.height) m = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
@@ -64,7 +64,7 @@ namespace IstanbulGolgeleri
                 if (m.y < edgePan) move -= fwd; else if (m.y > Screen.height - edgePan) move += fwd;
             }
             float zoomK = distance / 26f;
-            pivot += move.normalized * panSpeed * zoomK * dt;
+            pivot += move.normalized * panSpeed * GameSettings.CameraSpeed * zoomK * dt;
 
             Vector2 md = GameInput.MouseDelta;
             if (GameInput.MiddleHeld) pivot += (-right * md.x - fwd * md.y) * 0.035f * zoomK;

@@ -1,3 +1,47 @@
+# v1.6: Ana menü, ayarlar, kayıt yuvaları, duraklatma, Sığınak
+
+**Kurulum (bir kez):** klasörü Assets'e kopyala, sonra menüden sırayla:
+1. **İstanbul Gölgeleri → Ana Menü Sahnesini Kur (v1.6)**
+2. **İstanbul Gölgeleri → Sığınak Sahnesini Kur (v1.6)**
+3. Prolog ve Chapter 1'i de yeniden kur (sahne seslendirmesi ve düzeltmeler için)
+4. **Derleme Sırasını Düzelt (v1.6)**: Ana Menü ilk sahne olur. Artık **AnaMenu** sahnesini açıp Play'e basman yeterli.
+
+### Ana menü
+Arka planda Galata gecesi: çatıda üç karakter şehre bakar, Haliç'teki savaş gemisinin projektörü yokuşu tarar, kamera yavaşça kayar.
+- **Devam et:** en son kayıt (otomatik, hızlı ya da elle). Başka bölümdeyse önce o bölüm açılır, sinematik atlanır, kayıt uygulanır.
+- **Yeni oyun:** Prolog'dan başlar (hikâye seçimleri, ilişkiler ve teçhizat sıfırlanır, kayıtlar silinmez).
+- **Kayıt yükle** (sil düğmesiyle) · **Bölüm seç** (bitirdikçe açılır; deneme için "Bütün bölümleri aç") · **Ayarlar** · **Emeği geçenler** · **Çıkış**.
+
+### Duraklatma menüsü (Esc / P)
+Hedefleme, yardım ya da kart açıksa Esc önce onları kapatır, değilse oyunu duraklatır. Zaman durur, kamera donar.
+**Devam et · Kaydet (3 yuva) · Yükle · Ayarlar · Kontroller · Bölümü yeniden başlat · Ana menü · Masaüstüne çık.** Tehlikeli seçenekler onay ister. Sağda gecenin özeti (süre, alarm, indirmeler, isteğe bağlı hedef, teçhizat).
+
+### Kayıt yuvaları
+**Otomatik** (bölüm başında, sevk sayfası alınınca; alarm ya da sahne sırasında beklenir) · **Hızlı** (F5) · **Yuva 1–3**. Her kayıt: bölüm, hedef, tarih, oynama süresi. Dosyalar: `persistentDataPath/kayit/` (yarım yazılmaz: önce geçici dosya, sonra yer değiştirme).
+
+### Ayarlar
+| Sekme | Ayarlar |
+|---|---|
+| Ses | Genel, müzik, efektler, seslendirme düzeyi · seslendirme aç/kapa · müzik aç/kapa |
+| Oynanış | Zorluk · bilgi kartları · **altyazı boyutu** ve arka planı · kamera kaydırma hızı · ekran kenarıyla kaydırma |
+| Görüntü | **Arayüz boyutu** · tam ekran · çözünürlük · kalite · dikey eşitleme |
+| Kontroller | Bütün tuşlar |
+
+### Bölüm akışı
+Prolog sonu → **Chapter 1'e geç** · Chapter 1 sonu (kapanış sahnesinden sonra) → **Devam: Sığınak** · Görev başarısız ekranında **Son kayda dön / Baştan başla / Ana menü**.
+
+### Sığınak: Nuri Baba'nın kahvehanesi
+Mangal ışığında arka oda: Nuri Baba sedirde, Leyla masada, Hilmi tezgâhta bir saati açmış, Haldun pencerede.
+- **Konuşmalar** (sinema diliyle, seslendirmeli): **Leyla** (babası, mektup; seçim: *"Sana güveniyorum"* → güven +1 · *"Crane'e ne kadar yakınsın?"* → şüphe bayrağı), **Hilmi** (Mehmet'in saati; seçim: söz ver → saygı +1 · *"yaşın geçti"* → saygı −1), **Nuri Baba** (Hasan'ın naaşını aldıysan Eyüp'teki mezar, almadıysan toplu mezar), **Pencereden bak** (Haldun'un iç sesi).
+- **Gazete:** İkdam, 18 Mart 1920: sıkıyönetim, Galata karakolundaki "kargaşa", tutuklananlar, Pera Palas balosu.
+- **Teçhizat masası:** sıradaki işe bir alet: Haldun +1 fişek · Leyla kolonya bekleme −4 sn · Hilmi +1 tel. (Chapter 1'i tekrar oynarsan orada da geçerli.)
+- **Harita:** Chapter 2 "Pera'da Bir Gece" (yapım aşamasında) · Chapter 1'i yeniden oyna.
+- Sağ üstte **ekip** paneli: Leyla'nın güveni, Hilmi'nin saygısı, Hasan'ın durumu. Bu seçimler sonraki bölümlerde kullanılacak.
+
+Seslendirme: Sığınak konuşmalarıyla birlikte **113 replik** (geçici).
+
+---
+
 # v1.5: Sinema dili, üç kişilik Chapter 1, animasyon ve arayüz
 
 **Chapter 1'i ve Prolog'u menüden yeniden kur** (sahneler ve setler değişti). Klasörü yine Assets'e kopyala; `Resources/Ses` klasörü de gelsin.

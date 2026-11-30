@@ -253,7 +253,7 @@ namespace IstanbulGolgeleri.EditorTools
             {
                 new ClosingSequence.Slide { text = "Nuri Baba'nın kahvehanesi, arka oda. Gece yarısı çoktan geçmiş. Üç ıslak, yorgun insan bir mangalın başında.", duration = 4.5f },
                 new ClosingSequence.Slide { speaker = "Nuri Baba", text = "Üçünüz de sağ döndünüz. Bu gece bu bile zafer sayılır.", duration = 3.5f },
-                new ClosingSequence.Slide { speaker = "Leyla", text = "Damga benim çalıştığım büronun. Müdürü Binbaşı Crane. Selim'i o istetmiş.", duration = 4.5f },
+                new ClosingSequence.Slide { speaker = "Leyla", text = "Damga benim çalıştığım büronun. Müdürü Yüzbaşı Crane. Selim'i o istetmiş.", duration = 4.5f },
                 new ClosingSequence.Slide { speaker = "Leyla", text = "Yarın gece Pera Palas'ta balo veriyor. Bütün şehir orada olacak.", duration = 4f },
                 new ClosingSequence.Slide { speaker = "Hilmi", text = "Baloya hamal kâhyası girmez, saatçi hiç girmez.", duration = 3.5f },
                 new ClosingSequence.Slide { speaker = "Leyla", text = "Hamal girmez. Ama bir hanımefendi ve iki uşağı girer.", duration = 3.8f },

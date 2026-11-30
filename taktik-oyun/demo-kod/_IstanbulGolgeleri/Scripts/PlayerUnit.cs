@@ -184,6 +184,22 @@ namespace IstanbulGolgeleri
             cooldowns = new float[abilities.Count];
             ammo = new int[abilities.Count];
             for (int i = 0; i < abilities.Count; i++) ammo[i] = abilities[i].ammo > 0 ? abilities[i].ammo + Difficulty.AmmoBonus : abilities[i].ammo;
+            // v1.6: Sığınakta seçilen teçhizat
+            string lo = Flow.Loadout;
+            for (int i = 0; i < abilities.Count; i++)
+            {
+                var k = abilities[i].kind;
+                if (lo == "fisek" && k == AbilityKind.Shotgun && ammo[i] > 0) ammo[i] += 1;
+                if (lo == "tel" && k == AbilityKind.Trap && ammo[i] > 0) ammo[i] += 1;
+            }
+        }
+
+        /// <summary>Teçhizata göre bekleme süresi (kolonya: −4 sn).</summary>
+        public float CooldownFor(int i)
+        {
+            float cd = abilities[i].cooldown;
+            if (Flow.Loadout == "kolonya" && abilities[i].kind == AbilityKind.ThrowBlind) cd = Mathf.Max(2f, cd - 4f);
+            return cd;
         }
 
         void OnEnable() { if (GameManager.Instance != null && !GameManager.Instance.Players.Contains(this)) GameManager.Instance.Players.Add(this); }
@@ -584,7 +600,7 @@ namespace IstanbulGolgeleri
                     {
                         if (t.IsDown || !ClearShot(t)) return;
                         UseAmmo(i);
-                        cooldowns[i] = a.cooldown;
+                        cooldowns[i] = CooldownFor(i);
                         Tracer.Spawn(transform.position + Vector3.up * 1.4f, t.transform.position + Vector3.up * 1.2f);
                         Noise.Emit(transform.position, a.noise, NoiseKind.Rifle);
                         if (t.elite)
@@ -625,7 +641,7 @@ namespace IstanbulGolgeleri
                     ActionPose = "aim"; BeginAction(a.useTime, true, p, () =>
                     {
                         UseAmmo(i);
-                        cooldowns[i] = a.cooldown;
+                        cooldowns[i] = CooldownFor(i);
                         Vector3 dir = p - transform.position; dir.y = 0f;
                         if (dir.sqrMagnitude < 0.01f) dir = transform.forward;
                         dir.Normalize();
@@ -661,7 +677,7 @@ namespace IstanbulGolgeleri
                     ActionPose = "throw"; BeginAction(a.useTime, true, t.transform.position, () =>
                     {
                         if (t.IsDown) return;
-                        cooldowns[i] = a.cooldown;
+                        cooldowns[i] = CooldownFor(i);
                         UseAmmo(i);
                         t.Stagger(a.radius > 0f ? a.radius : 3.5f);
                         Noise.Emit(t.transform.position, a.noise, NoiseKind.Glance, true);
@@ -690,7 +706,7 @@ namespace IstanbulGolgeleri
                     ActionPose = "shout"; BeginAction(a.useTime, true, transform.position + transform.forward, () =>
                     {
                         Noise.Emit(transform.position, a.radius, NoiseKind.Shout);
-                        cooldowns[i] = a.cooldown;
+                        cooldowns[i] = CooldownFor(i);
                     });
                     break;
                 case AbilityKind.ThrowBlind:
@@ -708,7 +724,7 @@ namespace IstanbulGolgeleri
                     Stop();
                     ActionPose = a.kind == AbilityKind.Clock || a.kind == AbilityKind.Trap ? "kneel" : "throw"; BeginAction(a.useTime, a.kind != AbilityKind.Clock && a.kind != AbilityKind.Trap, p, () =>
                     {
-                        cooldowns[i] = a.cooldown;
+                        cooldowns[i] = CooldownFor(i);
                         UseAmmo(i);
                         if (a.kind == AbilityKind.Trap)
                         {

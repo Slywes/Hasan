@@ -120,7 +120,7 @@ namespace IstanbulGolgeleri
         void Start()
         {
             var gm = GameManager.Instance;
-            if (shots.Count == 0 || rig == null) { Finish(); return; }
+            if (shots.Count == 0 || rig == null || Flow.SkipIntro) { Playing = true; Finish(); return; }
             Playing = true;
             if (iso != null) iso.enabled = false;
             if (controller != null) controller.enabled = false;
@@ -288,6 +288,7 @@ namespace IstanbulGolgeleri
             if (controller != null) controller.enabled = true;
             if (hud != null) hud.hidden = false;
             if (director != null) director.Begin();
+            if (!Flow.SkipIntro) Flow.RequestAutosave(1.5f); // bölüm başı otomatik kaydı
             enabled = false;
         }
 
@@ -306,6 +307,7 @@ namespace IstanbulGolgeleri
                 nameSt = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.95f, 0.72f, 0.29f) } };
                 hintSt = new GUIStyle(GUI.skin.label) { fontSize = 12, alignment = TextAnchor.MiddleRight, normal = { textColor = new Color(1f, 1f, 1f, 0.5f) } };
             }
+            lineSt.fontSize = Mathf.RoundToInt(18f * GameSettings.SubtitleScale); nameSt.fontSize = Mathf.RoundToInt(15f * GameSettings.SubtitleScale);
             var s = shots[index];
             Color prev = GUI.color;
             float bar = H * 0.11f;
@@ -404,7 +406,7 @@ namespace IstanbulGolgeleri
 
         void Update()
         {
-            if (!Begun || finished) return;
+            if (!Begun || finished || PauseMenu.Open) return;
             var gm = GameManager.Instance;
             if (gm == null) return;
             InfoCards.Tick(gm.PlanMode || gm.GameOver); // prologda kartları bu yönetici ilerletir
@@ -732,7 +734,11 @@ namespace IstanbulGolgeleri
                 GUI.Label(new Rect(0, H * 0.32f + 76f, W, 30f), "Prolog tamamlandı · \"16 Mart\"", txt);
                 int m = Mathf.FloorToInt(gm.PlayTime / 60f), s = Mathf.FloorToInt(gm.PlayTime % 60f);
                 GUI.Label(new Rect(0, H * 0.32f + 130f, W, 24f), "Süre: " + m + ":" + s.ToString("00") + "   ·   Alarm: " + gm.AlarmCount + "   ·   Etkisiz: " + gm.TakedownCount, sub);
-                GUI.Label(new Rect(0, H * 0.32f + 170f, W, 24f), "Sırada: Chapter 1 \"Galata'nın Gecesi\"   ·   R: prologu baştan oyna", sub);
+                GUI.Label(new Rect(0, H * 0.32f + 170f, W, 24f), "Sırada: Chapter 1 \"Galata'nın Gecesi\"", sub);
+                float bw = 190f, bx = W * 0.5f - (bw * 3f + 20f) * 0.5f, by = H * 0.32f + 220f;
+                if (UIKit.BoxButton(new Rect(bx, by, bw, 36f), "Chapter 1'e geç", true, Flow.InBuild("Ch1_Galata"))) Flow.ContinueFromCurrent();
+                if (UIKit.BoxButton(new Rect(bx + bw + 10f, by, bw, 36f), "Prologu tekrar oyna")) gm.Restart();
+                if (UIKit.BoxButton(new Rect(bx + (bw + 10f) * 2f, by, bw, 36f), "Ana menü")) Flow.ToMenu();
                 return;
             }
             var sl = slides[index];

@@ -73,7 +73,7 @@ namespace IstanbulGolgeleri
 
         void Update()
         {
-            if (!Begun) return;
+            if (!Begun || PauseMenu.Open) return;
             var gm = GameManager.Instance;
             if (gm == null || haldun == null) return;
             float now = Time.unscaledTime;
@@ -178,6 +178,7 @@ namespace IstanbulGolgeleri
                 }, reader.transform.position, 8f, 42f);
                 gm.MarkAlerted();
                 gm.Push("Subay kayıp sayfayı fark etti! Devriyeler artıyor.", ToastKind.Warn);
+                Flow.RequestAutosave(6f);
             }
             if (!gm.HasDocument) pageReactionDone = false;
             if (gm.HasDocument && gm.FindEnemy("e1") == null) SpawnExtraPatrols();

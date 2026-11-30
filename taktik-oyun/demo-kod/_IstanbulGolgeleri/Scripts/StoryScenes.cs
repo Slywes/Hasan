@@ -164,6 +164,7 @@ namespace IstanbulGolgeleri
                 textSt = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.UpperCenter, wordWrap = true, normal = { textColor = new Color(0.93f, 0.89f, 0.82f) } };
                 hintSt = new GUIStyle(GUI.skin.label) { fontSize = 11, alignment = TextAnchor.MiddleRight, normal = { textColor = new Color(1f, 1f, 1f, 0.45f) } };
             }
+            nameSt.fontSize = Mathf.RoundToInt(16f * GameSettings.SubtitleScale); textSt.fontSize = Mathf.RoundToInt(18f * GameSettings.SubtitleScale);
             float bar = H * 0.12f * Mathf.Clamp01(phase == 0 ? phaseT / 0.5f : 1f);
             Color prev = GUI.color;
             GUI.color = Color.black;

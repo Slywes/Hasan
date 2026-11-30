@@ -105,7 +105,7 @@ namespace IstanbulGolgeleri
             centerSt = new GUIStyle(txt) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
         }
 
-        float Scale => Mathf.Clamp(Screen.height / 1080f, 0.55f, 2.5f) * uiScale;
+        float Scale => Mathf.Clamp(Screen.height / 1080f, 0.55f, 2.5f) * uiScale * GameSettings.UiScale;
         Vector2 ScreenToGui(Vector2 screen) => new Vector2(screen.x / S, (Screen.height - screen.y) / S);
 
         public bool IsMouseOverHud(Vector2 screenMouse)
@@ -314,7 +314,7 @@ namespace IstanbulGolgeleri
                 float cd = u.CooldownLeft(i);
                 bool usable = cd <= 0f && (a.ammo < 0 || u.AmmoLeft(i) > 0);
                 string label = a.name + (a.kind == AbilityKind.Clock ? " " + u.clockDelay + "s" : "");
-                if (Slot(new Rect(x, y, bw, bh), keys[i], label, active, usable, a.cooldown > 0f ? cd / a.cooldown : 0f, a.ammo >= 0 ? "×" + u.AmmoLeft(i) : null, a.description, ref tip, HudArt.Icon(a.kind))) controller.BeginAbility(i);
+                if (Slot(new Rect(x, y, bw, bh), keys[i], label, active, usable, a.cooldown > 0f ? cd / Mathf.Max(0.1f, u.CooldownFor(i)) : 0f, a.ammo >= 0 ? "×" + u.AmmoLeft(i) : null, a.description, ref tip, HudArt.Icon(a.kind))) controller.BeginAbility(i);
                 x += bw + gap;
             }
             x += 8f; // ayırıcı
@@ -372,19 +372,27 @@ namespace IstanbulGolgeleri
         // ---------------- Altyazılar ----------------
         void DrawSubtitles(float W, float H)
         {
-            float sy = H - 112f;
+            // v1.6: altyazı boyutu ve arka planı ayarlardan
+            float k = GameSettings.SubtitleScale;
+            int fs = Mathf.RoundToInt(13f * k);
+            float lh = Mathf.Round(19f * k);
+            float sy = H - 112f - (k - 1f) * 30f;
             for (int i = Barks.Recent.Count - 1; i >= 0; i--)
             {
                 var l = Barks.Recent[i];
                 float age = Time.unscaledTime - l.time;
                 float alpha = Mathf.Clamp01(1.4f - age / 4f);
-                var ns = new GUIStyle(txtBold) { fontSize = 13, alignment = TextAnchor.MiddleRight, wordWrap = false, normal = { textColor = new Color(l.color.r, l.color.g, l.color.b, alpha) } };
-                var ts = new GUIStyle(txt) { fontSize = 13, alignment = TextAnchor.MiddleLeft, wordWrap = false, fontStyle = l.whisper ? FontStyle.Italic : FontStyle.Normal,
+                if (alpha <= 0f) { sy -= lh; continue; }
+                var ns = new GUIStyle(txtBold) { fontSize = fs, alignment = TextAnchor.MiddleRight, wordWrap = false, normal = { textColor = new Color(l.color.r, l.color.g, l.color.b, alpha) } };
+                var ts = new GUIStyle(txt) { fontSize = fs, alignment = TextAnchor.MiddleLeft, wordWrap = false, fontStyle = l.whisper ? FontStyle.Italic : FontStyle.Normal,
                                              normal = { textColor = new Color(Paper.r, Paper.g, Paper.b, (l.whisper ? 0.72f : 1f) * alpha) } };
                 string text = l.whisper ? "(fısıltı) " + l.text : l.text;
-                Shadow(new Rect(W * 0.5f - 308f, sy, 150f, 18f), l.speaker, ns);
-                Shadow(new Rect(W * 0.5f - 150f, sy, 620f, 18f), text, ts);
-                sy -= 19f;
+                float tw = Mathf.Min(620f * k, ts.CalcSize(new GUIContent(text)).x);
+                if (GameSettings.SubtitleBack)
+                    GUI.DrawTexture(new Rect(W * 0.5f - 160f * k - 154f * k, sy - 1f, 154f * k + 10f * k + tw + 18f, lh), Tex(new Color(0f, 0f, 0f, 0.42f * alpha)));
+                Shadow(new Rect(W * 0.5f - 160f * k - 150f * k, sy, 150f * k, lh - 1f), l.speaker, ns);
+                Shadow(new Rect(W * 0.5f - 150f * k, sy, 620f * k, lh - 1f), text, ts);
+                sy -= lh;
             }
         }
 
@@ -677,7 +685,7 @@ namespace IstanbulGolgeleri
             GUI.DrawTexture(new Rect(0, 0, W, H), Tex(new Color(0f, 0f, 0f, 0.6f)));
             var badges = gm.Victory ? gm.BadgeResults : null;
             float bh = badges != null ? 30f + badges.Count * 34f : 0f;
-            Rect r = new Rect(W * 0.5f - 250f, H * 0.5f - (200f + bh) * 0.5f, 500f, 200f + bh);
+            Rect r = new Rect(W * 0.5f - 250f, H * 0.5f - (250f + bh) * 0.5f, 500f, 250f + bh);
             Panel(r);
             GUI.DrawTexture(new Rect(r.x, r.y, r.width, 2f), Tex(c));
             GUI.Label(new Rect(r.x, r.y + 14f, r.width, 28f), ttl, new GUIStyle(centerSt) { fontSize = 20, fontStyle = FontStyle.Bold, normal = { textColor = c } });
@@ -688,6 +696,7 @@ namespace IstanbulGolgeleri
             GUI.Label(new Rect(r.x, r.y + 132f, r.width, 18f), "Kayıt " + gm.SaveCount + "   ·   Yükleme " + gm.LoadCount + (gm.SecretsTotal > 0 ? "   ·   Gizli not " + gm.SecretsFound + "/" + gm.SecretsTotal : ""), ss);
             if (!string.IsNullOrEmpty(gm.LastAlarmReason) && gm.GameOver)
                 GUI.Label(new Rect(r.x + 20f, r.y + 152f, r.width - 40f, 18f), "Son alarm: " + gm.LastAlarmReason, new GUIStyle(ss) { wordWrap = true, normal = { textColor = new Color(1f, 0.7f, 0.6f) } });
+            EndButtons(r, gm);
             if (badges == null) return;
             float y = r.y + 176f;
             GUI.Label(new Rect(r.x + 24f, y, r.width - 48f, 18f), "ROZETLER  " + badges.FindAll(b => b.earned).Count + " / " + badges.Count, new GUIStyle(txtTiny) { fontStyle = FontStyle.Bold, normal = { textColor = Gold } });
@@ -699,6 +708,26 @@ namespace IstanbulGolgeleri
                 GUI.Label(new Rect(r.x + 42f, y, 200f, 16f), b.name + (b.earned ? "" : b.everEarned ? " (daha önce kazanıldı)" : ""), new GUIStyle(txtBold) { fontSize = 12, normal = { textColor = bc } });
                 GUI.Label(new Rect(r.x + 42f, y + 15f, r.width - 66f, 16f), b.desc, new GUIStyle(txtTiny) { normal = { textColor = b.earned ? Paper : Muted } });
                 y += 34f;
+            }
+        }
+
+        /// <summary>Bölüm sonu / başarısızlık düğmeleri (v1.6).</summary>
+        void EndButtons(Rect r, GameManager gm)
+        {
+            float bw = 146f, gap = 10f, y = r.yMax - 46f, x = r.x + (r.width - (bw * 3f + gap * 2f)) * 0.5f;
+            if (gm.Victory)
+            {
+                var next = Flow.NextAfter(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+                bool canNext = next != null && Flow.InBuild(next.scene);
+                if (UIKit.BoxButton(new Rect(x, y, bw, 32f), canNext ? "Devam: " + next.title : "Devam", true, true)) Flow.ContinueFromCurrent();
+                if (UIKit.BoxButton(new Rect(x + bw + gap, y, bw, 32f), "Tekrar oyna")) gm.Restart();
+                if (UIKit.BoxButton(new Rect(x + (bw + gap) * 2f, y, bw, 32f), "Ana menü")) Flow.ToMenu();
+            }
+            else
+            {
+                if (UIKit.BoxButton(new Rect(x, y, bw, 32f), "Son kayda dön", true, true)) gm.QuickLoad();
+                if (UIKit.BoxButton(new Rect(x + bw + gap, y, bw, 32f), "Baştan başla")) gm.Restart();
+                if (UIKit.BoxButton(new Rect(x + (bw + gap) * 2f, y, bw, 32f), "Ana menü")) Flow.ToMenu();
             }
         }
 

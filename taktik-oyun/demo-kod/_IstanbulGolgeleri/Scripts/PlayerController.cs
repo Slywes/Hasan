@@ -137,6 +137,7 @@ namespace IstanbulGolgeleri
         {
             var gm = GameManager.Instance;
             if (gm == null) return;
+            if (PauseMenu.Open || Flow.Loading) return;
 
             if (gm.GameOver || gm.Victory)
             {
@@ -278,7 +279,13 @@ namespace IstanbulGolgeleri
             if (GameInput.Down(GKey.I)) { InfoCards.ToggleEnabled(); gm.Push(InfoCards.Enabled ? "Bilgi kartları açık" : "Bilgi kartları kapalı (J: bilgi defteri)", ToastKind.Info); }
             if (GameInput.Down(GKey.Enter)) { if (Planned.Count > 0) ExecuteAll(gm); else InfoCards.Dismiss(); }
             if (GameInput.Down(GKey.T)) TieKey();
-            if (GameInput.Down(GKey.Escape)) { TargetingAbility = -1; ShowHelp = false; ShowJournal = false; }
+            if (GameInput.Down(GKey.Escape) || GameInput.Down(GKey.P))
+            {
+                // önce açık olanı kapat; kapatacak bir şey yoksa duraklat (v1.6)
+                bool any = TargetingAbility >= 0 || ShowHelp || ShowJournal || InfoCards.Current != null;
+                if (any) { TargetingAbility = -1; ShowHelp = false; ShowJournal = false; InfoCards.Dismiss(); }
+                else PauseMenu.Toggle();
+            }
             if (GameInput.Down(GKey.Tab))
             {
                 int i = gm.Players.IndexOf(Selected);

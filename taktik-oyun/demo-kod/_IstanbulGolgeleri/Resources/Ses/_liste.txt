@@ -1,14 +1,20 @@
 # Geçici seslendirme listesi (Piper tr_TR-dfki-medium, CC BY-NC-SA 4.0: ticari sürümde değiştirilecek)
 f33e16b4	Crane	Geç saatlere kadar çalışıyorsunuz, Matmazel. (Bir Yunan şiirinin ilk dizesi)
 8d909ad8	Haldun	"Abartıyorlar," demiştim. Dinlemedim.
+7def46ad	Haldun	(Bakalım, Hasan. Bakalım.)
 b5c399e6	Haldun	(Bu gece karanlık bizim. Ama sabah ezanına kadar.)
 27935df9	Haldun	(Ezan... Şafak söküyor. Sokaklar dolacak.)
+2fa9509d	Haldun	(Gazze'de on bir adam. Bu gece iki kişiyi daha yanıma aldım.)
+0352770d	Haldun	(Hasan derdi ki: Yüzbaşım, yük paylaşılınca hafifler.)
 d1212eba	Haldun	(Karakol. Hasan orada bir yerde... Avluda bir subay var.)
 89b9da7e	Haldun	(Kayığın başındaki nöbetçi... Arkasından dolanmalıyım.)
 60f5056c	Haldun	Babam beni buraya getirirdi. "Şehre tepeden bak," derdi, "o zaman kimse seni şaşırtamaz."
+92f944db	Haldun	Biliyorum.
 994b7a93	Haldun	Bin dedim.
+ca8268c2	Haldun	Bir tercüman neden canını tehlikeye atar?
 e07b460d	Haldun	Bu gece alacak. Üçümüz.
 7ef26f0b	Haldun	Değildi.
+926334fa	Haldun	Dükkânı kaybettin, Usta.
 680e61e7	Haldun	Geç kaldı. Hasan öldü, kardeşim götürüldü.
 b906db95	Haldun	Gitmedim, Hasan. Bu sefer kalıyorum.
 30045f94	Haldun	Hasan'ı köpekler gibi gömmelerine izin vermem. Ve Selim'in nereye götürüldüğünü bilen biri var.
@@ -16,8 +22,11 @@ b906db95	Haldun	Gitmedim, Hasan. Bu sefer kalıyorum.
 493e2e55	Haldun	Kayığa bin, Selim. Yorgo'yla git.
 82dc32dd	Haldun	O zaman karanlık bizim.
 8306a711	Haldun	Oku, Leyla.
+4b39d89b	Haldun	Oğlun mu?
 bd9c5b1f	Haldun	SELİM!
+b8280c1f	Haldun	Sağ ol, Nuri Baba.
 fb035a5a	Haldun	Selim'i oradan alacağız. Ne gerekiyorsa.
+c04bdb94	Haldun	Unutmayacağım.
 b32dd02f	Haldun	Şimdi şehre tepeden yabancı gemiler bakıyor.
 fb078df8	Hasan	(Görmüşlerdi... Bu sefer cesedi saklamalıyım.)
 1b39e201	Hasan	Git, Yüzbaşım... Bu sefer git.
@@ -26,27 +35,38 @@ cc6f399b	Hasan	Yorgo'nun kayığı iskelenin ucunda. Beşe kadar bitmeli.
 8c8c940f	Hasan	Yüzbaşım, sandıklar beklemez. Sandık sırasına yürü, bir de çömel.
 f3488f1a	Hasan	Yüzbaşım, sandıklar hazır. Ama yolda iki asker var.
 11540721	Hilmi	(Kapalıçarşı. Kapı tekmelenir.) Hoş geldiniz. Biraz geç kaldınız.
+806f1331	Hilmi	Acele işe şeytan karışır, Yüzbaşım. Senin acelen, benim yaşım. Bakalım hangisi önce yorulur.
 abce1c22	Hilmi	Allah değil, dükkânın sahte duvarı. Otuz yıldır bu geceyi bekliyordu.
 e67411ac	Hilmi	Arka kapıda Nuri Baba'nın el arabası bekliyor. Onu burada bırakmayalım.
 5784c9e4	Hilmi	Ayak sesleri! Subay sayfanın yokluğunu fark etti.
 ddb850d6	Hilmi	Baloya hamal kâhyası girmez, saatçi hiç girmez.
 24d212a1	Hilmi	Bir tercüman, bir saatçi, bir hamal kâhyası. Galata'yı bu mu alacak?
+0ec50546	Hilmi	Bu saat kırk yıldır çalışır, evlat. Bir kez bile geri kalmadı.
+b6f2b1f7	Hilmi	Conkbayırı. Tüfeğini ben yapmıştım. Cesedi hiç bulunamadı.
+f66eff83	Hilmi	Dükkân dört duvardır. Ustalık parmaklarda. Onlar daha duruyor.
 5a87c3c8	Hilmi	Ezana on üç dakika var. Saatim hiç yanılmaz.
+5656d1ff	Hilmi	Mehmet'in saatini de kurdum bu akşam. Her akşam kurarım.
 7b2e40de	Hilmi	On iki saniye. Bir saat gibi düzenli. Sığınak kuzeybatıda.
 9a2ac4dc	Hilmi	Sayımlar arasında çalışırız. Ya da önce çavuşu susturur, gerisini sayıma kalmadan hallederiz.
 a3a6c0cd	Hilmi	Subayı ancak sen indirirsin, Haldun. Batı duvarında telgraf kutusu var: önce hattı keseyim, çan çalsa da takviye gelmez.
 c9496e5a	Hilmi	Söylemiştim. Devriyeler ikiye katlanır, acele edelim.
+56b6f91d	Hilmi	Söz verme, evlat. Söz ağırdır. Sadece... dikkat et.
 1abf0102	Leyla	"Selim, gazeteci, on dokuz yaşında. Sevk: Bureau de Liaison Civile, Péra."
 6ecb2a6d	Leyla	(Dizenin devamını söyler, gülümser ve yürür.)
+d5c002fc	Leyla	Acele etmeyin, Yüzbaşım. Güven pahalı bir şeydir. Ama planınız iyiydi, kabul ediyorum.
+6704ce48	Leyla	Babam gazeteciydi. Geçen yıl bir ihbar mektubu yüzünden Malta'ya sürüldü.
 c363bdfd	Leyla	Benim çalıştığım büro...
 8e62ce2c	Leyla	Biliyorum. Bu yüzden buradayım. Sevk defterleri Fransızca tutuluyor, okuyabilen biri lazım size.
-4c0a84d4	Leyla	Damga benim çalıştığım büronun. Müdürü Binbaşı Crane. Selim'i o istetmiş.
+072e68cb	Leyla	Damga benim çalıştığım büronun. Müdürü Yüzbaşı Crane. Selim'i o istetmiş.
 327cc65e	Leyla	Galata'dan toplananlar. Yirmi üç isim, çoğu Bekirağa'ya. Ama biri ayrı yazılmış.
 e670c119	Leyla	Haldun Bey. Baskını haber veren mektubu ben yazdım.
 cb9f469e	Leyla	Hamal girmez. Ama bir hanımefendi ve iki uşağı girer.
 aedef2fc	Leyla	Işık her turda kemer altlarını boş bırakıyor. Ritmi sayın.
+4b513c7e	Leyla	Kahvesini getirecek kadar. Mektuplarını okuyacak kadar. Siz de bu sayede Selim'in nerede olduğunu biliyorsunuz.
 a20aaf1b	Leyla	Kapıdaki ikisi birbirini görüyor. Kılıkla birini oyalarım, öteki sizin.
 cd7cf4be	Leyla	Liman İdaresi doğuda. Defter orada, ben okurum.
+dc7581fe	Leyla	O büroda her gün kimin tutuklanacağını, kimin sürüleceğini ilk ben okuyorum. Selim'in adını da ben okudum.
+da10a940	Leyla	O mektubu yazarken ellerim titriyordu, Haldun Bey. Yine de yazdım.
 6bf227bc	Leyla	Yarın gece Pera Palas'ta balo veriyor. Bütün şehir orada olacak.
 cd7828bb	Leyla	Çavuş adamlarını sayıyor. Biri eksilirse fark eder.
 1bc579eb	MuhafizA	Akrabaları gelip sorarsa?
@@ -60,8 +80,14 @@ cab0027b	MuhafizA	Çavuş yine sayıyor. Her dakika bir. Biri eksik çıksa büt
 5c2e1b39	MuhafizB	Kim gelecek? Sokağa çıkma yasağı var. Arka kapıda bir ihtiyar el arabasıyla dolanıp duruyor, çöpçü diye bıraktık.
 10c62da2	MuhafizB	Onu buraya değil, Pera'ya yollamışlar. İrtibat bürosuna.
 c96fe2ef	Nuri Baba	Ağır mıydı, evlat?
+3fe28c16	Nuri Baba	Bana değil. Ağır yükü sen taşıdın, evlat.
 b64c5d11	Nuri Baba	Ben götürürüm onu. Eyüp'te bir yer biliyorum, köpekler gibi gömülmeyecek.
+9f861e4c	Nuri Baba	Bu kahvehane yüz yıldır sır saklar. Sizinkini de saklar. Hem ben kör değilim, millet öyle sanıyor.
+594d85ba	Nuri Baba	Hasan'ı Eyüp'e götürdüm. Bir servinin dibine. Taşına adını kendi elimle kazıdım.
+7636fe3e	Nuri Baba	Hasan'ı alamadınız, biliyorum. Sabah toplu mezara götürdüler.
+e826295f	Nuri Baba	Leyla Hanım'ın babası Nurettin Bey bu masada otururdu. Kızı ona çok benzer: dili keskin, yüreği yumuşak.
 20ceca8d	Nuri Baba	Sen git, Haldun. Sabah olmadan o kâğıdı al.
+20032254	Nuri Baba	Yerini öğrendim. Bir gün taş dikeriz. Bugün değil.
 7636af86	Nuri Baba	Üçünüz de sağ döndünüz. Bu gece bu bile zafer sayılır.
 5ac8ff45	Selim	Abi, F5. Sonra pişman olmayalım.
 c3be8ef5	Selim	Abi, Hasan Ağabey hep der: her işe başlamadan derin bir nefes.

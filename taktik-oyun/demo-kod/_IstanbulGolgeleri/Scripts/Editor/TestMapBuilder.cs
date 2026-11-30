@@ -701,6 +701,21 @@ namespace IstanbulGolgeleri.EditorTools
             foreach (var s in list) if (s.path == path) return;
             list.Insert(0, new EditorBuildSettingsScene(path, true));
             EditorBuildSettings.scenes = list.ToArray();
+            SortBuildSettings();
+        }
+
+        /// <summary>v1.6: derleme sırası: ana menü ilk sahne (oyun oradan açılır), sonra bölümler hikâye sırasıyla.</summary>
+        internal static void SortBuildSettings()
+        {
+            string[] order = { "AnaMenu", "Prolog_Rihtim", "Ch1_Galata", "Siginak", "RihtimTesti" };
+            var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            list.Sort((a, b) =>
+            {
+                int ia = System.Array.IndexOf(order, System.IO.Path.GetFileNameWithoutExtension(a.path)), ib = System.Array.IndexOf(order, System.IO.Path.GetFileNameWithoutExtension(b.path));
+                if (ia < 0) ia = 99; if (ib < 0) ib = 99;
+                return ia.CompareTo(ib);
+            });
+            EditorBuildSettings.scenes = list.ToArray();
         }
     }
 }

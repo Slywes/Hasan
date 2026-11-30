@@ -352,7 +352,7 @@
 ### Kapanış sinematiği: "Balo Daveti" (v1.5)
 Nuri Baba'nın kahvehanesinin arka odası, bir mangalın başında üç ıslak insan.
 - **Nuri Baba:** *"Üçünüz de sağ döndünüz. Bu gece bu bile zafer sayılır."*
-- **Leyla:** *"Damga benim çalıştığım büronun. Müdürü Binbaşı Crane. Selim'i o istetmiş. Yarın gece Pera Palas'ta balo veriyor."*
+- **Leyla:** *"Damga benim çalıştığım büronun. Müdürü Yüzbaşı Crane. Selim'i o istetmiş. Yarın gece Pera Palas'ta balo veriyor."*
 - **Hilmi:** *"Baloya hamal kâhyası girmez, saatçi hiç girmez."* · **Leyla:** *"Hamal girmez. Ama bir hanımefendi ve iki uşağı girer."*
 - **Haldun:** *"Selim'i oradan alacağız. Ne gerekiyorsa."*
 
