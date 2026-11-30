@@ -63,9 +63,15 @@ namespace IstanbulGolgeleri
             RUpperArm = anim.GetBoneTransform(HumanBodyBones.RightUpperArm); LUpperArm = anim.GetBoneTransform(HumanBodyBones.LeftUpperArm);
             RFoot = anim.GetBoneTransform(HumanBodyBones.RightFoot); LFoot = anim.GetBoneTransform(HumanBodyBones.LeftFoot);
             hph = new HumanPoseHandler(anim.avatar, anim.transform);
-            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) if (r.gameObject.activeInHierarchy) { clothes.Add(r); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; }
-            BuildRagdoll();
-            SetRagdoll(false);
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                // Rocketbox her karakterde dört detay seviyesi taşır: sadece en yükseği (hipoly) görünsün, yoksa karakter çift görünür
+                string n = r.name.ToLowerInvariant();
+                if (n.Contains("poly") && !n.Contains("hipoly")) { r.gameObject.SetActive(false); continue; }
+                if (!r.gameObject.activeInHierarchy) continue;
+                clothes.Add(r); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            }
+            // ragdoll baştan kurulmaz: canlıyken kemiklerde fizik bileşeni olursa animasyonla kavga eder (titreme, yırtılma)
         }
 
         // ---------------- Görünüm ----------------
@@ -91,8 +97,10 @@ namespace IstanbulGolgeleri
             if (h == Hat.None || Head == null) return;
             var holder = new GameObject("Sapka").transform;
             holder.SetParent(Head, false);
-            holder.position = Head.position + root.transform.up * 0.16f + root.transform.forward * 0.01f;
+            // baş kemiği ölçekli olabilir (3ds Max): şapkayı dünyada gerçek boyuna getir
+            Vector3 ls = Head.lossyScale; holder.localScale = new Vector3(1f / Mathf.Max(1e-4f, Mathf.Abs(ls.x)), 1f / Mathf.Max(1e-4f, Mathf.Abs(ls.y)), 1f / Mathf.Max(1e-4f, Mathf.Abs(ls.z)));
             holder.rotation = root.transform.rotation;
+            holder.position = HeadTop() + root.transform.forward * 0.005f;
             Mesh cyl = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
             void Part(Vector3 lp, Vector3 s, Color col)
             {
@@ -111,6 +119,14 @@ namespace IstanbulGolgeleri
             }
         }
 
+        /// <summary>Başın tepesi: baş kemiğinden yukarı doğru en uzak deri noktası yaklaşık 0,2 m (boya göre ölçeklenir).</summary>
+        Vector3 HeadTop()
+        {
+            float h = 1.75f;
+            if (Head != null) h = Mathf.Max(1.2f, (Head.position.y - root.transform.position.y) / 0.87f);
+            return Head.position + root.transform.up * (0.105f * h / 1.75f);
+        }
+
         static readonly Dictionary<Color, Material> hatMats = new Dictionary<Color, Material>();
         static Material HatMat(Color c)
         {
@@ -121,7 +137,12 @@ namespace IstanbulGolgeleri
         }
 
         // ---------------- Animator ----------------
-        public void UseUnscaledTime(bool on) { if (anim != null) anim.updateMode = on ? AnimatorUpdateMode.UnscaledTime : AnimatorUpdateMode.Normal; }
+        public void UseUnscaledTime(bool on)
+        {
+            if (anim == null) return;
+            var m = on ? AnimatorUpdateMode.UnscaledTime : AnimatorUpdateMode.Normal;
+            if (anim.updateMode != m) anim.updateMode = m;
+        }
 
         public bool HasState(string s) => anim != null && anim.HasState(0, Animator.StringToHash(s));
 
@@ -278,7 +299,7 @@ namespace IstanbulGolgeleri
                 if (m.b == HumanBodyBones.Chest && t == null) t = anim.GetBoneTransform(HumanBodyBones.Spine);
                 if (t == null) continue;
                 var rb = t.gameObject.AddComponent<Rigidbody>();
-                rb.mass = m.mass; rb.interpolation = RigidbodyInterpolation.Interpolate; rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                rb.mass = m.mass; rb.interpolation = RigidbodyInterpolation.None; rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative; rb.isKinematic = true;
                 Collider c;
                 Transform child = m.child != HumanBodyBones.LastBone ? anim.GetBoneTransform(m.child) : null;
                 if (m.b == HumanBodyBones.Head)
@@ -312,8 +333,10 @@ namespace IstanbulGolgeleri
         }
 
         /// <summary>Ragdoll aç/kapa. Açınca animator durur, beden fizikle düşer; birkaç saniye sonra donar.</summary>
+        bool ragdollBuilt;
         public void SetRagdoll(bool on, Vector3 push = default)
         {
+            if (on && !ragdollBuilt) { ragdollBuilt = true; BuildRagdoll(); }
             ragdollOn = on;
             ragdollT = 0f;
             if (anim != null) anim.enabled = !on;
@@ -322,6 +345,8 @@ namespace IstanbulGolgeleri
             {
                 if (rb == null) continue;
                 rb.isKinematic = !on;
+                // yalnızca düşerken yumuşatma: canlıyken animator kemikleri sürer
+                rb.interpolation = on ? RigidbodyInterpolation.Interpolate : RigidbodyInterpolation.None;
                 if (on) { rb.linearVelocity = push; rb.angularVelocity = Vector3.zero; }
             }
             if (on && bodies.Count > 1 && push.sqrMagnitude > 0.01f) bodies[1].AddForce(push * 2f, ForceMode.VelocityChange);
@@ -336,7 +361,7 @@ namespace IstanbulGolgeleri
             if (ragdollT < 3f) return;
             bool still = true;
             foreach (var rb in bodies) if (rb != null && !rb.isKinematic && rb.linearVelocity.sqrMagnitude > 0.02f) { still = false; break; }
-            if (still || ragdollT > 6f) foreach (var rb in bodies) if (rb != null) rb.isKinematic = true;
+            if (still || ragdollT > 6f) foreach (var rb in bodies) if (rb != null) { rb.isKinematic = true; rb.interpolation = RigidbodyInterpolation.None; }
         }
 
         /// <summary>Ragdoll'un kalçası nerede (ceset konumu işaretleri için).</summary>
