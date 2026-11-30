@@ -61,8 +61,9 @@ namespace IstanbulGolgeleri.EditorTools
 
             // ---------------- Binalar ----------------
             BuildWarehouse(world);
-            Box(world, "Gumruk_Binasi", new Vector3(9f, 3f, -14f), new Vector3(10f, 6f, 8f), "Duvar", new Color(0.72f, 0.66f, 0.56f));
-            Box(world, "Han", new Vector3(23f, 2.5f, -13f), new Vector3(10f, 5f, 10f), "Duvar2", new Color(0.62f, 0.52f, 0.44f));
+            // Gümrük ve han düz damlı kalır: merdivenle çıkılır, çatı nişancısı hanın damında durur
+            GreyboxKit.Building(world, "Gumruk_Binasi", new Vector3(9f, 0f, -14f), new Vector3(10f, 6f, 8f), new Color(0.72f, 0.66f, 0.56f), 1, false, true);
+            GreyboxKit.Building(world, "Han", new Vector3(23f, 0f, -13f), new Vector3(10f, 5f, 10f), new Color(0.62f, 0.52f, 0.44f), -1, false, false);
             Box(world, "Kulube", new Vector3(-24f, 1.5f, 14f), new Vector3(4f, 3f, 4f), "Ahsap", new Color(0.36f, 0.26f, 0.18f));
 
             // ---------------- Sandıklar (alçak siper 1.1 m, yüksek yığın 2.4 m) ----------------
@@ -414,6 +415,15 @@ namespace IstanbulGolgeleri.EditorTools
             var go = Box(parent, name, new Vector3(groundPos.x, height / 2f, groundPos.z), new Vector3(width, height, width), height > 2f ? "SandikYigini" : "Sandik",
                          height > 2f ? new Color(0.45f, 0.33f, 0.22f) : new Color(0.58f, 0.42f, 0.26f));
             go.isStatic = true;
+            // kaplamasız ama okunur: kapak ve demir kuşaklar
+            Color band = new Color(0.22f, 0.17f, 0.12f);
+            for (float yy = 0.25f; yy < height; yy += height > 2f ? 1.1f : 0.8f)
+            {
+                var b = Box(parent, name + "_Kusak", new Vector3(groundPos.x, yy, groundPos.z), new Vector3(width + 0.04f, 0.08f, width + 0.04f), "SandikKusak", band);
+                Object.DestroyImmediate(b.GetComponent<Collider>());
+            }
+            var lid = Box(parent, name + "_Kapak", new Vector3(groundPos.x, height + 0.03f, groundPos.z), new Vector3(width * 0.92f, 0.06f, width * 0.92f), "SandikKusak", band);
+            Object.DestroyImmediate(lid.GetComponent<Collider>());
         }
 
         internal static void Sacks(Transform parent, string name, Vector3 groundPos)
@@ -542,6 +552,14 @@ namespace IstanbulGolgeleri.EditorTools
                 b.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
                 b.transform.localScale = new Vector3(0.8f, 0.5f, 0.8f);
                 b.GetComponent<Renderer>().sharedMaterial = Mat("Varil", new Color(0.35f, 0.22f, 0.12f));
+                for (int hh = -1; hh <= 1; hh += 2)
+                {
+                    var hoop = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    Object.DestroyImmediate(hoop.GetComponent<Collider>());
+                    hoop.name = "Cember"; hoop.transform.SetParent(b.transform, false);
+                    hoop.transform.localPosition = new Vector3(0f, hh * 0.6f, 0f); hoop.transform.localScale = new Vector3(1.05f, 0.06f, 1.05f);
+                    hoop.GetComponent<Renderer>().sharedMaterial = Mat("SandikKusak", new Color(0.22f, 0.17f, 0.12f));
+                }
                 list.Add(b.transform);
             }
             var wedge = Box(root, "Takoz", c + new Vector3(0f, 0.12f, -0.55f), new Vector3(1.6f, 0.24f, 0.25f), "Ahsap", new Color(0.3f, 0.21f, 0.14f));
@@ -612,6 +630,16 @@ namespace IstanbulGolgeleri.EditorTools
             head.name = "Fener"; head.transform.SetParent(root, false);
             head.transform.localScale = new Vector3(0.35f, 0.45f, 0.35f); head.transform.localPosition = new Vector3(0f, 3.3f, 0f);
             head.GetComponent<Renderer>().sharedMaterial = Mat("FenerCam", new Color(1f, 0.82f, 0.45f));
+            // kaide, şapka ve dört köşe çerçeve (kaplamasız sokak feneri)
+            Color iron = new Color(0.12f, 0.12f, 0.14f);
+            var baseB = Box(root, "Kaide", groundPos + new Vector3(0f, 0.2f, 0f), new Vector3(0.38f, 0.4f, 0.38f), "Direk", iron); Object.DestroyImmediate(baseB.GetComponent<Collider>());
+            var cap = Box(root, "Sapka", groundPos + new Vector3(0f, 3.6f, 0f), new Vector3(0.5f, 0.1f, 0.5f), "Direk", iron); Object.DestroyImmediate(cap.GetComponent<Collider>());
+            var cap2 = Box(root, "Sapka2", groundPos + new Vector3(0f, 3.7f, 0f), new Vector3(0.22f, 0.12f, 0.22f), "Direk", iron); Object.DestroyImmediate(cap2.GetComponent<Collider>());
+            for (int fx = -1; fx <= 1; fx += 2) for (int fz = -1; fz <= 1; fz += 2)
+            {
+                var fr = Box(root, "Cerceve", groundPos + new Vector3(fx * 0.18f, 3.3f, fz * 0.18f), new Vector3(0.03f, 0.5f, 0.03f), "Direk", iron);
+                Object.DestroyImmediate(fr.GetComponent<Collider>());
+            }
             var l = new GameObject("Isik").AddComponent<Light>();
             l.transform.SetParent(root, false); l.transform.localPosition = new Vector3(0f, 3.2f, 0f);
             l.type = LightType.Point; l.range = 9f; l.intensity = 2.5f; l.color = new Color(1f, 0.74f, 0.4f);

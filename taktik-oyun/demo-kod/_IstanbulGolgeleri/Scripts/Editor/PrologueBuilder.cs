@@ -52,7 +52,7 @@ namespace IstanbulGolgeleri.EditorTools
             for (int i = 0; i < xs.Length - 1; i++)
             {
                 float cx = (xs[i] + xs[i + 1]) * 0.5f, w = xs[i + 1] - xs[i], h = 4.5f + (i % 3) * 0.8f;
-                T.Box(world, "Depo_Sirasi_" + i, new Vector3(cx, h * 0.5f, -7f), new Vector3(w, h, 6f), i % 2 == 0 ? "Duvar" : "Duvar2", i % 2 == 0 ? wall : wall2);
+                GreyboxKit.Building(world, "Depo_Sirasi_" + i, new Vector3(cx, 0f, -7f), new Vector3(w, h, 6f), i % 2 == 0 ? wall : wall2, 1, true, i % 2 == 1);
             }
 
             // ---------------- Bölüm 1: Kâhya kulübesi ----------------
@@ -234,6 +234,14 @@ namespace IstanbulGolgeleri.EditorTools
                 b.transform.position = c + offs[i]; b.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
                 b.transform.localScale = new Vector3(0.8f, 0.5f, 0.8f);
                 b.GetComponent<Renderer>().sharedMaterial = T.Mat("Varil", new Color(0.35f, 0.22f, 0.12f));
+                for (int hh = -1; hh <= 1; hh += 2)
+                {
+                    var hoop = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    Object.DestroyImmediate(hoop.GetComponent<Collider>());
+                    hoop.name = "Cember"; hoop.transform.SetParent(b.transform, false);
+                    hoop.transform.localPosition = new Vector3(0f, hh * 0.6f, 0f); hoop.transform.localScale = new Vector3(1.05f, 0.06f, 1.05f);
+                    hoop.GetComponent<Renderer>().sharedMaterial = T.Mat("SandikKusak", new Color(0.22f, 0.17f, 0.12f));
+                }
                 list.Add(b.transform);
             }
             var rb = root.gameObject.AddComponent<RollingBarrels>();

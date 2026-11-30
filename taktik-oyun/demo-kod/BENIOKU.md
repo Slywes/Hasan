@@ -1,3 +1,60 @@
+# v1.1: İnsan modeli, animasyonlar ve kaplamasız şehir
+
+**Bu sürümden sonra sahneleri menüden yeniden kurman gerekir.** Eski sahnelerde hâlâ kapsül gövdeler durur.
+
+## Düzeltme: hareket edememe
+Plan süresi hesabı Unity'nin sahne yüklenirken oluşturulmasına izin vermediği bir nesneyi en başta oluşturuyordu. Konsolda `InitializeNavMeshPath is not allowed... PlayerController` hatası çıkıyor ve karakterler tıklamaya tepki vermiyordu. Düzeltildi.
+- **Yeni:** oyun sırasında bir hata olursa ekranın üstünde **kırmızı bir kutu** çıkar. Kutuya tıklayınca metin panoya kopyalanır, Claude'a yapıştırırsın.
+
+## İnsan modeli (prototip manken)
+Kapsüllerin yerini **eklemli insan mankeni** aldı. Gerçek oranlarda, kaplamasız, ayak tabanı yerde. Kalça, bel, göğüs, boyun, baş, omuz, dirsek, el, diz ve ayak eklemleri var. Oyun başında kendini kurar.
+| Karakter | Silüet |
+|---|---|
+| Haldun | 1,86 m, iri omuzlu, sırtında semer, elinde kanca, takke |
+| Leyla | 1,68 m, ince, uzun etek, geniş şapka, topuz. Kılıkta kıyafeti koyulaşır |
+| Hilmi | 1,72 m, hafif kambur, fes, gözlük, yelek, sırtında Mauser |
+| Selim | 1,62 m, kasket, gazete çantası |
+| Muhafız | kep, kemer, elinde tüfek |
+| Subay | şapka, palto eteği, altın kemer ve nişan |
+| Sivil (Hasan, Nuri Baba) | fes |
+
+**Kodla oynatılan animasyonlar:**
+| Durum | Hareket |
+|---|---|
+| Yürüme / koşma | Adım uzunluğu hıza bağlı, ayak kaymaz. Kollar karşıt sallanır, gövde hafif yaylanır |
+| Duruş | Nefes alır gibi hafif salınım |
+| Çömelme / çömelerek yürüme | Kalça iner, dizler bükülür, gövde öne eğilir |
+| Ceset taşıma | İki kol yukarıda omuzda taşır |
+| Kanca / iğne | Kol yukarıdan vurur, gövde öne atılır |
+| Kapış / kloroform | İki kolla boğar |
+| Tüfek, çifte, muhafızın nişanı | İki el önde nişan |
+| Kolonya, sapan, taş | Kol arkadan öne fırlatır |
+| Diz çökme | Maymuncuk, tuzak, saat, sargı, bağlama, ceset alma |
+| Sohbet (Leyla ile muhafız) | El kol hareketleri |
+| Nara | Kollar açık bağırır |
+| Merdiven | Kollar ve bacaklar sırayla tırmanır |
+| Kör / sersem | Eller yüzde, sendeler |
+| Araştırma | Baş sağa sola bakar |
+| Yerde | Gevşek, yatık |
+
+Bu yapı ileride iskeletli gerçek modele (Mixamo / Blender) geçmeye hazır. O zaman oyun kodu değişmez, sadece model değişir.
+
+## Kaplamasız ama birebir şehir
+- **Binalar:**
+  - her katta pencereler (3,1 m kat yüksekliği, pencere 0,9 × 1,35 m)
+  - zemin katta sokağa bakan kapı
+  - kat silmeleri ve saçak
+  - 28° eğimli beşik çatı, alınlıklar ve baca
+  - ikinci katta **Osmanlı cumbası**
+- **Gümrük ve han** düz damlı kaldı: merdivenle çıkılıyor, çatı nişancısı orada duruyor.
+- **Eşyalar:**
+  - sandıklar: kapak ve demir kuşaklar
+  - variller: çemberler
+  - sokak fenerleri: kaide, dört köşe çerçeve ve şapka
+- Uygulandığı yerler: Chapter 1'in bütün blokları, merdiven evleri, sığınak ve karakol binası, prologdaki depo sırası, Rıhtım Testi'ndeki gümrük ve han.
+
+---
+
 # v1.0: Chapter 1 "Galata'nın Gecesi" (gri kutu)
 
 **Menü:** İstanbul Gölgeleri → **Chapter 1: Galata'nın Gecesi (gri kutu)**. Sahne: `Assets/_IstanbulGolgeleri/Scenes/Ch1_Galata.unity`.

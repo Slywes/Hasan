@@ -75,8 +75,8 @@ namespace IstanbulGolgeleri.EditorTools
             // ---------------- Yüksekkaldırım ve Kuledibi ----------------
             var ramp = T.Box(w, "Yuksekkaldirim_Merdiveni", new Vector3(30f, 2f, 20.25f), new Vector3(4f, 0.4f, 17f), "Duvar", new Color(0.55f, 0.52f, 0.48f));
             ramp.transform.rotation = Quaternion.Euler(-13.6f, 0f, 0f);
-            T.Box(w, "Merdiven_Bati_Evler", new Vector3(24.5f, 4f, 20.5f), new Vector3(5f, 8f, 16f), "Duvar2", stone2);
-            T.Box(w, "Merdiven_Dogu_Evler", new Vector3(35.5f, 4f, 20.5f), new Vector3(5f, 8f, 16f), "Duvar", stone);
+            GreyboxKit.Building(w, "Merdiven_Bati_Evler", new Vector3(24.5f, 0f, 20.5f), new Vector3(5f, 8f, 16f), stone2, 2);
+            GreyboxKit.Building(w, "Merdiven_Dogu_Evler", new Vector3(35.5f, 0f, 20.5f), new Vector3(5f, 8f, 16f), stone, 3);
             T.Box(w, "Kuledibi_Duzlugu", new Vector3(30f, 2f, 39f), new Vector3(44f, 4f, 22f), "Arnavut", cobble);
             var tower = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             tower.name = "Galata_Kulesi"; tower.transform.SetParent(w);
@@ -94,9 +94,7 @@ namespace IstanbulGolgeleri.EditorTools
             CrateAt(w, "Kuledibi_Sandik_1", new Vector3(26f, 4f, 35f), 1.1f);
             CrateAt(w, "Kuledibi_Sandik_2", new Vector3(36f, 4f, 44.5f), 1.1f);
             CrateAt(w, "Kuledibi_Sandik_3", new Vector3(14f, 4f, 37f), 1.1f);
-            T.Box(w, "Siginak_Ev", new Vector3(12f, 7f, 51f), new Vector3(10f, 6f, 2f), "Duvar2", stone2);
-            var sdoor = T.Box(w, "Siginak_Kapisi", new Vector3(12f, 5.3f, 49.95f), new Vector3(1.6f, 2.6f, 0.1f), "Kapi", new Color(0.25f, 0.16f, 0.1f));
-            Object.DestroyImmediate(sdoor.GetComponent<Collider>());
+            GreyboxKit.Building(w, "Siginak_Ev", new Vector3(12f, 4f, 51.5f), new Vector3(10f, 6.4f, 3f), stone2, 0, true, false);
             var exit = new GameObject("Siginak_Cikis"); exit.transform.SetParent(w);
             exit.transform.position = new Vector3(12f, 4.5f, 48.4f); exit.layer = Vision.IgnoreRaycastLayer;
             var ec = exit.AddComponent<BoxCollider>(); ec.isTrigger = true; ec.size = new Vector3(3f, 1f, 2.4f);
@@ -233,7 +231,9 @@ namespace IstanbulGolgeleri.EditorTools
 
         static void Block(Transform w, string name, float cx, float cz, float sx, float sz, float h, Color c)
         {
-            T.Box(w, "Blok_" + name, new Vector3(cx, h * 0.5f, cz), new Vector3(sx, h, sz), "Duvar", c);
+            // kapı en yakın sokağa bakar
+            int door = name == "B1" ? 2 : name == "B2" || name == "B4" ? 1 : name == "B3" || name == "B5" ? 0 : name == "B6" ? 1 : name == "B7" ? 2 : 3;
+            GreyboxKit.Building(w, "Blok_" + name, new Vector3(cx, 0f, cz), new Vector3(sx, h, sz), c, door);
         }
 
         static void CrateAt(Transform w, string name, Vector3 p, float h)
@@ -264,7 +264,7 @@ namespace IstanbulGolgeleri.EditorTools
             T.Box(root, "Avlu_Bati_K", new Vector3(-14f, h / 2f, 14.5f), new Vector3(t, h, 3f), "Duvar", wc);
             T.Box(root, "Avlu_Dogu", new Vector3(6f, h / 2f, 9f), new Vector3(t, h, 14f), "Duvar", wc);
             T.Box(root, "Avlu_Kuzey", new Vector3(-4f, h / 2f, 16f), new Vector3(20f, h, t), "Duvar", wc);
-            T.Box(root, "Karakol_Binasi", new Vector3(-4f, 3f, 13.75f), new Vector3(16f, 6f, 4.5f), "Duvar2", new Color(0.58f, 0.5f, 0.42f));
+            GreyboxKit.Building(root, "Karakol_Binasi", new Vector3(-4f, 0f, 13.75f), new Vector3(16f, 6.2f, 4.5f), new Color(0.58f, 0.5f, 0.42f), 0, true, false);
             T.Box(root, "Sundurma", new Vector3(-12f, 1.5f, 4f), new Vector3(4f, 3f, 4f), "Ahsap", new Color(0.36f, 0.26f, 0.18f));
             // sundurmanın damına dışarıdan merdiven: subayın üstüne atlamak için
             T.BuildLadder(root, "Sundurma_Merdiveni", new Vector3(-14.4f, 0f, 4f), 3f, new Vector3(-15.1f, 0f, 4f), new Vector3(-12.2f, 3f, 4.3f), false);
