@@ -25,10 +25,10 @@ const world = new THREE.Group(); world.scale.z = -1; scene.add(world);   // Unit
 const U = (x, y, z) => new THREE.Vector3(x, y, -z);                       // Unity koordinatı → dünya
 
 const PRESET = {
-  gunduz: { hdri: 'kloofendal_48d_partly_cloudy_puresky', env: 1.0, fog: 0xbfcbd6, fogD: 0.0016, sun: 0xfff0d8, sunI: 3.4, sunDir: [-0.5, 0.72, -0.48], hemi: 0.25, expo: 0.95, lamps: 0, windows: 0.1 },
-  aksam:  { hdri: 'qwantani_dusk_2_puresky', env: 0.7, fog: 0x9c6f5a, fogD: 0.0018, sun: 0xffa060, sunI: 2.8, sunDir: [-0.85, 0.3, 0.2], hemi: 0.2, expo: 1.0, lamps: 0.9, windows: 0.9 },
-  gece:   { hdri: 'rogland_clear_night', env: 2.2, fog: 0x1a2236, fogD: 0.0035, sun: 0x9fb4ff, sunI: 0.9, sunDir: [0.35, 0.75, -0.4], hemi: 0.35, expo: 1.5, lamps: 1.0, windows: 1.0 },
-  safak:  { hdri: 'spruit_sunrise', env: 1.0, fog: 0xc9b3ae, fogD: 0.006, sun: 0xffc9a0, sunI: 1.8, sunDir: [0.9, 0.2, -0.2], hemi: 0.3, expo: 1.05, lamps: 0.4, windows: 0.4 },
+  gunduz: { hdri: 'kloofendal_48d_partly_cloudy_puresky', env: 1.0, fog: 0xb4c0cc, fogD: 0.0017, sun: 0xfff0d8, sunI: 3.4, sunDir: [-0.5, 0.72, -0.48], hemi: 0.25, expo: 0.95, lamps: 0, windows: 0.1 },
+  aksam:  { hdri: 'qwantani_dusk_2_puresky', env: 0.7, fog: 0xa27a62, fogD: 0.0019, sun: 0xffa060, sunI: 2.8, sunDir: [-0.85, 0.3, 0.2], hemi: 0.2, expo: 1.0, lamps: 0.9, windows: 0.9 },
+  gece:   { hdri: 'rogland_clear_night', env: 2.2, fog: 0x1a2236, fogD: 0.0042, sun: 0x9fb4ff, sunI: 0.9, sunDir: [0.35, 0.75, -0.4], hemi: 0.35, expo: 1.5, lamps: 1.0, windows: 1.0 },
+  safak:  { hdri: 'spruit_sunrise', env: 1.0, fog: 0xc9b3ae, fogD: 0.0055, sun: 0xffc9a0, sunI: 1.8, sunDir: [0.9, 0.2, -0.2], hemi: 0.3, expo: 1.05, lamps: 0.4, windows: 0.4 },
   yagmur: { hdri: 'overcast_soil_puresky', env: 0.9, fog: 0x6d7680, fogD: 0.009, sun: 0xc8d2dc, sunI: 0.7, sunDir: [-0.2, 0.9, -0.3], hemi: 0.4, expo: 1.15, lamps: 0.8, windows: 0.8, wet: true },
 }[TIME];
 renderer.toneMappingExposure = PRESET.expo;
@@ -44,7 +44,7 @@ const sun = new THREE.DirectionalLight(PRESET.sun, PRESET.sunI);
 const sd = new THREE.Vector3(...PRESET.sunDir).normalize();
 sun.position.copy(U(sd.x * 120, sd.y * 120, sd.z * 120)); sun.target.position.copy(U(0, 0, 0));
 sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 400 });
+Object.assign(sun.shadow.camera, { left: -100, right: 100, top: 100, bottom: -100, near: 1, far: 500 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun); scene.add(sun.target);
 
@@ -64,7 +64,7 @@ function makeMat(name, d) {
     if (d.alpha) { p.alphaMap = tex(b + 'Opacity.jpg', false); p.alphaTest = 0.5; p.side = THREE.DoubleSide; p.transparent = false; }
   }
   if (d.emit) { p.emissive = new THREE.Color(...d.emit); p.emissiveIntensity = (d.emit_power || 1) * PRESET.windows; }
-  if (d.water) { p.roughness = 0.08; p.metalness = 0.6; p.color = new THREE.Color(TIME === 'gunduz' ? 0x2c5a7a : 0x10202e); }
+  if (d.water) { p.roughness = 0.08; p.metalness = 0.6; p.color = new THREE.Color(TIME === 'gunduz' ? 0x1f4352 : 0x10202e); }
   if (PRESET.wet && !d.alpha && !d.emit && !d.water) p.roughness = Math.min(p.roughness, 0.35);
   p.envMapIntensity = PRESET.env;
   const m = new THREE.MeshStandardMaterial(p);
@@ -112,16 +112,18 @@ async function main() {
   }
   // kamera: oyun açısı (Desperados benzeri yüksek izometrik) ya da genel bakış
   const VIEWS = {
-    genel:  { focus: [0, 0, -2],   dist: 150, pitch: 48, yaw: 30, fov: 32 },
-    ust:    { focus: [0, 0, 0],    dist: 150, pitch: 89, yaw: 0, fov: 40 },
-    rihtim: { focus: [-20, 0, -20], dist: 46, pitch: 52, yaw: 35, fov: 30 },
-    meydan: { focus: [-18, 0, 0],  dist: 44, pitch: 52, yaw: 210, fov: 30 },
-    liman:  { focus: [20, 0, -11], dist: 46, pitch: 52, yaw: 320, fov: 30 },
-    kule:   { focus: [12, 5, 26],  dist: 52, pitch: 42, yaw: 160, fov: 32 },
-    yakin:  { focus: [-19.5, 2, 0], dist: 28, pitch: 38, yaw: +(q.get("yaw") || 200), fov: 34 },
-    sokak:  { focus: [-4, 3, 4],   dist: 26, pitch: 38, yaw: 140, fov: 34 },
-    ufuk:   { focus: [0, 4, -120], dist: 60, pitch: 6, yaw: 180, fov: 45, from: [-6, 9, 30] },
+    genel:  { focus: [0, 6, 6],     dist: 200, pitch: 48, yaw: 18, fov: 34 },
+    ust:    { focus: [0, 0, 6],     dist: 250, pitch: 89.5, yaw: 0, fov: 34 },
+    rihtim: { focus: [-16, 0, -36], dist: 60, pitch: 46, yaw: 25, fov: 32 },
+    meydan: { focus: [-26, 3, 0],   dist: 58, pitch: 48, yaw: 15, fov: 32 },
+    karakol:{ focus: [22, 4, 2],    dist: 60, pitch: 48, yaw: 345, fov: 32 },
+    yamac:  { focus: [0, 8, 24],    dist: 64, pitch: 42, yaw: 20, fov: 32 },
+    kule:   { focus: [6, 15, 48],   dist: 64, pitch: 44, yaw: 340, fov: 32 },
+    yakin:  { focus: [-26, 3, 0],   dist: 30, pitch: 36, yaw: +(q.get("yaw") || 20), fov: 34 },
+    ufuk:   { focus: [0, 4, -200],  dist: 60, pitch: 6, yaw: 180, fov: 45, from: [0, 24, 46] },
   };
+
+
   const v = VIEWS[VIEW] || VIEWS.genel;
   const cam = new THREE.PerspectiveCamera(v.fov, W / H, 0.5, 2500);
   const p = v.pitch * Math.PI / 180, yw = v.yaw * Math.PI / 180;

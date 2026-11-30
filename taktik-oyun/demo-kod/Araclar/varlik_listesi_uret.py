@@ -78,13 +78,39 @@ TEXTURES = ["PavingStones046", "PavingStones119", "Plaster007", "Plaster002", "P
             "RoofingTiles013A", "Planks037A", "WoodFloor051", "Ground103", "Rock030", "Metal063", "Fabric087", "Concrete034"]
 
 
+def map_textures():
+    """Ch1 v2 harita üreticisinin kullandığı bütün ambientCG dokuları (üretilmiş YaprakKume* depoda gelir)."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "harita"))
+    import ch1v2_uret
+    return sorted({m["tex"] for m in ch1v2_uret.MATERIALS.values() if m.get("tex") and not m["tex"].startswith("YaprakKume")})
+
+
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "IstanbulGolgeleri-asset-list/1.0"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.loads(r.read().decode("utf-8"))
 
 
+def textures_only():
+    """--yalniz-doku: mevcut listedeki doku kayıtlarını harita malzemelerine göre yeniler (Rocketbox klonu gerekmez)."""
+    with open(OUT, encoding="utf-8") as fp: data = json.load(fp)
+    files = [f for f in data["files"] if f["grp"] != "doku"]
+    missing = []
+    for t in sorted(set(TEXTURES) | set(map_textures())):
+        try:
+            d = get("https://ambientcg.com/api/v2/full_json?id=%s&include=downloadData" % t)
+            dl = [x for x in d["foundAssets"][0]["downloadFolders"]["default"]["downloadFiletypeCategories"]["zip"]["downloads"] if x["attribute"] == "1K-JPG"][0]
+        except Exception:
+            missing.append(t); continue
+        files.append({"grp": "doku", "url": dl["downloadLink"], "path": "Dokular/%s/%s_1K-JPG.zip" % (t, t), "size": dl.get("size", 0), "zip": True})
+    data["files"] = files
+    with open(OUT, "w", encoding="utf-8") as fp: json.dump(data, fp, ensure_ascii=False, indent=0)
+    print("doku:", sum(1 for f in files if f["grp"] == "doku"), "toplam dosya:", len(files), "≈ %.0f MB" % (sum(f["size"] for f in files) / 1e6))
+    if missing: print("bulunamayan dokular:", missing)
+
+
 def main():
+    if "--yalniz-doku" in sys.argv: return textures_only()
     rb = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/microsoft/microsoft-rocketbox")
     tree = subprocess.run(["git", "-C", rb, "ls-tree", "-r", "--name-only", "HEAD"], capture_output=True, text=True).stdout.splitlines()
     files = []
@@ -120,7 +146,7 @@ def main():
 
     # ---- ambientCG dokuları (1K-JPG zip, Unity açar)
     tx_missing = []
-    for t in TEXTURES:
+    for t in sorted(set(TEXTURES) | set(map_textures())):
         try:
             d = get("https://ambientcg.com/api/v2/full_json?id=%s&include=downloadData" % t)
             dl = [x for x in d["foundAssets"][0]["downloadFolders"]["default"]["downloadFiletypeCategories"]["zip"]["downloads"] if x["attribute"] == "1K-JPG"][0]

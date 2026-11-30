@@ -12,10 +12,13 @@ Cephe: duvar pencere ve kapıların çevresinde parçalara bölünür (gerçek d
 import math, random
 
 
-def make(meshes, Mesh, name, x0, z0, x1, z1, kind, floors, y0=0.0, front="S", mat=None, doors="S", seed=0, lit=0.25):
+def make(meshes, Mesh, name, x0, z0, x1, z1, kind, floors, y0=0.0, front="S", mat=None, doors="S", seed=0, lit=0.25, roof=None, roofm=None):
+    """roof: None (arketipe göre rastgele) | "kirma" | "besik" | "teras"; roofm: çatı malzemesini zorla (komşu kısıtı için)."""
     rnd = random.Random(seed or (hash(name) & 0xffffff))
     m = Mesh("Bina_" + name)
     B = _Builder(m, rnd, name, x0, z0, x1, z1, kind, floors, y0, front, mat, doors, lit)
+    if roof: B.rooftype = roof
+    if roofm: B.roofm = roofm
     B.build()
     meshes.append(m)
     return m
@@ -34,11 +37,11 @@ class _Builder:
         self.fh = {"osmanli": [3.0] + [2.9] * 4, "han": [3.6] + [3.3] * 4, "levanten": [4.2] + [3.5] * 5,
                    "dukkan": [3.4] + [3.1] * 4, "kucuk": [3.0] * 3}[k][:floors]
         self.H = sum(self.fh)
-        WALLS = ["Siva1", "Siva2", "Siva3", "Siva4", "Siva5", "Siva6", "Siva7", "Siva8"]
-        self.wall = mat or {"osmanli": rnd.choice(["AhsapAsi", "AhsapSari", "AhsapGri", "AhsapKaplama"]), "han": "Tas",
-                            "levanten": rnd.choice(["Siva1", "Siva2", "Siva3", "Siva4", "Siva6", "Siva8"]),
+        WALLS = ["SivaOkra", "SivaGul", "SivaKrem", "SivaGri", "SivaSomon", "SivaSari", "SivaMavi", "SivaBeyaz", "Tugla"]
+        self.wall = mat or {"osmanli": rnd.choice(["AhsapKahve", "AhsapEski", "AhsapGriK", "AhsapAsiK", "AhsapSariK"]), "han": "Tas",
+                            "levanten": rnd.choice(["SivaOkra", "SivaGul", "SivaKrem", "SivaGri", "SivaSomon", "SivaBeyaz"]),
                             "dukkan": rnd.choice(WALLS), "kucuk": rnd.choice(WALLS)}[k]
-        self.roofm = rnd.choice({"han": ["Kiremit4", "Kiremit3", "Kiremit5"], "osmanli": ["Kiremit", "Kiremit2", "Kiremit5", "Kiremit4", "Kiremit6"]}.get(k, ["Kiremit", "Kiremit2", "Kiremit3", "Kiremit4", "Kiremit4", "Kiremit5", "Kiremit6", "Kiremit6"]))
+        self.roofm = rnd.choice({"han": ["Kursun", "KiremitYosun", "KiremitKoyu"], "osmanli": ["KiremitMarsilya", "KiremitYosun", "KiremitKoyu", "KiremitSolgun"]}.get(k, ["KiremitYeni", "KiremitMarsilya", "KiremitKatran", "Cinko", "Arduvaz", "KiremitSolgun"]))
         # çatı tipi: kırma, beşik (alınlıklı) ya da korkuluklu teras; komşular birbirine benzemesin
         self.rooftype = rnd.choices(["kirma", "besik", "teras"], weights={"osmanli": [7, 3, 0], "han": [4, 0, 6], "levanten": [4, 2, 4],
                                                                           "dukkan": [4, 5, 1], "kucuk": [4, 5, 1]}[k])[0]
