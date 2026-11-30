@@ -3,7 +3,7 @@
 > **Amaç:** Türün olgun örneklerinin **nasıl oynandığını ve nasıl çalıştığını** sistem sistem çıkarmak. Kurallar, sayılar, düşman davranışları, yetenekler, arayüz, kayıt, zorluk, seviye şemaları. Sonra bunları bizim prototiple karşılaştırıp **eksik listesi** çıkarmak.
 > **Kapsam dışı:** Hikâye, tema, ara sahne, karakter geçmişi. Karakter adları sadece "hangi yetenek kimde" demek için geçiyor.
 > **Önceki doküman:** `01-desperados3-analiz.md` genel bir çerçeveydi. Bu doküman onun yerine geçmez, onu derinleştirir. Orada yazılanlar burada tekrar edilmez, üstüne ayrıntı eklenir.
-> **Tarih:** Kasım 2026. Prototip durumu: v0.3 (yapım aşamasında).
+> **Tarih:** 30 Kasım 2026. Prototip durumu: **v0.4** ("Bağlam ve Kaza": bilgi kartları, bağlam hamleleri, bağlama, iki yeni kaza). Eksik tablosu v0.4 koduna ve `demo-kod/BENIOKU.md`'ye göre yazıldı. Öğretici tarafı için ayrıca `13-ogretici-tasarimi.md`'ye bak.
 
 ---
 
@@ -293,7 +293,7 @@ D3 ve SG'de her öldürme yönteminin bir **"ölme süresi"** var. Bu sürede ku
 | SG | Bir rozet: "gece görevinde en az 20 farklı ışığı söndür" [K35]. Quentin'in oltası meşale söndürür. Quentin'in **Altın Kafa** yemi gece **parlayıp küçük bir ışık kaynağı** olur [K34]. Pinkus, meşale taşıyan bir düşmanı ele geçirirse meşale ışık olarak kalır. Ele geçirilmiş bedenle meşale söndürmek diğer düşmanları **şüphelendirir** [K34] |
 | C2 | Üçüncü (gece) bölgesinde ışık yoksa göremez [K36] |
 | CO | Gece görüş alanı küçük [K41] |
-| Biz (v0.3) | Fenerler söndürülür, muhafızlar fark edip yeniden yakar (kişiliğe göre fark etme mesafesi). Işıklı noktada görünürlük hesaba katılıyor |
+| Biz (v0.3–v0.4) | Fenerler söndürülür, muhafızlar fark edip yeniden yakar (kişiliğe göre fark etme mesafesi). **Fener halkasında çömelmek gizlemez, %40 daha hızlı fark edilirsin**, sandık arkası ışıkta da gizler |
 
 **Eksik olan:** taşınan, hareket eden ışık (fenerli devriye). Işığın konide görsel olarak her zaman parlak bölge çizilmesi. Gece/gündüz aynı haritanın iki sürümü.
 
@@ -357,7 +357,7 @@ D3 ve SG'de her öldürme yönteminin bir **"ölme süresi"** var. Bu sürede ku
 | ST | Sakin → ilgilenmiş (pembe) → arama (sarı) → alarm (kırmızı) | Alarmda geniş bir alandaki düşmanlar cesedin ya da son görülen konumun yanına koşar. Yakındaki evlerden takviye çıkar. **Kapının üstüne gelince kırmızı ünlem çıkıyorsa o ev takviye barındırıyor.** Takip modundaki düşmanlar çalıları arar ve binalara girer. Binadaki karakter savunmasızdır. Haritada ceset bırakmadıysan takviye aramayı daha çabuk bırakır [K30] |
 | SG | Benzer | Alarm önceki oyunlardan **çok daha az cezalandırıcı.** Kaçıp saklanacak çok araç var. **Takviye, alarm bitince üslerine geri döner**, kalıcı devriye olmaz [K34]. **Çanlı Muhafız (Bellguard):** Sırtında dev çan taşır. Seni görünce saldırmak yerine çanı yere çakıp çalar. Bu, normalden daha çok muhafıza ulaşır ve binalardaki takviyeyi de uyandırır [K34] |
 | C2 | Sakin → alarm | Cesedi bulan önce inceler, ceset kaybolur, "ALARM!" diye bağırır. Bağırışı duyanlar gelir, sarı soru işaretiyle etrafa bakar, bir şey bulamazsa yerine döner [K36] |
-| CO | Yerel alarm | Daha az öldürücü tipler (tamirci, katip) de **yerel alarm** verebilir [Topluluk özeti, K42 civarı arama sonucu] |
+| CO | Yerel alarm | Daha az öldürücü tipler (tamirci, katip) de **yerel alarm** verebilir [Belirsiz: geliştirici açıklamasının arama özetinden, kaynak sayfası açılamadı] |
 | P41 | | Alarmdaki düşman "röntgen gibi" görüyor eleştirisi. Bir an önce çalıda gizlenen partizanları vuruyor [K44] |
 | Biz (v0.3) | Bağırış (yerel) → koşucu çana gider → çan çalarsa genel alarm. Çan ipi kesilebilir | Türün önerdiği "müdahale penceresi" bizde var |
 
@@ -468,9 +468,9 @@ Kaynaklar: [K6–K10][K32][K33][K34][K36][K40].
 |---|---|---|---|---|---|
 | Ses | Döner, sonra gider [K18] | Gider (yem tipine göre pembe/sarı) | Gider | Döner, uygunsa gider | Var (kişiliğe göre) |
 | Ceset (öldürülmüş) | Alarm | Alarm | Alarm. **Iudex görünce anında alarm** | İnceler, ceset kaybolur, "ALARM!" bağırır | Var |
-| Bağlanmış arkadaş | Gelir, çözer. **Alarm çözdükten sonra** | (Belirsiz) | Gelir. **Yaklaşınca alarm** (çözmeden). Çözen düşman o sırada **hiçbir sese tepki vermez** | Gelir, çözer, yerine döner | Bağlama yok |
+| Bağlanmış arkadaş | Gelir, çözer. **Alarm çözdükten sonra** | (Belirsiz) | Gelir. **Yaklaşınca alarm** (çözmeden). Çözen düşman o sırada **hiçbir sese tepki vermez** | Gelir, çözer, yerine döner | Bulunursa alarm (v0.4) |
 | Kaza cesedi | **Gidip bakar ama alarm vermez** [K10][K18] | Bir süre arar, sonra "kötü karması varmış" deyip bırakır [K30] | Alarm vermez. Kaza cesedini başka bir düşmanın önüne **atmak bile** alarm verdirmez (çoğunlukla) [K34] | — | Var (araştırır, alarm vermez) |
-| Bayılan arkadaş ayılır | Saldıranı görmediyse alarm vermeden yerine döner [K22] | Ayılır, şaşkın dolaşır, sonunda yerine döner [K32] | (Belirsiz) | — | **Her durumda tetikte** olur, olduğu yeri araştırır |
+| Bayılan arkadaş ayılır | Saldıranı görmediyse alarm vermeden yerine döner [K22] | Ayılır, şaşkın dolaşır, sonunda yerine döner [K32] | (Belirsiz) | — | **Her durumda tetikte** olur, olduğu yeri araştırır (bağlıysa ayılmaz) |
 | Kaybolan arkadaş | Arama başlatır [K18] | Müfettiş arar ya da alarm verir [K29] | Sohbet ortağı şüphelenir [K34] | — | Yoklama (v0.3) |
 | Sönmüş ışık | (Belirsiz) | Uzaktan görür, gidip yakar [K30] | Ele geçirilmiş beden söndürürse şüphelenir [K34] | — | Var (v0.3) |
 | Ayak izi | (Belirsiz) | Arama moduna geçer, izi takip eder [K30] | Koşarak takip, alarm yok [K34] | Takip eder [K36] | Yok |
@@ -492,7 +492,7 @@ Kaynaklar: [K6–K10][K32][K33][K34][K36][K40].
 - **ST:** Bayılan bir süre sonra ayılır, şaşkın dolaşır, sonra yerine döner [K32]. Bir oyuncu gözlemine göre **taşınırken süre işlemez**, sadece yerde yatarken azalır [Topluluk].
 - **SG:** Pinkus bedeni terk edince düşman **bayılmış ve otomatik bağlanmış** olarak kalır [K35]. Gaëlle bayıltınca bağlama adımını atlar ve düşmanı topuna yükler [K34].
 - **ST oyun içi bilgi:** Takuma hariç herkes bayıltabilir. "Bazen öldürmek yerine bayıltmak daha iyidir" [K32].
-- **Biz:** Bayılma 45 sn, taşınırken süre durur (iyi, ST ile aynı). Ayılınca **her zaman** "muhafızlar tetikte" uyarısı çıkıyor. **Bağlama yok.** Bu en büyük eksiklerden biri (bölüm 25).
+- **Biz (v0.4):** Bayılma 45 sn, taşınırken süre durur (ST ile aynı). **Bağlama var** (T, 1,8 sn). Bağlanmamış muhafız ayılınca **her zaman** "muhafızlar tetikte" uyarısı veriyor. D3 ve ST'de saldıranı görmeyen muhafız sessizce yerine döner. Bu kural farkı bölüm 25'te D2 olarak geçiyor.
 
 ---
 
@@ -863,7 +863,7 @@ Rehber tavsiyesi (D3): H ile vurgulayınca şunlar ayrı renklerde yanar: düşm
 
 3. görevde (Flagstone) **dört hedefin dördü de kaza ile öldürülebilir** ve bunun rozeti var. Bir başka rozet: üç hedefi **aynı anda** öldürmek (Showdown ile zamanlanmış iki kaza + zehirli içkinin zamanlaması) [K23].
 
-**Bizim için:** v0.2'de vinçte asılı sandık var. `11-cozum-cesitliligi` dokümanında listelenen kazalar (varil yuvarlama, çürük balkon, at arabası, tramvay, ıslak zemin, kömür kuyusu kapağı) iyi bir başlangıç. Eksik olan: **hayvan** (hamal beygiri, sokak köpeği), **zehirli içecek** (kahvehane, meyhane: sosyal gizlilikle birleşir), **zamanlanmış kaza** (tramvay saati) ve kazayı **görülmeden** yapma kuralı.
+**Bizim için:** v0.2'de vinçte asılı sandık, v0.4'te yuvarlanan varil yığını ve gevşetilen iskele tahtası var. `11-cozum-cesitliligi` dokümanında listelenen kazalar (varil yuvarlama, çürük balkon, at arabası, tramvay, ıslak zemin, kömür kuyusu kapağı) iyi bir başlangıç. Eksik olan: **hayvan** (hamal beygiri, sokak köpeği), **zehirli içecek** (kahvehane, meyhane: sosyal gizlilikle birleşir), **zamanlanmış kaza** (tramvay saati) ve kazayı **görülmeden** yapma kuralı.
 
 ---
 
@@ -973,7 +973,7 @@ D3'te görev başına yaklaşık 6–8 rozet [`01` dokümanı]. 3. görevin 8 ro
 | Tek karakter | Sadece X ile bitir ("Solo Navigator", SG). D3'te Baron meydan okumaları bunu ayrı göreve çevirir |
 | Eşzamanlı | 3 Prognosticar'ı aynı anda öldür, 5 farklı tipi aynı anda öldür, iki Custodes'i aynı anda (SG), 3 hedefi aynı anda (D3) |
 | Kaza | Dört hedefi kazayla (D3), bir görevde 10 çevresel öldürme, düşen kayayla 3 kişi (SG) |
-| Keşif | Bütün iniş noktalarını kullan, gizli tapınakta dua et, kuyuya para at, bütün anı parçalarını topla (SG). Altın tavuk avı (D3 başarımı) [K23-civarı Gamepressure] |
+| Keşif | Bütün iniş noktalarını kullan, gizli tapınakta dua et, kuyuya para at, bütün anı parçalarını topla (SG). Altın tavuk avı (D3 başarımı: 3 görevde gizli tavuklar) [K50] |
 | Sahneye özel | Cesedi mezara göm, 30 metreden fazla düşür, bağlı muhafızı boş bir minderin üstüne koy, bayrağı değiştir (SG) |
 | Gece | Gece görevinde en az 20 ışık söndür (SG) |
 | Kurtarma | Bütün sivil gruplarını kurtar (D3 2. görev, 5 grup) [K26] |
@@ -1039,6 +1039,7 @@ Son güncelleme ile hile kodları **seviye düzenleyicisine** dönüştü: düş
 | **Bilerek öldürtme:** Oyuncuya söylenmemiş bir algı yeteneği olan düşman onu öldürür, kayıt sistemi böyle öğretilir | SG [K4] |
 | Hapishaneden kaçış açılışı = bütün mekaniklerin öğreticisi | CO [K42] |
 | Ayrı eğitim kampı görevleri, konsolda kısa öğretici setleri | C2 [K39] |
+| **Biz (v0.4):** İlk karşılaşmada çıkan bilgi kartları (oyun durmaz), bilgi defteri, prologda "göster → dene → birleştir" sırası, kademeli yardım fısıltıları (`13-ogretici-tasarimi.md`) | Biz |
 
 ---
 
@@ -1121,7 +1122,9 @@ Son güncelleme ile hile kodları **seviye düzenleyicisine** dönüştü: düş
 | Hilmi çalar saatle çeker, Leyla arkadan yaklaşır | Var |
 | Plan Modu: Hilmi tüfekle biri, Haldun kancayla diğeri | Var |
 | Haldun nara + kaza noktası (vinç sandığı altına çekme) | Var (çuval yığını pusu noktası) |
-| Leyla bayıltır, Haldun **bağlar** ve iki cesedi taşır | **Bağlama yok** |
+| Çuvalda pusu + nara (çalıdan ıslık + çalıya gizleme kalıbının bizdeki karşılığı) | Var (v0.4 pusu bağlamı) |
+| Varil şeridine korkak muhafızı çek, takozu çek | Var (v0.4) |
+| Leyla bayıltır, Haldun **bağlar** ve iki cesedi taşır | Var (v0.4 bağlama). Leyla'nın bağlayamaması kombonun anlamını güçlendirir (D1 notu) |
 | Hilmi elit subayı tüfekle **sendeletir**, Leyla kırmızı süre içinde bitirir | **Sendeleme yok** (subay şu an zırhlı) |
 | Leyla kılıkta muhafızı sohbete tutar, Haldun arkadan geçer | Kılık yok |
 | Hilmi telgraf hattını keser, sonra gürültülü plan | Hat kesme yok (çan ipi kesme benzeri var) |
@@ -1145,3 +1148,315 @@ Son güncelleme ile hile kodları **seviye düzenleyicisine** dönüştü: düş
 | **Partisans 1941 (2020)** | Bölüm 11.7. **Pusu planlama** ana eğlence. Taktik duraklama sadece yavaşlatır. Siper bonusu. Görünmeyen ses yarıçapı ve "ikili ve anlaşılmaz" gizlilik sistemi eleştirildi (uyuyan askerlerin çok uzaktan görmesi) [K43][K44][K45] |
 | **Robin Hood: The Legend of Sherwood (2002)** | DWDA'nın motorunu kullanan Spellbound oyunu. Ormandaki kamp (üretim ve adam toplama), atılan para kesesiyle yem, kılıç düellosu ağırlıklı çatışma, bayıltmanın öne çıkması [Belirsiz: kaynaklarda doğrulamadım, kendi bilgimden] |
 | **Sumerian Six (2024)** | İkinci Dünya Savaşı'nda doğaüstü güçlü bir ekiple Commandos ve Mimimi çizgisinde bir oyun [Belirsiz: ayrıntılarını kaynakta doğrulamadım] |
+
+---
+
+## 25. Bizde ne var, ne eksik
+
+### 25.1 Bizim mevcut durum (v0.4 itibarıyla, koddan ve BENIOKU'dan)
+- **Görüş:** FOV 80°, menzil 12 m (subay 14), 6 m sonrası çizgili, çömelen görünmez. Alçak engel (sandık) çömeleni gizler. **Fener ışığında çömelmek gizlemez ve %40 daha hızlı fark edilirsin** (sandık arkası ışıkta da gizler). Bu, türün "ışık her zaman parlak bölgedir" kuralının (D-8) karşılığı. Koniler V ile hepsi birden ya da sadece fare altındaki.
+- **Tespit:** Sarı dolum 4 m/sn, sönme 3 m/sn. Ağır çekim (0,4). Kişiliğe göre dolum çarpanı (dikkatli 1,25, tembel 0,8).
+- **Alarm:** Bağırış (15 m, sadece duyanlar gelir) → koşucu çana gider (ekranda mesafe uyarısı) → ip 1,6 sn çekilirse genel alarm (40 sn). Çan ipi 1,5 sn'de kesilebilir. Koşucu yolda indirilebilir.
+- **Düşman:** Rota noktaları (bekleme + bakış açısı). Durumlar: rutin, araştırma, alarm, yerde, çana koşma. Kişilikler (dikkatli, tembel, korkak, cesur, meraklı) ve subay. **Subay yoklaması her 100 sn** (sayaç sağ üstte, subay inince yoklama yok). Söndürülen feneri yakmaya gider. Paylaştırılmış arama (çuval ve sandıklar dahil, 1,8 m'ye gelirse içindekini bulur). Baş üstü işaretleri (?, !, ÇAN!, kör, fener, ayılma sayacı). Muhafız replikleri. İmleç altında muhafız bilgi kartı.
+- **Bayılma ve bağlama:** Bayılma 45 sn, taşınırken durur. **Bağlama (T, 1,8 sn), bütün karakterler.** Bağlı muhafız ayılmaz ama bulunursa alarm verir ve yoklamada eksik sayılır. Bağlanmamış muhafız ayılınca **her durumda** "tetikte" uyarısı verip etrafı araştırıyor.
+- **Bağlam hamleleri:** Arkadan (%15 hızlı, biraz sessiz), alçaktan (ses yarıya), **pusu** (çuvalın içinden: %30 hızlı, sessiz, görünmez, ceset çuvala çekilir), **suya çek**, kör muhafız (%30 hızlı), önden (%35 yavaş, çok gürültülü).
+- **Kazalar:** Vinçte asılı sandık, **yuvarlanan varil yığını**, **iskele tuzağı** (gevşetilen tahta, ceset kalmaz ama yoklamada eksik). Kaza cesedini bulan alarm vermez, araştırır.
+- **Oyuncu:** 3 karakter, can (4 varsayılan), mermi, bekleme süresi. Koşu ayak sesi (3,5 m). Çömelme. Ceset taşıma (Haldun 2). Çuval, sandık ve su saklama. Kilitli kapı.
+- **Plan Modu:** Zaman durur, karaktere bir emir, Space ile hepsi hemen uygulanır. Plan çizgileri. Sağ tık seçili karakterin emrini siler.
+- **Kayıt:** Hızlı kayıt/yükleme, son kayıt sayacı. Düşman, tespit, fener, çan, saat, yoklama durumları kaydediliyor.
+- **Öğretici:** 19 bilgi kartı (ilk karşılaşmada sol ortada, oyun durmaz), **bilgi defteri (J)**, kartları aç/kapa (I). H tuşu şu an **yardım** ekranı.
+- **Diğer:** Takım konuşmaları (fısıltı kuralları). Çatı kesme. Görev: belge + üç kişi birlikte çıkış.
+
+### 25.2 Öncelik ve sürüm anahtarı
+
+| Öncelik | Anlamı |
+|---|---|
+| **P0** | Türün temel sözleşmesi. Eksikse test oyuncusu hemen fark eder. Bir sonraki prototipte olmalı |
+| **P1** | Dikey kesitten (Bölüm 1–2) önce olmalı |
+| **P2** | Üretim aşamasında, ilgili bölüm gelince |
+| **P3** | İsteğe bağlı, cila ya da sonrası |
+
+Sürümler: **v0.4** (mevcut), **v0.5**, **v0.6**, **v0.7**, **DK** (dikey kesit: Prolog + Bölüm 1–2), **Üretim**.
+
+### 25.3 Büyük eksik tablosu
+
+#### A. Kamera ve kontroller
+| # | Sistem | Türde nasıl | Bizde | Öncelik | Öneri |
+|---|---|---|---|---|---|
+| A1 | Kamera döndürme, yakınlaştırma, ortalama | D3/ST: Alt+fare, Q/E, tekerlek, W ortala | **Var** | — | — |
+| A2 | Kutu seçimi, çoklu seçim, grup çömelme | ST: sağ tık basılı kutu. Space herkesi çömeltir | **Yok** | P1 | v0.6. Grup hareketinde koninin içinden geçen yol önizlemesiyle birlikte |
+| A3 | Hareket emri kuyruğu (çok noktalı yol) | ST: Tab | **Yok** | P2 | v0.7 |
+| A4 | Çift tık = koş | ST | Shift+tık | P3 | İkisi birden desteklenebilir |
+| A5 | Öldür + yüklen tek girdi | ST: Ctrl basılı saldırı (D-16) | **Yok** | P1 | v0.5. Gamepad için de temel |
+| A6 | Zamanı hızlandırma | D3: X | **Yok** | P1 | v0.5. Devriye izlemek için. Plan modunda kapalı |
+| A7 | Yapamadığı eyleme yönlendirme geri bildirimi | İmleç simgesi + sesli itiraz + portrede pasifler | **Yok** | P1 | Tırmanma/yüzme gelince (v0.6) |
+| A8 | Tuş değiştirme, klasik RTS şeması, 3 profil | D3 | Yok | P2 | Üretim (arayüz dokümanında zaten planlı) |
+| A9 | Gamepad | ST'nin başarısı, CO'nun başarısızlığı | Yok | P3 | Üretim. Erken kararlar (A5 gibi) şimdiden gamepad dostu olsun |
+
+#### B. Plan modu
+| # | Sistem | Türde nasıl | Bizde | Öncelik | Öneri |
+|---|---|---|---|---|---|
+| B1 | Karakter başına tek ana eylem | D3, ST, SG (D-24) | **Var** | — | Koru. Zincir ekleme |
+| B2 | **Plan saklanır, doğru anda tetiklenir** | Moddan çık, bekle, Enter ile uygula | **Yok**: Space ile çıkınca hemen uygulanıyor | **P0** | v0.5. Space = modu aç/kapat (plan durur), Enter = uygula. Plandaki hedef hareket ederse karakter yürür uyarısı (D3 rehberindeki sorun) |
+| B3 | Karakter başına tetikleme ve silme | D3: Q–T uygula, J–' sil, Backspace hepsini sil | Kısmi (sağ tık seçili emri siler) | **P0** | v0.5. Örn. Ctrl+1/2/3 uygula, Alt+1/2/3 sil, Backspace hepsi |
+| B4 | Seçerek tetikleme | SG: plan panelinde işaretle, sadece onlar çalışsın | Yok | P2 | v0.7 |
+| B5 | Plan panelinde her eylemin süresi ve "vuruş anı" | (Türde yok. P41'in eşzamanlama şikâyeti [K44]) | Yok | P1 | v0.6. **Bize özgü iyileştirme:** Planlanan her eylemin vuruşa kadar süresini göster, gerekirse "eşitle" seçeneği |
+| B6 | En zor zorlukta plan modunda zaman akar | D3 Desperado | Yok | P2 | Zorluk sistemiyle (G1) |
+| B7 | Hareket emrini plana koyma + siluet | D3 | Kısmi (plan çizgisi var) | P1 | v0.5. Hedef noktada yarı saydam siluet |
+| B8 | Modu kuyruk bitmeden açınca iptal olmaması | D3'ün eleştirilen pürüzü | (Kontrol et) | P1 | v0.5 testinde bilerek dene |
+
+#### C. Görüş
+| # | Sistem | Türde nasıl | Bizde | Öncelik | Öneri |
+|---|---|---|---|---|---|
+| C1 | Düz / çizgili / noktalı bölgeler, keskin kenar | ST, D3 | **Var** (noktalı çalı görselinin varlığı kontrol edilmeli) | — | Çalıya bakan koni parçasını noktalı çiz |
+| C2 | Engelin kısmen kapattığı alan da çizgili | D3: uzak mesafe **veya** kısmi kapanma | Kısmi (alçak engel) | P1 | v0.5. "Çömelen kişiyi gizleyen" her şey (sandık, korkuluk) koni çiziminde çizgili görünsün |
+| C3 | **Yükseklik kuralı**: düşmandan yüksekteyken sadece ayakta görünürsün | D3 | **Yok** | **P0** | v0.6 (tırmanmayla birlikte). Basit kural: hedef, gözden X m yüksekteyse çizgili bölge kuralı uygulanır |
+| C4 | **Tek koni + otomatik açılma** | D-7, D-9 | Kısmi (V hepsi; tespit edenin konisi açılıyor mu kontrol et) | P1 | v0.5. V'yi geliştirici seçeneğine taşı. Oyuncu için tek koni. Tespit anında gören otomatik açılsın |
+| C5 | **Göz işareti** (bir noktayı kim görüyor) | D3, ST: sağ tık basılı | **Yok** | **P0** | v0.5. Ucuz, çok değerli. Tek koni kuralını oynanabilir yapan araç |
+| C6 | Koni rengi = durum (yeşil, pembe/ilgilenmiş, sarı, turuncu, kırmızı) | DWDA, ST, D3 | Kısmi (v0.3 baş üstü işaretleri: ?, !, ÇAN!, kör, fener) | P1 | v0.5. İşaretlere ek olarak koninin rengi de durumu söylesin: sakin, ilgilenmiş (yeme gidiyor), araştırıyor, alarm |
+| C7 | Gece: koni kısalır, koyu bölge genişler, ışık = her zaman parlak | ST (D-8) | Kısmi (v0.3: fener ışığında çömelmek gizlemez, %40 hızlı fark. Gece ayarı yok) | P1 | v0.6. Global "gece" ayarı (kısa koni, geniş çizgili bölge) + ışık halkasının koni çiziminde parlak/düz görünmesi |
+| C8 | **Taşınan ışık** (fenerli devriye) | D3 fenerli muhafız tipleri | **Yok** | P1 | v0.6. Fenerli devriye hem kendini aydınlatır hem çevresini |
+| C9 | Ayak izi zemini (kar, kum, çamur) | ST kar, SG kum, C2, CO | **Yok** | P1 | v0.7. Islak rıhtım, kömür tozu, kar. İz yem olarak da kullanılsın. Kılıktaki Leyla'nın izi şüphe uyandırmasın (ST Aiko kuralı) |
+| C10 | Kör edilen düşmanın konisi küçülür ve donar | D3 parfüm, ST toz, SG kül | Kısmi (kör kalıyor) | P1 | v0.5. Koninin görsel olarak küçülmesi + etki sonrası sarı kalma, alarm yok |
+| C11 | Bütün sıradan muhafızlarda aynı koni | D-5 | **Kısmi**: kişilikler dolum hızını değiştiriyor | P1 | Bkz. 25.4 |
+| C12 | Çalının **arkasında** çömelmek de gizler | SG | Kontrol et | P2 | v0.6 |
+| C13 | Keskin nişancı konisi (dar, uzun) | C2, SG Iudex | Yok | P2 | Çatı nişancısı düşman tipiyle (D6) |
+
+#### D. Düşman tipleri ve davranış
+| # | Sistem | Türde nasıl | Bizde | Öncelik | Öneri |
+|---|---|---|---|---|---|
+| D1 | **Bağlama** | D3: Kate hariç herkes. Bağlanmayan ayılır | **Var** (v0.4: T, 1,8 sn, herkes bağlar, bağlı bulunursa alarm, yoklamada eksik) | P2 | Değerlendir: Leyla bağlayamasın mı? (D3 Kate kuralı karakterler arası bağımlılık yaratır.) Haldun bağlamadan bayılanı taşıyabilsin mi? (D3 Hector) |
+| D2 | **Ayılma kuralı**: saldıranı görmediyse alarm yok | D3 [K22], ST [K32] | **Kısmi**: bağlanmamış her ayılmada "muhafızlar tetikte" | **P0** | v0.5. Gördüyse: alarm. Görmediyse: kısa şaşkınlık, sonra yerine döner. Bağlama artık var, bu yüzden ayılma cezası hafifletilebilir |
+| D3 | Bağlı arkadaşı çözme | D3: çözünce alarm. SG: yaklaşınca alarm, çözerken sağır | Yok (bağlı bulunursa doğrudan alarm) | P1 | v0.5. D3 kuralı (önce gelip çözer, sonra alarm) hem daha bağışlayıcı hem bir yem fırsatı. Çözen muhafız o sırada sağır (SG) |
+| D4 | **Orta seviye: yerinden ayrılmaz** (panço, Hasır Şapka, Commissarius, CO nöbetçisi) | Çekme yemlerine gelmez, sadece bakar | Kısmi (subay naraya kanmıyor ama o elit) | **P0** | v0.5. "Nöbetçi" tipini ayrı yap: çekilmez, bakış çevrilir, kılığı görmez |
+| D5 | **Elit: sendele + kırmızı süre** | D3 Uzun Palto, ST samuray | Kısmi (subay "zırhlı", tüfek ölüm yerine ne yapıyor kontrol et) | **P0** | v0.5. Hilmi'nin tüfeği subayı dizüstü çöktürür, kırmızı çubuk (~5–6 sn [Belirsiz, D3'te sayı bulunamadı]), biri yandan/arkadan bitirmeli, önden yaklaşana karşılık verir. Haldun tek başına öldürür (zaten var) |
+| D6 | Çatı nişancısı | C2, D3 yüksekteki panço, SG Iudex | Yok | P1 | v0.6 (tırmanmayla). Dar uzun koni |
+| D7 | Köpek | D3 kılığı görür. C2 koku, havlama, devriye köpeği takip eder | Yok | P2 | Ch5–6. İstanbul sokak köpekleri **tarafsız** bir tehlike olarak da kullanılabilir (havlayınca muhafızlar gelir) |
+| D8 | **Sivil ihbarı** | ST: bağırır, devriyeye koşar, arama modu. D3: dost/dost olmayan sivil | Yok | P1 | v0.7 (Ch2 Pera öncesi) |
+| D9 | Grup devriye (biri düşerse diğerleri alarm) + grup birlikte tepki | ST [K29], SG [K34] | Yok | P1 | v0.6 |
+| D10 | Müfettiş / yoklama | ST müfettiş | **Var** (v0.3: subay her 100 sn, sayaç HUD'da) | — | Bize özgü sayaç türde yok, iyi bir katkı. ST'deki gibi yoklamayı yürüyen bir müfettişe bağlamak da denenebilir |
+| D11 | Sohbet eden çift (koni sabit, biri kaybolunca diğeri fark eder) | ST, SG | Kısmi | P1 | v0.6. Rota noktasına "sohbet" eylemi |
+| D12 | Rota tipleri: döngü / gidip gelme (uçta bekle, sabit yöne bak) / koşma noktası | D3 düzenleyicisi [K14] | Kısmi | P1 | v0.5 |
+| D13 | Kişilikler | **Türde yok, bize özgü** | Var (v0.3) | — | Bkz. 25.4 |
+| D14 | Kaza cesedi alarm vermez, araştırılır | Bütün oyunlar | **Var** | — | Kaza cesedini başka yere taşıyınca da kaza sayılsın mı? (SG: sayılıyor) Karar ver |
+| D15 | Ayak izi takibi | ST, SG | Yok | P1 | C9 ile |
+| D16 | Arama: tohumlanmış rastgelelik | D3: tek rastgele kısım | Kontrol et (kodda `rng` var) | P1 | v0.5. Tohum ve durum kayda girsin |
+| D17 | Takviye noktaları | D3 haritada çan + sayı, ST kapıda ünlem | **Yok** | **P0** | v0.6. Genel alarmda kışla/karakol kapısından N muhafız çıkar. Kapının üstüne gelince sayı. SG kuralı: alarm bitince geri dönerler |
+| D18 | Alarm sonrası soğuma (alarm → sarı → yeşil) ve saklanarak alarmı söndürme | D3, ST | Kısmi | P1 | v0.6 |
+| D19 | Çanlı muhafız (sırtında çan) | SG | Yok | P3 | Bizim "korkak" kişilik + çan sistemi zaten benzer bir rol oynuyor |
+| D20 | Hayvanlar (at tekmesi, öküz) | D3 | Yok | P2 | Hamal beygiri, kağnı öküzü, martı sürüsü (ürkünce ses) |
+| D21 | Az tehlikeli düşman (işçi, katip: alarm veremez ya da yerel alarm) | C2, CO | Yok | P2 | Liman işçisi, gümrük katibi |
+
+#### E. Yetenekler ve kaynaklar
+| # | Sistem | Türde nasıl | Bizde | Öncelik | Öneri |
+|---|---|---|---|---|---|
+| E1 | **Bakış çevirme** (en düşük basamak) | D3 para, ST taş, SG para | **Yok** | **P0** | v0.5. "Taş" ya da "bozuk para" herkese ya da Haldun/Hilmi'ye. Üst tiplerde bile kısa süre işler |
+| E2 | Bakış kilitleme | Flört, sohbet, Kuma | Yok | P1 | Leyla kılık + sohbet (v0.7). ST'deki gibi süresiz mi, SG'deki gibi süreli mi? Öneri: kılıksız süreli, kılıkta süresiz |
+| E3 | **Nesneye çekme** | D3 çanta, ST sake, C2 sigara, SG Altın Kafa | Yok | P1 | v0.6. Leyla "sigara tabakası" ya da Hilmi "cep saati". **Sadece ilk gören gelir, alır, yerine döner, geri almak için onu indir** (ST kuralı). Alırken savunmasız (SG) |
+| E4 | **Geri alınan alet** | Bıçak, shuriken, tuzak, çanta, ok | Yok | P1 | v0.6. Hilmi'nin çalar saati geri alınmalı. Leyla'ya fırlatılan şapka iğnesi düşünülebilir |
+| E5 | Tuzak | D3 ayı kapanı (Uzun Palto söker), ST, CO | Yok | P2 | Haldun'a "hamal kancalı halat" tuzağı ya da kapan. Elit fark eder |
+| E6 | Alan bayıltma | D3 gaz (2), ST uyku gazı | Yok | P2 | Hilmi'nin "eter şişesi" (2 adet) |
+| E7 | Alan öldürme | D3 av tüfeği (ses 18), ST kasırga | Planlı (Haldun çifte) | P2 | v0.7. Ses 18 gibi büyük, mermi 2 |
+| E8 | **İyileştirme** | D3 McCoy +2 (20 sn), Isabelle +1, Hector kendini tam | **Yok** (Hilmi ilk yardım planlı) | P1 | v0.6. Hilmi +2, bekleme 20 sn, sınırsız (D3 modeli) |
+| E9 | **Mermi sandıkları (karaktere özel)** | D3 tablo 12.2 | Yok | P1 | v0.6. Hilmi'ye Mauser fişeği sandığı. Haritada baştan görünür |
+| E10 | Hasar sonrası dokunulmazlık | D3 (zorlukla azalır) | Kontrol et | P1 | v0.5 |
+| E11 | Öldürme süreleri farklı ve görünür | Bölüm 5.3 | Kısmi (v0.4 bağlam hamleleri süreyi ve sesi değiştiriyor, ipucunda bağlam yazıyor) | P1 | v0.5. Hedeflerken kesin süreyi (sn) ve ses yarıçapını göster. Karakterler arası fark belirgin olsun (Leyla en hızlı, kloroform en yavaş) |
+| E12 | Ses atıcıda mı, hedefte mi | ST tüfek: atıcıda. ST shuriken, SG Teresa: hedefte | Mauser: atıcıda | — | Bilinçli karar olarak koru ve yetenek açıklamasında yaz |
+| E13 | Çift hedef | D3 Cooper | Yok | P3 | Gerek yok |
+| E14 | Kontrol (zihin, ele geçirme) | D3, SG | Yok | — | Bizim tema için gereksiz. Leyla'nın kılığı bu rolü üstlenir |
+| E15 | Envanter aktarımı | C2, P41 | Yok | — | **Bilerek ekleme** (D-15) |
+
+#### F. Ceset ve hareket
+| # | Sistem | Türde nasıl | Bizde | Öncelik | Öneri |
+|---|---|---|---|---|---|
+| F1 | Taşıma biçimleri | Bölüm 13.1 | Kısmi (Haldun 2, diğerleri 1) | P1 | v0.5. Leyla ve Hilmi **çömelerek sürüklesin** (çizgili bölgede güvenli, yavaş) |
+| F2 | Hızlı bırakma | SG: çömel tuşu | Kontrol et | P2 | v0.5 |
+| F3 | Ceseti aşağı atma, üstüne atıp bayıltma | ST, D3 Hector, SG herkes | Yok | P1 | v0.6 (yükseklikle) |
+| F4 | Çalıda ceset kaybolur | D3 | Var | — | — |
+| F5 | Kuyu, uçurum, mezar, kömürlük | D3, ST | Kısmi (su, v0.4'te suya çekme ve pusuda çuvala çekme) | P2 | Bölüm haritalarıyla |
+| F6 | **Tırmanma** (merdiven herkes, sarmaşık/cumba/saçak sadece Leyla) | D3, ST, SG | **Yok** | **P0** | v0.6. Dikey katman olmadan türün yarısı eksik |
+| F7 | **Yüzme** | D3, ST | Yok | P1 | v0.7. Leyla (ve Selim). Görülmeden suya girilirse görünmez (ST) |
+| F8 | Aşağı atlama + atlayarak öldürme | D3, ST, SG | Yok | P1 | v0.6. Yeşil atlama yolu önizlemesi |
+| F9 | Bir karakterin diğerine yol açması | D3 ip merdiveni | Kısmi (kilitli kapı) | P1 | v0.6. Leyla çatıya çıkıp ip merdiveni ya da kapıyı içeriden açar |
+| F10 | Binaya girip saklanma | ST, D3 | Kısmi | P2 | Takviye binasına saklanınca risk (ST) |
+| F11 | Kanca ve halka, ip üstünde yürüme | ST | Yok | P3 | Belki Selim'e |
+| F12 | Bağlam hamleleri (nereden saldırdığın süreyi ve sesi değiştirir) | D3/ST/SG: atlayarak saldırı (daha hızlı), çalıdan ıslıkla çekip çalıya gizleme, ölmekte olanı kucaklama. SG: kafatası simgesi | **Var** (v0.4: arkadan, alçaktan, pusu, suya çek, kör, önden) | — | Yükseklik gelince "yukarıdan atlayarak" bağlamı eklensin (F8). Önden saldırının gürültüsü D3'teki "Uzun Palto önden yaklaşana karşılık verir" kuralıyla birleşebilir |
+| F13 | Kaza çeşitliliği | D3 Flagstone: 4 hedefin 4'ü kazayla. SG: kaza rozetleri | Kısmi (v0.4: asılı sandık, varil yığını, iskele tuzağı) | P1 | DK. Hayvan, zehirli içecek, zamanlı kaza (tramvay), patlayıcı (bölüm 16) |
+
+#### G. Kayıt, zorluk, ilerleme
+| # | Sistem | Türde nasıl | Bizde | Öncelik | Öneri |
+|---|---|---|---|---|---|
+| G1 | **Zorluk + özel zorluk + puanlama** | D3 tablo 19.1 | Yok | P1 | v0.7. Parametreler: düşman yerleşimi, can, mermi, **tespit hızı** (en ağır puan), kayıt sayısı, plan modunda duraklama. Koni sabit |
+| G2 | Kayıt hatırlatma (ayarlanabilir sıklık) | D3 (varsayılan ~1 dk) | Kısmi (sayaç var) | P1 | v0.5. Sayaç belirli süreden sonra belirginleşsin (renk, hafif nabız) |
+| G3 | Kayıt sayısı sınırı (özel zorluk) | D3 | Yok | P2 | G1 ile |
+| G4 | Kaydı oyunun parçası yapmak | SG: büyük düğmeler, zil, çatlayan inci | Yok | P2 | Bizim tema: "Hilmi'nin cep saati" kurulur (kayıt), geri sarılır (yükleme). Yükleme süresini animasyon gizlesin |
+| G5 | **Determinizm denetimi** | D-21, D-22 | Kısmi | **P0** | v0.5. Bütün rastgelelik tek tohumlu üreteçten, durumu kayda girsin. "Kaydet → 30 sn oyna → yükle → aynısını oyna" otomatik testi |
+| G6 | Elle kayıt yuvaları | D3, ST | Yok | P2 | DK |
+| G7 | Kayıt hızı | ST: önceden üretilmiş serileştirme, şablon nesneler (D-17) | (Ölçülmedi) | P2 | Bölüm büyüyünce ölç. Hedef: kayıt <1 sn, yükleme <3 sn |
+| G8 | **Görev sonu tekrar özeti** | D3 (D-27) | Yok | P2 | DK. Bütün emirleri ve konumları zaman damgasıyla kaydetmek şimdiden kolay (deterministik simülasyon sayesinde) |
+| G9 | Görev sonu istatistik | D3, C1 (süre + hasar puanı) | Yok | P1 | v0.7. Süre, öldürme, bayıltma, tespit, alarm, kayıt/yükleme sayısı |
+| G10 | **Rozetler** | D3 görev başına ~8, gizli, Acemi'de yok | Yok | P1 | DK. Her bölüm için 6–8 rozet. Ekip testinde bulunan çözümlerden türet (D-23). Kalıplar: bölüm 20.1 |
+| G11 | Meydan okuma modu (aynı harita, yeni kural) | D3 Baron | Yok | P3 | Üretim sonrası. Ucuz içerik |
+| G12 | Toplanabilirler | D3 altın tavuk, SG gizli tapınak | Yok | P3 | Üretim |
+| G13 | Seviye paylaşımı | D3 kayıt dosyası = seviye | Yok | P3 | Kayıt formatına sürüm alanı ve sabit kimlikler şimdiden konsun |
+
+#### H. Sosyal gizlilik
+| # | Sistem | Türde nasıl | Bizde | Öncelik | Öneri |
+|---|---|---|---|---|---|
+| H1 | **Sivil bölge** (düşmanca / şüpheli / nötr eylem) | D3 | Yok (Ch2 için planlı) | P1 | v0.7. Yasak bölge girişlerinde dünyada çizgi, portrede "sivil bölge" işareti (arayüz dokümanındaki fikir) |
+| H2 | **Kılık** | D3 Kate, ST Aiko | Yok (planlı) | P1 | v0.7. ST'nin "kılıkta yapılabilenler" listesini temel al. Görenler: subay, ajan, köpek |
+| H3 | Kulak misafiri (ipucu + rozet) | D3 | Yok | P2 | DK (Ch2). Pera kahvehaneleri ve otel lobisi için ideal |
+| H4 | Yankesicilik (anahtar, belge) | D3 Kate | Yok | P2 | Leyla'ya |
+| H5 | Zehirli içecek kazası | D3 (laudanum), ST (çay) | Yok | P2 | Meyhane, kahvehane |
+
+#### I. Arayüz
+| # | Sistem | Türde nasıl | Bizde | Öncelik | Öneri |
+|---|---|---|---|---|---|
+| I1 | Düşman üstüne gelince bilgi | D3, ST | **Var** (kişilik, ayılma süresi) | — | Tip ve "neye kanmaz" ikonları ekle |
+| I2 | **Vurgulama tuşu** | D3, ST: H | **Yok** (H şu an yardım ekranı) | **P0** | v0.5. Yardımı F1'e taşı, H vurgulama olsun (türün alışkanlığı). Etkileşimli nesneler, saklanma yerleri, kaza nesneleri, kilitli kapılar, çan, fenerler, (ileride) tırmanma yerleri ve sandıklar |
+| I3 | Ses dairesi önizlemesi + içindekileri vurgula | D3 | Kısmi (halka var) | **P0** | v0.5. Hedeflerken önizleme ve duyacak muhafızlar mavi kenar |
+| I4 | Alan etkisi önizlemesi (kolonya yarıçapı) | D3 | Kontrol et | P1 | v0.5 |
+| I5 | **Ekran dışı düşman işaretleri** | D3 (D-20) | Yok | P1 | v0.6. En azından seni tespit eden ve koşucu |
+| I6 | Nişan çizgisi bilgisi (menzil, engel, isabet) | D3 | Kısmi | P1 | v0.5 |
+| I7 | Mini harita (3 seviye) | D3 | Yok | P2 | DK |
+| I8 | Takviye işareti | D3, ST | Yok | P1 | D17 ile |
+| I9 | Bayılma halkası, sendeleme çubuğu | D3 | Kısmi (v0.3: baş üstünde "z 32" sayacı) | P2 | v0.6. Sayaç yerine azalan halka (okunması daha hızlı). Sendeleme gelince kırmızı çubuk |
+| I10 | Günlük (hedef, ipucu, konuşma geçmişi, öğretici, rozet) | ST | Kısmi (v0.4: bilgi defteri J, görülen kartlar) | P2 | DK. Sekmeler: hedefler, ipuçları, konuşma geçmişi (fısıltılar), kartlar, rozetler |
+| I11 | Öğretici kartlar | D3, ST: dünyaya yerleştirilmiş kart ya da parşömen | **Var** (v0.4: 19 bilgi kartı, ilk karşılaşmada çıkar; tasarım `13-ogretici-tasarimi.md`) | — | Türdeki gibi kartların bir kısmı dünyada **nesne** olarak da durabilir ve vurgulama tuşuyla görünür (D3) |
+| I12 | Atlama yolu önizlemesi | D3 (yeşil) | Yok | P1 | F8 ile |
+| I13 | "Neden yakalandım" bildirimi | D-19 | Kısmi (toast) | P1 | v0.5. Her tespit ve alarmda kim, ne gördü/duydu |
+
+#### J. Seviye tasarımı ve süreç
+| # | Sistem | Türde nasıl | Bizde | Öncelik | Öneri |
+|---|---|---|---|---|---|
+| J1 | Altın yol + 2 yan yol | D3 | Kısmi (arka kapı, kaza, gizli geçiş) | P1 | Her bölüm dokümanında açıkça çizilsin |
+| J2 | Toplanma çıkışı + **alarm yok şartı** | D3 | Kısmi (üç kişi birlikte) | P2 | Alarm şartını zorluk ayarı yap |
+| J3 | Katmanlı güvenlik + birbirini gören kümeler | Genel | Kısmi | P1 | Prolog krokisinde |
+| J4 | Yeni düşman tipini tek tek tanıtma | D3 (panço 2., Uzun Palto 3.+) | Planlanmadı | P1 | Prolog: devriye + nöbetçi. Ch1: subay. Ch2: ajan, zaptiye. Ch4: sivil muhbir. Ch5–6: köpek, nişancı |
+| J5 | Gündüz/gece varyantı | ST | Yok | P2 | Aynı haritanın gece sürümü = ucuz meydan okuma |
+| J6 | Çok iniş noktası, sırasız hedefler | SG, D3 Flagstone | Kısmi | P2 | Ch4 Kapalıçarşı için ideal |
+| J7 | Zamanlı sahne (belli anda olay olur) | D3 rehine | Yok | P2 | |
+| J8 | Rozetleri ekip testinden türetme | D-23 | — | P1 | Test notlarına "ilginç çözüm" sütunu ekle |
+| J9 | Kalite referans bölümü | ST 5. görev (D-18) | — | P1 | Prolog bu rolü üstlensin |
+
+### 25.4 Kişilik özellikleri (bize özgü) ile türün "tutarlılık" kuralı arasındaki gerilim
+Türün baş tasarımcısı bütün muhafızlarda koninin **aynı** olmasını ve zorlukla da değişmemesini bilinçli bir ilke olarak anlatıyor (D-5). Bizim v0.3 kişilikleri ise sarı dolum hızını (×0,8 – ×1,25), duyma mesafesini (×0,75 – ×1,35) ve araştırma süresini değiştiriyor.
+
+**Öneri:**
+1. **Koni geometrisi** (açı, menzil, çizgili sınır, dönüş hızı) kişilikten **asla** etkilenmesin. Şu an etkilenmiyor, iyi.
+2. **Dolum hızı farkı** küçük kalsın ve görünür olsun: kişilik simgesi koninin kenarında ya da düşmanın başında. Oyuncu "neden bu daha hızlı gördü" diye şaşırmasın (D-19).
+3. Kişilikleri ağırlıklı olarak **tepki** farkı olarak kullan: çana koşar mı, dövüşür mü, her sese gider mi, araştırmayı ne kadar sürdürür. Bu tür, D3'ün "her düşman tipi bir yeteneği boşa çıkarır" yapısıyla uyumlu ve tahmin edilebilir.
+4. Kişilik **rastgele atanmasın**. Seviye tasarımcısı yerleştirsin. Kayıttan yüklenince aynı kalsın.
+5. Zorluk sistemi gelince kişilik çarpanları zorluk çarpanıyla çarpılmalı mı, test edilmeli.
+
+### 25.5 Bilerek almayacaklarımız
+| Sistem | Neden |
+|---|---|
+| Karaktere birden çok plan eylemi zinciri | D-24: tür Door Kickers'a kayar |
+| Envanter ve eşya aktarımı | D-15: karakter kimliğini bozar |
+| İsabet şansı, rastgele hasar | D-21, D-26: hızlı kayıtla anlamsız |
+| Tespit anında dondurma ya da ışınlanma güvenlik ağı | D-10: her zaman işe yaramaz, istismar edilir |
+| Bütün konileri aynı anda gösterme (oyuncu modu) | D-7 |
+| Alarmdaki düşmanın "röntgen" görüşü | P41'in eleştirisi [K44]. Alarmda da görüş kuralları geçerli olmalı |
+| Görünmeyen ses yarıçapı | P41'in eleştirisi [K43] |
+
+### 25.6 En önemli 15 eksik (öncelik sırasıyla)
+1. **Plan modu: planı sakla, sonra tetikle** (B2, B3, B7): Space aç/kapat, Enter uygula, karakter başına uygula ve sil, hareket emrinde siluet. Türün en tanınan kontrol alışkanlığı. **v0.5**
+2. **Göz işareti + tek koni + tespit edenin konisinin otomatik açılması** (C4, C5). **v0.5**
+3. **Vurgulama tuşu** (H; yardımı F1'e taşı) ve **ses/alan önizlemesinde etkilenecek muhafızların vurgusu** (I2, I3, I4). **v0.5**
+4. **Ayılma kuralı ve bağlı arkadaşı çözme** (D2, D3): Saldıranı görmeyen sessizce yerine döner. Bağlı arkadaşı bulan önce gelip çözer, sonra alarm verir (çözerken sağır). Leyla'nın bağlayamaması değerlendirilsin (D1). **v0.5**
+5. **Bakış çevirme yemi (taş/para)** ve **nesneye çekme yemi** (E1, E3): Dikkat dağıtma basamaklarındaki boşluk (bölüm 8.4). **v0.5–v0.6**
+6. **Orta seviye "yerinden ayrılmaz" nöbetçi** ve **elit subayın sendeleme + kırmızı süre mekaniği** (D4, D5). **v0.5**
+7. **Dikey katman:** tırmanma (merdiven herkes, cumba/saçak Leyla), yükseklikte çömel = görünmez, aşağı atlayarak öldürme, ceseti aşağı atma ya da üstüne fırlatma (F6, C3, F8, F3). **v0.6**
+8. **Takviye kuvvet noktaları** + kapı üstünde sayı + alarm sonrası soğuma (D17, D18, I8). **v0.6**
+9. **Determinizm denetimi:** tek tohumlu rastgelelik, kayıt-yükle-tekrar testi (G5, D16). **v0.5**
+10. **Kaynak döngüsü:** karaktere özel mermi sandıkları, Hilmi'nin iyileştirmesi, hasar sonrası dokunulmazlık, geri alınan alet (E4, E8, E9, E10). **v0.6**
+11. **Gece kuralları ve taşınan ışık** (fenerli devriye) (C7, C8). Işık kuralının temeli v0.3'te var. **v0.6**
+12. **Ayak izi zeminleri** (kar, ıslak rıhtım, kömür tozu) ve izi takip eden muhafız (C9, D15). **v0.7**
+13. **Sivil bölge + kılık + sivil ihbarı** (H1, H2, D8): Ch2 için zorunlu. **v0.7**
+14. **Zorluk sistemi** (özel ayarlar + puanlama) ve **kayıt hatırlatma** (G1, G2, G3). **v0.7**
+15. **Görev sonu: istatistik, rozetler, tekrar özeti** (G9, G10, G8). **v0.7 → DK**
+
+Yakın takipte: zaman hızlandırma (A6), öldür+yüklen tek girdi (A5), çömelerek ceset sürükleme (F1), grup devriye (D9), ekran dışı işaretler (I5), koni rengiyle durum (C6), kaza çeşitliliği (F13).
+
+**v0.4 ile kapanan eksikler:** bağlama (D1), öğretici kartlar ve bilgi defteri (I11, I10'un bir kısmı), bağlam hamleleri ve pusu (F12), iki yeni kaza (F13'ün bir kısmı).
+
+### 25.7 Önerilen sürüm paketleri
+| Sürüm | Tema | İçerik |
+|---|---|---|
+| **v0.3** (bitti) | Yaşayan muhafızlar | Kişilikler, bağırış + koşucu + çan, yoklama, fener ve ışık kuralı, paylaştırılmış arama, replikler, baş üstü işaretleri |
+| **v0.4** (mevcut) | Bağlam ve kaza | Bilgi kartları ve defter, bağlam hamleleri (pusu, suya çek), bağlama, varil ve iskele tuzağı |
+| **v0.5** | "Türün sözleşmesi" | Plan modunu sakla/tetikle (B2, B3, B7, B8). Göz işareti, tek koni, otomatik açılma (C4, C5). Vurgulama tuşu, ses ve alan önizlemesi, "neden yakalandım" (I2–I4, I13). Ayılma kuralı ve çözme (D2, D3). Taş/para yemi (E1). Nöbetçi tipi ve elit sendeleme (D4, D5). Rota tipleri (D12). Zaman hızlandırma (A6). Öldür+yüklen (A5). Determinizm testi (G5, D16). Çömelerek sürükleme (F1). Kayıt hatırlatma (G2). Hedeflerken kesin süre ve ses (E11) |
+| **v0.6** | "Dikey ve gece" | Tırmanma, yükseklik kuralı, atlayarak öldürme, ceseti aşağı atma (F3, F6, F8, F9, C3). Çatı nişancısı (D6). Gece ayarı ve fenerli devriye (C7, C8). Takviye ve soğuma (D17, D18, I8). Mermi sandığı, iyileştirme, geri alınan çalar saat, nesne yemi (E3, E4, E8, E9). Grup devriye ve sohbet çifti (D9, D11). Ekran dışı işaretler (I5). Kutu seçimi (A2). Plan süresi göstergesi (B5). Bayılma halkası (I9) |
+| **v0.7** | "Sosyal ve iz" | Sivil bölge, kılık, sivil ihbarı (H1, H2, D8). Ayak izi zeminleri (C9, D15). Yüzme (F7). Zorluk ve özel zorluk (G1, G3). Görev sonu istatistik (G9). Haldun çifte (E7). Hat kesme |
+| **DK** | Dikey kesit | Rozetler (G10), tekrar özeti (G8), günlük sekmeleri (I10), mini harita (I7), kulak misafiri (H3), kaza çeşitliliği ve hayvanlar (F13, D20), elle kayıt (G6) |
+| **Üretim** | Genişleme | Köpek (D7), tuzak ve gaz (E5, E6), meydan okuma modu (G11), gece varyantları (J5), tuş değiştirme ve gamepad (A8, A9), seviye paylaşımı (G13) |
+
+---
+
+## 26. Kaynaklar
+
+**Geliştirici kaynakları (en değerli)**
+- [K1] Moritz Wagner, "Game Design Deep Dive: Dynamic detection in Shadow Tactics", Game Developer. https://www.gamedeveloper.com/design/game-design-deep-dive-dynamic-detection-in-i-shadow-tactics-i-
+- [K2] John Harris, "Designing the real-time stealth and combat of Desperados III" (Dominik Abé röportajı), Game Developer, 16.07.2020. https://www.gamedeveloper.com/design/designing-the-real-time-stealth-and-combat-of-i-desperados-iii-i-
+- [K3] Dominik Abé, Johannes Roth, "Postmortem: Mimimi's Shadow Tactics: Blades of the Shogun", Game Developer, 06.12.2017. https://www.gamedeveloper.com/business/postmortem-mimimi-s-i-shadow-tactics-blades-of-the-shogun-i- (Rusça çevirisi: https://habr.com/en/articles/344178)
+- [K4] Bryant Francis, "How Shadow Gambit: The Cursed Crew made save scumming a central mechanic" (Moritz Wagner röportajı), Game Developer, 22.08.2023. https://www.gamedeveloper.com/design/how-shadow-gambit-the-cursed-crew-was-able-to-make-save-scumming-a-central-mechanic
+- [K5] Moritz Wagner, "'Shadow Tactics' Postmortem: Commandos with Ninja", GDC 2018 (sadece oturum açıklaması okundu, video izlenmedi). https://www.gdcvault.com/play/1025239/
+- [K28] "Violent Puzzles and a Party of Five in Desperados III", Xbox Wire, 01.05.2020 (Showdown kuyruğu ve Sivil Bölgeler). https://news.xbox.com/en-us/2020/05/01/violent-puzzles-and-a-party-of-five-in-desperados-iii/
+- [K41] Kalypso Media, "Commandos: Origins | FAQ", 18.02.2025. https://blog.kalypsomedia.com/en/commandos-origins-faq/
+- [K48] Edge dergisi, Moritz Wagner ile söyleşi (çalı tasarımı). Sadece arama sonucundaki özet görüldü, tam metin okunamadı. https://www.pressreader.com/australia/edge/20200716/282767768909444
+- [K49] Mimimi, Desperados III seviye düzenleme hileleri resmî eğitimi (wiki üzerinden atıf, doğrudan açılmadı). https://www.mimimi.games/desperados-iii-level-editing-cheats/
+
+**Desperados Wiki (oyun verisinden çıkarılmış tablolar)**
+- [K6] Cooper: https://desperados.fandom.com/wiki/Cooper
+- [K7] Doc McCoy: https://desperados.fandom.com/wiki/Doc_McCoy
+- [K8] Hector: https://desperados.fandom.com/wiki/Hector
+- [K9] Kate: https://desperados.fandom.com/wiki/Kate
+- [K10] Isabelle (ruh bağı ve zihin kontrolü kuralları): https://desperados.fandom.com/wiki/Isabelle
+- [K11] Desperados III Difficulty: https://desperados.fandom.com/wiki/Desperados_III_Difficulty
+- [K12] Baron Challenges: https://desperados.fandom.com/wiki/Baron_Challenges
+- [K13] Desperados III Cheats (düşman, sivil ve nesne türleri listesi): https://desperados.fandom.com/wiki/Desperados_III_Cheats
+- [K14] Designing Desperados III Levels with Cheats (rota tipleri, toplanma alanı): https://desperados.fandom.com/wiki/Designing_Desperados_III_Levels_with_Cheats
+- [K15] Desperados III: https://desperados.fandom.com/wiki/Desperados_III
+- [K46] Desperados: Wanted Dead or Alive / Desperados 2: Cooper's Revenge / Helldorado: https://desperados.fandom.com/wiki/Desperados:_Wanted_Dead_or_Alive · https://desperados.fandom.com/wiki/Desperados_2:_Cooper%27s_Revenge · https://desperados.fandom.com/wiki/Helldorado
+
+**Gamepressure Desperados III rehberi (topluluk/rehber)**
+- [K16] Showdown Mode: https://www.gamepressure.com/desperados-iii/showdown-mode/zfe2ec
+- [K17] Beginner's Guide & Tips: https://www.gamepressure.com/desperados-iii/beginners-guide-tips/zcd044
+- [K18] Exploration and sneaking: https://www.gamepressure.com/desperados-iii/exploration-and-sneaking/zdd045
+- [K19] Enemy – why does not leave the post: https://www.gamepressure.com/desperados-iii/enemy-why-does-not-leave-the-post/z9d04a
+- [K20] Long Coat – how to eliminate: https://www.gamepressure.com/desperados-iii/long-coat-how-to-eliminate/z9d050
+- [K21] Difficulty levels: https://www.gamepressure.com/desperados-iii/difficulty-levels/zed046
+- [K22] Kate O'Hara: https://www.gamepressure.com/desperados-iii/kate-ohara/zfd056
+- [K23] Mission 3 – map and badges: https://www.gamepressure.com/desperados-iii/mission-3-map-badges/z1d067
+- [K24] Hero – why doesn't listen to orders: https://www.gamepressure.com/desperados-iii/hero-why-doesnt-listen-to-orders/zad04b
+- [K25] Complete the game without killing: https://www.gamepressure.com/desperados-iii/complete-game-without-killing-can-i/z0d048
+- [K26] Civilians – how to save: https://www.gamepressure.com/desperados-iii/civilians-how-to-save/zbd04c
+- [K27] Controls: https://www.gamepressure.com/desperados-iii/controls/zad05a
+- [K50] Golden chickens list: https://www.gamepressure.com/desperados-iii/golden-chickens-list/zde2f0
+
+**Shadow Tactics**
+- [K29] Gamepressure, Types of enemies, their behavior and how to eliminate them: https://www.gamepressure.com/shadowtactics/types-of-enemies/z4941f
+- [K30] Gamepressure, General advice: https://www.gamepressure.com/shadowtactics/general-advice/z2941d
+- [K31] Gamepressure, Interface and key shortcuts: https://www.gamepressure.com/shadowtactics/interface-and-key-shortcuts/z1941c
+- [K32] Gamepressure, Characters and skills: https://www.gamepressure.com/shadowtactics/characters-and-skills/z3941e
+- [K33] Shadow Tactics Wiki (Hayato, Mugen, Yuki, Aiko, Takuma, Samurai, Straw Hat, Civilian, Guard, Healing Kit, Trap, Sake bottle, Kuma, Aiko's Choice): https://shadow-tactics.fandom.com/wiki/Shadow_Tactics_Wiki
+
+**Shadow Gambit**
+- [K34] ElCid, "Shadow Gambit: The Cursed Crew In-Depth Character Guide" (Steam rehberinin kopyası, sayısal tablolar ve düşman tipleri): https://steamah.com/shadow-gambit-the-cursed-crew-in-depth-character-guide/
+- [K35] Shadow Gambit Wiki (Badges, Afia Manicato, Teresa la Ciega, Pinkus von Presswald, Toya of Iga, Zagan the Apostate): https://shadowgambit.fandom.com/wiki/Badges
+
+**Commandos**
+- [K36] Commandos Wiki, Enemies and Their Kinds: https://commandos.fandom.com/wiki/Enemies_and_Their_Kinds
+- [K37] Commandos Wiki, Difficulty: https://commandos.fandom.com/wiki/Difficulty
+- [K38] Commandos Wiki, karakter sayfaları (Green Beret, Sniper, Sapper, Driver, Diver, Spy, Thief, Seductress, Whiskey): https://commandos.fandom.com/wiki/Green_Beret
+- [K39] Commandos Wiki, Commandos 2: Men of Courage / Commandos 3: Destination Berlin / Commandos: Origins: https://commandos.fandom.com/wiki/Commandos_2:_Men_of_Courage
+- [K40] Commandos Wiki, Cigarettes / Decoy / Enemy uniform / Ranks / Gestapo Agent: https://commandos.fandom.com/wiki/Cigarettes
+- [K42] TheSixthAxis, "Commandos: Origins Review", 09.04.2025: https://thesixthaxis.com/2025/04/09/commandos-origins-review
+
+**Partisans 1941**
+- [K43] Wargamer, "Partisans 1941 review": https://www.wargamer.com/reviews/partisans-1941/
+- [K44] TheSixthAxis, "Partisans 1941 Review", 03.12.2020: https://www.thesixthaxis.com/2020/12/03/partisans-1941-review/
+- [K45] PC Games (Almanca), "Partisans 1941 im Test" (taktik duraklamanın sadece yavaşlattığı): https://www.pcgames.de/Partisans-1941-Spiel-72985/Review/Review-Fazit-Wertung-Meinung-Echtzeit-Taktik-Strategie-Daedalic-Entertainment-1360017/
+
+> **Doğrulanamayanlar (araştırmaya devam edilebilir):** D3'te bayılma süresi ve Uzun Palto sendeleme süresinin saniyesi. D3'te koni uzunluğu (oyun içi birim). ST zorluk seviyelerinin tam içeriği. SG'de diriliş süresinin saniyesi ve zorluk seviyelerinin adları. Robin Hood ve Sumerian Six ayrıntıları. GDC 2018 ST oturumunun video içeriği (izlenirse seviye tasarım süreci hakkında en iyi kaynak olabilir).
