@@ -170,8 +170,8 @@ namespace IstanbulGolgeleri.EditorTools
             T.BuildEnemy(en, "k11", false, Trait.Cesur, true, new[] { RPy(17f, 4f, 40f, 5f, 90f), RPy(17f, 4f, 40f, 5f, 120f) });                    // sığınak yolundaki nöbetçi
             var hasan = T.BuildEnemy(en, "hasan", false, Trait.Normal, false, new[] { T.RP(-6f, 9.5f, 1f, 90f) });
             hasan.startDead = true; hasan.typeName = "Çavuş Hasan";
-            var hr = hasan.model != null ? hasan.model.GetComponent<Renderer>() : null;
-            if (hr != null) hr.sharedMaterial = T.Mat("Hasan", new Color(0.5f, 0.42f, 0.3f));
+            var hm = hasan.model != null ? hasan.model.GetComponent<Mannequin>() : null;
+            if (hm != null) { hm.preset = Mannequin.Preset.Civilian; hm.clothes = new Color(0.5f, 0.42f, 0.3f); hm.clothes2 = new Color(0.3f, 0.26f, 0.2f); }
 
             // ---------------- Kamera, kontrol, arayüz ----------------
             var camRig = new GameObject("Kamera");
@@ -292,7 +292,7 @@ namespace IstanbulGolgeleri.EditorTools
             var spot = T.Hiding(w, "Nuri_Baba_El_Arabasi", new Vector3(-16.6f, 0.5f, 12f), new Vector3(2f, 1f, 2.4f), HidingKind.Container, "Nuri Baba'nın el arabası");
             cartSpot = spot.GetComponent<HidingSpot>();
             var nuri = new GameObject("Nuri_Baba").transform; nuri.SetParent(w); nuri.position = new Vector3(-18.2f, 0f, 12.6f); nuri.rotation = Quaternion.Euler(0f, 90f, 0f);
-            T.Body(nuri, "Govde", new Color(0.62f, 0.55f, 0.4f));
+            T.Body(nuri, "Govde", new Color(0.62f, 0.55f, 0.4f), Mannequin.Preset.Civilian);
         }
 
         static void BuildBell(Transform root, Vector3 c)

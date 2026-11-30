@@ -172,10 +172,15 @@ namespace IstanbulGolgeleri
         void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
+            CacheRenderers();
+            spawnPos = transform.position;
+        }
+
+        void CacheRenderers()
+        {
             renderers = GetComponentsInChildren<Renderer>();
             baseColors = new Color[renderers.Length];
             for (int i = 0; i < renderers.Length; i++) baseColors[i] = renderers[i].material.color;
-            spawnPos = transform.position;
         }
 
         void OnEnable() { if (GameManager.Instance != null && !GameManager.Instance.Enemies.Contains(this)) GameManager.Instance.Enemies.Add(this); }
@@ -184,6 +189,7 @@ namespace IstanbulGolgeleri
         void Start()
         {
             if (GameManager.Instance != null && !GameManager.Instance.Enemies.Contains(this)) GameManager.Instance.Enemies.Add(this);
+            CacheRenderers(); // manken parçaları Awake'ten sonra kurulmuş olabilir
             if (startDead && !restoredBeforeStart)
             {
                 IsDead = true; IsUnconscious = false; Discovered = true; State = EnemyState.Down;
@@ -945,8 +951,9 @@ namespace IstanbulGolgeleri
         void SetLyingPose(bool lying)
         {
             if (model == null) return;
+            bool man = model.GetComponent<Mannequin>() != null; // manken ayak tabanından, eski kapsül ortasından döner
             model.localRotation = lying ? Quaternion.Euler(90f, 0f, 0f) : Quaternion.identity;
-            model.localPosition = lying ? new Vector3(0f, 0.3f, 0f) : new Vector3(0f, 1f, 0f);
+            model.localPosition = lying ? new Vector3(0f, man ? 0.12f : 0.3f, 0f) : new Vector3(0f, man ? 0f : 1f, 0f);
         }
 
         void Tint(float k)

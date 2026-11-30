@@ -121,40 +121,24 @@ namespace IstanbulGolgeleri
     /// <summary>Oyun sırasında muhafız üretir (takviye). Harita kurucusundaki muhafızın aynısı.</summary>
     public static class EnemyFactory
     {
-        static Material bodyMat, skinMat;
-
-        static Material MakeMat(Color c)
-        {
-            Shader s = Shader.Find("Universal Render Pipeline/Lit");
-            if (s == null) s = Shader.Find("Standard");
-            var m = new Material(s) { color = c };
-            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
-            return m;
-        }
-
         public static Enemy Create(string id, Vector3 pos, Trait trait, List<RoutePoint> route)
         {
-            if (bodyMat == null) bodyMat = MakeMat(new Color(0.36f, 0.42f, 0.33f));
-            if (skinMat == null) skinMat = MakeMat(new Color(0.86f, 0.68f, 0.52f));
             var go = new GameObject("Takviye_" + id);
+            go.SetActive(false); // bileşenler ayarlanmadan Awake çalışmasın (manken doğru kalıpla kurulsun)
             go.transform.position = pos;
             var col = go.AddComponent<CapsuleCollider>(); col.height = 1.8f; col.radius = 0.35f; col.center = new Vector3(0f, 0.9f, 0f);
             var agent = go.AddComponent<NavMeshAgent>(); agent.radius = 0.35f; agent.height = 1.8f;
-            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            Object.Destroy(body.GetComponent<Collider>());
-            body.name = "Govde"; body.transform.SetParent(go.transform, false);
-            body.transform.localPosition = new Vector3(0f, 1f, 0f); body.transform.localScale = new Vector3(0.7f, 0.9f, 0.7f);
-            body.GetComponent<Renderer>().sharedMaterial = bodyMat;
-            var nose = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.Destroy(nose.GetComponent<Collider>());
-            nose.name = "Yuz"; nose.transform.SetParent(body.transform, false);
-            nose.transform.localScale = new Vector3(0.35f, 0.12f, 0.3f); nose.transform.localPosition = new Vector3(0f, 0.6f, 0.45f);
-            nose.GetComponent<Renderer>().sharedMaterial = skinMat;
             SetLayer(go, Vision.IgnoreRaycastLayer);
+            var body = new GameObject("Govde"); body.layer = Vision.IgnoreRaycastLayer;
+            body.transform.SetParent(go.transform, false);
+            var mq = body.AddComponent<Mannequin>();
+            mq.preset = Mannequin.Preset.Guard; mq.clothes = new Color(0.36f, 0.42f, 0.33f); mq.clothes2 = new Color(0.27f, 0.3f, 0.24f);
+
             var e = go.AddComponent<Enemy>();
             e.id = id; e.trait = trait; e.model = body.transform; e.route = route; e.runSpeed = 4.4f;
             var cone = go.AddComponent<VisionCone>();
             cone.enemy = e;
+            go.SetActive(true);
             return e;
         }
 

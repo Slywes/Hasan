@@ -324,19 +324,13 @@ namespace IstanbulGolgeleri.EditorTools
             var col = go.AddComponent<CapsuleCollider>(); col.height = 1.8f; col.radius = 0.35f; col.center = new Vector3(0f, 0.9f, 0f);
             var agent = go.AddComponent<NavMeshAgent>();
             agent.radius = 0.35f; agent.height = 1.8f; agent.enabled = false;
-            var model = Body(go.transform, "Govde", color);
+            var preset = name == "Haldun" ? Mannequin.Preset.Haldun : name == "Leyla" ? Mannequin.Preset.Leyla : name == "Hilmi" ? Mannequin.Preset.Hilmi : name == "Selim" ? Mannequin.Preset.Selim : Mannequin.Preset.Man;
+            var model = Body(go.transform, "Govde", color, preset);
             var u = go.AddComponent<PlayerUnit>();
             u.displayName = name; u.role = role; u.color = color; u.model = model; u.maxHealth = hp;
             u.walkSpeed = walk; u.crouchSpeed = crouch; u.carrySpeed = carry; u.carryCapacity = capacity; u.runSpeed = walk * 1.7f;
             u.abilities = abilities;
             u.climber = name == "Leyla"; // sarmaşık ve cumbalara sadece Leyla tırmanır
-            string accessory = name == "Haldun" ? "Semer" : name == "Leyla" ? "CanSapka" : "Fes";
-            var acc = GameObject.CreatePrimitive(name == "Hilmi" ? PrimitiveType.Cylinder : PrimitiveType.Cube);
-            Object.DestroyImmediate(acc.GetComponent<Collider>());
-            acc.name = accessory; acc.transform.SetParent(model, false);
-            if (name == "Haldun") { acc.transform.localScale = new Vector3(0.7f, 0.5f, 0.25f); acc.transform.localPosition = new Vector3(0f, 0.25f, -0.35f); acc.GetComponent<Renderer>().sharedMaterial = Mat("Semer", new Color(0.45f, 0.33f, 0.2f)); }
-            else if (name == "Leyla") { acc.transform.localScale = new Vector3(0.62f, 0.14f, 0.62f); acc.transform.localPosition = new Vector3(0f, 1.02f, 0f); acc.GetComponent<Renderer>().sharedMaterial = Mat("Sapka", new Color(0.25f, 0.15f, 0.3f)); }
-            else { acc.transform.localScale = new Vector3(0.35f, 0.12f, 0.35f); acc.transform.localPosition = new Vector3(0f, 1.05f, 0f); acc.GetComponent<Renderer>().sharedMaterial = Mat("FesKirmizi", new Color(0.7f, 0.15f, 0.12f)); }
             SetLayerRecursive(go, IgnoreRaycast);
             return go;
         }
@@ -352,15 +346,7 @@ namespace IstanbulGolgeleri.EditorTools
             var col = go.AddComponent<CapsuleCollider>(); col.height = 1.8f; col.radius = 0.35f; col.center = new Vector3(0f, 0.9f, 0f);
             var agent = go.AddComponent<NavMeshAgent>();
             agent.radius = 0.35f; agent.height = 1.8f; agent.enabled = false;
-            var model = Body(go.transform, "Govde", elite ? new Color(0.16f, 0.16f, 0.2f) : new Color(0.42f, 0.47f, 0.36f));
-            if (elite)
-            {
-                var band = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                Object.DestroyImmediate(band.GetComponent<Collider>());
-                band.name = "Subay_Seridi"; band.transform.SetParent(model, false);
-                band.transform.localScale = new Vector3(1.05f, 0.05f, 1.05f); band.transform.localPosition = new Vector3(0f, 0.55f, 0f);
-                band.GetComponent<Renderer>().sharedMaterial = Mat("Altin", new Color(0.85f, 0.65f, 0.2f));
-            }
+            var model = Body(go.transform, "Govde", elite ? new Color(0.16f, 0.16f, 0.2f) : new Color(0.42f, 0.47f, 0.36f), elite ? Mannequin.Preset.Officer : Mannequin.Preset.Guard);
             var e = go.AddComponent<Enemy>();
             e.id = id; e.elite = elite; e.trait = trait; e.stationary = stationary; e.model = model;
             e.route = new List<RoutePoint>(route);
@@ -385,22 +371,29 @@ namespace IstanbulGolgeleri.EditorTools
             e.lantern = l; e.lanternRadius = 4f;
         }
 
-        internal static Transform Body(Transform parent, string name, Color color)
+        /// <summary>
+        /// Karakter gövdesi: v1.1'den itibaren eklemli insan mankeni (Mannequin). Manken oyun başında kendini kurar ve
+        /// kodla sürülen animasyonla oynar. Ayak tabanı kökte (y = 0).
+        /// </summary>
+        internal static Transform Body(Transform parent, string name, Color color, Mannequin.Preset preset = Mannequin.Preset.Man)
         {
-            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            Object.DestroyImmediate(body.GetComponent<Collider>());
-            body.name = name;
+            var body = new GameObject(name);
             body.transform.SetParent(parent, false);
-            body.transform.localPosition = new Vector3(0f, 1f, 0f);
-            body.transform.localScale = new Vector3(0.7f, 0.9f, 0.7f);
-            body.GetComponent<Renderer>().sharedMaterial = Mat("Birim_" + ColorKey(color), color);
-            // bakış yönü burnu
-            var nose = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.DestroyImmediate(nose.GetComponent<Collider>());
-            nose.name = "Yuz"; nose.transform.SetParent(body.transform, false);
-            nose.transform.localScale = new Vector3(0.35f, 0.12f, 0.3f);
-            nose.transform.localPosition = new Vector3(0f, 0.6f, 0.45f);
-            nose.GetComponent<Renderer>().sharedMaterial = Mat("Ten", new Color(0.86f, 0.68f, 0.52f));
+            body.transform.localPosition = Vector3.zero;
+            body.layer = parent.gameObject.layer;
+            var m = body.AddComponent<Mannequin>();
+            m.preset = preset;
+            m.clothes = color;
+            m.clothes2 = new Color(color.r * 0.45f, color.g * 0.45f, color.b * 0.45f);
+            switch (preset)
+            {
+                case Mannequin.Preset.Haldun: m.height = 1.86f; m.bulk = 1.18f; m.clothes2 = new Color(0.28f, 0.22f, 0.17f); break;
+                case Mannequin.Preset.Leyla: m.height = 1.68f; m.bulk = 0.85f; m.clothes2 = new Color(0.22f, 0.13f, 0.28f); break;
+                case Mannequin.Preset.Hilmi: m.height = 1.72f; m.bulk = 0.95f; m.clothes2 = new Color(0.2f, 0.24f, 0.25f); break;
+                case Mannequin.Preset.Selim: m.height = 1.62f; m.bulk = 0.86f; m.clothes2 = new Color(0.3f, 0.26f, 0.2f); break;
+                case Mannequin.Preset.Guard: m.height = 1.78f; m.bulk = 1f; m.clothes2 = new Color(0.3f, 0.33f, 0.26f); break;
+                case Mannequin.Preset.Officer: m.height = 1.82f; m.bulk = 1.02f; m.clothes2 = new Color(0.1f, 0.1f, 0.12f); break;
+            }
             return body.transform;
         }
 

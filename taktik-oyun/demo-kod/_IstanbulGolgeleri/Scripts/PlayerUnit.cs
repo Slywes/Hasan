@@ -125,6 +125,9 @@ namespace IstanbulGolgeleri
         public bool aiControlled = false;
         public bool selectable = true;
         public bool IgnoredByGuards => aiControlled;
+        /// <summary>Eylem sırasında modelin pozu (stab, choke, aim, throw, kneel, interact, talk, shout, climb).</summary>
+        public string ActionPose { get; private set; }
+        bool HasMannequin => model != null && model.GetComponent<Mannequin>() != null;
 
         /// <summary>Kılıkta (Leyla): sıradan muhafızlar şüpheli bir şey yapmadıkça görmez. Subay 6 m'den tanır.</summary>
         public bool Disguised { get; private set; }
@@ -358,6 +361,8 @@ namespace IstanbulGolgeleri
         {
             Disguised = on && canDisguise;
             if (model == null) return;
+            var mq = model.GetComponent<Mannequin>();
+            if (mq != null) { mq.SetClothesColor(Disguised ? disguiseColor : mq.clothes); return; }
             var rs = model.GetComponentsInChildren<Renderer>();
             if (origColors == null || origColors.Length != rs.Length) { origColors = new Color[rs.Length]; for (int i = 0; i < rs.Length; i++) origColors[i] = rs[i].material.color; }
             for (int i = 0; i < rs.Length; i++) rs[i].material.color = Disguised ? (i == 0 ? disguiseColor : origColors[i] * 0.9f) : origColors[i];
@@ -427,6 +432,7 @@ namespace IstanbulGolgeleri
         void ApplyPose()
         {
             if (model == null || IsDead) return;
+            if (HasMannequin) { model.localScale = Vector3.one; model.localPosition = Vector3.zero; return; } // manken çömelmeyi kendisi oynatır
             model.localScale = new Vector3(model.localScale.x, Crouched ? 0.56f : 0.9f, model.localScale.z);
             model.localPosition = new Vector3(0f, Crouched ? 0.62f : 1f, 0f);
         }
@@ -469,7 +475,7 @@ namespace IstanbulGolgeleri
                     {
                         var it = o.interactable;
                         if (it == null || !it.CanUse(this)) { CurrentOrder = default; return; }
-                        BeginAction(it.UseTimeFor(this), false, it.transform.position, () => { if (it.CanUse(this)) it.Use(this); });
+                        ActionPose = it is Climbable ? "climb" : "interact"; BeginAction(it.UseTimeFor(this), false, it.transform.position, () => { if (it.CanUse(this)) it.Use(this); });
                     });
                     break;
                 case OrderType.PickUp:
@@ -478,7 +484,7 @@ namespace IstanbulGolgeleri
                         var t = o.target;
                         if (t == null || !t.IsDown || t.CarriedBy != null || t.Sunk) { CurrentOrder = default; return; }
                         if (Carrying.Count >= carryCapacity) { GameManager.Instance.Push(displayName + " daha fazla taşıyamaz.", ToastKind.Warn); CurrentOrder = default; return; }
-                        BeginAction(0.5f, false, t.transform.position, () =>
+                        ActionPose = "kneel"; BeginAction(0.5f, false, t.transform.position, () =>
                         {
                             if (t.IsDown && t.CarriedBy == null) { Carrying.Add(t); t.PickUpBy(this); UpdateSpeed(); }
                         });
@@ -489,7 +495,7 @@ namespace IstanbulGolgeleri
                     {
                         var t = o.target;
                         if (t == null || !t.IsDown || !t.IsUnconscious || t.Tied || t.CarriedBy != null) { CurrentOrder = default; return; }
-                        BeginAction(1.8f, false, t.transform.position, () =>
+                        ActionPose = "kneel"; BeginAction(1.8f, false, t.transform.position, () =>
                         {
                             if (!t.IsUnconscious || t.Tied || t.CarriedBy != null) return;
                             t.TieUp();
@@ -525,7 +531,7 @@ namespace IstanbulGolgeleri
                         var ctx = ContextFor(a, t, transform.position);
                         Vector3 hidePos = transform.position;
                         // Pusuda karakter saklandığı yerden çıkmaz: eylem boyunca görünmez kalır.
-                        BeginAction(a.useTime * ContextTime(ctx), ctx != TakedownContext.Ambush, t.transform.position, () =>
+                        ActionPose = lethal ? "stab" : "choke"; BeginAction(a.useTime * ContextTime(ctx), ctx != TakedownContext.Ambush, t.transform.position, () =>
                         {
                             if (t.IsDown || Flat(t.transform.position) > (ctx == TakedownContext.FromAbove ? 5f : a.range + 1.2f)) return;
                             if (ctx == TakedownContext.FromAbove)
@@ -569,7 +575,7 @@ namespace IstanbulGolgeleri
                     var t = o.target;
                     Stop();
                     if (t == null || t.IsDown || CanUse(i, t, Vector3.zero, null) != null) { CurrentOrder = default; return; }
-                    BeginAction(a.useTime, true, t.transform.position, () =>
+                    ActionPose = "aim"; BeginAction(a.useTime, true, t.transform.position, () =>
                     {
                         if (t.IsDown || !ClearShot(t)) return;
                         UseAmmo(i);
@@ -598,7 +604,7 @@ namespace IstanbulGolgeleri
                     UpdateApproach(t.transform.position, a.range, () =>
                     {
                         if (CanUse(i, t, Vector3.zero, null) != null) { CurrentOrder = default; return; }
-                        BeginAction(a.useTime, false, t.transform.position, () =>
+                        ActionPose = "talk"; BeginAction(a.useTime, false, t.transform.position, () =>
                         {
                             if (t.IsDown || !Disguised) return;
                             t.Engage(this);
@@ -611,7 +617,7 @@ namespace IstanbulGolgeleri
                 {
                     Vector3 p = o.point;
                     Stop();
-                    BeginAction(a.useTime, true, p, () =>
+                    ActionPose = "aim"; BeginAction(a.useTime, true, p, () =>
                     {
                         UseAmmo(i);
                         cooldowns[i] = a.cooldown;
@@ -647,7 +653,7 @@ namespace IstanbulGolgeleri
                         return;
                     }
                     Stop();
-                    BeginAction(a.useTime, true, t.transform.position, () =>
+                    ActionPose = "throw"; BeginAction(a.useTime, true, t.transform.position, () =>
                     {
                         if (t.IsDown) return;
                         cooldowns[i] = a.cooldown;
@@ -663,7 +669,7 @@ namespace IstanbulGolgeleri
                     Stop();
                     var target = HealTarget();
                     if (target == null) { CurrentOrder = default; return; }
-                    BeginAction(a.useTime, false, target.transform.position, () =>
+                    ActionPose = "kneel"; BeginAction(a.useTime, false, target.transform.position, () =>
                     {
                         var tt = HealTarget();
                         if (tt == null) return;
@@ -676,7 +682,7 @@ namespace IstanbulGolgeleri
                 }
                 case AbilityKind.Shout:
                     Stop();
-                    BeginAction(a.useTime, true, transform.position + transform.forward, () =>
+                    ActionPose = "shout"; BeginAction(a.useTime, true, transform.position + transform.forward, () =>
                     {
                         Noise.Emit(transform.position, a.radius, NoiseKind.Shout);
                         cooldowns[i] = a.cooldown;
@@ -695,7 +701,7 @@ namespace IstanbulGolgeleri
                         return;
                     }
                     Stop();
-                    BeginAction(a.useTime, a.kind != AbilityKind.Clock && a.kind != AbilityKind.Trap, p, () =>
+                    ActionPose = a.kind == AbilityKind.Clock || a.kind == AbilityKind.Trap ? "kneel" : "throw"; BeginAction(a.useTime, a.kind != AbilityKind.Clock && a.kind != AbilityKind.Trap, p, () =>
                     {
                         cooldowns[i] = a.cooldown;
                         UseAmmo(i);
@@ -732,7 +738,7 @@ namespace IstanbulGolgeleri
                     if (door == null || !door.IsLocked) { CurrentOrder = default; return; }
                     UpdateApproach(door.InteractPosition, 1.1f, () =>
                     {
-                        BeginAction(a.useTime, false, door.transform.position, () =>
+                        ActionPose = "kneel"; BeginAction(a.useTime, false, door.transform.position, () =>
                         {
                             door.Unlock();
                             Barks.Say(this, "lockpick");
@@ -801,6 +807,7 @@ namespace IstanbulGolgeleri
             hasFace = false;
             var c = pendingComplete;
             pendingComplete = null;
+            ActionPose = null;
             pendingStands = false;
             c?.Invoke();
         }
@@ -837,7 +844,7 @@ namespace IstanbulGolgeleri
                 IsDead = true;
                 DropAll();
                 if (agent != null && agent.enabled) agent.ResetPath();
-                if (model != null) { model.localRotation = Quaternion.Euler(90f, 0f, 0f); model.localPosition = new Vector3(0f, 0.3f, 0f); }
+                if (model != null) { model.localRotation = Quaternion.Euler(90f, 0f, 0f); model.localPosition = new Vector3(0f, HasMannequin ? 0.12f : 0.3f, 0f); }
                 GameManager.Instance.OnPlayerDied(this);
             }
         }

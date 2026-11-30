@@ -57,7 +57,7 @@ namespace IstanbulGolgeleri.EditorTools
 
             // ---------------- Bölüm 1: Kâhya kulübesi ----------------
             T.Box(world, "Kahya_Kulubesi", new Vector3(-42f, 1.5f, -1.5f), new Vector3(4f, 3f, 4f), "Ahsap", new Color(0.36f, 0.26f, 0.18f));
-            Figure(world, "Cavus_Hasan", new Vector3(-39.3f, 0f, 0.6f), new Color(0.55f, 0.5f, 0.38f), 300f);
+            Figure(world, "Cavus_Hasan", new Vector3(-39.3f, 0f, 0.6f), new Color(0.55f, 0.5f, 0.38f), 300f, Mannequin.Preset.Civilian);
             foreach (float z in new[] { -3f, -1.6f, 2.6f, 4f }) T.Crate(world, "Sandik_Sirasi", new Vector3(-34f, 0f, z), 1.1f);
             T.Lamp(world, "Fener_Kulube", "fener_k", new Vector3(-38.5f, 0f, -3.4f), new Vector3(0.9f, 0f, 0.6f));
 
@@ -181,10 +181,10 @@ namespace IstanbulGolgeleri.EditorTools
 
         // ================= Parçalar =================
 
-        static Transform Figure(Transform parent, string name, Vector3 pos, Color color, float yaw)
+        static Transform Figure(Transform parent, string name, Vector3 pos, Color color, float yaw, Mannequin.Preset preset = Mannequin.Preset.Man)
         {
             var root = new GameObject(name).transform; root.SetParent(parent); root.position = pos; root.rotation = Quaternion.Euler(0f, yaw, 0f);
-            T.Body(root, "Govde", color);
+            T.Body(root, "Govde", color, preset);
             return root;
         }
 
@@ -257,8 +257,8 @@ namespace IstanbulGolgeleri.EditorTools
             T.Box(sets, "A_Saat", new Vector3(200f, 0.95f, 1.3f), new Vector3(0.18f, 0.06f, 0.18f), "FenerCam", new Color(1f, 0.82f, 0.45f));
             var la = new GameObject("A_Lamba").AddComponent<Light>(); la.transform.SetParent(sets); la.transform.position = new Vector3(200f, 2.2f, 1f);
             la.type = LightType.Point; la.range = 7f; la.intensity = 2.4f; la.color = new Color(1f, 0.75f, 0.45f);
-            hilmiA = Figure(sets, "A_Hilmi", new Vector3(200f, 0f, 2.3f), new Color(0.25f, 0.72f, 0.66f), 180f);
-            selimA = Figure(sets, "A_Selim", new Vector3(198.6f, 0f, -0.4f), new Color(0.95f, 0.8f, 0.3f), 40f);
+            hilmiA = Figure(sets, "A_Hilmi", new Vector3(200f, 0f, 2.3f), new Color(0.25f, 0.72f, 0.66f), 180f, Mannequin.Preset.Hilmi);
+            selimA = Figure(sets, "A_Selim", new Vector3(198.6f, 0f, -0.4f), new Color(0.95f, 0.8f, 0.3f), 40f, Mannequin.Preset.Selim);
 
             // B: Pera, irtibat bürosu önü (x 230)
             T.Box(sets, "B_Cadde", new Vector3(230f, -0.1f, 0f), new Vector3(16f, 0.2f, 10f), "Zemin", new Color(0.35f, 0.33f, 0.32f));
@@ -267,8 +267,8 @@ namespace IstanbulGolgeleri.EditorTools
             T.Box(sets, "B_Merdiven", new Vector3(232f, 0.15f, 2.3f), new Vector3(2.4f, 0.3f, 1.2f), "Duvar", stone);
             var lb = new GameObject("B_Fener").AddComponent<Light>(); lb.transform.SetParent(sets); lb.transform.position = new Vector3(233.5f, 3f, 2f);
             lb.type = LightType.Point; lb.range = 9f; lb.intensity = 2.6f; lb.color = new Color(1f, 0.78f, 0.5f);
-            Figure(sets, "B_Leyla", new Vector3(231f, 0f, 1.2f), new Color(0.7f, 0.42f, 0.85f), 200f);
-            Figure(sets, "B_Crane", new Vector3(233.2f, 0f, 1.9f), new Color(0.18f, 0.18f, 0.22f), 240f);
+            Figure(sets, "B_Leyla", new Vector3(231f, 0f, 1.2f), new Color(0.7f, 0.42f, 0.85f), 200f, Mannequin.Preset.Leyla);
+            Figure(sets, "B_Crane", new Vector3(233.2f, 0f, 1.9f), new Color(0.18f, 0.18f, 0.22f), 240f, Mannequin.Preset.Officer);
 
             // C: Tünel önü, tramvay durağı (x 260)
             T.Box(sets, "C_Cadde", new Vector3(260f, -0.1f, 0f), new Vector3(14f, 0.2f, 10f), "Zemin", new Color(0.35f, 0.33f, 0.32f));
@@ -276,8 +276,8 @@ namespace IstanbulGolgeleri.EditorTools
             T.Box(sets, "C_Bina", new Vector3(260f, 3.5f, 4.5f), new Vector3(14f, 7f, 1f), "Duvar", stone);
             var lc = new GameObject("C_Fener").AddComponent<Light>(); lc.transform.SetParent(sets); lc.transform.position = new Vector3(262f, 3.2f, 1.2f);
             lc.type = LightType.Point; lc.range = 8f; lc.intensity = 2.4f; lc.color = new Color(1f, 0.78f, 0.5f);
-            Figure(sets, "C_Selim", new Vector3(260.6f, 0f, 0.8f), new Color(0.95f, 0.8f, 0.3f), 260f);
-            Figure(sets, "C_Leyla", new Vector3(259.6f, 0f, 0.6f), new Color(0.7f, 0.42f, 0.85f), 80f);
+            Figure(sets, "C_Selim", new Vector3(260.6f, 0f, 0.8f), new Color(0.95f, 0.8f, 0.3f), 260f, Mannequin.Preset.Selim);
+            Figure(sets, "C_Leyla", new Vector3(259.6f, 0f, 0.6f), new Color(0.7f, 0.42f, 0.85f), 80f, Mannequin.Preset.Leyla);
 
             // D: Galata çatıları (x 290)
             float[] roofX = { 284f, 288.5f, 293f, 297.5f };
@@ -290,7 +290,7 @@ namespace IstanbulGolgeleri.EditorTools
             }
             var ld = new GameObject("D_Devriye_Feneri").AddComponent<Light>(); ld.transform.SetParent(sets); ld.transform.position = new Vector3(291f, 1.5f, -3f);
             ld.type = LightType.Point; ld.range = 7f; ld.intensity = 2.2f; ld.color = new Color(1f, 0.76f, 0.42f);
-            selimRoof = Figure(sets, "D_Selim", new Vector3(283f, 5.5f, 1f), new Color(0.95f, 0.8f, 0.3f), 90f);
+            selimRoof = Figure(sets, "D_Selim", new Vector3(283f, 5.5f, 1f), new Color(0.95f, 0.8f, 0.3f), 90f, Mannequin.Preset.Selim);
 
             foreach (Transform t in sets) SetStaticFalse(t);
         }
