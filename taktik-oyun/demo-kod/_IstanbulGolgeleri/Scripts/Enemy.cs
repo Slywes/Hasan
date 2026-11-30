@@ -46,6 +46,9 @@ namespace IstanbulGolgeleri
         public float DetectProgress { get; private set; }
         public bool IsDetectingPlayer => State != EnemyState.Alarm && State != EnemyState.Down && seenPlayer != null && DetectProgress > 0.01f;
         public bool SeesPlayerNow => seenPlayer != null;
+        public PlayerUnit SeenPlayer => seenPlayer;
+        public bool IsBlind => blindTimer > 0f;
+        float blindTimer;
 
         NavMeshAgent agent;
         int routeIndex;
@@ -105,6 +108,18 @@ namespace IstanbulGolgeleri
             if (State == EnemyState.Down)
             {
                 UpdateDown(dt);
+                return;
+            }
+
+            if (blindTimer > 0f)
+            {
+                blindTimer -= dt;
+                seenPlayer = null;
+                DetectProgress = Mathf.Max(0f, DetectProgress - Vision.DetectDecay * dt);
+                StopMoving();
+                SetDesiredYaw(transform.eulerAngles.y + 30f);
+                ApplyRotation(dt);
+                if (blindTimer <= 0f) StartInvestigate(transform.position, false);
                 return;
             }
 
@@ -323,14 +338,22 @@ namespace IstanbulGolgeleri
                 GameManager.Instance.RaiseAlarm(pos, this);
                 return;
             }
-            if (elite && kind == NoiseKind.Shout)
+            if (elite && (kind == NoiseKind.Shout || kind == NoiseKind.Clock))
             {
                 // Subay yerinden ayrılmaz, sadece başını çevirir.
                 turnHeadTimer = 2.5f;
                 SetDesiredYaw(YawTo(pos));
                 return;
             }
-            StartInvestigate(pos, kind == NoiseKind.Kill || kind == NoiseKind.Crash);
+            StartInvestigate(pos, kind == NoiseKind.Kill || kind == NoiseKind.Crash || kind == NoiseKind.Rifle);
+        }
+
+        // ---------------- Körlük (kolonya) ----------------
+        public void Blind(float seconds)
+        {
+            if (IsDown) return;
+            blindTimer = Mathf.Max(blindTimer, seconds);
+            DetectProgress = 0f;
         }
 
         // ---------------- Etkisiz hâle getirilme ----------------
@@ -418,7 +441,7 @@ namespace IstanbulGolgeleri
                 routeIndex = routeIndex, arrived = arrived, waitTimer = waitTimer, dead = IsDead, unconscious = IsUnconscious,
                 hidden = Hidden, sunk = Sunk, accident = Accident, discovered = Discovered, wakeTimer = wakeTimer,
                 carriedBy = CarriedBy != null ? CarriedBy.displayName : "", detect = DetectProgress,
-                lastKnown = lastKnown, investigatePoint = investigatePoint, lookTimer = lookTimer, baseYaw = baseYaw
+                lastKnown = lastKnown, investigatePoint = investigatePoint, lookTimer = lookTimer, baseYaw = baseYaw, blind = blindTimer
             };
         }
 
@@ -429,7 +452,7 @@ namespace IstanbulGolgeleri
             Discovered = s.discovered; wakeTimer = s.wakeTimer; DetectProgress = s.detect;
             routeIndex = Mathf.Clamp(s.routeIndex, 0, Mathf.Max(0, route.Count - 1));
             arrived = s.arrived; waitTimer = s.waitTimer; lastKnown = s.lastKnown; investigatePoint = s.investigatePoint;
-            lookTimer = s.lookTimer; baseYaw = s.baseYaw; hasDesiredYaw = false; aimTimer = 0f; searchTimer = 0f;
+            lookTimer = s.lookTimer; baseYaw = s.baseYaw; hasDesiredYaw = false; aimTimer = 0f; searchTimer = 0f; blindTimer = s.blind;
             CarriedBy = null;
             transform.position = s.pos;
             transform.rotation = Quaternion.Euler(0f, s.yaw, 0f);

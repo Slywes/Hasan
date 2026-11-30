@@ -67,6 +67,7 @@ namespace IstanbulGolgeleri
         {
             Instance = this;
             Time.timeScale = 1f;
+            Barks.Reset();
             BakeNavMesh();
         }
 
@@ -83,6 +84,8 @@ namespace IstanbulGolgeleri
             var bounds = new Bounds(navBoundsCenter, navBoundsSize);
             int mask = ~(1 << Vision.IgnoreRaycastLayer);
             NavMeshBuilder.CollectSources(bounds, mask, NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
+            // Kilitli kapılar NavMesh'e pişirilmez: kapalıyken NavMeshObstacle ile yolu keserler, açılınca yol açılır.
+            sources.RemoveAll(s => s.component != null && s.component.GetComponentInParent<LockedDoor>() != null);
             NavMeshBuildSettings settings = NavMesh.GetSettingsByID(0);
             settings.agentRadius = 0.35f;
             settings.agentHeight = 1.8f;
@@ -110,9 +113,13 @@ namespace IstanbulGolgeleri
 
             // Ağır çekim: bir muhafız oyuncuyu fark etmek üzereyken
             bool detecting = false;
+            PlayerUnit spotted = null;
             foreach (var e in Enemies)
-                if (e != null && e.IsDetectingPlayer) { detecting = true; break; }
+                if (e != null && e.IsDetectingPlayer) { detecting = true; spotted = e.SeenPlayer; break; }
+            bool wasSlow = SlowMotion;
             SlowMotion = detecting && !AlarmActive;
+            if (SlowMotion && !wasSlow && spotted != null) Barks.Say(spotted, "spotted", true);
+            Barks.Tick(this);
             if (!PlanMode && !GameOver) Time.timeScale = SlowMotion ? slowMotionScale : 1f;
 
             for (int i = Toasts.Count - 1; i >= 0; i--)
@@ -123,7 +130,11 @@ namespace IstanbulGolgeleri
         public void RaiseAlarm(Vector3 pos, Enemy spotter)
         {
             if (GameOver) return;
-            if (!AlarmActive) { AlarmCount++; Push("ALARM!", ToastKind.Alarm); }
+            if (!AlarmActive)
+            {
+                AlarmCount++; Push("ALARM!", ToastKind.Alarm);
+                foreach (var p in Players) if (p != null && !p.IsDead) { Barks.Say(p, "alarm", true); break; }
+            }
             AlarmActive = true;
             AlarmTimer = alarmDuration;
             Alerted = true;

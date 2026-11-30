@@ -9,7 +9,8 @@ namespace IstanbulGolgeleri
     public enum GKey
     {
         W, A, S, D, Q, E, Z, X, C, F, H, K, L, R, V,
-        Alpha1, Alpha2, Alpha3,
+        Alpha1, Alpha2, Alpha3, G,
+        Up, Down, Left, Right,
         F5, F9, Space, Escape, Tab, LeftShift
     }
 
@@ -45,6 +46,11 @@ namespace IstanbulGolgeleri
                 case GKey.Alpha1: return Key.Digit1;
                 case GKey.Alpha2: return Key.Digit2;
                 case GKey.Alpha3: return Key.Digit3;
+                case GKey.G: return Key.G;
+                case GKey.Up: return Key.UpArrow;
+                case GKey.Down: return Key.DownArrow;
+                case GKey.Left: return Key.LeftArrow;
+                case GKey.Right: return Key.RightArrow;
                 case GKey.F5: return Key.F5;
                 case GKey.F9: return Key.F9;
                 case GKey.Space: return Key.Space;
@@ -84,6 +90,11 @@ namespace IstanbulGolgeleri
                 case GKey.Alpha1: return KeyCode.Alpha1;
                 case GKey.Alpha2: return KeyCode.Alpha2;
                 case GKey.Alpha3: return KeyCode.Alpha3;
+                case GKey.G: return KeyCode.G;
+                case GKey.Up: return KeyCode.UpArrow;
+                case GKey.Down: return KeyCode.DownArrow;
+                case GKey.Left: return KeyCode.LeftArrow;
+                case GKey.Right: return KeyCode.RightArrow;
                 case GKey.F5: return KeyCode.F5;
                 case GKey.F9: return KeyCode.F9;
                 case GKey.Space: return KeyCode.Space;

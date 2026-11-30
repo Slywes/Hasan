@@ -3,11 +3,9 @@ using UnityEngine;
 
 namespace IstanbulGolgeleri
 {
-    public enum Targeting { None, Lethal, Knockout, Shout }
-
     /// <summary>
-    /// Oyuncu girdisi: seçim, fareyle hedefleme, emir verme, Plan Modu kuyruğu ve görsel önizlemeler
-    /// (yol çizgisi, ses halkası, hedef halkası).
+    /// Oyuncu girdisi: karakter seçimi (1/2/3), yetenek hedefleme (A/S/D), emir verme,
+    /// çok karakterli Plan Modu kuyruğu ve görsel önizlemeler.
     /// </summary>
     public class PlayerController : MonoBehaviour
     {
@@ -15,7 +13,7 @@ namespace IstanbulGolgeleri
         public IsoCamera isoCamera;
 
         public PlayerUnit Selected { get; private set; }
-        public Targeting Mode { get; private set; }
+        public int TargetingAbility { get; private set; } = -1;
         public Enemy HoverEnemy { get; private set; }
         public Enemy HoverBody { get; private set; }
         public Interactable HoverInteractable { get; private set; }
@@ -26,17 +24,22 @@ namespace IstanbulGolgeleri
 
         Vector3 mouseGround;
         bool mouseOnGround;
-        LineRenderer pathLine, circle, targetRing;
+        LineRenderer pathLine, circle, rangeCircle, targetRing;
         readonly List<LineRenderer> planLines = new List<LineRenderer>();
+        readonly List<LineRenderer> selectionRings = new List<LineRenderer>();
+        float lastSelectTime; PlayerUnit lastSelectUnit;
+
+        AbilityDef TargetDef => Selected != null && TargetingAbility >= 0 && TargetingAbility < Selected.abilities.Count ? Selected.abilities[TargetingAbility] : null;
 
         void Start()
         {
             if (cam == null) cam = Camera.main;
             pathLine = MakeLine("YolOnizleme", 0.06f, new Color(1f, 0.6f, 0.25f, 0.8f), false);
-            circle = MakeLine("HedefHalkasi", 0.07f, new Color(0.45f, 0.7f, 1f, 0.9f), true);
-            targetRing = MakeLine("SecimHalkasi", 0.08f, new Color(0.5f, 1f, 0.55f, 1f), true);
+            circle = MakeLine("EtkiHalkasi", 0.07f, new Color(0.45f, 0.7f, 1f, 0.9f), true);
+            rangeCircle = MakeLine("MenzilHalkasi", 0.04f, new Color(1f, 1f, 1f, 0.35f), true);
+            targetRing = MakeLine("HedefHalkasi", 0.09f, new Color(0.5f, 1f, 0.55f, 1f), true);
             var gm = GameManager.Instance;
-            if (gm != null && gm.Players.Count > 0) Select(gm.Players[0]);
+            if (gm != null && gm.Players.Count > 0) Select(gm.Players[0], false);
         }
 
         LineRenderer MakeLine(string n, float w, Color c, bool loop)
@@ -52,12 +55,23 @@ namespace IstanbulGolgeleri
             return lr;
         }
 
-        public void Select(PlayerUnit u)
+        public void Select(PlayerUnit u, bool bark = true)
         {
             if (u == null || u.IsDead) return;
+            bool doubleTap = u == lastSelectUnit && Time.unscaledTime - lastSelectTime < 0.35f;
+            lastSelectUnit = u; lastSelectTime = Time.unscaledTime;
+            if (doubleTap && isoCamera != null) isoCamera.FocusOn(u.transform.position);
+            if (Selected != u && bark) Barks.Say(u, "select");
             Selected = u;
-            Mode = Targeting.None;
+            TargetingAbility = -1;
             if (isoCamera != null) isoCamera.focusTarget = u.transform;
+        }
+
+        public void SelectIndex(int i)
+        {
+            var gm = GameManager.Instance;
+            if (gm == null || i < 0 || i >= gm.Players.Count) return;
+            Select(gm.Players[i]);
         }
 
         void Update()
@@ -75,7 +89,7 @@ namespace IstanbulGolgeleri
 
             if (Selected == null || Selected.IsDead)
             {
-                foreach (var p in gm.Players) if (p != null && !p.IsDead) { Select(p); break; }
+                foreach (var p in gm.Players) if (p != null && !p.IsDead) { Select(p, false); break; }
                 if (Selected == null) return;
             }
 
@@ -106,7 +120,6 @@ namespace IstanbulGolgeleri
             }
             if (!mouseOnGround) return;
 
-            // Birimler fare ışınına en yakın olanla seçilir (ekranda gövde boyunca tıklanabilsin diye)
             float best = 1.1f;
             foreach (var e in gm.Enemies)
             {
@@ -123,56 +136,44 @@ namespace IstanbulGolgeleri
             foreach (var it in gm.Interactables)
             {
                 if (it == null || !it.isActiveAndEnabled) continue;
-                float d = DistanceToRay(ray, it.transform.position);
-                float dp = DistanceToRay(ray, it.InteractPosition + Vector3.up * 0.5f);
-                d = Mathf.Min(d, dp);
+                float d = Mathf.Min(DistanceToRay(ray, it.transform.position), DistanceToRay(ray, it.InteractPosition + Vector3.up * 0.5f));
                 if (d < bi) { bi = d; HoverInteractable = it; }
             }
             VisionCone.Highlighted = HoverEnemy;
         }
 
-        static float DistanceToRay(Ray r, Vector3 p)
-        {
-            return Vector3.Cross(r.direction, p - r.origin).magnitude;
-        }
+        static float DistanceToRay(Ray r, Vector3 p) => Vector3.Cross(r.direction, p - r.origin).magnitude;
 
         void HandleMouse(GameManager gm)
         {
             if (GameInput.RightDown)
             {
-                if (Mode != Targeting.None) Mode = Targeting.None;
+                if (TargetingAbility >= 0) TargetingAbility = -1;
                 else if (gm.PlanMode) Planned.Remove(Selected);
                 return;
             }
-            if (!GameInput.LeftDown || IsPointerOverHud()) return;
+            if (!GameInput.LeftDown) return;
+            var hud = FindHud();
+            if (hud != null && hud.IsMouseOverHud(GameInput.MousePosition)) return;
 
-            switch (Mode)
+            var def = TargetDef;
+            if (def != null)
             {
-                case Targeting.Lethal:
-                case Targeting.Knockout:
-                    if (HoverEnemy != null)
-                    {
-                        if (Mode == Targeting.Knockout && HoverEnemy.elite) { gm.Push("Subay bayıltılamaz: kanca gerekir.", ToastKind.Warn); return; }
-                        Give(Order.TakedownOf(HoverEnemy, Mode == Targeting.Lethal));
-                        Mode = Targeting.None;
-                    }
-                    else gm.Push("Bir muhafıza tıkla.", ToastKind.Warn);
-                    return;
-                case Targeting.Shout:
-                    Give(Order.ShoutOrder());
-                    Mode = Targeting.None;
-                    return;
+                Order o = Order.Use(TargetingAbility, HoverEnemy, mouseGround, HoverInteractable);
+                string err = Selected.CanUse(TargetingAbility, HoverEnemy, mouseGround, HoverInteractable);
+                if (err != null) { gm.Push(err, ToastKind.Warn); return; }
+                Give(o);
+                TargetingAbility = -1;
+                return;
             }
 
-            if (HoverInteractable != null && HoverInteractable.CanUse(Selected)) { Give(Order.InteractWith(HoverInteractable)); return; }
+            if (HoverInteractable != null)
+            {
+                if (HoverInteractable.CanUse(Selected)) { Give(Order.InteractWith(HoverInteractable)); return; }
+                if (HoverInteractable is LockedDoor door && door.IsLocked) { gm.Push("Kilitli. Hilmi'nin maymuncuğu açabilir.", ToastKind.Warn); return; }
+            }
             if (HoverBody != null && HoverBody.CarriedBy == null) { Give(Order.PickUpBody(HoverBody)); return; }
             if (mouseOnGround) Give(Order.MoveTo(mouseGround, GameInput.Held(GKey.LeftShift)));
-        }
-
-        bool IsPointerOverHud()
-        {
-            var hud = FindHud();
-            return hud != null && hud.IsMouseOverHud(GameInput.MousePosition);
         }
 
         HUD hudCache;
@@ -185,21 +186,20 @@ namespace IstanbulGolgeleri
         // ---------------- Klavye ----------------
         void HandleKeys(GameManager gm)
         {
-            if (GameInput.Down(GKey.Alpha1)) ToggleMode(Targeting.Lethal);
-            if (GameInput.Down(GKey.Alpha2)) ToggleMode(Targeting.Knockout);
-            if (GameInput.Down(GKey.Alpha3))
-            {
-                if (Mode == Targeting.Shout) { Give(Order.ShoutOrder()); Mode = Targeting.None; }
-                else ToggleMode(Targeting.Shout);
-            }
+            if (GameInput.Down(GKey.Alpha1)) SelectIndex(0);
+            if (GameInput.Down(GKey.Alpha2)) SelectIndex(1);
+            if (GameInput.Down(GKey.Alpha3)) SelectIndex(2);
+            if (GameInput.Down(GKey.A)) BeginAbility(0);
+            if (GameInput.Down(GKey.S)) BeginAbility(1);
+            if (GameInput.Down(GKey.D)) BeginAbility(2);
             if (GameInput.Down(GKey.C)) Selected.ToggleCrouch();
             if (GameInput.Down(GKey.E)) CarryKey();
             if (GameInput.Down(GKey.Space)) TogglePlan(gm);
             if (GameInput.Down(GKey.F5) || GameInput.Down(GKey.K)) gm.QuickSave();
-            if (GameInput.Down(GKey.F9) || GameInput.Down(GKey.L)) { Planned.Clear(); Mode = Targeting.None; gm.QuickLoad(); }
-            if (GameInput.Down(GKey.V)) { VisionCone.ShowAll = !VisionCone.ShowAll; gm.Push(VisionCone.ShowAll ? "Tüm koniler açık" : "Sadece seçili koniler", ToastKind.Info); }
+            if (GameInput.Down(GKey.F9) || GameInput.Down(GKey.L)) { Planned.Clear(); TargetingAbility = -1; gm.QuickLoad(); }
+            if (GameInput.Down(GKey.V)) { VisionCone.ShowAll = !VisionCone.ShowAll; gm.Push(VisionCone.ShowAll ? "Tüm koniler açık" : "Sadece fare altındaki koni", ToastKind.Info); }
             if (GameInput.Down(GKey.H)) ShowHelp = !ShowHelp;
-            if (GameInput.Down(GKey.Escape)) { Mode = Targeting.None; ShowHelp = false; }
+            if (GameInput.Down(GKey.Escape)) { TargetingAbility = -1; ShowHelp = false; }
             if (GameInput.Down(GKey.Tab))
             {
                 int i = gm.Players.IndexOf(Selected);
@@ -211,16 +211,30 @@ namespace IstanbulGolgeleri
             }
         }
 
-        public void ToggleMode(Targeting m)
+        /// <summary>Yetenek tuşu: hedef gerekiyorsa hedefleme moduna girer, kendi üstüne kullanılan yetenekte ikinci basış onaylar.</summary>
+        public void BeginAbility(int i)
         {
-            Mode = Mode == m ? Targeting.None : m;
+            if (Selected == null || i < 0 || i >= Selected.abilities.Count) return;
+            var a = Selected.abilities[i];
+            if (a.Target == AbilityTarget.Self)
+            {
+                if (TargetingAbility == i)
+                {
+                    string err = Selected.CanUse(i, null, Selected.transform.position, null);
+                    if (err != null) GameManager.Instance.Push(err, ToastKind.Warn);
+                    else Give(Order.Use(i, null, Selected.transform.position, null));
+                    TargetingAbility = -1;
+                }
+                else TargetingAbility = i;
+                return;
+            }
+            TargetingAbility = TargetingAbility == i ? -1 : i;
         }
 
         public void CarryKey()
         {
             if (Selected == null) return;
             if (Selected.Carrying.Count > 0 && (HoverBody == null || Selected.Carrying.Count >= Selected.carryCapacity)) { Selected.DropAll(); return; }
-            // en yakın cesedi al
             Enemy nearest = null; float bd = 1.6f;
             foreach (var e in GameManager.Instance.Enemies)
             {
@@ -235,9 +249,10 @@ namespace IstanbulGolgeleri
 
         public void TogglePlan(GameManager gm)
         {
-            if (!gm.PlanMode) { gm.SetPlanMode(true); Mode = Targeting.None; return; }
+            if (!gm.PlanMode) { gm.SetPlanMode(true); TargetingAbility = -1; return; }
             gm.SetPlanMode(false);
             foreach (var kv in Planned) if (kv.Key != null) kv.Key.Issue(kv.Value);
+            if (Planned.Count > 1) gm.Push(Planned.Count + " emir aynı anda uygulandı.", ToastKind.Good);
             Planned.Clear();
         }
 
@@ -247,7 +262,7 @@ namespace IstanbulGolgeleri
             if (gm.PlanMode)
             {
                 Planned[Selected] = o;
-                gm.Push(Selected.displayName + ": plana eklendi. Space ile uygula.", ToastKind.Info);
+                gm.Push(Selected.displayName + ": plana eklendi (" + Planned.Count + " emir). Space ile uygula.", ToastKind.Info);
                 return;
             }
             Selected.Issue(o);
@@ -257,38 +272,49 @@ namespace IstanbulGolgeleri
         void UpdateHint(GameManager gm)
         {
             HintValid = true;
-            switch (Mode)
+            var def = TargetDef;
+            if (def != null)
             {
-                case Targeting.Lethal:
-                    Hint = HoverEnemy != null ? "Kanca: " + (HoverEnemy.elite ? "Subay" : "Muhafız") + " · tıkla" : "Kanca (öldürücü): bir muhafıza tıkla · Sağ tık: iptal";
-                    break;
-                case Targeting.Knockout:
-                    HintValid = HoverEnemy == null || !HoverEnemy.elite;
-                    Hint = HoverEnemy != null ? (HoverEnemy.elite ? "Subay kapışla bayıltılamaz" : "Kapış: muhafızı bayılt · tıkla") : "Kapış (bayıltma): bir muhafıza tıkla · Sağ tık: iptal";
-                    break;
-                case Targeting.Shout:
-                    HintValid = Selected.ShoutCooldownLeft <= 0f;
-                    Hint = HintValid ? "Nara: halkadaki muhafızlar sesi araştırır · tıkla ya da 3" : "Nara hazır değil";
-                    break;
-                default:
-                    if (gm.PlanMode) Hint = "PLAN MODU: emir ver, Space ile uygula · Sağ tık: emri sil";
-                    else if (HoverInteractable != null && HoverInteractable.CanUse(Selected)) Hint = HoverInteractable.label + " · tıkla";
-                    else if (HoverBody != null) Hint = (HoverBody.IsDead ? "Ceset" : "Baygın muhafız") + " · tıkla: taşı";
-                    else Hint = null;
-                    break;
+                string err = Selected.CanUse(TargetingAbility, HoverEnemy, mouseGround, HoverInteractable);
+                switch (def.Target)
+                {
+                    case AbilityTarget.Enemy:
+                        if (HoverEnemy == null) { Hint = def.name + ": bir muhafıza tıkla · Sağ tık: iptal"; HintValid = true; }
+                        else { HintValid = err == null; Hint = err ?? def.name + ": " + (HoverEnemy.elite ? "Subay" : "Muhafız") + " · tıkla"; }
+                        break;
+                    case AbilityTarget.Point:
+                        float d = Vector3.Distance(Selected.transform.position, mouseGround);
+                        HintValid = err == null;
+                        Hint = err ?? def.name + (d > def.range ? ": menzile kadar yürüyecek" : ": yere tıkla");
+                        break;
+                    case AbilityTarget.Interactable:
+                        HintValid = HoverInteractable is LockedDoor && err == null;
+                        Hint = HintValid ? def.name + ": kapıya tıkla" : def.name + ": kilitli bir kapı seç";
+                        break;
+                    default:
+                        HintValid = err == null;
+                        Hint = err ?? def.name + ": halkadaki muhafızlar sese gelir · onaylamak için tekrar bas";
+                        break;
+                }
+                return;
             }
+            if (gm.PlanMode) Hint = "PLAN MODU: her karaktere bir emir ver (1/2/3 ile geç), Space ile hepsi aynı anda · Sağ tık: emri sil";
+            else if (HoverInteractable != null && HoverInteractable.CanUse(Selected)) Hint = HoverInteractable.label + " · tıkla";
+            else if (HoverInteractable is LockedDoor ld && ld.IsLocked) { Hint = "Kilitli kapı · Hilmi açabilir"; HintValid = false; }
+            else if (HoverBody != null) Hint = (HoverBody.IsDead ? "Ceset" : "Baygın muhafız") + " · tıkla: taşı";
+            else Hint = null;
         }
 
         // ---------------- Önizlemeler ----------------
         void ClearPreviews()
         {
-            pathLine.positionCount = 0; circle.positionCount = 0; targetRing.positionCount = 0;
+            pathLine.positionCount = 0; circle.positionCount = 0; rangeCircle.positionCount = 0; targetRing.positionCount = 0;
             foreach (var l in planLines) l.positionCount = 0;
+            foreach (var l in selectionRings) l.positionCount = 0;
         }
 
         void UpdatePreviews(GameManager gm)
         {
-            // seçili birimin yolu
             var ag = Selected.Agent;
             if (ag != null && ag.enabled && ag.hasPath && ag.path.corners.Length > 1)
             {
@@ -298,24 +324,49 @@ namespace IstanbulGolgeleri
             }
             else pathLine.positionCount = 0;
 
-            // ses ve hedef halkaları
-            float r = 0f; Vector3 center = Vector3.zero;
-            if (Mode == Targeting.Shout) { r = Selected.shoutRadius; center = Selected.transform.position; }
-            else if ((Mode == Targeting.Lethal || Mode == Targeting.Knockout) && HoverEnemy != null)
-            { r = Mode == Targeting.Lethal ? Selected.lethalNoise : Selected.knockoutNoise; center = HoverEnemy.transform.position; }
+            // etki ve menzil halkaları
+            var def = TargetDef;
+            float r = 0f, rr = 0f; Vector3 center = Vector3.zero;
+            if (def != null)
+            {
+                switch (def.kind)
+                {
+                    case AbilityKind.Shout: r = def.radius; center = Selected.transform.position; break;
+                    case AbilityKind.ThrowBlind:
+                    case AbilityKind.Clock: r = def.radius; center = mouseGround; rr = def.range; break;
+                    case AbilityKind.Rifle: rr = def.range; if (HoverEnemy != null) { r = def.noise; center = Selected.transform.position; } break;
+                    case AbilityKind.MeleeLethal:
+                    case AbilityKind.MeleeKnockout: if (HoverEnemy != null) { r = def.noise; center = HoverEnemy.transform.position; } break;
+                }
+            }
             DrawCircle(circle, center, r);
+            DrawCircle(rangeCircle, Selected.transform.position, rr);
+            if (HoverEnemy != null && def != null && def.Target == AbilityTarget.Enemy) DrawCircle(targetRing, HoverEnemy.transform.position, 0.7f);
+            else targetRing.positionCount = 0;
 
-            if (HoverEnemy != null && Mode != Targeting.None) DrawCircle(targetRing, HoverEnemy.transform.position, 0.7f);
-            else DrawCircle(targetRing, Selected.transform.position, 0.6f);
+            // her karakter için seçim halkası (seçili olan kalın)
+            int n = 0;
+            foreach (var p in gm.Players)
+            {
+                if (p == null || p.IsDead) continue;
+                while (selectionRings.Count <= n) selectionRings.Add(MakeLine("KarakterHalkasi", 0.07f, Color.white, true));
+                var lr = selectionRings[n++];
+                Color c = p.color; c.a = p == Selected ? 1f : 0.45f;
+                lr.startColor = lr.endColor = c;
+                lr.widthMultiplier = p == Selected ? 0.1f : 0.05f;
+                DrawCircle(lr, p.transform.position, 0.6f);
+            }
+            for (int i = n; i < selectionRings.Count; i++) selectionRings[i].positionCount = 0;
 
             // plan çizgileri
-            int n = 0;
+            n = 0;
             foreach (var kv in Planned)
             {
                 if (kv.Key == null) continue;
-                while (planLines.Count <= n) planLines.Add(MakeLine("PlanCizgisi", 0.1f, new Color(0.55f, 0.75f, 1f, 0.95f), false));
+                while (planLines.Count <= n) planLines.Add(MakeLine("PlanCizgisi", 0.1f, Color.white, false));
                 Vector3 to = PlannedPoint(kv.Value, kv.Key);
                 var lr = planLines[n++];
+                Color c = kv.Key.color; c.a = 0.95f; lr.startColor = lr.endColor = c;
                 lr.positionCount = 2;
                 lr.SetPosition(0, kv.Key.transform.position + Vector3.up * 0.15f);
                 lr.SetPosition(1, to + Vector3.up * 0.15f);
@@ -328,9 +379,12 @@ namespace IstanbulGolgeleri
             switch (o.type)
             {
                 case OrderType.Move: return o.point;
-                case OrderType.Takedown:
                 case OrderType.PickUp: return o.target != null ? o.target.transform.position : u.transform.position;
                 case OrderType.Interact: return o.interactable != null ? o.interactable.InteractPosition : u.transform.position;
+                case OrderType.Ability:
+                    if (o.target != null) return o.target.transform.position;
+                    if (o.interactable != null) return o.interactable.InteractPosition;
+                    return o.point;
                 default: return u.transform.position;
             }
         }

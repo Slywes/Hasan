@@ -34,6 +34,7 @@ namespace IstanbulGolgeleri
         public float killRadius = 1.6f;
         bool dropped;
         Vector3 hangPosition;
+        PlayerUnit user;
 
         public override bool StateFlag { get => dropped; set => SetDropped(value); }
 
@@ -45,6 +46,7 @@ namespace IstanbulGolgeleri
         {
             if (dropped) return;
             dropped = true;
+            user = u;
             StartCoroutine(Fall());
         }
 
@@ -71,6 +73,7 @@ namespace IstanbulGolgeleri
             Noise.Emit(end, 7f, NoiseKind.Crash);
             EnableObstacle(true);
             GameManager.Instance.Push(hits > 0 ? "Kaza! Sandık bir muhafızın üstüne düştü." : "Sandık yere çakıldı.", hits > 0 ? ToastKind.Good : ToastKind.Warn);
+            if (hits > 0 && user != null) Barks.Say(user, "accident", true);
         }
 
         void SetDropped(bool v)
@@ -112,6 +115,7 @@ namespace IstanbulGolgeleri
             taken = true;
             GameManager.Instance.HasDocument = true;
             GameManager.Instance.Push(u.displayName + " sevk defterini aldı! Şimdi iskeledeki kayığa.", ToastKind.Good);
+            Barks.Say(GameManager.Instance.FindPlayer("Haldun") ?? u, "doc", true);
             gameObject.SetActive(false);
         }
 
@@ -132,12 +136,17 @@ namespace IstanbulGolgeleri
             if (gm == null || gm.Victory || gm.GameOver) return;
             warnCooldown -= Time.unscaledDeltaTime;
             Bounds b = GetComponent<Collider>().bounds; b.Expand(new Vector3(0f, 4f, 0f));
+            int alive = 0, inside = 0;
             foreach (var p in gm.Players)
             {
-                if (p == null || p.IsDead || !b.Contains(p.transform.position)) continue;
-                if (gm.HasDocument) gm.OnVictory();
-                else if (warnCooldown <= 0f) { gm.Push("Sevk defteri olmadan gidemeyiz!", ToastKind.Warn); warnCooldown = 4f; }
+                if (p == null || p.IsDead) continue;
+                alive++;
+                if (b.Contains(p.transform.position)) inside++;
             }
+            if (inside == 0) return;
+            if (!gm.HasDocument) { if (warnCooldown <= 0f) { gm.Push("Sevk defteri olmadan gidemeyiz!", ToastKind.Warn); warnCooldown = 4f; } return; }
+            if (inside == alive) gm.OnVictory();
+            else if (warnCooldown <= 0f) { gm.Push("Kayığa herkes ulaşmalı (" + inside + "/" + alive + ").", ToastKind.Warn); warnCooldown = 4f; }
         }
     }
 }

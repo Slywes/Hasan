@@ -3,8 +3,8 @@ using UnityEngine;
 namespace IstanbulGolgeleri
 {
     /// <summary>
-    /// Yüksek açılı izometrik kamera: kaydırma (WASD / orta tuş sürükle / ekran kenarı), döndürme (Z/X),
-    /// yakınlaştırma (tekerlek), odaklanma (F). Plan Modu'nda da çalışır (zaman durduğu için ölçeksiz zaman kullanır).
+    /// Yüksek açılı izometrik kamera: kaydırma (ok tuşları / orta tuş sürükle / ekran kenarı), döndürme (Z/X),
+    /// yakınlaştırma (tekerlek), odaklanma (G ya da portreye çift tıklama). Plan Modu'nda da çalışır (zaman durduğu için ölçeksiz zaman kullanır).
     /// </summary>
     public class IsoCamera : MonoBehaviour
     {
@@ -16,7 +16,7 @@ namespace IstanbulGolgeleri
         public float minDistance = 12f;
         public float maxDistance = 45f;
         public float panSpeed = 18f;
-        public float edgePan = 0f; // 0 = kapalı (ekran kenarıyla kaydırma isteyen açabilir: 12 gibi)
+        public float edgePan = 10f; // ekran kenarına bu kadar piksel yaklaşınca kaydırır (0 = kapalı)
         public float fieldOfView = 30f;
 
         Vector3 pivot;
@@ -52,13 +52,14 @@ namespace IstanbulGolgeleri
             Quaternion yawRot = Quaternion.Euler(0f, yaw, 0f);
             Vector3 fwd = yawRot * Vector3.forward, right = yawRot * Vector3.right;
             Vector3 move = Vector3.zero;
-            if (GameInput.Held(GKey.W)) move += fwd;
-            if (GameInput.Held(GKey.S)) move -= fwd;
-            if (GameInput.Held(GKey.D)) move += right;
-            if (GameInput.Held(GKey.A)) move -= right;
-            if (edgePan > 0f)
+            if (GameInput.Held(GKey.Up)) move += fwd;
+            if (GameInput.Held(GKey.Down)) move -= fwd;
+            if (GameInput.Held(GKey.Right)) move += right;
+            if (GameInput.Held(GKey.Left)) move -= right;
+            if (edgePan > 0f && Application.isFocused)
             {
                 Vector2 m = GameInput.MousePosition;
+                if (m.x < 0f || m.y < 0f || m.x > Screen.width || m.y > Screen.height) m = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
                 if (m.x < edgePan) move -= right; else if (m.x > Screen.width - edgePan) move += right;
                 if (m.y < edgePan) move -= fwd; else if (m.y > Screen.height - edgePan) move += fwd;
             }
@@ -68,7 +69,7 @@ namespace IstanbulGolgeleri
             Vector2 md = GameInput.MouseDelta;
             if (GameInput.MiddleHeld) pivot += (-right * md.x - fwd * md.y) * 0.035f * zoomK;
 
-            if (GameInput.Down(GKey.F) && focusTarget != null) pivot = focusTarget.position;
+            if (GameInput.Down(GKey.G) && focusTarget != null) pivot = focusTarget.position;
 
             Apply();
         }

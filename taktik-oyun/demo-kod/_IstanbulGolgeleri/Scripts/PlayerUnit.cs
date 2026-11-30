@@ -1,9 +1,57 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
 namespace IstanbulGolgeleri
 {
-    public enum OrderType { None, Move, Takedown, Shout, Interact, PickUp }
+    public enum AbilityKind
+    {
+        MeleeLethal,   // kanca, şapka iğnesi
+        MeleeKnockout, // kapış, kloroform
+        Shout,         // nara
+        ThrowBlind,    // kolonya şişesi
+        Rifle,         // Mauser
+        Clock,         // çalar saat
+        Lockpick       // maymuncuk
+    }
+
+    public enum AbilityTarget { Enemy, Point, Self, Interactable }
+
+    /// <summary>Bir yeteneğin verisi. Karakterler bu tanımların listesiyle kurulur (veri odaklı).</summary>
+    [Serializable]
+    public class AbilityDef
+    {
+        public string name = "Yetenek";
+        public AbilityKind kind;
+        public float useTime = 0.5f;
+        public float noise = 0f;
+        public float range = 1.25f;
+        public float radius = 0f;
+        public float cooldown = 0f;
+        public int ammo = -1; // -1 = sınırsız
+        public bool worksOnElite = false;
+        [TextArea] public string description = "";
+
+        public AbilityTarget Target
+        {
+            get
+            {
+                switch (kind)
+                {
+                    case AbilityKind.MeleeLethal:
+                    case AbilityKind.MeleeKnockout:
+                    case AbilityKind.Rifle: return AbilityTarget.Enemy;
+                    case AbilityKind.ThrowBlind:
+                    case AbilityKind.Clock: return AbilityTarget.Point;
+                    case AbilityKind.Lockpick: return AbilityTarget.Interactable;
+                    default: return AbilityTarget.Self;
+                }
+            }
+        }
+    }
+
+    public enum OrderType { None, Move, Ability, Interact, PickUp }
 
     /// <summary>Bir emir. Plan Modu'nda kuyruğa alınır, normal oyunda hemen uygulanır.</summary>
     public struct Order
@@ -11,26 +59,25 @@ namespace IstanbulGolgeleri
         public OrderType type;
         public Vector3 point;
         public bool run;
-        public bool lethal;
+        public int ability;
         public Enemy target;
         public Interactable interactable;
 
         public static Order MoveTo(Vector3 p, bool run) => new Order { type = OrderType.Move, point = p, run = run };
-        public static Order TakedownOf(Enemy e, bool lethal) => new Order { type = OrderType.Takedown, target = e, lethal = lethal };
-        public static Order ShoutOrder() => new Order { type = OrderType.Shout };
+        public static Order Use(int ability, Enemy target, Vector3 point, Interactable it) => new Order { type = OrderType.Ability, ability = ability, target = target, point = point, interactable = it };
         public static Order InteractWith(Interactable i) => new Order { type = OrderType.Interact, interactable = i };
         public static Order PickUpBody(Enemy e) => new Order { type = OrderType.PickUp, target = e };
     }
 
     /// <summary>
-    /// Oynanabilir karakter (v0.1: Haldun). Tıkla-yürü, koşma, çömelme, etkisiz hâle getirme (kanca / kapış),
-    /// nara, etkileşim, ceset taşıma (iki ceset).
+    /// Oynanabilir karakter. Tıkla-yürü, koşma, çömelme, veri odaklı yetenekler, etkileşim, ceset taşıma.
     /// </summary>
     public class PlayerUnit : MonoBehaviour
     {
         [Header("Kimlik")]
         public string displayName = "Haldun";
         public string role = "Yüzbaşı · Lider";
+        public Color color = new Color(0.88f, 0.48f, 0.22f);
         public int maxHealth = 4;
 
         [Header("Hız")]
@@ -40,13 +87,8 @@ namespace IstanbulGolgeleri
         public float carrySpeed = 2.8f;
         public int carryCapacity = 2;
 
-        [Header("Yetenekler")]
-        public float lethalTime = 0.7f;
-        public float knockoutTime = 1.3f;
-        public float lethalNoise = 2f;
-        public float knockoutNoise = 1.5f;
-        public float shoutRadius = 9f;
-        public float shoutCooldown = 6f;
+        [Header("Yetenekler (A / S / D)")]
+        public List<AbilityDef> abilities = new List<AbilityDef>();
 
         [Header("Görsel")]
         public Transform model;
@@ -58,18 +100,20 @@ namespace IstanbulGolgeleri
         public Order CurrentOrder { get; private set; }
         public float ActionProgress => actionTotal > 0f ? 1f - actionTimer / actionTotal : 0f;
         public bool InAction => actionTimer > 0f;
-        public float ShoutCooldownLeft { get; private set; }
-        public readonly System.Collections.Generic.List<Enemy> Carrying = new System.Collections.Generic.List<Enemy>();
+        public readonly List<Enemy> Carrying = new List<Enemy>();
 
-        /// <summary>Görünürlük açısından çömelmiş sayılır mı? Saldırırken ayağa kalkar.</summary>
-        public bool IsCrouchedForVision => Crouched && !(InAction && pendingAction != OrderType.Interact);
+        float[] cooldowns = new float[0];
+        int[] ammo = new int[0];
+
+        /// <summary>Görünürlük açısından çömelmiş sayılır mı? Saldırırken ve ateş ederken ayağa kalkar.</summary>
+        public bool IsCrouchedForVision => Crouched && !(InAction && pendingStands);
 
         NavMeshAgent agent;
         float actionTimer, actionTotal;
-        OrderType pendingAction = OrderType.None;
-        Enemy pendingTarget;
-        bool pendingLethal;
-        Interactable pendingInteractable;
+        bool pendingStands;
+        Action pendingComplete;
+        Vector3 faceTarget;
+        bool hasFace;
         float repathTimer;
         float footstepTimer;
 
@@ -79,6 +123,14 @@ namespace IstanbulGolgeleri
         {
             agent = GetComponent<NavMeshAgent>();
             Health = maxHealth;
+            InitAbilities();
+        }
+
+        void InitAbilities()
+        {
+            cooldowns = new float[abilities.Count];
+            ammo = new int[abilities.Count];
+            for (int i = 0; i < abilities.Count; i++) ammo[i] = abilities[i].ammo;
         }
 
         void OnEnable() { if (GameManager.Instance != null && !GameManager.Instance.Players.Contains(this)) GameManager.Instance.Players.Add(this); }
@@ -99,6 +151,48 @@ namespace IstanbulGolgeleri
             UpdateSpeed();
         }
 
+        // ---------------- Sorgular ----------------
+        public float CooldownLeft(int i) => i >= 0 && i < cooldowns.Length ? cooldowns[i] : 0f;
+        public int AmmoLeft(int i) => i >= 0 && i < ammo.Length ? ammo[i] : -1;
+        public bool HasAbility(AbilityKind k) { foreach (var a in abilities) if (a.kind == k) return true; return false; }
+
+        /// <summary>Yetenek bu hedefe şu an kullanılabilir mi? Değilse nedeni döner.</summary>
+        public string CanUse(int i, Enemy target, Vector3 point, Interactable it)
+        {
+            if (i < 0 || i >= abilities.Count) return "Yetenek yok";
+            var a = abilities[i];
+            if (IsDead) return "Düştü";
+            if (cooldowns[i] > 0f) return a.name + " hazır değil (" + Mathf.CeilToInt(cooldowns[i]) + " sn)";
+            if (a.ammo >= 0 && ammo[i] <= 0) return a.name + ": mermi kalmadı";
+            if (Carrying.Count > 0 && a.kind != AbilityKind.Shout) return "Ceset taşırken kullanılamaz";
+            switch (a.Target)
+            {
+                case AbilityTarget.Enemy:
+                    if (target == null || target.IsDown) return "Bir muhafız seç";
+                    if (target.elite && !a.worksOnElite) return "Subaya işlemez" + (a.kind == AbilityKind.Rifle ? " (zırhlı)" : ": Haldun'un kancası gerekir");
+                    if (a.kind == AbilityKind.Rifle)
+                    {
+                        if (Flat(target.transform.position) > a.range) return "Menzil dışı";
+                        if (!ClearShot(target)) return "Atış hattı kapalı";
+                    }
+                    return null;
+                case AbilityTarget.Interactable:
+                    var door = it as LockedDoor;
+                    if (door == null) return "Kilitli bir kapı seç";
+                    if (!door.IsLocked) return "Kapı zaten açık";
+                    return null;
+                default:
+                    return null;
+            }
+        }
+
+        public bool ClearShot(Enemy e)
+        {
+            Vector3 a = transform.position + Vector3.up * 1.4f, b = e.transform.position + Vector3.up * 1.3f;
+            Vector3 d = b - a;
+            return !Physics.Raycast(a, d.normalized, d.magnitude - 0.3f, Vision.ObstacleMask, QueryTriggerInteraction.Ignore);
+        }
+
         // ---------------- Emirler ----------------
         public void Issue(Order o)
         {
@@ -111,10 +205,10 @@ namespace IstanbulGolgeleri
                     Running = o.run && !Crouched;
                     SetDestination(o.point);
                     break;
-                case OrderType.Shout:
-                    if (ShoutCooldownLeft > 0f) { GameManager.Instance.Push("Nara henüz hazır değil.", ToastKind.Warn); CurrentOrder = default; return; }
-                    Stop();
-                    BeginAction(OrderType.Shout, 0.4f);
+                case OrderType.Ability:
+                    string err = CanUse(o.ability, o.target, o.point, o.interactable);
+                    if (err != null) { GameManager.Instance.Push(displayName + ": " + err, ToastKind.Warn); CurrentOrder = default; return; }
+                    Running = false;
                     break;
                 default:
                     Running = false;
@@ -128,12 +222,15 @@ namespace IstanbulGolgeleri
             if (IsDead) return;
             Crouched = !Crouched;
             if (Crouched) Running = false;
-            if (model != null)
-            {
-                model.localScale = new Vector3(1f, Crouched ? 0.62f : 1f, 1f);
-                model.localPosition = new Vector3(0f, Crouched ? 0.62f : 1f, 0f);
-            }
+            ApplyPose();
             UpdateSpeed();
+        }
+
+        void ApplyPose()
+        {
+            if (model == null || IsDead) return;
+            model.localScale = new Vector3(model.localScale.x, Crouched ? 0.56f : 0.9f, model.localScale.z);
+            model.localPosition = new Vector3(0f, Crouched ? 0.62f : 1f, 0f);
         }
 
         public void CancelOrder()
@@ -148,53 +245,44 @@ namespace IstanbulGolgeleri
         {
             float dt = Time.deltaTime;
             if (IsDead || dt <= 0f) return;
-            if (ShoutCooldownLeft > 0f) ShoutCooldownLeft -= dt;
+            for (int i = 0; i < cooldowns.Length; i++) if (cooldowns[i] > 0f) cooldowns[i] -= dt;
 
             if (InAction)
             {
                 actionTimer -= dt;
-                if (pendingTarget != null) Face(pendingTarget.transform.position);
+                if (hasFace) Face(faceTarget);
                 if (actionTimer <= 0f) CompleteAction();
                 UpdateCarried();
                 return;
             }
 
-            switch (CurrentOrder.type)
+            var o = CurrentOrder;
+            switch (o.type)
             {
                 case OrderType.Move:
                     if (Arrived()) CurrentOrder = default;
                     break;
-                case OrderType.Takedown:
-                    UpdateApproach(CurrentOrder.target != null ? CurrentOrder.target.transform.position : transform.position, 1.25f, () =>
-                    {
-                        var t = CurrentOrder.target;
-                        if (t == null || t.IsDown) { CurrentOrder = default; return; }
-                        if (t.elite && !CurrentOrder.lethal)
-                        {
-                            GameManager.Instance.Push("Subay kapışla bayıltılamaz. Kanca kullan.", ToastKind.Warn);
-                            CurrentOrder = default; return;
-                        }
-                        pendingTarget = t; pendingLethal = CurrentOrder.lethal;
-                        BeginAction(OrderType.Takedown, CurrentOrder.lethal ? lethalTime : knockoutTime);
-                    });
+                case OrderType.Ability:
+                    UpdateAbilityOrder(o);
                     break;
                 case OrderType.Interact:
-                    UpdateApproach(CurrentOrder.interactable != null ? CurrentOrder.interactable.InteractPosition : transform.position, 1.1f, () =>
+                    UpdateApproach(o.interactable != null ? o.interactable.InteractPosition : transform.position, 1.1f, () =>
                     {
-                        var it = CurrentOrder.interactable;
+                        var it = o.interactable;
                         if (it == null || !it.CanUse(this)) { CurrentOrder = default; return; }
-                        pendingInteractable = it;
-                        BeginAction(OrderType.Interact, it.useTime);
+                        BeginAction(it.useTime, false, it.transform.position, () => { if (it.CanUse(this)) it.Use(this); });
                     });
                     break;
                 case OrderType.PickUp:
-                    UpdateApproach(CurrentOrder.target != null ? CurrentOrder.target.transform.position : transform.position, 1.4f, () =>
+                    UpdateApproach(o.target != null ? o.target.transform.position : transform.position, 1.4f, () =>
                     {
-                        var t = CurrentOrder.target;
+                        var t = o.target;
                         if (t == null || !t.IsDown || t.CarriedBy != null || t.Sunk) { CurrentOrder = default; return; }
-                        if (Carrying.Count >= carryCapacity) { GameManager.Instance.Push("Daha fazla taşıyamaz.", ToastKind.Warn); CurrentOrder = default; return; }
-                        pendingTarget = t;
-                        BeginAction(OrderType.PickUp, 0.5f);
+                        if (Carrying.Count >= carryCapacity) { GameManager.Instance.Push(displayName + " daha fazla taşıyamaz.", ToastKind.Warn); CurrentOrder = default; return; }
+                        BeginAction(0.5f, false, t.transform.position, () =>
+                        {
+                            if (t.IsDown && t.CarriedBy == null) { Carrying.Add(t); t.PickUpBy(this); UpdateSpeed(); }
+                        });
                     });
                     break;
             }
@@ -203,10 +291,111 @@ namespace IstanbulGolgeleri
             UpdateCarried();
         }
 
-        void UpdateApproach(Vector3 target, float reach, System.Action onReach)
+        void UpdateAbilityOrder(Order o)
         {
-            Vector3 d = target - transform.position; d.y = 0f;
-            if (d.magnitude <= reach)
+            int i = o.ability;
+            if (i < 0 || i >= abilities.Count) { CurrentOrder = default; return; }
+            var a = abilities[i];
+            switch (a.kind)
+            {
+                case AbilityKind.MeleeLethal:
+                case AbilityKind.MeleeKnockout:
+                {
+                    var t = o.target;
+                    if (t == null || t.IsDown) { CurrentOrder = default; Stop(); return; }
+                    UpdateApproach(t.transform.position, a.range, () =>
+                    {
+                        if (CanUse(i, t, Vector3.zero, null) != null) { CurrentOrder = default; return; }
+                        bool lethal = a.kind == AbilityKind.MeleeLethal;
+                        BeginAction(a.useTime, true, t.transform.position, () =>
+                        {
+                            if (t.IsDown || Flat(t.transform.position) > a.range + 0.7f) return;
+                            if (lethal) t.Kill(false); else t.KnockOut();
+                            GameManager.Instance.TakedownCount++;
+                            Noise.Emit(t.transform.position, a.noise, lethal ? NoiseKind.Kill : NoiseKind.Scuffle);
+                            Barks.Say(this, lethal ? "takedown" : "knockout");
+                        });
+                    });
+                    break;
+                }
+                case AbilityKind.Rifle:
+                {
+                    var t = o.target;
+                    Stop();
+                    if (t == null || t.IsDown || CanUse(i, t, Vector3.zero, null) != null) { CurrentOrder = default; return; }
+                    BeginAction(a.useTime, true, t.transform.position, () =>
+                    {
+                        if (t.IsDown || !ClearShot(t)) return;
+                        UseAmmo(i);
+                        cooldowns[i] = a.cooldown;
+                        Tracer.Spawn(transform.position + Vector3.up * 1.4f, t.transform.position + Vector3.up * 1.2f);
+                        t.Kill(false);
+                        GameManager.Instance.TakedownCount++;
+                        Noise.Emit(transform.position, a.noise, NoiseKind.Rifle);
+                        Barks.Say(this, "shot");
+                    });
+                    break;
+                }
+                case AbilityKind.Shout:
+                    Stop();
+                    BeginAction(a.useTime, true, transform.position + transform.forward, () =>
+                    {
+                        Noise.Emit(transform.position, a.radius, NoiseKind.Shout);
+                        cooldowns[i] = a.cooldown;
+                    });
+                    break;
+                case AbilityKind.ThrowBlind:
+                case AbilityKind.Clock:
+                {
+                    Vector3 p = o.point;
+                    if (Flat(p) > a.range)
+                    {
+                        repathTimer -= Time.deltaTime;
+                        if (repathTimer <= 0f || !agent.hasPath) { SetDestination(p); repathTimer = 0.3f; }
+                        return;
+                    }
+                    Stop();
+                    BeginAction(a.useTime, a.kind == AbilityKind.ThrowBlind, p, () =>
+                    {
+                        cooldowns[i] = a.cooldown;
+                        UseAmmo(i);
+                        if (a.kind == AbilityKind.ThrowBlind)
+                        {
+                            NoiseRing.Spawn(p, a.radius, NoiseKind.Scuffle, new Color(0.8f, 0.55f, 1f));
+                            foreach (var e in GameManager.Instance.Enemies)
+                                if (e != null && !e.IsDown && FlatBetween(e.transform.position, p) <= a.radius) e.Blind(4.5f);
+                            Barks.Say(this, "blind");
+                        }
+                        else
+                        {
+                            AlarmClock.Spawn(p, 5f, a.radius);
+                            Barks.Say(this, "clock");
+                        }
+                    });
+                    break;
+                }
+                case AbilityKind.Lockpick:
+                {
+                    var door = o.interactable as LockedDoor;
+                    if (door == null || !door.IsLocked) { CurrentOrder = default; return; }
+                    UpdateApproach(door.InteractPosition, 1.1f, () =>
+                    {
+                        BeginAction(a.useTime, false, door.transform.position, () =>
+                        {
+                            door.Unlock();
+                            Barks.Say(this, "lockpick");
+                        });
+                    });
+                    break;
+                }
+            }
+        }
+
+        void UseAmmo(int i) { if (ammo[i] > 0) ammo[i]--; }
+
+        void UpdateApproach(Vector3 target, float reach, Action onReach)
+        {
+            if (Flat(target) <= reach)
             {
                 Stop();
                 onReach();
@@ -245,66 +434,40 @@ namespace IstanbulGolgeleri
         }
 
         // ---------------- Eylemler ----------------
-        void BeginAction(OrderType type, float time)
+        void BeginAction(float time, bool stands, Vector3 face, Action onComplete)
         {
-            pendingAction = type;
-            actionTimer = actionTotal = time;
+            actionTimer = actionTotal = Mathf.Max(0.05f, time);
+            pendingStands = stands;
+            pendingComplete = onComplete;
+            faceTarget = face; hasFace = true;
             CurrentOrder = default;
         }
 
         void CompleteAction()
         {
             actionTimer = 0f;
-            var type = pendingAction;
-            pendingAction = OrderType.None;
-            var gm = GameManager.Instance;
-            switch (type)
-            {
-                case OrderType.Takedown:
-                    if (pendingTarget != null && !pendingTarget.IsDown)
-                    {
-                        Vector3 d = pendingTarget.transform.position - transform.position; d.y = 0f;
-                        if (d.magnitude <= 1.9f)
-                        {
-                            if (pendingLethal) pendingTarget.Kill(false); else pendingTarget.KnockOut();
-                            gm.TakedownCount++;
-                            Noise.Emit(pendingTarget.transform.position, pendingLethal ? lethalNoise : knockoutNoise,
-                                       pendingLethal ? NoiseKind.Kill : NoiseKind.Scuffle);
-                        }
-                    }
-                    break;
-                case OrderType.Shout:
-                    Noise.Emit(transform.position, shoutRadius, NoiseKind.Shout);
-                    ShoutCooldownLeft = shoutCooldown;
-                    break;
-                case OrderType.Interact:
-                    if (pendingInteractable != null && pendingInteractable.CanUse(this)) pendingInteractable.Use(this);
-                    break;
-                case OrderType.PickUp:
-                    if (pendingTarget != null && pendingTarget.IsDown && pendingTarget.CarriedBy == null)
-                    {
-                        Carrying.Add(pendingTarget);
-                        pendingTarget.PickUpBy(this);
-                        UpdateSpeed();
-                    }
-                    break;
-            }
-            pendingTarget = null;
-            pendingInteractable = null;
+            hasFace = false;
+            var c = pendingComplete;
+            pendingComplete = null;
+            pendingStands = false;
+            c?.Invoke();
         }
 
         public void DropAll()
         {
             if (Carrying.Count == 0) return;
+            bool hidden = false;
             for (int i = 0; i < Carrying.Count; i++)
             {
                 var e = Carrying[i];
                 if (e == null) continue;
                 Vector3 p = transform.position + transform.right * (i == 0 ? 0.6f : -0.6f) - transform.forward * 0.4f;
                 e.DropAt(p);
+                hidden |= e.Hidden;
             }
             Carrying.Clear();
             UpdateSpeed();
+            if (hidden) Barks.Say(this, "hidden");
         }
 
         // ---------------- Hasar ----------------
@@ -326,18 +489,22 @@ namespace IstanbulGolgeleri
         // ---------------- Kayıt ----------------
         public UnitSave Capture()
         {
-            var s = new UnitSave { name = displayName, pos = transform.position, yaw = transform.eulerAngles.y, hp = Health, crouched = Crouched, shoutCd = ShoutCooldownLeft };
+            var s = new UnitSave { name = displayName, pos = transform.position, yaw = transform.eulerAngles.y, hp = Health, crouched = Crouched };
+            s.cooldowns.AddRange(cooldowns);
+            s.ammo.AddRange(ammo);
             foreach (var e in Carrying) if (e != null) s.carrying.Add(e.id);
             return s;
         }
 
         public void Restore(UnitSave s, GameManager gm)
         {
-            actionTimer = 0f; pendingAction = OrderType.None; pendingTarget = null; pendingInteractable = null;
+            actionTimer = 0f; pendingComplete = null; pendingStands = false; hasFace = false;
             CurrentOrder = default;
-            Health = s.hp; IsDead = Health <= 0; ShoutCooldownLeft = s.shoutCd;
-            if (Crouched != s.crouched) ToggleCrouch();
-            if (model != null && !IsDead) { model.localRotation = Quaternion.identity; model.localPosition = new Vector3(0f, Crouched ? 0.62f : 1f, 0f); }
+            Health = s.hp; IsDead = Health <= 0;
+            for (int i = 0; i < cooldowns.Length && i < s.cooldowns.Count; i++) cooldowns[i] = s.cooldowns[i];
+            for (int i = 0; i < ammo.Length && i < s.ammo.Count; i++) ammo[i] = s.ammo[i];
+            Crouched = s.crouched;
+            if (model != null && !IsDead) { model.localRotation = Quaternion.identity; ApplyPose(); }
             transform.rotation = Quaternion.Euler(0f, s.yaw, 0f);
             if (agent != null) { agent.enabled = true; agent.Warp(s.pos); agent.ResetPath(); }
             else transform.position = s.pos;
@@ -352,6 +519,9 @@ namespace IstanbulGolgeleri
         }
 
         // ---------------- Yardımcılar ----------------
+        float Flat(Vector3 p) { Vector3 d = p - transform.position; d.y = 0f; return d.magnitude; }
+        static float FlatBetween(Vector3 a, Vector3 b) { Vector3 d = a - b; d.y = 0f; return d.magnitude; }
+
         void UpdateSpeed()
         {
             if (agent == null) return;

@@ -1,8 +1,17 @@
-# Demo Prototip v0.1: "Rıhtım Testi"
+# Demo Prototip v0.2: "Rıhtım Testi · Üçlü"
 
-Gri kutu test haritası. Amaç: *"Haldun ile bir muhafız grubunu geçmek eğlenceli mi?"*
+Gri kutu test haritası. v0.1'deki tek karakterli temel oynanışın üstüne **Leyla ve Hilmi** eklendi: üç karakterin yeteneklerini birleştirmek ve çok karakterli Plan Modu.
 
-**Derleme durumu:** Unity 6.3 LTS (6000.3.29f1) kütüphaneleriyle derlendi: eski Input Manager, yeni Input System ve editör aracı için **0 hata, 0 uyarı**. Ek paket gerekmez: NavMesh oyun başında kodla pişirilir, arayüz Unity'nin yerleşik IMGUI'si ile çizilir.
+**Derleme durumu:** Unity 6.3 LTS (6000.3.29f1) kütüphaneleriyle derlendi: eski Input Manager, yeni Input System ve editör aracı için **0 hata, 0 uyarı**. Ek paket gerekmez.
+
+**v0.2'de yeni:**
+- **Leyla:** şapka iğnesi (hızlı öldürme), kloroform (bayıltma), kolonya (3 m içindekileri 4,5 sn kör eder)
+- **Hilmi:** Mauser (18 m, 3 mermi, sesi duyanları atış yerine çeker), çalar saat (5 sn sonra çalar, duyanlar gelir), maymuncuk
+- **Depoda kilitli arka kapı:** sadece Hilmi açabilir, alternatif giriş
+- **Çok karakterli Plan Modu:** zamanı durdur, her karaktere bir emir ver, Space ile hepsi aynı anda
+- **Oyun içi konuşmalar:** karakterler olaylara kendi sesleriyle tepki verir. Muhafıza 8 m'den yakınken fısıldarlar, 3 m'den yakınken susarlar. Boşta arada bir sohbet ederler
+- **Kontroller Desperados düzenine geçti:** karakterler 1/2/3, yetenekler A/S/D, kamera ok tuşları ve ekran kenarı
+- **Bitiş:** belgeyi alıp **üç kişinin birlikte** kayığa ulaşması gerekir
 
 ## Kurulum
 1. Unity Hub ile `taktik-oyun/IstanbulGolgeleri` konumunda **Universal 3D** şablonuyla proje oluştur ve GitHub'a gönder. Bundan sonra kodu projenin içine ben yerleştiririm, sen sadece GitHub Desktop'tan **Pull** yaparsın.
@@ -16,22 +25,29 @@ Depodaki **sevk defterini** al ve iskelenin ucundaki **yeşil çıkış alanına
 ## Kontroller
 | Tuş | İşlev |
 |---|---|
+| 1 / 2 / 3 | Haldun / Leyla / Hilmi seç (iki kez bas: kamerayı odakla) · Tab: sıradaki |
 | Sol tık | Yürü / etkileşim / ceset al |
 | Shift + sol tık | Koş (ayak sesi çıkarır!) |
-| 1 | **Kanca**: öldürücü, subay dahil |
-| 2 | **Kapış**: bayıltma (45 sn sonra ayılır, subaylara işlemez) |
-| 3 | **Nara**: halkadaki muhafızlar sesi araştırmaya gelir |
+| A / S / D | Seçili karakterin yetenekleri (hedefe tıkla; Nara için tuşa ikinci kez bas) |
 | C | Çömel / kalk |
-| E | Ceset taşı / bırak (en fazla 2) |
-| Space | **Plan Modu**: zaman durur, emir ver, Space ile uygula |
+| E | Ceset taşı / bırak (Haldun 2, diğerleri 1) |
+| Space | **Plan Modu**: zaman durur, her karaktere bir emir, Space ile hepsi aynı anda |
 | F5 / K · F9 / L | Hızlı kayıt / hızlı yükle |
-| WASD · Z / X · tekerlek · orta tuş | Kamera: kaydır · döndür · yakınlaştır · sürükle |
-| F | Kamerayı Haldun'a odakla |
-| V | Tüm koniler / sadece fare altındaki |
-| H | Yardım |
+| Ok tuşları · ekran kenarı · orta tuş | Kamerayı kaydır |
+| Z / X · tekerlek · G | Döndür · yakınlaştır · seçiliye odakla |
+| V · H | Koniler · yardım |
 | Sağ tık / Esc | İptal |
 
+| Karakter | A | S | D | Not |
+|---|---|---|---|---|
+| **Haldun** | Kanca (subaylar dahil) | Kapış (bayılt) | Nara (sese çek) | 2 ceset taşır, en dayanıklı |
+| **Leyla** | Şapka iğnesi | Kloroform | Kolonya (kör eder) | En hızlı, en kırılgan |
+| **Hilmi** | Mauser (3 mermi) | Çalar saat | Maymuncuk | Yavaş, yakın dövüş yok |
+
 ## Haritada denenecek çözümler
+- **Arka kapı:** Hilmi depo güney duvarındaki kilitli kapıyı açar, ekip nöbetçinin hiç görmediği yerden girer.
+- **Kombinasyon:** Leyla kolonyayla iki muhafızı kör eder, Haldun ikisini de indirir. Ya da Hilmi'nin çalar saati muhafızı çekerken Leyla arkadan yaklaşır.
+- **Plan Modu:** birbirini gören iki muhafızı aynı anda indir. Örneğin Hilmi biri tüfekle, Haldun diğerini kancayla.
 - **Gizlice geçmek:** çizgili bölgede çömel, sandık arkasından ilerle, çuval yığınına saklan.
 - **Etkisiz hâle getirip saklamak:** arkadan yaklaş, kanca ya da kapış kullan, cesedi çuvala, boş sandığa ya da **suya** bırak.
 - **Dikkat dağıtmak:** nara at, muhafız sese gelirken pusu kur.

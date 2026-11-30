@@ -111,8 +111,26 @@ namespace IstanbulGolgeleri.EditorTools
             var gm = gmGo.AddComponent<GameManager>();
             gm.navBoundsCenter = new Vector3(0f, 2f, 6f);
             gm.navBoundsSize = new Vector3(70f, 14f, 60f);
+            gm.objectiveText = "Depodaki sevk defterini al ve üç kişi birlikte iskeledeki kayığa ulaşın.";
 
-            var player = BuildPlayer(new Vector3(-26f, 0f, 9f));
+            var player = BuildPlayer("Haldun", "Yüzbaşı · Lider", new Color(0.88f, 0.48f, 0.22f), new Vector3(-26f, 0f, 9f), 4, 3.5f, 2.0f, 2.8f, 2, new List<AbilityDef>
+            {
+                new AbilityDef { name = "Kanca", kind = AbilityKind.MeleeLethal, useTime = 0.7f, noise = 2f, range = 1.25f, worksOnElite = true, description = "Yakın dövüş öldürme. Subayları da indirebilen tek kişi." },
+                new AbilityDef { name = "Kapış", kind = AbilityKind.MeleeKnockout, useTime = 1.3f, noise = 1.5f, range = 1.25f, description = "Boğarak bayıltır. 45 sn sonra ayılır. Subaya işlemez." },
+                new AbilityDef { name = "Nara", kind = AbilityKind.Shout, useTime = 0.4f, radius = 9f, cooldown = 6f, description = "Halkadaki muhafızlar sesi araştırmaya gelir. Subay sadece başını çevirir." },
+            });
+            BuildPlayer("Leyla", "Gölge · İstihbarat", new Color(0.7f, 0.42f, 0.85f), new Vector3(-27.2f, 0f, 7.4f), 3, 4.0f, 2.4f, 1.8f, 1, new List<AbilityDef>
+            {
+                new AbilityDef { name = "Şapka İğnesi", kind = AbilityKind.MeleeLethal, useTime = 0.45f, noise = 1.2f, range = 1.25f, description = "Hızlı ve sessiz öldürme. Subaya işlemez." },
+                new AbilityDef { name = "Kloroform", kind = AbilityKind.MeleeKnockout, useTime = 1.0f, noise = 0.8f, range = 1.25f, description = "Sessizce bayıltır. 45 sn sonra ayılır." },
+                new AbilityDef { name = "Kolonya", kind = AbilityKind.ThrowBlind, useTime = 0.35f, range = 10f, radius = 3f, cooldown = 10f, description = "Fırlatılır: 3 m içindeki muhafızlar 4.5 sn kör olur (subaylar dahil)." },
+            });
+            BuildPlayer("Hilmi", "Nişancı · Teknisyen", new Color(0.25f, 0.72f, 0.66f), new Vector3(-27.6f, 0f, 10.8f), 3, 3.0f, 1.8f, 1.6f, 1, new List<AbilityDef>
+            {
+                new AbilityDef { name = "Mauser", kind = AbilityKind.Rifle, useTime = 0.6f, range = 18f, noise = 9f, cooldown = 2.5f, ammo = 3, description = "Uzaktan öldürür. 3 mermi. Ses duyanları atış yerine çeker. Subay zırhlı." },
+                new AbilityDef { name = "Çalar Saat", kind = AbilityKind.Clock, useTime = 0.6f, range = 10f, radius = 7f, cooldown = 12f, description = "Yere kurulur, 5 sn sonra çalar: duyanlar o noktaya gelir." },
+                new AbilityDef { name = "Maymuncuk", kind = AbilityKind.Lockpick, useTime = 2f, description = "Kilitli kapıları açar." },
+            });
 
             var camRig = new GameObject("Kamera");
             var camGo = new GameObject("Main Camera");
@@ -159,7 +177,19 @@ namespace IstanbulGolgeleri.EditorTools
             var root = new GameObject("Depo").transform; root.SetParent(world);
             string m = "Duvar"; Color c = new Color(0.68f, 0.6f, 0.5f);
             float h = 4f, t = 0.4f;
-            Box(root, "Depo_Duvar_Guney", new Vector3(-16f, h / 2f, -18f), new Vector3(12f, h, t), m, c);
+            // güney duvarında kilitli arka kapı (x -15..-13): Hilmi'nin maymuncuğuyla alternatif giriş
+            Box(root, "Depo_Duvar_Guney_Bati", new Vector3(-18.5f, h / 2f, -18f), new Vector3(7f, h, t), m, c);
+            Box(root, "Depo_Duvar_Guney_Dogu", new Vector3(-11.5f, h / 2f, -18f), new Vector3(3f, h, t), m, c);
+            Box(root, "Depo_ArkaKapi_Ustu", new Vector3(-14f, h - 0.6f, -18f), new Vector3(2f, 1.2f, t), m, c);
+            var doorRoot = new GameObject("Depo_Arka_Kapi"); doorRoot.transform.SetParent(root);
+            doorRoot.transform.position = new Vector3(-14f, 0f, -18f);
+            var leaf = Box(doorRoot.transform, "Kapi_Kanadi", new Vector3(-14f, 1.4f, -18f), new Vector3(2f, 2.8f, 0.25f), "Kapi", new Color(0.32f, 0.2f, 0.12f));
+            leaf.isStatic = false;
+            var dobs = leaf.AddComponent<NavMeshObstacle>(); dobs.carving = true; dobs.size = Vector3.one;
+            var door = doorRoot.AddComponent<LockedDoor>();
+            door.id = "depo_arka_kapi"; door.label = "Kilidi aç (maymuncuk)"; door.useTime = 2f; door.doorLeaf = leaf.transform;
+            var dip = new GameObject("KapiNoktasi").transform; dip.SetParent(doorRoot.transform); dip.position = new Vector3(-14f, 0f, -19.2f);
+            door.interactPoint = dip;
             Box(root, "Depo_Duvar_Bati", new Vector3(-22f, h / 2f, -12f), new Vector3(t, h, 12f), m, c);
             Box(root, "Depo_Duvar_Dogu", new Vector3(-10f, h / 2f, -12f), new Vector3(t, h, 12f), m, c);
             Box(root, "Depo_Duvar_Kuzey_Bati", new Vector3(-19.5f, h / 2f, -6f), new Vector3(5f, h, t), m, c);
@@ -249,24 +279,26 @@ namespace IstanbulGolgeleri.EditorTools
             Object.DestroyImmediate(mark.GetComponent<Collider>());
         }
 
-        static GameObject BuildPlayer(Vector3 pos)
+        static GameObject BuildPlayer(string name, string role, Color color, Vector3 pos, int hp, float walk, float crouch, float carry, int capacity, List<AbilityDef> abilities)
         {
-            var go = new GameObject("Haldun");
+            var go = new GameObject(name);
             go.transform.position = pos;
             go.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
-            go.layer = IgnoreRaycast;
             var col = go.AddComponent<CapsuleCollider>(); col.height = 1.8f; col.radius = 0.35f; col.center = new Vector3(0f, 0.9f, 0f);
             var agent = go.AddComponent<NavMeshAgent>();
             agent.radius = 0.35f; agent.height = 1.8f; agent.enabled = false;
-            var model = Body(go.transform, "Govde", new Color(0.88f, 0.48f, 0.22f));
+            var model = Body(go.transform, "Govde", color);
             var u = go.AddComponent<PlayerUnit>();
-            u.displayName = "Haldun"; u.role = "Yüzbaşı · Lider"; u.model = model;
-            // semer işareti (sırttaki hamal semeri)
-            var saddle = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.DestroyImmediate(saddle.GetComponent<Collider>());
-            saddle.name = "Semer"; saddle.transform.SetParent(model, false);
-            saddle.transform.localScale = new Vector3(0.7f, 0.5f, 0.25f); saddle.transform.localPosition = new Vector3(0f, 0.25f, -0.35f);
-            saddle.GetComponent<Renderer>().sharedMaterial = Mat("Semer", new Color(0.45f, 0.33f, 0.2f));
+            u.displayName = name; u.role = role; u.color = color; u.model = model; u.maxHealth = hp;
+            u.walkSpeed = walk; u.crouchSpeed = crouch; u.carrySpeed = carry; u.carryCapacity = capacity; u.runSpeed = walk * 1.7f;
+            u.abilities = abilities;
+            string accessory = name == "Haldun" ? "Semer" : name == "Leyla" ? "CanSapka" : "Fes";
+            var acc = GameObject.CreatePrimitive(name == "Hilmi" ? PrimitiveType.Cylinder : PrimitiveType.Cube);
+            Object.DestroyImmediate(acc.GetComponent<Collider>());
+            acc.name = accessory; acc.transform.SetParent(model, false);
+            if (name == "Haldun") { acc.transform.localScale = new Vector3(0.7f, 0.5f, 0.25f); acc.transform.localPosition = new Vector3(0f, 0.25f, -0.35f); acc.GetComponent<Renderer>().sharedMaterial = Mat("Semer", new Color(0.45f, 0.33f, 0.2f)); }
+            else if (name == "Leyla") { acc.transform.localScale = new Vector3(0.62f, 0.14f, 0.62f); acc.transform.localPosition = new Vector3(0f, 1.02f, 0f); acc.GetComponent<Renderer>().sharedMaterial = Mat("Sapka", new Color(0.25f, 0.15f, 0.3f)); }
+            else { acc.transform.localScale = new Vector3(0.35f, 0.12f, 0.35f); acc.transform.localPosition = new Vector3(0f, 1.05f, 0f); acc.GetComponent<Renderer>().sharedMaterial = Mat("FesKirmizi", new Color(0.7f, 0.15f, 0.12f)); }
             SetLayerRecursive(go, IgnoreRaycast);
             return go;
         }

@@ -12,7 +12,8 @@ namespace IstanbulGolgeleri
         public float yaw;
         public int hp;
         public bool crouched;
-        public float shoutCd;
+        public List<float> cooldowns = new List<float>();
+        public List<int> ammo = new List<int>();
         public List<string> carrying = new List<string>();
     }
 
@@ -34,6 +35,7 @@ namespace IstanbulGolgeleri
         public Vector3 investigatePoint;
         public float lookTimer;
         public float baseYaw;
+        public float blind;
     }
 
     [Serializable]
@@ -57,6 +59,15 @@ namespace IstanbulGolgeleri
         public List<UnitSave> units = new List<UnitSave>();
         public List<EnemySave> enemies = new List<EnemySave>();
         public List<InteractableSave> interactables = new List<InteractableSave>();
+        public List<ClockSave> clocks = new List<ClockSave>();
+    }
+
+    [Serializable]
+    public class ClockSave
+    {
+        public Vector3 pos;
+        public float timer;
+        public float radius;
     }
 
     /// <summary>
@@ -74,6 +85,7 @@ namespace IstanbulGolgeleri
             };
             foreach (var p in gm.Players) if (p != null) d.units.Add(p.Capture());
             foreach (var e in gm.Enemies) if (e != null) d.enemies.Add(e.Capture());
+            foreach (var c in UnityEngine.Object.FindObjectsByType<AlarmClock>(FindObjectsSortMode.None)) d.clocks.Add(c.Capture());
             foreach (var it in UnityEngine.Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 d.interactables.Add(new InteractableSave { id = it.id, flag = it.StateFlag });
             return JsonUtility.ToJson(d);
@@ -96,6 +108,9 @@ namespace IstanbulGolgeleri
                 var p = gm.FindPlayer(s.name);
                 if (p != null) p.Restore(s, gm);
             }
+
+            foreach (var c in UnityEngine.Object.FindObjectsByType<AlarmClock>(FindObjectsSortMode.None)) UnityEngine.Object.Destroy(c.gameObject);
+            foreach (var c in d.clocks) AlarmClock.Spawn(c.pos, c.timer, c.radius);
 
             var items = UnityEngine.Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (var s in d.interactables)

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace IstanbulGolgeleri
 {
-    public enum NoiseKind { Footstep, Shout, Scuffle, Kill, Crash, Gunshot }
+    public enum NoiseKind { Footstep, Shout, Scuffle, Kill, Crash, Gunshot, Rifle, Clock }
 
     /// <summary>Tek ses olayı: her şey bunu kullanır. Duyan muhafızlar tepki verir, ses görünür halka olarak çizilir.</summary>
     public static class Noise
@@ -32,6 +32,12 @@ namespace IstanbulGolgeleri
 
         public static void Spawn(Vector3 pos, float radius, NoiseKind kind)
         {
+            Color c = kind == NoiseKind.Gunshot || kind == NoiseKind.Kill || kind == NoiseKind.Rifle ? new Color(1f, 0.55f, 0.45f) : new Color(0.45f, 0.7f, 1f);
+            Spawn(pos, radius, kind, c);
+        }
+
+        public static void Spawn(Vector3 pos, float radius, NoiseKind kind, Color c)
+        {
             var go = new GameObject("SesHalkasi");
             go.transform.position = new Vector3(pos.x, pos.y + 0.08f, pos.z);
             var ring = go.AddComponent<NoiseRing>();
@@ -43,7 +49,6 @@ namespace IstanbulGolgeleri
             ring.lr.widthMultiplier = 0.08f;
             ring.lr.material = GameManager.LineMaterial;
             ring.lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Color c = kind == NoiseKind.Gunshot || kind == NoiseKind.Kill ? new Color(1f, 0.55f, 0.45f) : new Color(0.45f, 0.7f, 1f);
             ring.lr.startColor = c; ring.lr.endColor = c;
             ring.UpdateRing(0f);
         }
