@@ -644,11 +644,11 @@ namespace IstanbulGolgeleri.EditorTools
             return new List<IntroSequence.Shot>
             {
                 // 1 · Haliç, geniş: kayık karanlıkta süzülür, uzakta Galata'nın ışıkları
-                new IntroSequence.Shot { duration = 6.5f, caption = "17 Mart 1920. Gece. Haliç.", hide = playersHidden,
-                    from = BoatA + new Vector3(-10f, 7f, -12f), to = BoatA + new Vector3(-4f, 4.5f, -2f) + fwd * 4f, lookFrom = BoatA, lookTo = BoatA + fwd * 9f,
-                    mover = boat, moverFrom = BoatA, moverTo = BoatB },
+                new IntroSequence.Shot { duration = 7f, caption = "17 Mart 1920. Gece. Haliç.", hide = playersHidden, fovFrom = 42f, fovTo = 34f, handheld = 0.15f,
+                    from = BoatA + new Vector3(-14f, 9f, -16f), to = BoatA + side * -6f + new Vector3(0f, 3.2f, 0f) + fwd * 6f, lookFrom = BoatA, lookTo = BoatB,
+                    track = boat, trackOffset = new Vector3(0f, -0.3f, 0f), mover = boat, moverFrom = BoatA, moverTo = BoatB },
                 // 2 · Kayıkta: Yorgo kürek çeker, Hilmi ve Haldun konuşur
-                new IntroSequence.Shot { duration = 15f,
+                new IntroSequence.Shot { duration = 15f, followMover = true, fovFrom = 32f, fovTo = 30f, handheld = 0.5f,
                     from = BoatB + side * 3.2f + fwd * 1.2f + new Vector3(0f, 0.9f, 0f), to = BoatB + side * 2.4f + fwd * 0.2f + new Vector3(0f, 0.7f, 0f),
                     lookFrom = BoatB + fwd * 0.4f + new Vector3(0f, -0.1f, 0f), lookTo = BoatB + fwd * 0.6f + new Vector3(0f, -0.2f, 0f),
                     mover = boat, moverFrom = BoatB, moverTo = BoatB + fwd * 2.5f,
@@ -659,7 +659,7 @@ namespace IstanbulGolgeleri.EditorTools
                                     "Bu gece sokağa çıkma yasağı var, Haldun. Galata askerle dolu.",
                                     "O zaman karanlık bizim." } },
                 // 3 · Gazze, 1917: Hasan çadıra girer, haritaya eğilmiş yüzbaşıya rapor verir
-                new IntroSequence.Shot { duration = 9f, caption = "Gazze, 1917.",
+                new IntroSequence.Shot { duration = 9f, caption = "Gazze, 1917.", fovFrom = 34f, fovTo = 30f, handheld = 0.4f,
                     from = G + new Vector3(-3.6f, 1.9f, -4.6f), to = G + new Vector3(-2.2f, 1.6f, -2.4f), lookFrom = G + new Vector3(0.6f, 1.1f, -0.6f), lookTo = G + new Vector3(0.4f, 1.2f, 0.6f),
                     moves = new[] { new IntroSequence.ActorMove { actor = gHasan, from = G + new Vector3(1.8f, 0f, -4.2f), to = G + new Vector3(1.1f, 0f, -0.5f), start = 0.2f, end = 2.6f, setYawAfter = true, yawAfter = -32f } },
                     speakers = new[] { "", "Çavuş Hasan", "Yüzbaşı Haldun", "Çavuş Hasan" },
@@ -667,12 +667,16 @@ namespace IstanbulGolgeleri.EditorTools
                                     "Yüzbaşım, keşif kolu sol kanatta hareket görmüş...",
                                     "Abartıyorlar. Plan değişmiyor.",
                                     "Emredersiniz, Yüzbaşım." } },
-                // 4 · Karaköy iskelesi: kayık yanaşır, iskelede biri bekliyor
-                new IntroSequence.Shot { duration = 6f, caption = "Karaköy iskelesi. Biri onları bekliyor.",
+                // 4 · Kuruluş çekimi: sudan Galata, kulenin önünde gemi projektörü taranıyor
+                new IntroSequence.Shot { duration = 6f, caption = "Galata. Sokağa çıkma yasağı.", fovFrom = 26f, fovTo = 22f, handheld = 0.2f,
+                    from = BoatB + fwd * 3f + new Vector3(0f, 0.6f, 0f) - side * 1.5f, to = BoatB + fwd * 6f + new Vector3(0f, 0.9f, 0f) - side * 1.2f,
+                    lookFrom = new Vector3(30f, 14f, 42f), lookTo = new Vector3(26f, 10f, 40f), mover = boat, moverFrom = BoatB + fwd * 2.5f, moverTo = BoatB + fwd * 5f },
+                // 5 · Karaköy iskelesi: kayık yanaşır, iskelede biri bekliyor (tele, omuz üstü)
+                new IntroSequence.Shot { duration = 6f, caption = "Karaköy iskelesi. Biri onları bekliyor.", fovFrom = 24f, fovTo = 27f, handheld = 0.35f, track = boat, trackOffset = new Vector3(0f, -0.2f, 0f),
                     from = lp + new Vector3(1.2f, 2.2f, 2.6f), to = lp + new Vector3(0.6f, 1.9f, 1.6f), lookFrom = BoatC - fwd * 9f, lookTo = BoatC,
-                    show = new[] { leyla.model.gameObject }, mover = boat, moverFrom = BoatB + fwd * 2.5f, moverTo = BoatC },
-                // 5 · İskelede üçü: Leyla katılır
-                new IntroSequence.Shot { duration = 17f, hide = new[] { boatHaldun.gameObject, boatHilmi.gameObject }, show = playersHidden,
+                    show = new[] { leyla.model.gameObject }, mover = boat, moverFrom = BoatB + fwd * 5f, moverTo = BoatC },
+                // 6 · İskelede üçü: Leyla katılır (çekim / karşı çekim)
+                new IntroSequence.Shot { duration = 17f, handheld = 0.45f, hide = new[] { boatHaldun.gameObject, boatHilmi.gameObject }, show = playersHidden,
                     from = trio + new Vector3(-3.6f, 1.7f, 1.6f), to = trio + new Vector3(-2.8f, 1.6f, 0.6f), lookFrom = trio + new Vector3(0f, 1.3f, 0f), lookTo = trio + new Vector3(0.2f, 1.25f, -0.2f),
                     speakers = new[] { "Leyla", "Haldun", "Leyla", "Hilmi", "Haldun" },
                     lines = new[] { "Haldun Bey. Baskını haber veren mektubu ben yazdım.",
@@ -680,8 +684,8 @@ namespace IstanbulGolgeleri.EditorTools
                                     "Biliyorum. Bu yüzden buradayım. Sevk defterleri Fransızca tutuluyor, okuyabilen biri lazım size.",
                                     "Bir tercüman, bir saatçi, bir hamal kâhyası. Galata'yı bu mu alacak?",
                                     "Bu gece alacak. Üçümüz." } },
-                // 6 · Oyun kamerasına iniş
-                new IntroSequence.Shot { duration = 4f, from = trio + new Vector3(-6f, 3f, -6f), to = isoPos, lookFrom = trio + new Vector3(0f, 1.2f, 0f), lookTo = Start },
+                // 7 · Oyun kamerasına iniş: üçünü kadrajda tutarak yükselir
+                new IntroSequence.Shot { duration = 4.5f, fovFrom = 34f, fovTo = 30f, handheld = 0f, from = trio + new Vector3(-6f, 3f, -6f), to = isoPos, lookFrom = trio + new Vector3(0f, 1.2f, 0f), lookTo = Start },
             };
         }
     }

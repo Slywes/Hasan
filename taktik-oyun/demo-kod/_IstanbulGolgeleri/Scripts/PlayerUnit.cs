@@ -149,6 +149,8 @@ namespace IstanbulGolgeleri
         public bool Running { get; private set; }
         public Order CurrentOrder { get; private set; }
         public float ActionProgress => actionTotal > 0f ? 1f - actionTimer / actionTotal : 0f;
+        /// <summary>Yakın dövüş eyleminin kurbanı (animasyon senkronu: kurban saldırganla birlikte tepki verir).</summary>
+        public Enemy ActionVictim { get; private set; }
         public bool InAction => actionTimer > 0f;
         public readonly List<Enemy> Carrying = new List<Enemy>();
 
@@ -531,7 +533,7 @@ namespace IstanbulGolgeleri
                         var ctx = ContextFor(a, t, transform.position);
                         Vector3 hidePos = transform.position;
                         // Pusuda karakter saklandığı yerden çıkmaz: eylem boyunca görünmez kalır.
-                        ActionPose = lethal ? "stab" : "choke"; BeginAction(a.useTime * ContextTime(ctx), ctx != TakedownContext.Ambush, t.transform.position, () =>
+                        ActionPose = lethal ? "stab" : "choke"; ActionVictim = t; BeginAction(a.useTime * ContextTime(ctx), ctx != TakedownContext.Ambush, t.transform.position, () =>
                         {
                             if (t.IsDown || Flat(t.transform.position) > (ctx == TakedownContext.FromAbove ? 5f : a.range + 1.2f)) return;
                             if (ctx == TakedownContext.FromAbove)
@@ -811,6 +813,7 @@ namespace IstanbulGolgeleri
             var c = pendingComplete;
             pendingComplete = null;
             ActionPose = null;
+            ActionVictim = null;
             pendingStands = false;
             c?.Invoke();
         }
@@ -864,7 +867,7 @@ namespace IstanbulGolgeleri
 
         public void Restore(UnitSave s, GameManager gm)
         {
-            actionTimer = 0f; pendingComplete = null; pendingStands = false; hasFace = false;
+            actionTimer = 0f; pendingComplete = null; pendingStands = false; hasFace = false; ActionVictim = null;
             CurrentOrder = default;
             Health = s.hp; IsDead = Health <= 0;
             for (int i = 0; i < cooldowns.Length && i < s.cooldowns.Count; i++) cooldowns[i] = s.cooldowns[i];

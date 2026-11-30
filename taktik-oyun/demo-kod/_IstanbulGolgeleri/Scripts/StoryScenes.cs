@@ -33,6 +33,8 @@ namespace IstanbulGolgeleri
         float phaseT;
         GUIStyle nameSt, textSt, hintSt;
         Action onDone;
+        // v1.5 çekim dili: konuşana kesme
+        bool cutValid; CineCam.Kind cutKind; float cutSide = 1f; Mannequin cutSpeaker, cutListener;
 
         static readonly Dictionary<string, Color> colors = new Dictionary<string, Color>
         {
@@ -76,8 +78,22 @@ namespace IstanbulGolgeleri
             }
             if (phase == 1)
             {
-                iso.transform.position = Vector3.Lerp(iso.transform.position, closePos + new Vector3(Mathf.Sin(Time.unscaledTime * 0.3f), 0f, 0f) * 0.4f, 1f - Mathf.Exp(-1.5f * dt));
                 t += dt;
+                if (cutValid && cutSpeaker != null)
+                {
+                    CineCam.Frame(cutSpeaker, cutListener, cutKind, cutSide, out var cp, out var cl, out var cf);
+                    float lp = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / Mathf.Max(0.5f, curDur)));
+                    cp = Vector3.Lerp(cp, cp + (cl - cp).normalized * 0.3f, lp);
+                    iso.transform.position = cp;
+                    iso.transform.rotation = Quaternion.LookRotation(cl - cp) * CineCam.Handheld(0.3f, index);
+                    if (iso.cam != null) iso.cam.fieldOfView = cf;
+                }
+                else
+                {
+                    iso.transform.position = Vector3.Lerp(iso.transform.position, closePos + new Vector3(Mathf.Sin(Time.unscaledTime * 0.3f), 0f, 0f) * 0.4f, 1f - Mathf.Exp(-1.5f * dt));
+                    iso.transform.rotation = Quaternion.Slerp(iso.transform.rotation, closeRot, 1f - Mathf.Exp(-4f * dt));
+                    if (iso.cam != null) iso.cam.fieldOfView = Mathf.Lerp(iso.cam.fieldOfView, iso.fieldOfView, 1f - Mathf.Exp(-4f * dt));
+                }
                 bool next = GameInput.Down(GKey.Space) || GameInput.Down(GKey.Enter) || GameInput.LeftDown;
                 if (GameInput.Down(GKey.Escape)) { index = lines.Count; }
                 else if (next || t >= curDur) { index++; t = 0f; if (index < lines.Count) Babble(); }
@@ -89,6 +105,7 @@ namespace IstanbulGolgeleri
             float kb = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(phaseT / 0.8f));
             iso.transform.position = Vector3.Lerp(fromPos, backPos, kb);
             iso.transform.rotation = Quaternion.Slerp(fromRot, backRot, kb);
+            if (iso.cam != null) iso.cam.fieldOfView = Mathf.Lerp(iso.cam.fieldOfView, iso.fieldOfView, kb);
             if (phaseT >= 0.8f) Finish();
         }
 
@@ -97,16 +114,34 @@ namespace IstanbulGolgeleri
             if (lines == null || index >= lines.Count) return;
             var l = lines[index];
             curDur = l.duration;
+            ChooseCut(l.speaker);
             if (string.IsNullOrEmpty(l.speaker)) { VoiceOver.Stop(); return; }
             float vo = VoiceOver.Play(l.speaker, l.text, l.duration);
             if (vo > 0f) curDur = Mathf.Max(l.duration, vo + 0.45f);
             else AudioManager.Instance?.Babble(l.speaker, l.text.Length, false);
         }
 
+        /// <summary>Konuşan sahnede yakınsa ona kes (omuz üstü / yakın plan / ikili). Anlatıcı satırlarında genel çekim.</summary>
+        void ChooseCut(string speaker)
+        {
+            cutValid = false; cutSpeaker = null;
+            if (string.IsNullOrEmpty(speaker)) return;
+            var sp = Mannequin.FindActor(speaker);
+            if (sp == null || Flat(sp.transform.position, focus) > 12f) return;
+            var ls = Mannequin.NearestOther(sp, 6f);
+            Quaternion closeRot = Quaternion.Euler(closePitch, iso.yaw + 18f, 0f);
+            Vector3 refPos = focus + Vector3.up * 1.2f - closeRot * Vector3.forward * closeDist; // 180° kuralı: açılış çekiminin tarafı
+            float side = CineCam.SideOf(sp, ls, refPos);
+            if (CineCam.Pick(sp, ls, index, side, out cutKind, out cutSide)) { cutValid = true; cutSpeaker = sp; cutListener = ls; }
+        }
+
+        static float Flat(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }
+
         void Finish()
         {
             Playing = false;
             VoiceOver.Stop();
+            if (iso.cam != null) iso.cam.fieldOfView = iso.fieldOfView;
             var gm = GameManager.Instance;
             gm.CinematicPause = false;
             Time.timeScale = 1f;

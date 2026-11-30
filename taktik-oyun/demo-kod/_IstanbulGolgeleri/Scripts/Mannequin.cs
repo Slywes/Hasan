@@ -77,6 +77,45 @@ namespace IstanbulGolgeleri
             return best;
         }
 
+        /// <summary>Bu adı taşıyan etkin figür (sahipsiz set figürü önce gelir).</summary>
+        public static Mannequin FindActor(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            Mannequin best = null;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var m = all[i];
+                if (m == null || !m.isActiveAndEnabled || m.ActorName != name) continue;
+                if (m.unit == null && m.enemy == null) return m;
+                if (best == null) best = m;
+            }
+            return best;
+        }
+
+        /// <summary>Şu an konuşan figür (yoksa null).</summary>
+        public static Mannequin CurrentSpeaker => FindSpeaker();
+
+        /// <summary>Yakındaki en yakın başka figür (dinleyen): yerde yatanlar sayılmaz.</summary>
+        public static Mannequin NearestOther(Mannequin m, float radius)
+        {
+            if (m == null) return null;
+            Mannequin best = null; float bd = radius * radius;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var o = all[i];
+                if (o == null || o == m || !o.isActiveAndEnabled) continue;
+                if (o.enemy != null && o.enemy.IsDown) continue;
+                if (o.unit != null && o.unit.IsDead) continue;
+                float d = (o.transform.position - m.transform.position).sqrMagnitude;
+                if (d < bd) { bd = d; best = o; }
+            }
+            return best;
+        }
+
+        public Vector3 HeadPos => head != null ? head.position + Vector3.up * 0.08f : transform.position + Vector3.up * 1.65f;
+        public Vector3 ChestPos => chest != null ? chest.position + Vector3.up * 0.1f : transform.position + Vector3.up * 1.3f;
+        public Vector3 Facing { get { Vector3 f = transform.forward; f.y = 0f; return f.sqrMagnitude > 0.001f ? f.normalized : Vector3.forward; } }
+
         void OnEnable() { if (!all.Contains(this)) all.Add(this); }
         void OnDisable() { all.Remove(this); }
 
@@ -85,6 +124,8 @@ namespace IstanbulGolgeleri
         Transform lSh, lEl, rSh, rEl, lHip, lKnee, rHip, rKnee;
         readonly Dictionary<Transform, Vector3> cur = new Dictionary<Transform, Vector3>();
         float hipsBaseY, phase, actionT;
+        // v1.5 hareket katmanı: yumuşatılmış hız, ivme ve dönüş eğilmesi, bekleme kişiliği
+        float smoothSpeed, prevSmooth, lastYaw, yawRate, leanFwd, leanSide, seed;
         string lastPose = "";
         bool lastStepSign;
         Vector3 lastPos;
@@ -149,6 +190,8 @@ namespace IstanbulGolgeleri
 
             Accessories(rHand.transform);
             lastPos = transform.position;
+            seed = Mathf.Abs(GetInstanceID() * 0.137f) % 10f;
+            lastYaw = transform.eulerAngles.y;
         }
 
         void Accessories(Transform rHand)
@@ -278,7 +321,18 @@ namespace IstanbulGolgeleri
             if (pose != lastPose) { actionT = 0f; lastPose = pose; }
             actionT += dt;
 
-            Pose p = Locomotion(speed, crouch, dt);
+            // yumuşak hız, ivme ve dönüş hızı: gövde hızlanınca öne, yavaşlayınca geriye, dönüşte içe eğilir
+            smoothSpeed = Mathf.Lerp(smoothSpeed, speed, 1f - Mathf.Exp(-9f * dt));
+            float accel = (smoothSpeed - prevSmooth) / dt; prevSmooth = smoothSpeed;
+            float yaw = transform.eulerAngles.y;
+            yawRate = Mathf.Lerp(yawRate, Mathf.DeltaAngle(lastYaw, yaw) / dt, 1f - Mathf.Exp(-10f * dt)); lastYaw = yaw;
+            float lk = 1f - Mathf.Exp(-6f * dt);
+            leanFwd = Mathf.Lerp(leanFwd, Mathf.Clamp(accel * 1.8f, -9f, 11f), lk);
+            leanSide = Mathf.Lerp(leanSide, Mathf.Clamp(-yawRate * 0.035f * Mathf.Clamp01(smoothSpeed / 2f), -11f, 11f), lk);
+
+            Pose p = Locomotion(smoothSpeed, crouch, dt);
+            if (pose == "idle" || pose == "run") Idle(ref p, smoothSpeed, crouch);
+            p.spine.x += leanFwd; p.spine.z += leanSide; p.chest.z += leanSide * 0.4f; p.head.z -= leanSide * 0.7f; p.head.x -= leanFwd * 0.5f;
             // ayak sesi: her adımda (yürüyüş döngüsünün yarısı)
             bool sgn = Mathf.Sin(phase) >= 0f;
             if (sgn != lastStepSign && speed > 0.4f && pose != "dead")
@@ -290,9 +344,10 @@ namespace IstanbulGolgeleri
             lastStepSign = sgn;
             if (carry) Carry(ref p);
             Action(pose, ref p);
+            Reactions(pose, ref p);
             Acting(pose, speed, ref p);
 
-            float rate = pose == "stab" || pose == "aim" ? 22f : 12f;
+            float rate = pose == "stab" || pose == "aim" || pose == "stabbed" ? 22f : pose == "grabbed" ? 16f : 12f;
             float kk = 1f - Mathf.Exp(-rate * dt);
             hips.localPosition = Vector3.Lerp(hips.localPosition, new Vector3(0f, hipsBaseY + p.hipsY, 0f), kk);
             Apply(spine, p.spine, kk); Apply(chest, p.chest, kk); Apply(neck, p.head * 0.4f, kk); Apply(head, p.head * 0.6f, kk);
@@ -370,6 +425,8 @@ namespace IstanbulGolgeleri
             if (enemy != null)
             {
                 if (enemy.IsDown) return "dead";
+                var atk = Attacker(out attackerProgress);
+                if (atk != null) return atk.ActionPose == "stab" ? "stabbed" : "grabbed";
                 if (enemy.IsStaggered) return "stagger";
                 if (enemy.IsBlind) return "blind";
                 if (enemy.EngagedBy != null) return "talk";
@@ -385,25 +442,37 @@ namespace IstanbulGolgeleri
         {
             var p = new Pose();
             bool hunch = preset == Preset.Hilmi;
-            float stride = crouch ? 0.9f : speed > 4.2f ? 1.9f : 1.35f;
+            float run = Mathf.InverseLerp(3.4f, 5.2f, speed);                 // yürüyüş → koşu karışımı (pat diye geçmez)
+            float stride = crouch ? 0.9f : Mathf.Lerp(1.35f, 1.95f, run);
             phase += speed * dt / stride * Mathf.PI * 2f;
             float moving = Mathf.Clamp01(speed / 1.2f);
             float s = Mathf.Sin(phase), c2 = Mathf.Abs(Mathf.Sin(phase));
-            float swing = (speed > 4.2f ? 42f : 28f) * moving * (crouch ? 0.6f : 1f);
-            float breathe = Mathf.Sin(Time.time * 1.6f) * 1.5f * (1f - moving);
+            float swing = Mathf.Lerp(28f, 44f, run) * moving * (crouch ? 0.6f : 1f);
+            float breathe = Mathf.Sin(Time.unscaledTime * 1.6f + seed) * 1.5f * (1f - moving);
 
             p.lHip = new Vector3(-s * swing, 0f, 0f);
             p.rHip = new Vector3(s * swing, 0f, 0f);
-            p.lKnee = new Vector3(Mathf.Max(0f, Mathf.Sin(phase + 1.2f)) * swing * 1.3f, 0f, 0f);
-            p.rKnee = new Vector3(Mathf.Max(0f, Mathf.Sin(phase + 1.2f + Mathf.PI)) * swing * 1.3f, 0f, 0f);
-            p.lSh = new Vector3(s * swing * 0.7f, 0f, -6f);
-            p.rSh = new Vector3(-s * swing * 0.7f, 0f, 6f);
-            p.lEl = new Vector3(-12f - moving * 18f, 0f, 0f);
-            p.rEl = new Vector3(-12f - moving * 18f, 0f, 0f);
-            p.hipsY = -c2 * 0.03f * moving;
-            p.spine = new Vector3((speed > 4.2f ? 10f : 3f) * moving + (hunch ? 10f : 0f) + breathe, Mathf.Sin(phase) * 4f * moving, 0f);
-            p.chest = new Vector3(hunch ? 8f : 0f, -Mathf.Sin(phase) * 5f * moving, 0f);
-            p.head = new Vector3(hunch ? -10f : 0f, 0f, 0f);
+            // diz: arkadaki bacak toplanır, öndeki adım basarken hafif bükülür (topuk vuruşu)
+            float kneeL = Mathf.Max(0f, Mathf.Sin(phase + 1.2f)) * swing * Mathf.Lerp(1.3f, 1.8f, run) + Mathf.Max(0f, -s) * 6f * moving;
+            float kneeR = Mathf.Max(0f, Mathf.Sin(phase + 1.2f + Mathf.PI)) * swing * Mathf.Lerp(1.3f, 1.8f, run) + Mathf.Max(0f, s) * 6f * moving;
+            p.lKnee = new Vector3(kneeL, 0f, 0f);
+            p.rKnee = new Vector3(kneeR, 0f, 0f);
+            // kollar bacakların tersine; koşuda dirsek kırılır, omuz hafif açılır
+            p.lSh = new Vector3(s * swing * 0.75f, 0f, -6f - run * 6f);
+            p.rSh = new Vector3(-s * swing * 0.75f, 0f, 6f + run * 6f);
+            p.lEl = new Vector3(-12f - moving * Mathf.Lerp(18f, 72f, run) - Mathf.Max(0f, s) * 10f * run, 0f, 0f);
+            p.rEl = new Vector3(-12f - moving * Mathf.Lerp(18f, 72f, run) - Mathf.Max(0f, -s) * 10f * run, 0f, 0f);
+            // kalça: adım başına iki kez iner kalkar, yana hafif salınır
+            p.hipsY = -c2 * Mathf.Lerp(0.03f, 0.055f, run) * moving;
+            p.spine = new Vector3(Mathf.Lerp(3f, 12f, run) * moving + (hunch ? 10f : 0f) + breathe, s * 5f * moving, s * 2.5f * moving);
+            p.chest = new Vector3(hunch ? 8f : 0f, -s * Mathf.Lerp(6f, 9f, run) * moving, 0f);
+            p.head = new Vector3((hunch ? -10f : 0f) - Mathf.Lerp(2f, 8f, run) * moving, s * 2f * moving, 0f); // baş dengede kalır
+            // muhafız çatışmada koşarken tüfeği göğüste tutar
+            if (enemy != null && enemy.InCombat && moving > 0.3f && (preset == Preset.Guard || preset == Preset.Officer))
+            {
+                p.rSh = new Vector3(-50f, 0f, 22f); p.rEl = new Vector3(-85f, 0f, 0f);
+                p.lSh = new Vector3(-58f, 0f, -28f); p.lEl = new Vector3(-75f, 0f, 0f);
+            }
 
             if (crouch)
             {
@@ -414,6 +483,116 @@ namespace IstanbulGolgeleri
                 p.lSh.x -= 20f; p.rSh.x -= 25f; p.lEl.x -= 20f; p.rEl.x -= 25f;
             }
             return p;
+        }
+
+        PlayerUnit Attacker(out float progress)
+        {
+            progress = 0f;
+            var gm = GameManager.Instance;
+            if (gm == null || enemy == null) return null;
+            for (int i = 0; i < gm.Players.Count; i++)
+            {
+                var u = gm.Players[i];
+                if (u != null && u.InAction && u.ActionVictim == enemy && (u.ActionPose == "stab" || u.ActionPose == "choke")) { progress = u.ActionProgress; return u; }
+            }
+            return null;
+        }
+        float attackerProgress;
+
+        /// <summary>Bekleme duruşu: her karakterin ve muhafız tipinin kendi hali. Ağırlık bir bacaktan ötekine geçer, baş etrafa bakar.</summary>
+        void Idle(ref Pose p, float speed, bool crouch)
+        {
+            float k = 1f - Mathf.Clamp01(speed / 0.7f);
+            if (k <= 0.01f || crouch) return;
+            float t = Time.unscaledTime + seed * 10f;
+            // ağırlık aktarımı: yavaş, düzensiz
+            float shift = Mathf.Sin(t * 0.42f) * 0.7f + Mathf.Sin(t * 0.17f + 1.3f) * 0.3f;
+            p.lKnee.x += Mathf.Max(0f, shift) * 9f * k; p.rKnee.x += Mathf.Max(0f, -shift) * 9f * k;
+            p.lHip.z += -3f * shift * k; p.rHip.z += -3f * shift * k; p.spine.z += 2.5f * shift * k;
+            p.hipsY -= Mathf.Abs(shift) * 0.012f * k;
+            // baş: Perlin gürültüsüyle etrafa göz atar
+            float hy = (Mathf.PerlinNoise(t * 0.18f, seed) - 0.5f) * 30f, hx = (Mathf.PerlinNoise(seed, t * 0.21f) - 0.5f) * 8f;
+            Vector3 lSh = p.lSh, lEl = p.lEl, rSh = p.rSh, rEl = p.rEl;
+            switch (preset)
+            {
+                case Preset.Guard:
+                    // tüfek elde, dipçik yerde: sağ kol hafif bükük
+                    rSh = new Vector3(-14f, 0f, 9f); rEl = new Vector3(-38f, 0f, 0f);
+                    lSh = new Vector3(-4f, 0f, -6f); lEl = new Vector3(-14f, 0f, 0f);
+                    if (enemy != null)
+                    {
+                        switch (enemy.trait)
+                        {
+                            case Trait.Tembel: // kambur, başı önde, arada esner
+                                p.spine.x += 9f * k; hx += 10f;
+                                float yawn = Mathf.Repeat(t + seed * 7f, 14f);
+                                if (yawn < 2.2f) { float w = Mathf.Sin(yawn / 2.2f * Mathf.PI); hx -= 35f * w; lSh = Vector3.Lerp(lSh, new Vector3(-155f, 0f, -18f), w); lEl = Vector3.Lerp(lEl, new Vector3(-45f, 0f, 0f), w); p.chest.x -= 8f * w; }
+                                break;
+                            case Trait.Dikkatli: hy = Mathf.Sin(t * 0.55f) * 38f; p.spine.x -= 3f * k; break; // dik durur, düzenli tarar
+                            case Trait.Korkak: hy = (Mathf.PerlinNoise(t * 0.9f, seed) - 0.5f) * 70f; p.chest.y += Mathf.Sin(t * 7f) * 1.5f; rSh.x -= 25f; rEl.x -= 30f; break; // tedirgin, tüfek hazır
+                            case Trait.Cesur: p.spine.x -= 5f * k; p.lHip.z -= 5f * k; p.rHip.z += 5f * k; break; // göğüs önde, geniş duruş
+                            case Trait.Merakli: p.head.z += Mathf.Sin(t * 0.7f) * 8f; hy = (Mathf.PerlinNoise(t * 0.4f, seed) - 0.5f) * 55f; break;
+                        }
+                    }
+                    break;
+                case Preset.Officer:
+                case Preset.Hilmi:
+                    // eller arkada kenetli
+                    lSh = new Vector3(32f, 0f, -14f); lEl = new Vector3(-95f, 25f, 0f);
+                    rSh = new Vector3(32f, 0f, 14f); rEl = new Vector3(-95f, -25f, 0f);
+                    if (preset == Preset.Officer) p.spine.x -= 4f * k;
+                    break;
+                case Preset.Leyla:
+                case Preset.Woman:
+                    // eller önde kenetli, dik
+                    lSh = new Vector3(-28f, 0f, 18f); lEl = new Vector3(-62f, 0f, 0f);
+                    rSh = new Vector3(-28f, 0f, -18f); rEl = new Vector3(-62f, 0f, 0f);
+                    p.spine.x -= 2f * k;
+                    break;
+                case Preset.Haldun:
+                    // iri, kollar gövdeden açık, derin nefes
+                    lSh = new Vector3(-6f, 0f, -14f); lEl = new Vector3(-18f, 0f, 0f);
+                    rSh = new Vector3(-6f, 0f, 14f); rEl = new Vector3(-18f, 0f, 0f);
+                    p.chest.x -= Mathf.Sin(t * 1.2f) * 2.5f * k;
+                    break;
+                case Preset.Selim:
+                    // yerinde duramaz
+                    hy = (Mathf.PerlinNoise(t * 0.6f, seed) - 0.5f) * 60f;
+                    p.lKnee.x += Mathf.Max(0f, Mathf.Sin(t * 1.3f)) * 8f * k;
+                    break;
+            }
+            p.lSh = Vector3.Lerp(p.lSh, lSh, k); p.lEl = Vector3.Lerp(p.lEl, lEl, k);
+            p.rSh = Vector3.Lerp(p.rSh, rSh, k); p.rEl = Vector3.Lerp(p.rEl, rEl, k);
+            p.head.y += hy * k; p.head.x += hx * k;
+        }
+
+        /// <summary>Muhafız tepkileri: şüphelenince başını sana çevirir; araştırmaya başlarken irkilir; nişan alırken tüfeği kaldırır.</summary>
+        void Reactions(string pose, ref Pose p)
+        {
+            if (enemy == null || pose == "dead" || pose == "grabbed" || pose == "stabbed") return;
+            var sp = enemy.SeenPlayer;
+            if (sp != null && !enemy.InCombat)
+            {
+                Vector3 d = sp.transform.position - transform.position; d.y = 0f;
+                if (d.sqrMagnitude > 0.01f)
+                {
+                    float yaw = Mathf.Clamp(Vector3.SignedAngle(transform.forward, d, Vector3.up), -80f, 80f);
+                    float k = Mathf.Clamp01(enemy.DetectProgress * 3f + 0.3f);
+                    p.head.y = Mathf.Lerp(p.head.y, yaw * 0.85f, k); p.chest.y += yaw * 0.25f * k;
+                    p.head.x -= 6f * k; // gözlerini kısar, öne uzanır
+                    p.spine.x += 4f * k;
+                }
+            }
+            if (pose == "look" && actionT < 0.5f) // irkilme
+            {
+                float w = Mathf.Sin(actionT / 0.5f * Mathf.PI);
+                p.spine.x -= 8f * w; p.head.x -= 12f * w; p.rSh.x -= 45f * w; p.rEl.x -= 40f * w;
+            }
+            if (pose == "aim" && actionT < 0.3f) // tüfeği kaldırma
+            {
+                float w = 1f - actionT / 0.3f;
+                p.rSh.x += 50f * w; p.lSh.x += 40f * w;
+            }
         }
 
         void Carry(ref Pose p)
@@ -435,17 +614,56 @@ namespace IstanbulGolgeleri
                     break;
                 case "stab":
                 {
-                    float k = Mathf.Clamp01(t / 0.35f);
-                    p.rSh = new Vector3(Mathf.Lerp(-150f, -40f, k), 0f, 15f); p.rEl = new Vector3(Mathf.Lerp(-90f, -10f, k), 0f, 0f);
-                    p.lSh = new Vector3(-70f, 0f, -10f); p.lEl = new Vector3(-60f, 0f, 0f);
-                    p.spine.x += 18f * k;
+                    // üç evre: sol el ağzı kapatır ve kurbanı yakalar → sağ el geri çekilir → hızlı vuruş ve devam
+                    float pr = unit != null ? unit.ActionProgress : Mathf.Clamp01(t / 0.6f);
+                    float grab = Mathf.Clamp01(pr / 0.25f), wind = Mathf.Clamp01((pr - 0.15f) / 0.3f), hit = Mathf.Clamp01((pr - 0.5f) / 0.12f);
+                    hit = 1f - (1f - hit) * (1f - hit); // vuruşta hızlanır
+                    p.lSh = Vector3.Lerp(p.lSh, new Vector3(-88f, 0f, -18f), grab); p.lEl = Vector3.Lerp(p.lEl, new Vector3(-55f, 0f, 0f), grab);
+                    Vector3 rBack = new Vector3(-160f, 0f, 22f), rHit = new Vector3(-55f, 0f, 8f);
+                    p.rSh = Vector3.Lerp(Vector3.Lerp(p.rSh, rBack, wind), rHit, hit);
+                    p.rEl = Vector3.Lerp(Vector3.Lerp(p.rEl, new Vector3(-100f, 0f, 0f), wind), new Vector3(-12f, 0f, 0f), hit);
+                    p.spine.x += Mathf.Lerp(-6f * wind, 20f, hit); p.chest.y += Mathf.Lerp(-18f * wind, 10f, hit);
+                    p.hipsY -= 0.06f * grab; p.lKnee.x += 15f * grab; p.rKnee.x += 8f * grab; p.lHip.x -= 10f * grab;
                     break;
                 }
                 case "choke":
-                    p.lSh = new Vector3(-85f, 0f, 30f); p.lEl = new Vector3(-95f, 0f, 0f);
-                    p.rSh = new Vector3(-85f, 0f, -30f); p.rEl = new Vector3(-95f, 0f, 0f);
-                    p.spine.x += 12f + Mathf.Sin(t * 14f) * 3f;
+                {
+                    // kolu boyna kenetler, gittikçe geriye yaslanıp çöker; kurbanın çırpınması kollara geçer
+                    float pr = unit != null ? unit.ActionProgress : Mathf.Clamp01(t / 1.3f);
+                    float lockK = Mathf.Clamp01(pr / 0.2f);
+                    float shake = Mathf.Sin(t * 16f) * 4f * (1f - pr);
+                    p.lSh = Vector3.Lerp(p.lSh, new Vector3(-88f, 0f, 34f), lockK); p.lEl = Vector3.Lerp(p.lEl, new Vector3(-110f + shake, 0f, 0f), lockK);
+                    p.rSh = Vector3.Lerp(p.rSh, new Vector3(-80f, 0f, -26f), lockK); p.rEl = Vector3.Lerp(p.rEl, new Vector3(-100f - shake, 0f, 0f), lockK);
+                    p.spine.x += 14f - 26f * pr + shake * 0.5f; p.chest.y += Mathf.Sin(t * 9f) * 5f * (1f - pr);
+                    p.hipsY -= 0.16f * pr; p.lHip.x -= 25f * pr; p.rHip.x -= 10f * pr; p.lKnee.x += 45f * pr; p.rKnee.x += 30f * pr;
                     break;
+                }
+                case "grabbed":
+                {
+                    // boğulan kurban: elleri boynundaki kolda, başı geride, dizleri gittikçe çözülür
+                    float pr = attackerProgress;
+                    float shake = Mathf.Sin(t * 19f) * 6f * (1f - pr * 0.8f);
+                    p.lSh = new Vector3(-125f + shake, 0f, 24f); p.lEl = new Vector3(-95f, 0f, 0f);
+                    p.rSh = new Vector3(-118f - shake, 0f, -24f); p.rEl = new Vector3(-100f, 0f, 0f);
+                    p.head = new Vector3(-24f + shake * 0.5f, Mathf.Sin(t * 7f) * 10f * (1f - pr), 0f);
+                    p.spine.x = -10f; p.chest.x = -6f;
+                    p.hipsY = -0.3f * pr * height / 1.78f;
+                    p.lHip = new Vector3(-30f * pr + shake, 0f, -4f); p.rHip = new Vector3(-20f * pr - shake, 0f, 4f);
+                    p.lKnee = new Vector3(60f * pr, 0f, 0f); p.rKnee = new Vector3(45f * pr, 0f, 0f);
+                    break;
+                }
+                case "stabbed":
+                {
+                    // önce ağzı kapanır ve irkilir, vuruşla birlikte sırtı kavislenir, kolları açılır
+                    float pr = attackerProgress;
+                    float hit = Mathf.Clamp01((pr - 0.5f) / 0.15f);
+                    p.head = new Vector3(-10f - 20f * hit, 0f, 0f);
+                    p.spine.x = -6f - 16f * hit; p.chest.x = -4f * hit;
+                    p.lSh = Vector3.Lerp(new Vector3(-60f, 0f, 20f), new Vector3(-30f, 0f, -55f), hit); p.lEl = new Vector3(-50f + 30f * hit, 0f, 0f);
+                    p.rSh = Vector3.Lerp(new Vector3(-60f, 0f, -20f), new Vector3(-30f, 0f, 55f), hit); p.rEl = new Vector3(-50f + 30f * hit, 0f, 0f);
+                    p.hipsY = -0.05f * hit; p.lKnee.x += 18f * hit; p.rKnee.x += 12f * hit;
+                    break;
+                }
                 case "aim":
                     p.rSh = new Vector3(-88f, 0f, -5f); p.rEl = new Vector3(-15f, 0f, 0f);
                     p.lSh = new Vector3(-80f, 0f, 25f); p.lEl = new Vector3(-30f, 0f, 0f);

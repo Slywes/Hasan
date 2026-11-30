@@ -90,6 +90,12 @@ namespace IstanbulGolgeleri
             public ActorMove[] moves = new ActorMove[0];
             [Tooltip("Çekim başında gizlenecek / gösterilecek nesneler (ör. kayıktaki figürler iskeleye çıkınca)")]
             public GameObject[] hide = new GameObject[0], show = new GameObject[0];
+            [Header("Kamera dili (v1.5)")]
+            [Tooltip("Konuşmalarda otomatik çekim / karşı çekim (omuz üstü, yakın plan, ikili)")] public bool coverage = true;
+            [Tooltip("Görüş açısı başı / sonu (küçük = tele, yakın; büyük = geniş)")] public float fovFrom = 30f, fovTo = 30f;
+            [Tooltip("El kamerası salınımı (derece)")] public float handheld = 0.35f;
+            [Tooltip("Kamera hareketli nesneyle (kayık) birlikte gider")] public bool followMover;
+            [Tooltip("Bakış bu nesneyi izler")] public Transform track; public Vector3 trackOffset;
         }
 
         public Transform rig;
@@ -107,6 +113,8 @@ namespace IstanbulGolgeleri
         int index; float t;
         float shotDur; float[] lineStart = new float[0]; int lastLine = -1;
         Color savedAmbient; bool ambientSaved;
+        Camera cam; float savedFov = 30f;
+        CineCam.Kind cutKind; float cutSide = 1f; bool cutValid; int cutLine = -1;
         GUIStyle capSt, cardT, cardS, lineSt, hintSt, nameSt;
 
         void Start()
@@ -120,6 +128,7 @@ namespace IstanbulGolgeleri
             if (gm != null) gm.CinematicPause = true;
             Time.timeScale = 0f;
             savedAmbient = RenderSettings.ambientLight; ambientSaved = true;
+            cam = rig.GetComponentInChildren<Camera>(); if (cam != null) savedFov = cam.fieldOfView;
             RenderSettings.ambientLight = savedAmbient * ambientBoost;
             foreach (var l in cinemaLights) if (l != null) l.enabled = true;
             BeginShot();
@@ -128,7 +137,7 @@ namespace IstanbulGolgeleri
         void BeginShot()
         {
             var s = shots[index];
-            t = 0f; lastLine = -1;
+            t = 0f; lastLine = -1; cutLine = -1;
             foreach (var g in s.hide) if (g != null) g.SetActive(false);
             foreach (var g in s.show) if (g != null) g.SetActive(true);
             // Replik süreleri: çekime eşit bölünür, seslendirme daha uzunsa uzar
@@ -174,10 +183,6 @@ namespace IstanbulGolgeleri
         {
             var s = shots[index];
             float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(time / Mathf.Max(0.01f, shotDur)));
-            rig.position = Vector3.Lerp(s.from, s.to, k);
-            Vector3 look = Vector3.Lerp(s.lookFrom, s.lookTo, k);
-            Vector3 d = look - rig.position;
-            if (d.sqrMagnitude > 0.001f) rig.rotation = Quaternion.LookRotation(d);
             if (s.mover != null) s.mover.position = Vector3.Lerp(s.moverFrom, s.moverTo, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(time / shotDur)));
             foreach (var m in s.moves) ApplyMove(m, time);
             // replik değişti: seslendir ve konuşanı oynat
@@ -198,6 +203,37 @@ namespace IstanbulGolgeleri
                     else VoiceOver.Stop();
                 }
             }
+            Vector3 pos = Vector3.Lerp(s.from, s.to, k);
+            Vector3 look = Vector3.Lerp(s.lookFrom, s.lookTo, k);
+            if (s.followMover && s.mover != null) { Vector3 dm = s.mover.position - s.moverFrom; pos += dm; look += dm; }
+            if (s.track != null) look = s.track.position + s.trackOffset;
+            float fov = Mathf.Lerp(s.fovFrom, s.fovTo, k);
+            // Konuşma: konuşana kesme (çekim / karşı çekim), replik boyunca yavaş itme
+            if (s.coverage && lastLine >= 0 && lastLine < s.lines.Length && Coverage(s, lastLine, pos, time, out var cp, out var cl, out var cf)) { pos = cp; look = cl; fov = cf; }
+            rig.position = pos;
+            Vector3 d = look - pos;
+            if (d.sqrMagnitude > 0.001f) rig.rotation = Quaternion.LookRotation(d) * CineCam.Handheld(s.handheld, index * 3.1f);
+            if (cam != null) cam.fieldOfView = fov;
+        }
+
+        bool Coverage(Shot s, int li, Vector3 basePos, float time, out Vector3 pos, out Vector3 look, out float fov)
+        {
+            pos = look = Vector3.zero; fov = 30f;
+            string who = li < s.speakers.Length ? s.speakers[li] : "";
+            var sp = Mannequin.FindActor(who);
+            if (sp == null) return false;
+            var ls = Mannequin.NearestOther(sp, 7f);
+            if (cutLine != li)
+            {
+                cutLine = li;
+                float side = CineCam.SideOf(sp, ls, s.from);
+                cutValid = CineCam.Pick(sp, ls, li, side, out cutKind, out cutSide);
+            }
+            if (!cutValid) return false;
+            CineCam.Frame(sp, ls, cutKind, cutSide, out pos, out look, out fov);
+            float lp = Mathf.Clamp01((time - lineStart[li]) / Mathf.Max(0.1f, lineStart[li + 1] - lineStart[li]));
+            pos = Vector3.Lerp(pos, pos + (look - pos).normalized * 0.35f, Mathf.SmoothStep(0f, 1f, lp)); // yavaş itme
+            return true;
         }
 
         static void ApplyMove(ActorMove m, float time)
@@ -234,6 +270,7 @@ namespace IstanbulGolgeleri
             Playing = false;
             VoiceOver.Stop();
             if (ambientSaved) { RenderSettings.ambientLight = savedAmbient; ambientSaved = false; }
+            if (cam != null) cam.fieldOfView = savedFov;
             foreach (var l in cinemaLights) if (l != null) l.enabled = false;
             // Esc ile geçildiyse kalan çekimlerin gizle/göster adımlarını uygula (oyuncular görünür kalsın)
             for (int i = Mathf.Max(0, index + 1); i < shots.Count; i++)

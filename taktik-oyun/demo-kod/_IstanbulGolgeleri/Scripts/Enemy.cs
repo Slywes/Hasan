@@ -776,7 +776,7 @@ namespace IstanbulGolgeleri
             DetectProgress = 0f;
             seenPlayer = null;
             if (agent != null && agent.enabled) { agent.ResetPath(); agent.enabled = false; }
-            SetLyingPose(true);
+            SetLyingPose(true, true); // düşüş animasyonu
             Tint(IsDead ? 0.45f : 0.7f);
             if (lantern != null) lantern.enabled = false;
             if (wasRunner) GameManager.Instance.Push("Koşucu durduruldu! Çan çalmadı.", ToastKind.Good);
@@ -796,7 +796,7 @@ namespace IstanbulGolgeleri
             Tied = false;
             Hidden = false;
             Discovered = false;
-            SetLyingPose(false);
+            SetLyingPose(false, true); // kalkış animasyonu
             Tint(1f);
             if (lantern != null) lantern.enabled = true;
             if (agent != null) { agent.enabled = true; agent.Warp(transform.position); }
@@ -999,12 +999,52 @@ namespace IstanbulGolgeleri
             transform.rotation = Quaternion.RotateTowards(transform.rotation, target, 200f * dt);
         }
 
-        void SetLyingPose(bool lying)
+        // v1.5: yere düşüş ve kalkış animasyonu
+        float lieT = -1f, lieDur; bool lieDown;
+        Quaternion lieFromRot, lieToRot; Vector3 lieFromPos, lieToPos;
+
+        void SetLyingPose(bool lying, bool animate = false)
         {
             if (model == null) return;
             bool man = model.GetComponent<Mannequin>() != null; // manken ayak tabanından, eski kapsül ortasından döner
-            model.localRotation = lying ? Quaternion.Euler(90f, 0f, 0f) : Quaternion.identity;
-            model.localPosition = lying ? new Vector3(0f, man ? 0.12f : 0.3f, 0f) : new Vector3(0f, man ? 0f : 1f, 0f);
+            // yüzüstü ya da sırtüstü: kimliğe göre sabit (kayıttan yükleyince aynı kalır)
+            float sign = (id != null && (id.Length % 2 == 0)) ? 1f : -1f;
+            Quaternion rot = lying ? Quaternion.Euler(90f * sign, 0f, 0f) : Quaternion.identity;
+            Vector3 pos = lying ? new Vector3(0f, man ? 0.12f : 0.3f, 0f) : new Vector3(0f, man ? 0f : 1f, 0f);
+            if (animate && man && gameObject.activeInHierarchy)
+            {
+                lieFromRot = model.localRotation; lieFromPos = model.localPosition;
+                lieToRot = rot; lieToPos = pos; lieDown = lying;
+                lieDur = lying ? 0.55f : 0.9f; lieT = 0f;
+                return;
+            }
+            lieT = -1f;
+            model.localRotation = rot;
+            model.localPosition = pos;
+        }
+
+        void LateUpdate()
+        {
+            if (lieT < 0f || model == null) return;
+            lieT += Time.deltaTime;
+            float k = Mathf.Clamp01(lieT / lieDur);
+            float a;
+            if (lieDown)
+            {
+                // önce dizler çözülür (yavaş), sonra yerçekimiyle hızlanarak devrilir, sonunda hafif seker
+                a = k < 0.3f ? Mathf.Lerp(0f, 0.12f, k / 0.3f) : Mathf.Lerp(0.12f, 1f, Mathf.Pow((k - 0.3f) / 0.7f, 2f));
+                if (k >= 1f) a = 1f;
+                float bounce = k > 0.85f ? Mathf.Sin((k - 0.85f) / 0.15f * Mathf.PI) * 0.05f : 0f;
+                model.localRotation = Quaternion.SlerpUnclamped(lieFromRot, lieToRot, a - bounce);
+                model.localPosition = Vector3.Lerp(lieFromPos, lieToPos, a) + Vector3.down * (k < 0.3f ? 0.18f * (k / 0.3f) : 0.18f * (1f - a));
+            }
+            else
+            {
+                a = Mathf.SmoothStep(0f, 1f, k); // sendeleyerek doğrulur
+                model.localRotation = Quaternion.Slerp(lieFromRot, lieToRot, a);
+                model.localPosition = Vector3.Lerp(lieFromPos, lieToPos, a);
+            }
+            if (k >= 1f) { model.localRotation = lieToRot; model.localPosition = lieToPos; lieT = -1f; }
         }
 
         void Tint(float k)
