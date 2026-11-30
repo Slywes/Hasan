@@ -277,7 +277,7 @@ namespace IstanbulGolgeleri
         public TakedownContext ContextFor(AbilityDef a, Enemy t, Vector3 from)
         {
             if (t == null) return TakedownContext.Standard;
-            if (from.y - t.transform.position.y > 1.5f) return TakedownContext.FromAbove;
+            if (from.y - t.transform.position.y > 1.5f && ZeminYuzeyi.Yuksekte(from)) return TakedownContext.FromAbove;
             if (Crouched && HidingSpot.ConcealmentAt(from) != null && FlatBetween(from, t.transform.position) <= a.range + 0.7f) return TakedownContext.Ambush;
             Vector3 wp;
             if (a.kind == AbilityKind.MeleeLethal && HidingSpot.NearWater(t.transform.position, 1.3f, out wp)) return TakedownContext.WaterEdge;
@@ -298,7 +298,7 @@ namespace IstanbulGolgeleri
             Vector3 from = transform.position;
             float d = FlatBetween(from, tp);
             bool ambushReach = Crouched && HidingSpot.ConcealmentAt(from) != null && d <= a.range + 0.7f;
-            if (from.y - tp.y > 1.5f) return TakedownContext.FromAbove;
+            if (from.y - tp.y > 1.5f && ZeminYuzeyi.Yuksekte(from)) return TakedownContext.FromAbove;
             if (!ambushReach && d > a.range)
             {
                 Vector3 dir = from - tp; dir.y = 0f;
@@ -373,7 +373,7 @@ namespace IstanbulGolgeleri
             CurrentOrder = default;
         }
 
-        public bool IsElevated => transform.position.y > 1.5f;
+        public bool IsElevated => ZeminYuzeyi.Yuksekte(transform.position);     // v2.0: zemine göre (yokuş yüksek sayılmaz)
 
         public void SetDisguise(bool on)
         {
@@ -541,7 +541,7 @@ namespace IstanbulGolgeleri
                     var t = o.target;
                     if (t == null || t.IsDown) { CurrentOrder = default; Stop(); return; }
                     // Yüksekteyken hedef 4 m içindeyse aşağı atlayarak saldırır.
-                    bool above = transform.position.y - t.transform.position.y > 1.5f;
+                    bool above = transform.position.y - t.transform.position.y > 1.5f && IsElevated;
                     UpdateApproach(t.transform.position, above ? 4f : a.range, () =>
                     {
                         if (CanUse(i, t, Vector3.zero, null) != null) { CurrentOrder = default; return; }

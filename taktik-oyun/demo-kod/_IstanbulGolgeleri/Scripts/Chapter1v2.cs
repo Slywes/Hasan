@@ -152,6 +152,8 @@ namespace IstanbulGolgeleri
             {
                 limanLine = true;
                 Line("Leyla", "Liman İdaresi. Çavuş adamlarını sayıyor. Biri eksilirse fark eder.", true);
+                Line("Leyla", "Doğu cephesinde sarmaşık var, dama ben çıkarım. Avlunun içinde damdan inen bir merdiven gördüm.", true, 4.5f);
+                Line("Hilmi", "Yukarıda çömelirsen aşağıdakiler seni görmez kızım. Ayakta durma yeter.", true, 9f);
                 if (saat != null && saat.saat < 15f) saat.Ilerle(15.5f, 30f);   // ikindi
             }
             if (hasanBody != null)

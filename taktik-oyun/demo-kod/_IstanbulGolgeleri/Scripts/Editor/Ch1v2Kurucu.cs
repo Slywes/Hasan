@@ -155,6 +155,9 @@ namespace IstanbulGolgeleri.EditorTools
                     createdLights.Add(L);
                 }
 
+                // ---- çatı yolları: sarmaşık (Leyla), merdiven, damdan dama kalas, bitişik damlarda korkuluk
+                Climbs(world, place);
+
                 // ---- lağım şebekesi: haritadaki dökme kapaklar halka olarak bağlı (kahvehane → Liman arkası → Karakol arkası → kahvehane)
                 Sewers(props, place);
 
@@ -592,6 +595,10 @@ namespace IstanbulGolgeleri.EditorTools
             if (jm.collide || jm.invisible)
             {
                 var mc = go.AddComponent<MeshCollider>(); mc.sharedMesh = mesh;
+                // zemin yüzeyi: "yüksekte mi" (görünmezlik, yukarıdan saldırı) buna göre ölçülür; yokuş yüksek sayılmaz
+                string zn = jm.name;
+                if (zn == "Arazi" || zn == "Sokaklar" || zn == "Meydanlar" || zn == "Rihtim" || zn.StartsWith("Iskele") || zn.EndsWith("_Avlu") || zn.EndsWith("_Temel") || zn == "Bahceler")
+                    go.AddComponent<ZeminYuzeyi>();
             }
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
         }
@@ -613,6 +620,43 @@ namespace IstanbulGolgeleri.EditorTools
             if (p == null) missing.Add(a);
             prefabs[a] = p;
             return p;
+        }
+
+        /// <summary>Harita üreticisinin çatı yolları (yerlesim → tirmanma): her biri iki uçlu tırmanma noktası.</summary>
+        static void Climbs(Transform world, Dictionary<string, object> place)
+        {
+            if (!place.TryGetValue("tirmanma", out var tv) || !(tv is List<object> list)) return;
+            var root = new GameObject("Cati_Yollari").transform; root.SetParent(world, false);
+            int i = 0;
+            foreach (Dictionary<string, object> c in list)
+            {
+                string tur = S(c["tur"]);
+                var a = (List<object>)c["a"]; var b = (List<object>)c["b"];
+                Vector3 pa = new Vector3(F(a[0]), F(a[1]), F(a[2])), pb = new Vector3(F(b[0]), F(b[1]), F(b[2]));
+                bool avlu = c.TryGetValue("avlu", out var av) && av is bool ab && ab;
+                float h = Mathf.Abs(pb.y - pa.y);
+                var g = new GameObject("Tirmanma_" + i + "_" + tur).transform; g.SetParent(root, false); g.position = pa;
+                var A = new GameObject("Alt").transform; A.SetParent(g, false); A.position = pa;
+                var B = new GameObject("Ust").transform; B.SetParent(g, false); B.position = pb;
+                var up = A.gameObject.AddComponent<Climbable>(); var dn = B.gameObject.AddComponent<Climbable>();
+                up.destination = B; dn.destination = A; up.interactPoint = A; dn.interactPoint = B;
+                up.id = "v2_tir_" + i + "_a"; dn.id = "v2_tir_" + i + "_b";
+                switch (tur)
+                {
+                    case "sarmasik":
+                        up.climbersOnly = dn.climbersOnly = true;
+                        up.label = "Sarmaşığa tırman (Leyla)"; dn.label = "Sarmaşıktan in (Leyla)";
+                        up.useTime = 1.2f + h * 0.12f; dn.useTime = 1f + h * 0.08f; break;
+                    case "merdiven":
+                        up.label = avlu ? "Merdivenden dama çık" : "Merdivenden çık"; dn.label = avlu ? "Merdivenden avluya in" : "Merdivenden in";
+                        up.useTime = 0.8f + h * 0.1f; dn.useTime = 0.7f + h * 0.08f; break;
+                    case "kalas":
+                        up.label = dn.label = "Kalastan karşı dama geç"; up.useTime = dn.useTime = 1.5f; break;
+                    default:
+                        up.label = dn.label = "Korkuluğu aşıp yan dama geç"; up.useTime = dn.useTime = 0.8f; break;
+                }
+                i++;
+            }
         }
 
         /// <summary>

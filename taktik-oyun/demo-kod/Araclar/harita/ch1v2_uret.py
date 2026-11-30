@@ -74,6 +74,7 @@ MATERIALS = {
     "Yaprak2":      {"tex": "YaprakKume2", "tile": 1.0, "tint": [0.9, 0.95, 0.85], "rough": 0.88, "alpha": True},
     "ServiYaprak":  {"tex": "YaprakKume2", "tile": 1.0, "tint": [0.5, 0.62, 0.46], "rough": 0.75, "alpha": True},
     "Sarmasik":     {"tex": "LeafSet029", "tile": 1.0, "tint": [0.8, 0.95, 0.75], "rough": 0.7, "alpha": True},
+    "SarmasikKume": {"tex": "YaprakKume", "tile": 1.0, "tint": [0.3, 0.44, 0.25], "rough": 0.8, "alpha": True},   # duvar sarmaşığı (çatı yolu)
     "Kabuk":        {"tex": "Bark007", "tile": 1.2, "tint": [0.8, 0.75, 0.7], "rough": 0.9},
     "Cim":            {"set": "ph", "tex": "sparse_grass", "tile": 2.0, "tint": [0.95, 1.0, 0.9], "rough": 1.0, "depth": 0.02},
     "Kursun":       {"tex": "Metal063", "tile": 4.0, "tint": [0.4, 0.41, 0.43], "rough": 0.62},
@@ -868,6 +869,13 @@ def K(meshes, name, x0, z0, x1, z1, kind, floors, y0=0.0, front="S", doors="S", 
                    seed=seed or (zlib.crc32(name.encode()) % 99991), lit=lit, roof=roof, roofm=rm, hamam=hamam)
 
 
+def route_roof(name, kind, floors):
+    """Çatı yolu için teras: oynanabilir alandaki çok katlı Levanten / han / dükkân binalarının bir kısmı düz damlı olur.
+    Karar adın sağlamasından gelir (ana rastgele dizisi bozulmaz, harita yerleşimi aynı kalır)."""
+    if floors < 2 or kind not in ("levanten", "han", "dukkan", "kucuk"): return None
+    return "teras" if zlib.crc32(("dam:" + name).encode()) % 100 < (75 if floors >= 3 else 40) else None
+
+
 def courtyard(meshes, name, x0, z0, x1, z1, cx0, cz0, cx1, cz1, kind, floors, y0, gates, mat, seed, floors_side=None, roof=None, roofm=None):
     """Avlulu yapı: dört kanat; 'gates' = [(taraf, merkez, genişlik)] kanadı ikiye böler (avlu kapısı)."""
     wings = {"S": (x0, z0, x1, cz0), "N": (x0, cz1, x1, z1), "W": (x0, cz0, cx0, cz1), "E": (cx1, cz0, x1, cz1)}
@@ -909,6 +917,7 @@ def place(meshes, name, ox, oz, a, build):
     build(tmp)
     for m in tmp:
         xform(m, ox, oz, a)
+        m.frame = (ox, oz, a)          # çatı yolları: yerel → dünya
         meshes.append(m)
 
 
@@ -1146,7 +1155,7 @@ def lots(meshes, bg, street, side, rnd):
                     GAPS.append(gc)
         if inside:
             def bld(t, k=kind, f=fl, n_=nm, w_=w, d_=d, y_=y, wings_=(wing, wing2)):
-                K(t, n_, 0, 0, w_, d_, k, f, y0=y_, front="S", doors="S" if k != "dukkan" else "")
+                K(t, n_, 0, 0, w_, d_, k, f, y0=y_, front="S", doors="S" if k != "dukkan" else "", roof=route_roof(n_, k, f))
                 for wi, wg in enumerate(wings_):
                     if wg:
                         K(t, n_ + "_Kanat%d" % wi, wg[0], d_ - 0.1, wg[0] + wg[1], d_ + wg[2], rnd.choice(["kucuk", "osmanli", k]),
@@ -1278,7 +1287,7 @@ def infill(meshes, bg, rnd, tries=7000):
         kind = "kucuk" if small else rnd.choice(["osmanli", "kucuk", "osmanli", "levanten"])
         fl = 1 if small else rnd.randint(2, 3)
         if inside:
-            place(meshes, nm, ox, oz, a, lambda t, k=kind, f=fl, w_=w, d_=d, y_=y, n_=nm: K(t, n_, 0, 0, w_, d_, k, f, y0=y_, front="S", doors="S", roof="besik" if f == 1 else None))
+            place(meshes, nm, ox, oz, a, lambda t, k=kind, f=fl, w_=w, d_=d, y_=y, n_=nm: K(t, n_, 0, 0, w_, d_, k, f, y0=y_, front="S", doors="S", roof="besik" if f == 1 else route_roof(n_, k, f)))
             podium(meshes, nm, ox, oz, a, w, d, y)
         else:
             tmp = []
@@ -1670,7 +1679,7 @@ def props():
     sx_, sz_ = T(-54.5, -56.0)
     pts = {"baslangic": [round(sx_, 2), 0.0, sz_, 0.0], "cikis": [round(ex, 2), round(H(ex, ez), 2), round(ez, 2)],
            "sevk_defteri": [round(lx, 2), round(HEROES["Liman_Idaresi"][3] + 0.8, 2), round(lz, 2)],
-           "nav_merkez": [0.0, 8.0, 0.0], "nav_boyut": [134.0, 34.0, 106.0]}
+           "nav_merkez": [0.0, 14.0, 0.0], "nav_boyut": [134.0, 47.0, 106.0]}   # teras damlar (31 m) dahil
     # --- Chapter 1 "Güneş Batmadan" görev verileri
     def hero_poly(name, margin):
         ox, oz, a, y = HEROES[name]; w, d = HERO_SIZE[name]
@@ -2075,6 +2084,172 @@ def vehicles(meshes):
     return V
 
 
+# ============================================================================
+#  Çatı yolları (v2.0): teras damlara sarmaşık (yalnız Leyla) ya da merdiven (herkes); yan yana teraslar arasında kalas.
+#  Yüksekte çömelen ekip üyesini aşağıdaki muhafız görmez; damdan aşağı atlayıp saldırılabilir.
+# ============================================================================
+def _bx(m, x0, y0, z0, x1, y1, z1, mat):
+    m.box(min(x0, x1), min(y0, y1), min(z0, z1), max(x0, x1), max(y0, y1), max(z0, z1), mat)
+
+
+def _vine_cards(rnd, gy, ytop):
+    """Duvar sarmaşığı: dipte geniş ve gür, yukarı doğru daralan, üst üste binen yaprak kümesi kartları (yatay konum, dikey aralık, duvardan uzaklık)."""
+    out = []; y = gy - 0.05
+    while y < ytop + 0.2:
+        k = (y - gy) / max(1.0, ytop - gy)
+        half = 0.95 - 0.45 * k
+        for _ in range(3):
+            c = rnd.uniform(-half * 0.6, half * 0.6); w = rnd.uniform(0.45, 0.7)
+            out.append((c - w, c + w, y, y + rnd.uniform(0.8, 1.1), rnd.uniform(0.0, 0.12)))
+        y += 0.55
+    return out
+
+
+def rooftops(meshes):
+    rnd = random.Random(4242)
+    vis = Mesh("Tirmanma", collide=False)
+    roofs = []
+    for m in meshes:
+        meta = getattr(m, "roofmeta", None); fr = getattr(m, "frame", None)
+        if not meta or not fr or meta["type"] != "teras" or not m.collide: continue
+        ox, oz, a = fr
+        rx0, rz0, rx1, rz1 = meta["roof"]
+        P = [L2W(ox, oz, a, x, z) for (x, z) in ((rx0, rz0), (rx1, rz0), (rx1, rz1), (rx0, rz1))]
+        if not all(X0 - 3 < q[0] < X1 + 3 and ZP0 - 3 < q[1] < ZP1 + 3 for q in P): continue
+        roofs.append({"meta": meta, "fr": fr, "P": P, "y": meta["y"] + 0.05, "n": 0})
+    climbs = []
+    # avlulu kahraman yapılar: kanat tabanları (avluya iniş noktası bunların dışında, avlunun içinde olmalı)
+    for r in roofs:
+        ox, oz, a = r["fr"]; bx0, bz0, bx1, bz1 = r["meta"]["base"]
+        r["B"] = [L2W(ox, oz, a, x, z) for (x, z) in ((bx0, bz0), (bx1, bz0), (bx1, bz1), (bx0, bz1))]
+        r["hero"] = next((h for h in HEROES if r["meta"]["name"].startswith(h + "_")), None)
+    inner_done = set(); hero_outer = {}
+    # --- duvara tırmanma: arka ve yan cepheler önce (sokak cephesinde dükkân tentesi, cumba var)
+    for r in roofs:
+        meta = r["meta"]; ox, oz, a = r["fr"]
+        bx0, bz0, bx1, bz1 = meta["base"]; rx0, rz0, rx1, rz1 = meta["roof"]
+        h = r["hero"]
+        inner = h is not None and h not in inner_done and h in HERO_SIZE
+        if h is not None and not inner and hero_outer.get(h, 0) >= 2: continue      # avlulu yapıya dışarıdan en çok iki yol
+        if inner:
+            hox, hoz, ha, _ = HEROES[h]; hw, hd = HERO_SIZE[h]; HP = rect_poly(hox, hoz, ha, 0.3, 0.3, hw - 0.3, hd - 0.3)
+            wings_ = [q["B"] for q in roofs if q["hero"] == h]
+        found = None
+        for side in ("N", "W", "E", "S"):
+            ts = [0.25, 0.5, 0.75]; rnd.shuffle(ts)
+            for t in ts:
+                if side in "NS":
+                    o = 1 if side == "N" else -1
+                    lx = bx0 + (bx1 - bx0) * t; wall = bz1 if side == "N" else bz0; redge = rz1 if side == "N" else rz0
+                    foot, top, face, axis = (lx, wall + o * 0.75), (lx, redge - o * 0.85), (lx, wall), "x"
+                else:
+                    o = 1 if side == "E" else -1
+                    lz = bz0 + (bz1 - bz0) * t; wall = bx1 if side == "E" else bx0; redge = rx1 if side == "E" else rx0
+                    foot, top, face, axis = (wall + o * 0.75, lz), (redge - o * 0.85, lz), (wall, lz), "z"
+                wf = L2W(ox, oz, a, *foot)
+                if not (X0 + 1 < wf[0] < X1 - 1 and ZP0 + 1 < wf[1] < ZP1 - 1): continue
+                if inner:     # avluya iniş: kahraman yapının içinde, kanatların dışında
+                    if not _inside(wf, HP) or any(_inside(wf, Q) for Q in wings_): continue
+                elif any(_inside(wf, Q) for Q in OCC): continue
+                gy = H(*wf)
+                if r["y"] - gy < 3.0 or r["y"] - gy > 19.0: continue
+                found = (side, o, foot, top, face, axis, gy); break
+            if found: break
+        if not found: continue
+        side, o, foot, top, face, axis, gy = found
+        vine = rnd.random() < 0.6
+        if r["y"] - gy > 9.0: vine = True                # yüksek cephe: merdiven boyu yetmez, sarmaşık
+        if inner: inner_done.add(h); vine = False      # avlu içi: muhafızların kullandığı tahta merdiven
+        elif h is not None: hero_outer[h] = hero_outer.get(h, 0) + 1
+        q = Mesh("_t")
+        ytop = r["y"] + 1.0              # korkuluğun üstü
+        if axis == "x":
+            fx, fz = face; zf = fz + o * 0.2
+            if vine:
+                for (a0, a1, b0, b1, dn) in _vine_cards(rnd, gy, ytop):
+                    q.card([(fx + a0, b0, zf + o * dn), (fx + a1, b0, zf + o * dn), (fx + a1, b1, zf + o * (dn + 0.05)), (fx + a0, b1, zf + o * (dn + 0.05))], "SarmasikKume", (0, 0, o))
+                for k in range(3):
+                    jx = rnd.uniform(-0.4, 0.4)
+                    q.card([(fx - 0.6 + jx, ytop + 0.03 + k * 0.02, fz - o * 0.15), (fx + 0.6 + jx, ytop + 0.03 + k * 0.02, fz - o * 0.15), (fx + 0.6 + jx, ytop - 0.3, fz + o * 0.45), (fx - 0.6 + jx, ytop - 0.3, fz + o * 0.45)], "SarmasikKume", (0, 1, o))
+            else:
+                for dx in (-0.27, 0.27): _bx(q, fx + dx - 0.035, gy, zf, fx + dx + 0.035, ytop + 0.6, zf + o * 0.07, "AhsapEski")
+                yy = gy + 0.3
+                while yy < ytop + 0.4: _bx(q, fx - 0.27, yy, zf + o * 0.01, fx + 0.27, yy + 0.05, zf + o * 0.06, "AhsapEski"); yy += 0.32
+        else:
+            fx, fz = face; xf = fx + o * 0.2
+            if vine:
+                for (a0, a1, b0, b1, dn) in _vine_cards(rnd, gy, ytop):
+                    q.card([(xf + o * dn, b0, fz + a0), (xf + o * dn, b0, fz + a1), (xf + o * (dn + 0.05), b1, fz + a1), (xf + o * (dn + 0.05), b1, fz + a0)], "SarmasikKume", (o, 0, 0))
+                for k in range(3):
+                    jz = rnd.uniform(-0.4, 0.4)
+                    q.card([(fx - o * 0.15, ytop + 0.03 + k * 0.02, fz - 0.6 + jz), (fx - o * 0.15, ytop + 0.03 + k * 0.02, fz + 0.6 + jz), (fx + o * 0.45, ytop - 0.3, fz + 0.6 + jz), (fx + o * 0.45, ytop - 0.3, fz - 0.6 + jz)], "SarmasikKume", (o, 1, 0))
+            else:
+                for dz in (-0.27, 0.27): _bx(q, xf, gy, fz + dz - 0.035, xf + o * 0.07, ytop + 0.6, fz + dz + 0.035, "AhsapEski")
+                yy = gy + 0.3
+                while yy < ytop + 0.4: _bx(q, xf + o * 0.01, yy, fz - 0.27, xf + o * 0.06, yy + 0.05, fz + 0.27, "AhsapEski"); yy += 0.32
+        merge(vis, xform(q, ox, oz, a))
+        wf = L2W(ox, oz, a, *foot); wt = L2W(ox, oz, a, *top)
+        climbs.append({"tur": "sarmasik" if vine else "merdiven", "a": [round(wf[0], 2), round(gy, 2), round(wf[1], 2)],
+                       "b": [round(wt[0], 2), round(r["y"], 2), round(wt[1], 2)], "bina": meta["name"], "avlu": bool(inner)})
+    # --- damdan dama kalas: yakın (0,6–4,5 m) ve aşağı yukarı aynı yükseklikteki teraslar
+    pairs = []; touch = []
+    for i in range(len(roofs)):
+        for j in range(i + 1, len(roofs)):
+            A, B = roofs[i], roofs[j]
+            if A["meta"]["name"] == B["meta"]["name"] or abs(A["y"] - B["y"]) > 1.3: continue
+            # bitişik damlar (aynı avlulu yapının değen kanatları): kalas değil, korkuluktan aşılır
+            md = min((_seg_dist(p, B["P"][k], B["P"][(k + 1) % 4]), p) for p in _poly_pts(A["P"], 0.4)[:-5] for k in range(4))
+            if md[0] < 0.6:
+                if abs(A["y"] - B["y"]) < 0.4: touch.append((i, j))
+                continue
+            best = None
+            for p in _poly_pts(A["P"], 0.4)[:-5]:
+                for k in range(4):
+                    a_, b_ = B["P"][k], B["P"][(k + 1) % 4]
+                    dx, dz = b_[0] - a_[0], b_[1] - a_[1]; l2 = dx * dx + dz * dz or 1e-9
+                    t = max(0.0, min(1.0, ((p[0] - a_[0]) * dx + (p[1] - a_[1]) * dz) / l2))
+                    c = (a_[0] + t * dx, a_[1] + t * dz); d = math.hypot(c[0] - p[0], c[1] - p[1])
+                    if 0.15 < t < 0.85 and (best is None or d < best[0]): best = (d, p, c)
+            if best and 0.6 < best[0] < 4.5: pairs.append((best[0], i, j, best[1], best[2]))
+    pairs.sort()
+    for d, i, j, p, c in pairs:
+        A, B = roofs[i], roofs[j]
+        if A["n"] >= 2 or B["n"] >= 2: continue
+        ux, uz = (c[0] - p[0]) / d, (c[1] - p[1]) / d
+        ea = (p[0] - ux * 0.9, p[1] - uz * 0.9); eb = (c[0] + ux * 0.9, c[1] + uz * 0.9)
+        if not (_inside(ea, A["P"]) and _inside(eb, B["P"])): continue
+        seg = [(p[0] + (c[0] - p[0]) * k / 8, p[1] + (c[1] - p[1]) * k / 8) for k in range(1, 8)]
+        if any(_inside(q_, R["P"]) for q_ in seg for R in roofs): continue          # başka bir damın üstünden geçmesin
+        # kalas: iki korkuluğun üstüne yaslanır
+        yk = max(A["y"], B["y"]) + 0.97
+        q = Mesh("_k"); L = d + 0.7
+        for off in (-0.13, 0.13): q.box(-L / 2, yk, off - 0.1, L / 2, yk + 0.05, off + 0.1, "AhsapEski")
+        q.box(-0.15, yk - 0.04, -0.25, 0.15, yk, 0.25, "AhsapEski")
+        merge(vis, xform(q, (p[0] + c[0]) / 2, (p[1] + c[1]) / 2, math.atan2(uz, ux)))
+        A["n"] += 1; B["n"] += 1
+        climbs.append({"tur": "kalas", "a": [round(ea[0], 2), round(A["y"], 2), round(ea[1], 2)], "b": [round(eb[0], 2), round(B["y"], 2), round(eb[1], 2)],
+                       "bina": A["meta"]["name"] + "/" + B["meta"]["name"]})
+    # değen kanatlar: ortak kenarın ortasından korkuluk aşılır
+    for i, j in touch:
+        A, B = roofs[i], roofs[j]
+        ca = (sum(q[0] for q in A["P"]) / 4, sum(q[1] for q in A["P"]) / 4); cb = (sum(q[0] for q in B["P"]) / 4, sum(q[1] for q in B["P"]) / 4)
+        # ortak kenara en yakın A noktası: B merkezine en yakın A kenar noktası
+        pa = min(_poly_pts(A["P"], 0.3)[:-5], key=lambda q: min(_seg_dist(q, B["P"][k], B["P"][(k + 1) % 4]) for k in range(4)) + 0.05 * math.hypot(q[0] - cb[0], q[1] - cb[1]))
+        ux, uz = cb[0] - ca[0], cb[1] - ca[1]; l = math.hypot(ux, uz) or 1.0
+        # kenara dik yön: A'nın o kenarının normali
+        best = min(range(4), key=lambda k: _seg_dist(pa, A["P"][k], A["P"][(k + 1) % 4]))
+        e0, e1 = A["P"][best], A["P"][(best + 1) % 4]; tx, tz = e1[0] - e0[0], e1[1] - e0[1]; tl = math.hypot(tx, tz) or 1.0
+        nx, nz = tz / tl, -tx / tl
+        if nx * ux + nz * uz < 0: nx, nz = -nx, -nz
+        ea = (pa[0] - nx * 0.9, pa[1] - nz * 0.9); eb = (pa[0] + nx * 0.9, pa[1] + nz * 0.9)
+        if not (_inside(ea, A["P"]) and _inside(eb, B["P"])): continue
+        climbs.append({"tur": "korkuluk", "a": [round(ea[0], 2), round(A["y"], 2), round(ea[1], 2)], "b": [round(eb[0], 2), round(B["y"], 2), round(eb[1], 2)],
+                       "bina": A["meta"]["name"] + "/" + B["meta"]["name"]})
+    if vis.v: meshes.append(vis)
+    print("çatı yolları: teras", len(roofs), "· tırmanma", sum(1 for c in climbs if c["tur"] in ("sarmasik", "merdiven")), "· kalas", sum(1 for c in climbs if c["tur"] == "kalas"), "· korkuluk", sum(1 for c in climbs if c["tur"] == "korkuluk"))
+    return climbs
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     meshes = []
@@ -2084,7 +2259,8 @@ def main():
     skyline(meshes)
     greenery(meshes)
     araclar = vehicles(meshes)
-    yer = props(); yer["araclar"] = araclar
+    tirmanma = rooftops(meshes)
+    yer = props(); yer["araclar"] = araclar; yer["tirmanma"] = tirmanma
     with open(os.path.join(OUT, "ch1v2_yerlesim.json"), "w") as f:
         json.dump(yer, f, separators=(",", ":"))
     # çakışma raporu: taban çokgenleri (bina, kanat, bahçe) birbirine 5 cm'den fazla girmesin

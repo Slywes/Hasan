@@ -1,3 +1,15 @@
+# v2.0 (6. adım): Çatı yolları
+
+Menüden **v2 · 4) Chapter 1: Güneş Batmadan** ile sahneyi yeniden kur (harita verisi de yenilendi).
+
+- **Teras damlar:** oynanabilir alandaki çok katlı Levanten, han ve dükkân binalarının bir kısmı artık düz damlı (yerleşim aynı kaldı). Dokuz teras dam var.
+- **Sarmaşık (yalnız Leyla):** yüksek cephelerde koyu yeşil sarmaşık. Leyla tırmanır ve iner; tırmanma süresi yüksekliğe göre uzar.
+- **Merdiven (herkes):** alçak cephelerde tahta merdiven. Liman İdaresi'nin avlusunda damdan avluya inen bir merdiven var: sarmaşıktan dama çık, kalastan geç, avluya in.
+- **Kalas ve korkuluk:** yakın damlar arasında kalas, bitişik damlar arasında korkuluk geçişi.
+- **Yükseklik kuralı düzeldi:** "yüksekte çömelen görünmez" ve "yukarıdan atlayıp saldırma" artık karakterin altındaki zemine göre ölçülür. Yokuş yukarıda çömelmek seni görünmez yapmaz; dam, kalas ve duvar üstü yapar.
+- Yol bulma ağı (NavMesh) 37 m yüksekliğe kadar pişer (en yüksek teras 31 m).
+- Görsel: `docs/konsept/ch1-v2-cati-yollari-liman.png`, `docs/konsept/ch1-v2-sarmasik.png`.
+
 # v2.0 (5. adım): Şehirde oynanış: saydam binalar, sivil tepkisi, fenerler, lağım
 
 Menüden yine **v2 · 4) Chapter 1: Güneş Batmadan** ile sahneyi yeniden kur (yeni bileşenler kurulumda eklenir).

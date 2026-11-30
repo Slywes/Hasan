@@ -41,7 +41,7 @@ namespace IstanbulGolgeleri
                 if (Vector3.Angle(fwd, flat) > FovOf(e) * 0.5f) return false;
             }
             // Yükseklik kuralı: muhafızdan 1,5 m'den yüksekteysen sadece ayaktayken görünürsün.
-            if (!isBody && crouched && groundPos.y - origin.y > 1.5f) return false;
+            if (!isBody && crouched && groundPos.y - origin.y > 1.5f && ZeminYuzeyi.Yuksekte(groundPos)) return false;     // v2.0: yokuş değil, dam / duvar üstü
             if (!isBody && crouched)
             {
                 if (dist > Near && !lit) return false;

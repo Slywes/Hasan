@@ -22,6 +22,14 @@ def make(meshes, Mesh, name, x0, z0, x1, z1, kind, floors, y0=0.0, front="S", ma
     B.hamam = hamam
     if B.rooftype == "tek" and front != "S": B.rooftype = "besik"     # tek eğim ön cepheye (S) göre kurulur
     B.build()
+    # çatı yolu üreticisi için: yerel taban dikdörtgeni, dam yüksekliği, çatı tipi (teras damlara tırmanılır)
+    ext = B.overhang * (len(B.fh) - 1)
+    rx0, rz0, rx1, rz1 = x0, z0, x1, z1
+    if front == "S": rz0 -= ext
+    if front == "N": rz1 += ext
+    if front == "W": rx0 -= ext
+    if front == "E": rx1 += ext
+    m.roofmeta = {"type": B.rooftype, "y": y0 + B.H, "y0": y0, "base": (x0, z0, x1, z1), "roof": (rx0, rz0, rx1, rz1), "name": name}
     meshes.append(m)
     return m
 
