@@ -20,7 +20,7 @@ Gri kutu test haritası. v0.1'deki tek karakterli temel oynanışın üstüne **
 3. Harita `Assets/_IstanbulGolgeleri/Scenes/RihtimTesti.unity` olarak kurulur ve açılır. **Play**'e bas.
 
 ## Görev
-Depodaki **sevk defterini** al ve iskelenin ucundaki **yeşil çıkış alanına** ulaş.
+Depodaki **sevk defterini** al ve **üç kişi birlikte** iskelenin ucundaki **yeşil çıkış alanına** ulaşın.
 
 ## Kontroller
 | Tuş | İşlev |
