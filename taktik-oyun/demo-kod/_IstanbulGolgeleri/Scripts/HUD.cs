@@ -10,6 +10,10 @@ namespace IstanbulGolgeleri
     public class HUD : MonoBehaviour
     {
         public PlayerController controller;
+        [Tooltip("Sinematik sırasında arayüzü gizler")]
+        public bool hidden = false;
+        [Tooltip("Demo haritasının bağlama duyarlı bilgi kartları (prologda öğretici yöneticisi kullanılır)")]
+        public bool demoHints = true;
 
         GUIStyle box, label, small, big, button, toastStyle, center;
         Texture2D panelTex, accentTex, dimTex, planFrameTex, slowFrameTex;
@@ -30,8 +34,8 @@ namespace IstanbulGolgeleri
         {
             // Demo haritasının bağlama duyarlı bilgi kartı tetikleri
             var th = GetComponent<TutorialHints>();
-            if (th == null) th = gameObject.AddComponent<TutorialHints>();
-            if (th.controller == null) th.controller = controller;
+            if (th == null && demoHints) th = gameObject.AddComponent<TutorialHints>();
+            if (th != null && th.controller == null) th.controller = controller;
         }
 
         static Texture2D Solid(Color c) { var t = new Texture2D(1, 1); t.SetPixel(0, 0, c); t.Apply(); return t; }
@@ -60,7 +64,7 @@ namespace IstanbulGolgeleri
         void OnGUI()
         {
             var gm = GameManager.Instance;
-            if (gm == null || controller == null) return;
+            if (gm == null || controller == null || hidden) return;
             InitStyles();
             var u = controller.Selected;
             float W = Screen.width, H = Screen.height;
@@ -231,8 +235,8 @@ namespace IstanbulGolgeleri
 
             if (controller.ShowHelp) DrawHelp(W, H);
 
-            if (gm.GameOver) DrawEnd(W, H, "Görev Başarısız", "Ekipten biri düştü.\n\nF9 / L: son kayda dön   ·   R: baştan başla", new Color(1f, 0.55f, 0.5f), gm);
-            else if (gm.Victory) DrawEnd(W, H, "Görev Tamamlandı", "Sevk defteri ele geçirildi.\n\nR: baştan başla", new Color(0.65f, 0.95f, 0.6f), gm);
+            if (gm.GameOver && !gm.SuppressEndScreen) DrawEnd(W, H, "Görev Başarısız", "Ekipten biri düştü.\n\nF9 / L: son kayda dön   ·   R: baştan başla", new Color(1f, 0.55f, 0.5f), gm);
+            else if (gm.Victory && !gm.SuppressEndScreen) DrawEnd(W, H, gm.victoryTitle, gm.victoryBody, new Color(0.65f, 0.95f, 0.6f), gm);
         }
 
         /// <summary>Baş üstü işaretleri: ? araştırıyor, ! alarmda, ÇAN koşucu, kör, uyuyan için ayılma sayacı.</summary>

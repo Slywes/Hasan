@@ -14,11 +14,11 @@ namespace IstanbulGolgeleri.EditorTools
     /// </summary>
     public static class TestMapBuilder
     {
-        const string Root = "Assets/_IstanbulGolgeleri";
+        internal const string Root = "Assets/_IstanbulGolgeleri";
         const string ScenePath = Root + "/Scenes/RihtimTesti.unity";
         const int IgnoreRaycast = 2;
 
-        static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
+        internal static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
 
         [MenuItem("İstanbul Gölgeleri/Rıhtım Testi Haritasını Kur", priority = 1)]
         public static void Build()
@@ -195,7 +195,7 @@ namespace IstanbulGolgeleri.EditorTools
 
         // ================= Yapı parçaları =================
 
-        static void BuildWarehouse(Transform world)
+        internal static void BuildWarehouse(Transform world)
         {
             // Depo: x -22..-10, z -18..-6, kuzey duvarında kapı (x -17..-15). Çatı, içeri girilince gizlenir.
             var root = new GameObject("Depo").transform; root.SetParent(world);
@@ -257,7 +257,7 @@ namespace IstanbulGolgeleri.EditorTools
             cut.interiorSize = new Vector3(11.6f, 4f, 11.6f);
         }
 
-        static void BuildCrane(Transform world)
+        internal static void BuildCrane(Transform world)
         {
             var root = new GameObject("Vinc").transform; root.SetParent(world);
             Color steel = new Color(0.2f, 0.22f, 0.26f);
@@ -303,7 +303,7 @@ namespace IstanbulGolgeleri.EditorTools
             Object.DestroyImmediate(mark.GetComponent<Collider>());
         }
 
-        static GameObject BuildPlayer(string name, string role, Color color, Vector3 pos, int hp, float walk, float crouch, float carry, int capacity, List<AbilityDef> abilities)
+        internal static GameObject BuildPlayer(string name, string role, Color color, Vector3 pos, int hp, float walk, float crouch, float carry, int capacity, List<AbilityDef> abilities)
         {
             var go = new GameObject(name);
             go.transform.position = pos;
@@ -328,9 +328,9 @@ namespace IstanbulGolgeleri.EditorTools
             return go;
         }
 
-        static Enemy BuildEnemy(Transform parent, string id, bool elite, Trait trait, RoutePoint[] route) => BuildEnemy(parent, id, elite, trait, false, route);
+        internal static Enemy BuildEnemy(Transform parent, string id, bool elite, Trait trait, RoutePoint[] route) => BuildEnemy(parent, id, elite, trait, false, route);
 
-        static Enemy BuildEnemy(Transform parent, string id, bool elite, Trait trait, bool stationary, RoutePoint[] route)
+        internal static Enemy BuildEnemy(Transform parent, string id, bool elite, Trait trait, bool stationary, RoutePoint[] route)
         {
             var go = new GameObject(elite ? "Subay_" + id : "Muhafiz_" + id);
             go.transform.SetParent(parent);
@@ -358,7 +358,7 @@ namespace IstanbulGolgeleri.EditorTools
         }
 
         /// <summary>Fenerli devriye: elinde fener taşır, önündeki halkayı aydınlatır.</summary>
-        static void GiveLantern(Enemy e)
+        internal static void GiveLantern(Enemy e)
         {
             var hand = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Object.DestroyImmediate(hand.GetComponent<Collider>());
@@ -372,7 +372,7 @@ namespace IstanbulGolgeleri.EditorTools
             e.lantern = l; e.lanternRadius = 4f;
         }
 
-        static Transform Body(Transform parent, string name, Color color)
+        internal static Transform Body(Transform parent, string name, Color color)
         {
             var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             Object.DestroyImmediate(body.GetComponent<Collider>());
@@ -391,7 +391,7 @@ namespace IstanbulGolgeleri.EditorTools
             return body.transform;
         }
 
-        static GameObject Box(Transform parent, string name, Vector3 center, Vector3 size, string matKey, Color color)
+        internal static GameObject Box(Transform parent, string name, Vector3 center, Vector3 size, string matKey, Color color)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
@@ -403,14 +403,14 @@ namespace IstanbulGolgeleri.EditorTools
             return go;
         }
 
-        static void Crate(Transform parent, string name, Vector3 groundPos, float height, float width = 1.2f)
+        internal static void Crate(Transform parent, string name, Vector3 groundPos, float height, float width = 1.2f)
         {
             var go = Box(parent, name, new Vector3(groundPos.x, height / 2f, groundPos.z), new Vector3(width, height, width), height > 2f ? "SandikYigini" : "Sandik",
                          height > 2f ? new Color(0.45f, 0.33f, 0.22f) : new Color(0.58f, 0.42f, 0.26f));
             go.isStatic = true;
         }
 
-        static void Sacks(Transform parent, string name, Vector3 groundPos)
+        internal static void Sacks(Transform parent, string name, Vector3 groundPos)
         {
             var spot = Hiding(parent, name, new Vector3(groundPos.x, 0.5f, groundPos.z), new Vector3(2.4f, 1f, 2.4f), HidingKind.Concealment, "Çuval yığını");
             var rnd = new System.Random(name.Length * 31 + (int)groundPos.x);
@@ -427,7 +427,7 @@ namespace IstanbulGolgeleri.EditorTools
             }
         }
 
-        static GameObject Hiding(Transform parent, string name, Vector3 center, Vector3 size, HidingKind kind, string label)
+        internal static GameObject Hiding(Transform parent, string name, Vector3 center, Vector3 size, HidingKind kind, string label)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent);
@@ -440,7 +440,7 @@ namespace IstanbulGolgeleri.EditorTools
         }
 
         /// <summary>Merdiven ya da sarmaşık: alt uçta "çık", üst uçta "in" etkileşimi.</summary>
-        static void BuildLadder(Transform world, string name, Vector3 foot, float height, Vector3 bottomPoint, Vector3 topPoint, bool vine)
+        internal static void BuildLadder(Transform world, string name, Vector3 foot, float height, Vector3 bottomPoint, Vector3 topPoint, bool vine)
         {
             var root = new GameObject(name).transform; root.SetParent(world); root.position = foot;
             var vis = Box(root, name + "_Gorsel", foot + new Vector3(0f, height * 0.5f, 0f), new Vector3(vine ? 1.2f : 0.7f, height, 0.12f),
@@ -457,7 +457,7 @@ namespace IstanbulGolgeleri.EditorTools
             down.destination = bottom; down.climbersOnly = vine; down.interactPoint = top;
         }
 
-        static void BuildSupply(Transform world, string name, string id, Vector3 pos, AbilityKind kind, int amount, Color color)
+        internal static void BuildSupply(Transform world, string name, string id, Vector3 pos, AbilityKind kind, int amount, Color color)
         {
             var box = Box(world, name, pos + new Vector3(0f, 0.3f, 0f), new Vector3(0.8f, 0.6f, 0.55f), "Ikmal_" + id, color);
             Object.DestroyImmediate(box.GetComponent<Collider>());
@@ -470,7 +470,7 @@ namespace IstanbulGolgeleri.EditorTools
         }
 
         /// <summary>Hanın kuzey kapısı kışla: çan çalarsa buradan 3 asker takviye çıkar.</summary>
-        static void BuildBarracks(Transform world)
+        internal static void BuildBarracks(Transform world)
         {
             var door = Box(world, "Kisla_Kapisi", new Vector3(23f, 1.3f, -7.95f), new Vector3(1.8f, 2.6f, 0.12f), "Kapi", new Color(0.25f, 0.16f, 0.1f));
             Object.DestroyImmediate(door.GetComponent<Collider>());
@@ -481,7 +481,7 @@ namespace IstanbulGolgeleri.EditorTools
             r.count = 3; r.label = "Kışla";
         }
 
-        static void BuildBarrels(Transform world)
+        internal static void BuildBarrels(Transform world)
         {
             // Orta devriyenin (m5, z = 4) şeridine doğru yuvarlanır. Takoz kuzey tarafta.
             var root = new GameObject("Varil_Yigini").transform; root.SetParent(world);
@@ -513,7 +513,7 @@ namespace IstanbulGolgeleri.EditorTools
             mark.GetComponent<Renderer>().enabled = false; // gri kutuda kapalı; istenirse açılır
         }
 
-        static void BuildTrapPlank(Transform world)
+        internal static void BuildTrapPlank(Transform world)
         {
             var root = new GameObject("Iskele_Tuzagi").transform; root.SetParent(world);
             Vector3 c = new Vector3(6.4f, 0f, 25.5f);
@@ -528,7 +528,7 @@ namespace IstanbulGolgeleri.EditorTools
             tp.interactPoint = ip;
         }
 
-        static void BuildBell(Transform world)
+        internal static void BuildBell(Transform world)
         {
             var root = new GameObject("Alarm_Cani").transform; root.SetParent(world);
             Vector3 c = new Vector3(2.2f, 0f, -11.5f);
@@ -556,7 +556,7 @@ namespace IstanbulGolgeleri.EditorTools
             ab.interactPoint = ip;
         }
 
-        static void Lamp(Transform parent, string name, string id, Vector3 groundPos, Vector3 useOffset)
+        internal static void Lamp(Transform parent, string name, string id, Vector3 groundPos, Vector3 useOffset)
         {
             var root = new GameObject(name).transform; root.SetParent(parent); root.position = groundPos;
             var post = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -581,9 +581,9 @@ namespace IstanbulGolgeleri.EditorTools
 
         // ================= Yardımcılar =================
 
-        static RoutePoint RP(float x, float z, float wait, float yaw) => new RoutePoint { position = new Vector3(x, 0f, z), wait = wait, lookYaw = yaw };
+        internal static RoutePoint RP(float x, float z, float wait, float yaw) => new RoutePoint { position = new Vector3(x, 0f, z), wait = wait, lookYaw = yaw };
 
-        static Material Mat(string key, Color color)
+        internal static Material Mat(string key, Color color)
         {
             Material m;
             if (mats.TryGetValue(key, out m)) return m;
@@ -609,21 +609,21 @@ namespace IstanbulGolgeleri.EditorTools
             return m;
         }
 
-        static string ColorKey(Color c) => ((int)(c.r * 255)).ToString("X2") + ((int)(c.g * 255)).ToString("X2") + ((int)(c.b * 255)).ToString("X2");
+        internal static string ColorKey(Color c) => ((int)(c.r * 255)).ToString("X2") + ((int)(c.g * 255)).ToString("X2") + ((int)(c.b * 255)).ToString("X2");
 
-        static void SetLayerRecursive(GameObject go, int layer)
+        internal static void SetLayerRecursive(GameObject go, int layer)
         {
             go.layer = layer;
             foreach (Transform t in go.transform) SetLayerRecursive(t.gameObject, layer);
         }
 
-        static void EnsureFolder(string parent, string child)
+        internal static void EnsureFolder(string parent, string child)
         {
             if (!AssetDatabase.IsValidFolder("Assets/_IstanbulGolgeleri")) AssetDatabase.CreateFolder("Assets", "_IstanbulGolgeleri");
             if (!AssetDatabase.IsValidFolder(parent + "/" + child)) AssetDatabase.CreateFolder(parent, child);
         }
 
-        static void AddToBuildSettings(string path)
+        internal static void AddToBuildSettings(string path)
         {
             var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
             foreach (var s in list) if (s.path == path) return;

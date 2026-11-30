@@ -1,0 +1,568 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace IstanbulGolgeleri
+{
+    // =====================================================================================
+    //  PROLOG "16 MART" — gri kutu (v0.7)
+    //  Akış: IntroSequence ("Üç Yüz") → TutorialDirector (9 öğretici bölüm) → ClosingSequence ("16 Mart")
+    //  Tasarım: docs/07-hikaye-kitabi.md (Prolog) ve docs/13-ogretici-tasarimi.md
+    // =====================================================================================
+
+    /// <summary>Selim'in yapay zekâsı: Haldun'u takip eder, onunla çömelir, saklanır. Muhafızlar onu hedef almaz.</summary>
+    public class CompanionAI : MonoBehaviour
+    {
+        public PlayerUnit unit;
+        public PlayerUnit leader;
+        public bool following = true;
+        public bool hasGoal;
+        public Vector3 goal;
+        public bool hideAtGoal = true;
+        float tick;
+        bool hiddenAtGoal;
+
+        void Update()
+        {
+            if (unit == null || !unit.aiControlled || unit.IsDead) return;
+            tick -= Time.deltaTime;
+            if (tick > 0f) return;
+            tick = 0.35f;
+
+            if (hasGoal)
+            {
+                if (Flat(unit.transform.position, goal) > 0.7f) { if (!unit.InAction) unit.Issue(Order.MoveTo(goal, false)); }
+                else if (hideAtGoal && !hiddenAtGoal)
+                {
+                    hiddenAtGoal = true;
+                    foreach (var r in unit.GetComponentsInChildren<Renderer>()) r.enabled = false; // kayığa bindi
+                }
+                return;
+            }
+            if (hiddenAtGoal) { hiddenAtGoal = false; foreach (var r in unit.GetComponentsInChildren<Renderer>()) r.enabled = true; }
+            if (!following || leader == null || leader.IsDead) return;
+
+            if (unit.Crouched != leader.Crouched) unit.ToggleCrouch();
+            Vector3 lp = leader.transform.position;
+            Vector3 target = lp - leader.transform.forward * 1.8f + leader.transform.right * 0.9f;
+            var spot = HidingSpot.ConcealmentAt(lp);
+            if (spot != null) target = spot.transform.position + (spot.transform.position - lp) * 0.3f; // aynı çuvala saklanır
+            if (Flat(unit.transform.position, lp) > 30f) { unit.ClimbTo(target); return; } // takıldıysa yanına ışınlan
+            if (Flat(unit.transform.position, target) > 1.2f && !unit.InAction) unit.Issue(Order.MoveTo(target, false));
+        }
+
+        public void SendTo(Vector3 p, bool hide) { hasGoal = true; goal = p; hideAtGoal = hide; tick = 0f; }
+        public void ClearGoal() { hasGoal = false; tick = 0f; }
+
+        static float Flat(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }
+    }
+
+    /// <summary>
+    /// Açılış sinematiği "Üç Yüz" (gri kutu). Kamera çekimden çekime kayar, altyazılar ve isim kartları çıkar,
+    /// son çekim kesintisiz olarak oyun kamerasının konumunda biter. Space / Enter / Esc ile geçilir.
+    /// </summary>
+    public class IntroSequence : MonoBehaviour
+    {
+        [Serializable]
+        public class Shot
+        {
+            public Vector3 from, to, lookFrom, lookTo;
+            public float duration = 4f;
+            public bool black;
+            [TextArea] public string caption;
+            public string cardTitle, cardSub;
+            public string[] speakers = new string[0];
+            public string[] lines = new string[0];
+            public Transform mover;
+            public Vector3 moverFrom, moverTo;
+        }
+
+        public Transform rig;
+        public IsoCamera iso;
+        public HUD hud;
+        public PlayerController controller;
+        public TutorialDirector director;
+        public List<Shot> shots = new List<Shot>();
+
+        public bool Playing { get; private set; }
+        int index; float t;
+        GUIStyle capSt, cardT, cardS, lineSt, hintSt;
+
+        void Start()
+        {
+            var gm = GameManager.Instance;
+            if (shots.Count == 0 || rig == null) { Finish(); return; }
+            Playing = true;
+            if (iso != null) iso.enabled = false;
+            if (controller != null) controller.enabled = false;
+            if (hud != null) hud.hidden = true;
+            if (gm != null) gm.CinematicPause = true;
+            Time.timeScale = 0f;
+            ApplyShot(0f);
+        }
+
+        void Update()
+        {
+            if (!Playing) return;
+            if (GameInput.Down(GKey.Space) || GameInput.Down(GKey.Escape) || GameInput.Down(GKey.Enter)) { Finish(); return; }
+            t += Time.unscaledDeltaTime;
+            ApplyShot(t);
+            if (t >= shots[index].duration)
+            {
+                index++; t = 0f;
+                if (index >= shots.Count) { Finish(); return; }
+                ApplyShot(0f);
+            }
+        }
+
+        void ApplyShot(float time)
+        {
+            var s = shots[index];
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(time / Mathf.Max(0.01f, s.duration)));
+            rig.position = Vector3.Lerp(s.from, s.to, k);
+            Vector3 look = Vector3.Lerp(s.lookFrom, s.lookTo, k);
+            Vector3 d = look - rig.position;
+            if (d.sqrMagnitude > 0.001f) rig.rotation = Quaternion.LookRotation(d);
+            if (s.mover != null) s.mover.position = Vector3.Lerp(s.moverFrom, s.moverTo, Mathf.Clamp01(time / s.duration));
+        }
+
+        void Finish()
+        {
+            if (!Playing && director != null && director.Begun) return;
+            Playing = false;
+            var gm = GameManager.Instance;
+            if (gm != null) gm.CinematicPause = false;
+            Time.timeScale = 1f;
+            if (iso != null) iso.enabled = true;
+            if (controller != null) controller.enabled = true;
+            if (hud != null) hud.hidden = false;
+            if (director != null) director.Begin();
+            enabled = false;
+        }
+
+        void OnGUI()
+        {
+            if (!Playing) return;
+            float W = Screen.width, H = Screen.height;
+            if (capSt == null)
+            {
+                capSt = new GUIStyle(GUI.skin.label) { fontSize = 20, alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { textColor = new Color(0.93f, 0.87f, 0.78f) } };
+                cardT = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.95f, 0.72f, 0.29f) } };
+                cardS = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Italic, normal = { textColor = new Color(0.93f, 0.87f, 0.78f) } };
+                lineSt = new GUIStyle(GUI.skin.label) { fontSize = 19, alignment = TextAnchor.MiddleCenter, wordWrap = true, richText = true, normal = { textColor = Color.white } };
+                hintSt = new GUIStyle(GUI.skin.label) { fontSize = 12, alignment = TextAnchor.MiddleRight, normal = { textColor = new Color(1f, 1f, 1f, 0.5f) } };
+            }
+            var s = shots[index];
+            Color prev = GUI.color;
+            float bar = H * 0.11f;
+            GUI.color = Color.black;
+            if (s.black) GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture);
+            else { GUI.DrawTexture(new Rect(0, 0, W, bar), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(0, H - bar, W, bar), Texture2D.whiteTexture); }
+            GUI.color = prev;
+
+            float fadeIn = Mathf.Clamp01(t / 0.6f), fadeOut = Mathf.Clamp01((s.duration - t) / 0.5f);
+            float a = Mathf.Min(fadeIn, fadeOut);
+            GUI.color = new Color(1f, 1f, 1f, a);
+            if (!string.IsNullOrEmpty(s.caption))
+            {
+                Rect r = s.black ? new Rect(W * 0.15f, H * 0.42f, W * 0.7f, 80f) : new Rect(W * 0.1f, H - bar + 10f, W * 0.8f, bar - 20f);
+                GUI.Label(r, s.caption, s.black ? new GUIStyle(capSt) { fontSize = 26 } : capSt);
+            }
+            if (s.lines.Length > 0)
+            {
+                float per = s.duration / s.lines.Length;
+                int li = Mathf.Clamp(Mathf.FloorToInt(t / per), 0, s.lines.Length - 1);
+                string who = li < s.speakers.Length ? s.speakers[li] : "";
+                string text = (who != "" ? "<color=#F2B84A>" + who + ":</color>  " : "") + s.lines[li];
+                GUI.Label(new Rect(W * 0.1f, H - bar - 60f, W * 0.8f, 50f), text, lineSt);
+            }
+            if (!string.IsNullOrEmpty(s.cardTitle) && t > s.duration * 0.35f)
+            {
+                float ca = Mathf.Clamp01((t - s.duration * 0.35f) / 0.4f) * fadeOut;
+                GUI.color = new Color(1f, 1f, 1f, ca);
+                GUI.Label(new Rect(W * 0.07f, H * 0.55f, W * 0.6f, 44f), s.cardTitle, cardT);
+                GUI.Label(new Rect(W * 0.07f, H * 0.55f + 44f, W * 0.6f, 30f), s.cardSub, cardS);
+            }
+            GUI.color = prev;
+            GUI.Label(new Rect(W - 320f, H - 26f, 300f, 20f), "Space / Enter: geç", hintSt);
+        }
+    }
+
+    /// <summary>
+    /// Prolog öğreticisi: 9 bölüm (13-ogretici-tasarimi.md §3). Her bölümün girişte otomatik kaydı, fısıltıları, kartları,
+    /// başarı koşulu ve kademeli yardımı var. Fark edilmek oyunu bitirmez: bölüm başındaki otomatik kayda dönülür.
+    /// </summary>
+    public class TutorialDirector : MonoBehaviour
+    {
+        public PlayerUnit haldun, selim;
+        public CompanionAI companion;
+        public ClosingSequence closing;
+        public PlayerController controller;
+        public Vector3 boatPoint;
+        public Vector3 exitCenter;
+        public float exitRadius = 2.2f;
+
+        public bool Begun { get; private set; }
+        public int Step => step;
+        int step = 0;
+        float stepTime, stepRealStart, failTimer = -1f;
+        int fails, helpLevel;
+        bool crouchedOnce, finished;
+        string snapshot;
+
+        struct Pending { public float at; public string who; public string text; public bool whisper; }
+        readonly List<Pending> pending = new List<Pending>();
+
+        static readonly Color HasanC = new Color(0.8f, 0.72f, 0.55f);
+        static readonly Color SelimC = new Color(0.95f, 0.8f, 0.3f);
+        static readonly Color HaldunC = new Color(0.88f, 0.48f, 0.22f);
+
+        public static readonly string[] Objectives =
+        {
+            "",
+            "Kulübeden çık: sandık sırasına kadar yürü ve bir kez çömel (C).",
+            "Fenerli bekçinin önünden fark edilmeden geç. Çizgili bölgede çömel, fenerin ışığından uzak dur.",
+            "Kaydet (F5 / K). Her riskli hamleden önce.",
+            "Geçidi tutan muhafızı naranla (D) yerinden ayır ve geçitten geç.",
+            "Sırtı dönük askeri etkisiz hâle getir: A Kanca (öldürür) ya da S Kapış (bayıltır).",
+            "Cesedi sakla: çuvala ya da suya bırak. Devriye yaklaşıyor!",
+            "Devriyeyi aş. Vinçteki yükü üstüne bırakabilirsin.",
+            "İki muhafız birbirini görüyor. Selim'in sapanıyla birini sersemlet, ötekini Haldun alsın: Space ile plan, Enter ile uygula.",
+            "Son sandık kayıkta. Kayığa ulaş.",
+        };
+
+        PlayerController Ctrl => controller != null ? controller : FindFirstObjectByType<PlayerController>();
+        Enemy G(string id) => GameManager.Instance.FindEnemy(id);
+
+        public void Begin()
+        {
+            if (Begun) return;
+            Begun = true;
+            var gm = GameManager.Instance;
+            gm.SuppressEndScreen = true;
+            Enter(1, false);
+        }
+
+        void Update()
+        {
+            if (!Begun || finished) return;
+            var gm = GameManager.Instance;
+            if (gm == null) return;
+            InfoCards.Tick(gm.PlanMode || gm.GameOver); // prologda kartları bu yönetici ilerletir
+            float now = Time.unscaledTime;
+            for (int i = pending.Count - 1; i >= 0; i--)
+                if (now >= pending[i].at) { var p = pending[i]; pending.RemoveAt(i); Barks.Script(p.who, ColorOf(p.who), p.text, p.whisper); }
+
+            // Oyuncu F9 ile başka bir adımın kaydını yüklediyse senaryo o adıma geçer.
+            if (gm.ScriptStep > 0 && gm.ScriptStep != step && failTimer < 0f) Enter(gm.ScriptStep, true);
+
+            // Yumuşak başarısızlık: alarm ya da düşme → bölüm başına dön
+            if ((gm.AlarmActive || gm.GameOver) && step >= 2)
+            {
+                if (failTimer < 0f)
+                {
+                    failTimer = 2.5f;
+                    Say("Selim", gm.GameOver ? "Abi! ABİ!" : step == 8 ? "Aynı anda dedim abi!" : "Abi gördüler! Geri çekil!", false);
+                    gm.Push("Fark edildin. Bölümün başına dönülüyor...", ToastKind.Alarm);
+                }
+                failTimer -= Time.unscaledDeltaTime;
+                if (failTimer <= 0f)
+                {
+                    failTimer = -1f;
+                    fails++;
+                    gm.LoadSnapshot(snapshot);
+                    Ctrl?.Planned.Clear();
+                    FailHelp();
+                }
+                return;
+            }
+
+            stepTime += Time.deltaTime;
+            if (haldun != null && haldun.Crouched) crouchedOnce = true;
+            UpdateCards();
+            if (Done()) { Enter(step + 1, false); return; }
+            if (helpLevel == 0 && stepTime > 40f) { helpLevel = 1; Help1(); }
+            else if (helpLevel == 1 && stepTime > 80f) { helpLevel = 2; Help2(); }
+        }
+
+        // ---------------- Adımlar ----------------
+        void Enter(int n, bool fromLoad)
+        {
+            var gm = GameManager.Instance;
+            if (n > 9) { Finish(); return; }
+            step = n; gm.ScriptStep = n;
+            stepTime = 0f; helpLevel = 0; stepRealStart = Time.realtimeSinceStartup;
+            if (!fromLoad) fails = 0;
+            gm.objectiveText = Objectives[n];
+            pending.Clear();
+
+            // Kalıcı etkisi olan kurulumlar anlık görüntüden ÖNCE yapılır (yüklenince tekrar etmesin diye kayda girsinler).
+            if (!fromLoad)
+            {
+                switch (n)
+                {
+                    case 6: { var g4 = G("g4"); if (g4 != null) g4.SetWait(20f); break; } // devriye ~30 sn sonra gelir
+                    case 8:
+                        if (selim != null) { selim.aiControlled = false; selim.selectable = true; }
+                        if (companion != null) companion.following = false;
+                        break;
+                    case 9:
+                        if (selim != null) { selim.aiControlled = true; selim.selectable = false; }
+                        if (companion != null) { companion.following = false; companion.SendTo(boatPoint, true); }
+                        if (Ctrl != null && haldun != null) Ctrl.Select(haldun, false);
+                        break;
+                }
+                snapshot = SaveSystem.Capture(gm);
+            }
+            else snapshot = SaveSystem.Capture(gm);
+
+            if (fromLoad) ApplyStepFlags(n);
+
+            switch (n)
+            {
+                case 1:
+                    Say("Hasan", "Yüzbaşım, sandıklar hazır. Ama yolda iki asker var.", false, 0.5f);
+                    Say("Hasan", "Yorgo'nun kayığı iskelenin ucunda. Beşe kadar bitmeli.", false, 4.5f);
+                    InfoCards.Show("p_hareket");
+                    break;
+                case 2:
+                    Say("Selim", "Abi, şu bekçi... Çizgili yerde eğilirsen görmez.", true, 0.3f);
+                    Say("Selim", "Fenerin ışığına da girme. Işıkta eğilmek kurtarmaz.", true, 4f);
+                    InfoCards.Show("koni");
+                    break;
+                case 3:
+                    Say("Selim", "Abi, Hasan Ağabey hep der: her işe başlamadan derin bir nefes.", true, 0.3f);
+                    InfoCards.Show("kayit");
+                    break;
+                case 4:
+                    Say("Selim", "Geçitte biri var. Abi, bir bağır da şu tarafa baksın.", true, 0.3f);
+                    InfoCards.Show("nara");
+                    break;
+                case 5:
+                    Say("Selim", "Sırtı bize dönük. Sigara içiyor.", true, 0.3f);
+                    Say("Selim", "Hasan Ağabey derdi ki öldürmek zorunda değilsin. Uyutmak da bir yoldur.", true, 3.5f);
+                    InfoCards.Show("kanca");
+                    break;
+                case 6:
+                    Say("Selim", "Abi, onu orada bırakırsan görürler! Devriye geliyor!", true, 0.3f);
+                    InfoCards.Show("ceset");
+                    break;
+                case 7:
+                    Say("Selim", "Abi... o vincin halatı biraz çürük duruyor, değil mi?", true, 0.5f);
+                    InfoCards.Show("kaza");
+                    break;
+                case 8:
+                    Say("Selim", "Abi, ben şunu sapanla oyalarım, sen ötekini al. Aynı anda!", true, 0.3f);
+                    InfoCards.Show("plan");
+                    InfoCards.Show("sapan");
+                    break;
+                case 9:
+                    Say("Haldun", "Kayığa bin, Selim. Yorgo'yla git.", true, 0.3f);
+                    Say("Selim", "Ama abi, ben de...", true, 2.6f);
+                    Say("Haldun", "Bin dedim.", true, 4.8f);
+                    break;
+            }
+            if (!fromLoad && n > 1) gm.Push("Otomatik kayıt · Bölüm " + n + "/9", ToastKind.Info);
+        }
+
+        /// <summary>Kayıttan yüklenince adımın bayraklarını (Selim'in kontrolü) yeniden kur.</summary>
+        void ApplyStepFlags(int n)
+        {
+            if (selim == null || companion == null) return;
+            if (n < 8) { selim.aiControlled = true; selim.selectable = false; companion.following = true; companion.ClearGoal(); }
+            else if (n == 8) { selim.aiControlled = false; selim.selectable = true; companion.following = false; companion.ClearGoal(); }
+            else { selim.aiControlled = true; selim.selectable = false; companion.following = false; companion.SendTo(boatPoint, true); }
+        }
+
+        bool Done()
+        {
+            var gm = GameManager.Instance;
+            float x = haldun != null ? haldun.transform.position.x : -999f;
+            switch (step)
+            {
+                case 1: return x > -35f && crouchedOnce;
+                case 2: return x > -19f;
+                case 3: return gm.LastSaveRealtime > stepRealStart || stepTime > 60f || x > -12f;
+                case 4: { var g2 = G("g2"); return x > -4f || (g2 != null && g2.IsDown); }
+                case 5: { var g3 = G("g3"); return g3 != null && g3.IsDown; }
+                case 6: { var g3 = G("g3"); return g3 != null && g3.CarriedBy == null && (g3.Hidden || g3.Sunk); }
+                case 7: { var g4 = G("g4"); return (g4 != null && g4.IsDown) || x > 22f; }
+                case 8: { var a = G("g5"); var b = G("g6"); return a != null && b != null && a.IsDown && b.IsDown; }
+                case 9:
+                {
+                    if (haldun == null) return false;
+                    Vector3 d = haldun.transform.position - exitCenter; d.y = 0f;
+                    return d.magnitude <= exitRadius;
+                }
+            }
+            return false;
+        }
+
+        void UpdateCards()
+        {
+            var gm = GameManager.Instance;
+            foreach (var e in gm.Enemies) if (e != null && e.IsDetectingPlayer) { InfoCards.Show("fark"); break; }
+            if (haldun != null && Lamp.IsLitAt(haldun.transform.position)) InfoCards.Show("fener");
+            foreach (var e in gm.Enemies)
+            {
+                if (e == null || !e.IsDown || e.Sunk) continue;
+                if (e.IsUnconscious && !e.Tied) { InfoCards.Show("bagla"); InfoCards.Show("ayilma"); }
+            }
+            var c = Ctrl;
+            if (c != null && c.HoverEnemy != null && c.TargetingAbility >= 0 && c.Selected != null && c.TargetingAbility < c.Selected.abilities.Count)
+            {
+                var k = c.Selected.abilities[c.TargetingAbility].kind;
+                if (k == AbilityKind.MeleeLethal || k == AbilityKind.MeleeKnockout) InfoCards.Show("baglam");
+            }
+            if (step == 4 && stepTime > 6f) InfoCards.Show("ses");
+            if (step >= 4 && haldun != null && haldun.Crouched && HidingSpot.IsInsideConcealment(haldun.transform.position)) InfoCards.Show("pusu");
+        }
+
+        void Help1()
+        {
+            switch (step)
+            {
+                case 1: Say("Hasan", "Yüzbaşım, sandıklar beklemez. Sandık sırasına yürü, bir de çömel.", false); break;
+                case 2: Say("Selim", "Uzaktan geç abi, suyun kenarından, eğilerek.", true); break;
+                case 3: Say("Selim", "Abi, F5. Sonra pişman olmayalım.", true); break;
+                case 4: Say("Selim", "Önce şu çuvallara saklan, sonra bağır. Gelince yanından geçersin.", true); break;
+                case 5: Say("Selim", "Arkasından yaklaş abi, çömelerek. Sonra A ya da S.", true); break;
+                case 6: Say("Selim", "Çuvallar şurada abi! Ya da suya at. Tıkla, al, E ile bırak.", true); break;
+                case 7: Say("Selim", "Kolu çek abi, tam altına gelince.", true); break;
+                case 8: Say("Selim", "Abi, Space'e bas, bana sapanı söyle, sen de ötekine git. Sonra Enter!", true); break;
+                case 9: Say("Haldun", "(Kayığın başındaki nöbetçi... Arkasından dolanmalıyım.)", true); break;
+            }
+        }
+
+        void Help2()
+        {
+            switch (step)
+            {
+                case 1: InfoCards.ForceShow("p_hareket"); break;
+                case 2: InfoCards.ForceShow("koni"); VisionCone.ShowAll = true; GameManager.Instance.Push("Bütün koniler açıldı (V ile kapatabilirsin).", ToastKind.Info); break;
+                case 4: InfoCards.ForceShow("nara"); break;
+                case 5: InfoCards.ForceShow("kanca"); break;
+                case 6: InfoCards.ForceShow("ceset"); break;
+                case 7: InfoCards.ForceShow("kaza"); break;
+                case 8: InfoCards.ForceShow("plan"); InfoCards.ForceShow("sapan"); break;
+            }
+        }
+
+        void FailHelp()
+        {
+            stepTime = 0f; helpLevel = 0;
+            if (step == 2 && fails >= 2) Say("Selim", "Ona fazla yaklaştın abi. Uzaktan, eğilerek.", true, 0.5f);
+            if (step == 6) Say("Hasan", "(Görmüşlerdi... Bu sefer cesedi saklamalıyım.)", true, 0.5f);
+            if (fails >= 3) { Help2(); }
+        }
+
+        void Finish()
+        {
+            if (finished) return;
+            finished = true;
+            if (closing != null) closing.Play();
+            else GameManager.Instance.FinishScripted();
+        }
+
+        void Say(string who, string text, bool whisper, float delay = 0f)
+        {
+            pending.Add(new Pending { at = Time.unscaledTime + delay, who = who, text = text, whisper = whisper });
+        }
+
+        static Color ColorOf(string who) => who == "Hasan" ? HasanC : who == "Selim" ? SelimC : HaldunC;
+    }
+
+    /// <summary>Kapanış "16 Mart" (gri kutu): rıhtımın üstünde dönen kamera, slaytlar, siyah ekran, oyunun adı.</summary>
+    public class ClosingSequence : MonoBehaviour
+    {
+        [Serializable]
+        public class Slide
+        {
+            public string speaker;
+            [TextArea] public string text;
+            public float duration = 4f;
+            public bool black;
+        }
+
+        public Transform rig;
+        public IsoCamera iso;
+        public HUD hud;
+        public PlayerController controller;
+        public Vector3 orbitCenter;
+        public float orbitRadius = 34f, orbitHeight = 20f;
+        public List<Slide> slides = new List<Slide>();
+
+        bool playing, done;
+        int index; float t, angle;
+        GUIStyle txt, who, title, sub;
+
+        public void Play()
+        {
+            var gm = GameManager.Instance;
+            gm.FinishScripted();
+            gm.CinematicPause = true;
+            if (iso != null) iso.enabled = false;
+            if (controller != null) controller.enabled = false;
+            if (hud != null) hud.hidden = true;
+            playing = true; index = 0; t = 0f; angle = 0f;
+        }
+
+        void Update()
+        {
+            if (!playing) return;
+            angle += Time.unscaledDeltaTime * 6f;
+            Vector3 off = Quaternion.Euler(0f, angle, 0f) * new Vector3(0f, orbitHeight, -orbitRadius);
+            if (rig != null) { rig.position = orbitCenter + off; rig.rotation = Quaternion.LookRotation(orbitCenter - rig.position); }
+            if (done)
+            {
+                if (GameInput.Down(GKey.R)) GameManager.Instance.Restart();
+                return;
+            }
+            t += Time.unscaledDeltaTime;
+            if (GameInput.Down(GKey.Space) || GameInput.Down(GKey.Enter)) t = 999f;
+            if (index < slides.Count && t >= slides[index].duration) { index++; t = 0f; }
+            if (index >= slides.Count) done = true;
+        }
+
+        void OnGUI()
+        {
+            if (!playing) return;
+            float W = Screen.width, H = Screen.height;
+            if (txt == null)
+            {
+                txt = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { textColor = new Color(0.93f, 0.87f, 0.78f) } };
+                who = new GUIStyle(txt) { fontSize = 18, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.95f, 0.72f, 0.29f) } };
+                title = new GUIStyle(txt) { fontSize = 54, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.95f, 0.72f, 0.29f) } };
+                sub = new GUIStyle(txt) { fontSize = 16 };
+            }
+            Color prev = GUI.color;
+            float bar = H * 0.11f;
+            GUI.color = Color.black;
+            bool black = done || (index < slides.Count && slides[index].black);
+            if (black) GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture);
+            else { GUI.DrawTexture(new Rect(0, 0, W, bar), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(0, H - bar, W, bar), Texture2D.whiteTexture); }
+            GUI.color = prev;
+            if (done)
+            {
+                var gm = GameManager.Instance;
+                GUI.Label(new Rect(0, H * 0.32f, W, 70f), "İSTANBUL GÖLGELERİ", title);
+                GUI.Label(new Rect(0, H * 0.32f + 76f, W, 30f), "Prolog tamamlandı · \"16 Mart\"", txt);
+                int m = Mathf.FloorToInt(gm.PlayTime / 60f), s = Mathf.FloorToInt(gm.PlayTime % 60f);
+                GUI.Label(new Rect(0, H * 0.32f + 130f, W, 24f), "Süre: " + m + ":" + s.ToString("00") + "   ·   Alarm: " + gm.AlarmCount + "   ·   Etkisiz: " + gm.TakedownCount, sub);
+                GUI.Label(new Rect(0, H * 0.32f + 170f, W, 24f), "Sırada: Chapter 1 \"Galata'nın Gecesi\"   ·   R: prologu baştan oyna", sub);
+                return;
+            }
+            var sl = slides[index];
+            float a = Mathf.Min(Mathf.Clamp01(t / 0.6f), Mathf.Clamp01((sl.duration - t) / 0.5f));
+            GUI.color = new Color(1f, 1f, 1f, a);
+            if (sl.black)
+                GUI.Label(new Rect(W * 0.15f, H * 0.4f, W * 0.7f, 120f), sl.text, new GUIStyle(txt) { fontSize = 26 });
+            else
+            {
+                if (!string.IsNullOrEmpty(sl.speaker)) GUI.Label(new Rect(W * 0.1f, H - bar - 70f, W * 0.8f, 26f), sl.speaker, who);
+                GUI.Label(new Rect(W * 0.1f, H - bar - 44f, W * 0.8f, 40f + bar), sl.text, txt);
+            }
+            GUI.color = prev;
+        }
+    }
+}

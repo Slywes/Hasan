@@ -33,6 +33,16 @@ namespace IstanbulGolgeleri
         [Tooltip("Çan çalınca genel alarmın süresi")]
         public float bellAlarmDuration = 40f;
 
+        [Header("Bitiş ekranı")]
+        public string victoryTitle = "Görev Tamamlandı";
+        [TextArea] public string victoryBody = "Sevk defteri ele geçirildi.\n\nR: baştan başla";
+        /// <summary>Senaryo kendi bitiş / başarısızlık akışını yönetiyorsa standart pencere çıkmaz.</summary>
+        public bool SuppressEndScreen { get; set; }
+        /// <summary>Senaryo adımı (prolog öğreticisi). Kayda girer, yüklenince senaryo o adıma döner.</summary>
+        public int ScriptStep { get; set; }
+        /// <summary>Sinematik oynarken zaman durur; yönetici zaman ölçeğine dokunmaz.</summary>
+        public bool CinematicPause { get; set; }
+
         public readonly List<PlayerUnit> Players = new List<PlayerUnit>();
         public readonly List<Enemy> Enemies = new List<Enemy>();
         public readonly List<Interactable> Interactables = new List<Interactable>();
@@ -160,7 +170,7 @@ namespace IstanbulGolgeleri
             if (SlowMotion && !wasSlow && spotted != null) Barks.Say(spotted, "spotted", true);
             Barks.Tick(this);
             UpdateReplayCheck();
-            if (!PlanMode && !GameOver) Time.timeScale = SlowMotion ? slowMotionScale : 1f;
+            if (!PlanMode && !GameOver && !CinematicPause && !Victory) Time.timeScale = SlowMotion ? slowMotionScale : 1f;
 
             for (int i = Toasts.Count - 1; i >= 0; i--)
                 if (Time.unscaledTime - Toasts[i].time > 3.2f) Toasts.RemoveAt(i);
@@ -382,7 +392,7 @@ namespace IstanbulGolgeleri
         // ---------------- Plan Modu ----------------
         public void SetPlanMode(bool on)
         {
-            if (GameOver || Victory) return;
+            if (GameOver || Victory || CinematicPause) return;
             PlanMode = on;
             Time.timeScale = on ? 0f : (SlowMotion ? slowMotionScale : 1f);
         }
@@ -476,6 +486,22 @@ namespace IstanbulGolgeleri
             SaveSystem.Restore(this, json);
             if (LastSaveRealtime < 0f) LastSaveRealtime = Time.realtimeSinceStartup;
             Push("Kayıt yüklendi.", ToastKind.Info);
+        }
+
+        /// <summary>Senaryonun kendi anlık görüntüsünü yükler (oyuncunun hızlı kaydını bozmadan).</summary>
+        public void LoadSnapshot(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return;
+            GameOver = false; Victory = false; PlanMode = false;
+            Time.timeScale = 1f;
+            SaveSystem.Restore(this, json);
+        }
+
+        /// <summary>Senaryo bitişi (prolog sonu): zaman durur, bitiş ekranı senaryodan gelir.</summary>
+        public void FinishScripted()
+        {
+            Victory = true;
+            Time.timeScale = 0f;
         }
 
         public void ApplyGlobalState(bool alarm, float alarmTimer, bool alerted, bool hasDoc, float playTime, int alarms, int takedowns)

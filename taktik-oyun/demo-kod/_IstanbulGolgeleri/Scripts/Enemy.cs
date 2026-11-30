@@ -235,7 +235,7 @@ namespace IstanbulGolgeleri
             PlayerUnit best = null; float bestDist = float.MaxValue; bool bestLit = false;
             foreach (var p in gm.Players)
             {
-                if (p == null || p.IsDead) continue;
+                if (p == null || p.IsDead || p.IgnoredByGuards) continue;
                 Vector3 pp = p.transform.position;
                 float d = FlatDistance(pp);
                 bool lit = Lamp.IsLitAt(pp);
@@ -605,6 +605,12 @@ namespace IstanbulGolgeleri
             ReleaseLamp();
             bool run = kind == NoiseKind.Kill || kind == NoiseKind.Crash || kind == NoiseKind.Rifle || trait == Trait.Cesur;
             StartInvestigate(pos, run, true);
+        }
+
+        /// <summary>Senaryo: nöbet noktasında beklediği süreyi değiştirir (prologda devriyeyi zamanında yola çıkarmak için).</summary>
+        public void SetWait(float seconds)
+        {
+            if (State == EnemyState.Routine && arrived) waitTimer = seconds;
         }
 
         void TurnHead(Vector3 pos, float seconds)

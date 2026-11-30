@@ -54,7 +54,7 @@ namespace IstanbulGolgeleri
             targetRing = MakeLine("HedefHalkasi", 0.09f, new Color(0.5f, 1f, 0.55f, 1f), true);
             eyeRing = MakeLine("GozHalkasi", 0.08f, new Color(1f, 1f, 1f, 0.9f), true);
             var gm = GameManager.Instance;
-            if (gm != null && gm.Players.Count > 0) Select(gm.Players[0], false);
+            if (gm != null) foreach (var p in gm.Players) if (p != null && p.selectable) { Select(p, false); break; }
         }
 
         LineRenderer MakeLine(string n, float w, Color c, bool loop)
@@ -72,7 +72,7 @@ namespace IstanbulGolgeleri
 
         public void Select(PlayerUnit u, bool bark = true)
         {
-            if (u == null || u.IsDead) return;
+            if (u == null || u.IsDead || !u.selectable) return;
             bool doubleTap = u == lastSelectUnit && Time.unscaledTime - lastSelectTime < 0.35f;
             lastSelectUnit = u; lastSelectTime = Time.unscaledTime;
             if (doubleTap && isoCamera != null) isoCamera.FocusOn(u.transform.position);
@@ -104,7 +104,7 @@ namespace IstanbulGolgeleri
 
             if (Selected == null || Selected.IsDead)
             {
-                foreach (var p in gm.Players) if (p != null && !p.IsDead) { Select(p, false); break; }
+                foreach (var p in gm.Players) if (p != null && !p.IsDead && p.selectable) { Select(p, false); break; }
                 if (Selected == null) return;
             }
 
@@ -236,7 +236,7 @@ namespace IstanbulGolgeleri
                 for (int k = 1; k <= gm.Players.Count; k++)
                 {
                     var p = gm.Players[(i + k) % gm.Players.Count];
-                    if (p != null && !p.IsDead) { Select(p); break; }
+                    if (p != null && !p.IsDead && p.selectable) { Select(p); break; }
                 }
             }
         }

@@ -122,6 +122,21 @@ namespace IstanbulGolgeleri
             Add("fenerli", CardCategory.Muhafiz, "Fenerli devriye",
                 "Elinde fener taşıyan muhafız önündeki halkayı aydınlatır. O ışıkta çömelmek gizlemez, başka muhafızlar da seni uzaktan görebilir. Feneri, sahibini indirince söner.",
                 "");
+            Add("p_hareket", CardCategory.YeniSistem, "Hareket ve kamera",
+                "Yürümek için yere tıkla. Kamerayı ok tuşları ya da ekran kenarıyla kaydır, Z / X ile döndür, tekerlekle yakınlaştır.",
+                "Sol tık: yürü · Shift + sol tık: koş · C: çömel");
+            Add("nara", CardCategory.Karakter, "Nara (Haldun)",
+                "Halkanın içindeki muhafızlar sesi duyar ve kaynağına bakmaya gelir. Subaylar ve sabit nöbetçiler yerinden ayrılmaz, sadece başını çevirir.",
+                "D: Nara · tuşa ikinci kez bas: kullan");
+            Add("ses", CardCategory.YeniSistem, "Ses",
+                "Her ses görünür bir halka çizer. Halkadaki muhafızlar duyar. Koşmak da ses çıkarır, çömelerek yürümek sessizdir.",
+                "");
+            Add("kanca", CardCategory.Karakter, "Kanca ve Kapış",
+                "A: Kanca öldürür, hızlıdır. S: Kapış bayıltır, 45 sn sonra ayılır. Arkadan yaklaşırsan daha hızlı ve sessiz olur.",
+                "A: Kanca · S: Kapış · T: bağla");
+            Add("sapan", CardCategory.Karakter, "Sapan (Selim)",
+                "Selim'in sapanı hedefi 5 sn sersemletir: görmez, kımıldamaz. O sürede Haldun ikisini de indirebilir. Selim'i 2 ile seç.",
+                "2: Selim · A: Sapan · Space: plan · Enter: uygula");
             Add("arama", CardCategory.Muhafiz, "Alarm ve arama",
                 "Alarmda muhafızlar son görüldüğün yerin çevresini paylaşarak arar: çuvallara ve sandıklara da bakarlar. Uzaklaş, siper al, alarm sönene kadar bekle.",
                 "");
@@ -170,6 +185,16 @@ namespace IstanbulGolgeleri
             if (!Enabled) return;
             queue.Add(c);
             while (queue.Count > 3) queue.RemoveAt(0); // birikenler sadece defterde kalır
+        }
+
+        /// <summary>Takılınca yardım: görülmüş kartı yeniden göster.</summary>
+        public static void ForceShow(string id)
+        {
+            Card c;
+            if (!byId.TryGetValue(id, out c) || !Enabled) return;
+            if (!seen.Contains(id)) { Show(id); return; }
+            if (Current == c || queue.Contains(c)) return;
+            queue.Insert(0, c);
         }
 
         public static void Dismiss() { Current = null; CurrentAge = 0f; }

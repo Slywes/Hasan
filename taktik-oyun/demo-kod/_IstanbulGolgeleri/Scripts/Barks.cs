@@ -58,6 +58,16 @@ namespace IstanbulGolgeleri
                 ["tie"] = new[] { "Kurdele gibi oldu. Biraz sıkı ama.", "Hemşirelikte sargı yapmayı da öğrendik." },
                 ["heal"] = new[] { "Kımıldama. Hilal-i Ahmer'de daha beterlerini sardım.", "Acıyacak. Erkek adam ağlamaz, değil mi Yüzbaşım?", "Tamam, yaşayacaksın. Maalesef." },
             },
+            ["Selim"] = new Dictionary<string, string[]>
+            {
+                ["select"] = new[] { "Buradayım abi!", "Söyle abi.", "Sapan hazır." },
+                ["sling"] = new[] { "Tam alnının ortası!", "Galata'nın en iyi sapancısı, abi." },
+                ["takedown"] = new[] { "Abi... Sen bunu nerede öğrendin?" },
+                ["respond"] = new[] { "Vay be abi!", "Temiz iş abi.", "Bunu Hasan Ağabey'e anlatacağım!" },
+                ["alarm"] = new[] { "Abi gördüler!", "Kaçalım abi!" },
+                ["spotted"] = new[] { "Abi bakıyor!", "Dur abi, kıpırdama!" },
+                ["idle"] = new[] { "Abi, gazetede bugün ne yazıyor biliyor musun? Hiçbir şey. Sansür.", "Abi bu iş bitince bana da bir kanca alalım mı?", "Yağmur da tam şimdi yağacaktı." },
+            },
             ["Hilmi"] = new Dictionary<string, string[]>
             {
                 ["select"] = new[] { "Buyur, evlat.", "Saat işliyor.", "Hazırım." },
@@ -151,6 +161,15 @@ namespace IstanbulGolgeleri
         static readonly Dictionary<string, float> lastEventTime = new Dictionary<string, float>();
         static float lastAnyTime = -10f;
         static readonly System.Random rng = new System.Random(1920);
+
+        /// <summary>Senaryo repliği (öğretici fısıltıları, sinematik dışı konuşmalar). Konuşanın oyunda olması gerekmez.</summary>
+        public static void Script(string speaker, Color color, string text, bool whisper)
+        {
+            float now = Time.unscaledTime;
+            Recent.Add(new Line { speaker = speaker, color = color, text = text, whisper = whisper, time = now + text.Length * 0.03f });
+            if (Recent.Count > 4) Recent.RemoveAt(0);
+            lastAnyTime = now;
+        }
 
         public static void Reset() { guardLast.Clear(); guardAnyLast = -10f; Recent.Clear(); lastEventTime.Clear(); lastAnyTime = -10f; convIndex = -1; convUsed.Clear(); Pending = null; }
 

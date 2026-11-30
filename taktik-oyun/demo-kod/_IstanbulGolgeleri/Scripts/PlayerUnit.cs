@@ -98,6 +98,12 @@ namespace IstanbulGolgeleri
         [Tooltip("Sarmaşık, cumba ve saçaklara tırmanabilir (Leyla). Merdivenleri herkes kullanır.")]
         public bool climber = false;
 
+        [Header("Yoldaş (prolog)")]
+        [Tooltip("Yapay zekâ kontrolünde: oyuncu seçemez, muhafızlar onu hedef almaz (yoldaş kuralı).")]
+        public bool aiControlled = false;
+        public bool selectable = true;
+        public bool IgnoredByGuards => aiControlled;
+
         [Header("Yetenekler (A / S / D)")]
         public List<AbilityDef> abilities = new List<AbilityDef>();
 

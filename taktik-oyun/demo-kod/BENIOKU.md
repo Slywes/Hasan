@@ -1,4 +1,53 @@
-# Demo Prototip v0.6: "Rıhtım Testi · Dikey ve Takviye"
+# Demo Prototip v0.7: "Prolog · 16 Mart" (gri kutu) + Rıhtım Testi v0.6
+
+v0.7 ile **iki ayrı sahne** var:
+1. **Prolog "16 Mart"**: açılış sinematiği, 9 bölümlük öğretici ve kapanış. Sadece Haldun, yanında yapay zekâ kontrollü Selim. Menü: **İstanbul Gölgeleri → Prolog Gri Kutusunu Kur (v0.7)**.
+2. **Rıhtım Testi**: bütün sistemlerin üç karakterle denendiği test haritası (v0.6). Menü: **İstanbul Gölgeleri → Rıhtım Testi Haritasını Kur**.
+
+## Prolog "16 Mart" (v0.7)
+Tasarım: `docs/07-hikaye-kitabi.md` (Prolog) ve `docs/13-ogretici-tasarimi.md` (adım adım öğretici).
+
+**Açılış sinematiği "Üç Yüz" (yaklaşık 55 sn, Space / Enter ile geçilir):**
+1. Siyah ekran: "İstanbul. 15 Mart 1920. Gece."
+2. Kapalıçarşı'da saatçi dükkânı
+3. Limanın üstünden geniş süzülüş
+4. Pera'da Leyla ile Crane, isim kartı **LEYLA**
+5. Tünel durağında mektup, isim kartı **SELİM**
+6. Çatılarda koşu
+7. Dükkânda Selim ile Hilmi, isim kartı **HİLMİ USTA**
+8. Rıhtımda saat Haldun'a ulaşır ("Yirmi dokuz dakika."), isim kartı **HALDUN**
+9. Kamera Haldun'un omzunun üstünden yükselir ve **kesintisiz olarak oyun kamerasına oturur**. Arayüz belirir, oyun başlar.
+
+Setler gri kutu: kutular ve renkli kapsüller. Altyazılar ve isim kartları sinematiğin yerini tutuyor.
+
+**Öğretici: 9 bölüm.** Her bölümün başında otomatik kayıt var. Fark edilirsen ya da düşersen 2,5 sn sonra bölümün başına dönülür.
+
+| # | Bölüm | Öğretilen | Başarı |
+|---|---|---|---|
+| 1 | Kâhya kulübesi | Hareket, kamera, çömelme | Sandık sırasına yürü ve bir kez çömel |
+| 2 | Fenerli bekçi | Koni, çizgili bölge, sarı dolum, fener ışığı | Suyun kenarından, çizgili bölgede çömelerek geç |
+| 3 | Kayıt köşesi | Hızlı kayıt | F5 (ya da devam et) |
+| 4 | Geçit | Nara, ses halkası | Muhafızı yerinden ayır ve geçitten geç |
+| 5 | Sigara içen asker | Kanca / kapış, bağlam hamleleri, bağlama | Askeri etkisiz hâle getir |
+| 6 | Cesedi saklamak | Taşıma, çuval, su | Cesedi devriye gelmeden sakla |
+| 7 | Vinç | Kaza | Devriyeyi aş (vinçteki yükü bırakabilirsin) |
+| 8 | İki kişilik plan | Plan Modu, **Selim'in sapanı** | Birbirini gören iki muhafızı alarm olmadan indir |
+| 9 | Son sandık | Hepsi birlikte (fenerli devriye, varil, kayık nöbetçisi) | Kayığın iskelesine ulaş |
+
+- **Fısıltılar:** Çavuş Hasan ve Selim ne yapacağını söyler. **Bilgi kartları** (sol orta) nasıl çalıştığını anlatır.
+- **Takılınca yardım:** 40 sn sonra ipucu fısıltısı gelir, 80 sn sonra kart yeniden çıkar. 2. bölümde bütün koniler açılır. Üç kez başarısız olursan da aynı yardım devreye girer.
+- **Selim:** yapay zekâyla Haldun'u takip eder, onunla çömelir, aynı çuvala saklanır. Muhafızlar onu hedef almaz. **8. bölümde** kontrolü sana geçer (**2** ile seç, **A: Sapan** hedefi 5 sn sersemletir). 9. bölümde kayığa biner.
+- **Kapanış "16 Mart":** rıhtımın üstünde dönen kamera, slaytlar ("Git, Yüzbaşım... Bu sefer git."), siyah ekran, oyunun adı ve istatistikler. **R:** prologu baştan oyna.
+
+**Prolog için sorular:**
+1. Açılış sinematiği ilgini çekti mi? Oyuna geçiş kesintisiz hissettiriyor mu?
+2. Hangi bölümde takıldın? Fısıltılar ve kartlar yeterli miydi?
+3. Bölümlere dönüş (yumuşak başarısızlık) adil miydi?
+4. 8. bölümde Plan Modu'nu Selim'le kullanmak anlaşıldı mı?
+
+---
+
+# Rıhtım Testi v0.6: "Dikey ve Takviye"
 
 Gri kutu test haritası. v0.5'in üstüne **dikey katman** (çatılar, tırmanma, yükseklik kuralı, yukarıdan atlama), **takviye kuvvet**, **kaynak döngüsü** ve **fenerli devriye** eklendi.
 
@@ -99,6 +148,8 @@ Gri kutu test haritası. Oynanış araştırmasının (`docs/12-oynanis-sistemle
 - **Bitiş:** belgeyi alıp **üç kişinin birlikte** kayığa ulaşması gerekir
 
 ## Kurulum
+**Not:** Prolog için 2. adımda **İstanbul Gölgeleri → Prolog Gri Kutusunu Kur (v0.7)** menüsünü seç.
+
 1. Unity Hub ile `taktik-oyun/IstanbulGolgeleri` konumunda **Universal 3D** şablonuyla proje oluştur ve GitHub'a gönder. Bundan sonra kodu projenin içine ben yerleştiririm, sen sadece GitHub Desktop'tan **Pull** yaparsın.
    *Beklemeden denemek istersen:* Finder'da bu klasördeki `_IstanbulGolgeleri` klasörünü projenin `Assets` klasörünün içine kopyala.
 2. Unity'yi aç. Derleme bitince üst menüde **İstanbul Gölgeleri → Rıhtım Testi Haritasını Kur**'a tıkla.
