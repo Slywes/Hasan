@@ -1,0 +1,16 @@
+// Önizleme ekran görüntüleri: node cek.cjs <sunucu-url> <çıktı-klasörü> gorunum:saat ...
+const { chromium } = require('playwright');
+(async () => {
+  const [, , base, out, ...shots] = process.argv;
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+  page.on('console', m => { if (m.type() === 'error') console.log('konsol:', m.text()); });
+  for (const s of shots) {
+    const [g, t] = s.split(':');
+    await page.goto(`${base}/index.html?gorunum=${g}&saat=${t}`);
+    await page.waitForFunction('window.READY === true', null, { timeout: 300000 });
+    await page.screenshot({ path: `${out}/${g}_${t}.png` });
+    console.log('çekildi', g, t);
+  }
+  await browser.close();
+})();

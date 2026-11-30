@@ -1,0 +1,134 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Ch1 v2 önizleme</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body>
+<script type="module">
+// İstanbul Gölgeleri · Chapter 1 v2 harita önizlemesi (Unity kurucusunun okuduğu aynı veriler).
+// Parametreler: ?gorunum=genel|rihtim|meydan|liman|kule|ust  &saat=gunduz|aksam|gece|safak|yagmur
+import * as THREE from './lib/three.module.js';
+import { GLTFLoader } from './lib/GLTFLoader.js';
+const q = new URLSearchParams(location.search);
+const VIEW = q.get('gorunum') || 'genel', TIME = q.get('saat') || 'gunduz';
+const W = +(q.get('w') || 1600), H = +(q.get('h') || 900);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const world = new THREE.Group(); world.scale.z = -1; scene.add(world);   // Unity (sol el, z kuzey) → three (sağ el)
+const U = (x, y, z) => new THREE.Vector3(x, y, -z);                       // Unity koordinatı → dünya
+
+const PRESET = {
+  gunduz: { sky: [0x6fa6d8, 0xd9e6ef], fog: 0xc9d6e0, fogD: 0.0022, sun: 0xfff1dc, sunI: 2.6, sunDir: [-0.45, 0.8, -0.35], hemi: [0xbfd8ff, 0x6b5a48, 0.8], expo: 0.85, lamps: 0, windows: 0.15 },
+  aksam:  { sky: [0x2b3a6b, 0xf0965a], fog: 0xd08a66, fogD: 0.003, sun: 0xff9a55, sunI: 2.6, sunDir: [-0.9, 0.22, 0.15], hemi: [0x8a8fc0, 0x5a3c2c, 0.7], expo: 1.0, lamps: 0.6, windows: 0.7 },
+  gece:   { sky: [0x05080f, 0x18233d], fog: 0x0e1526, fogD: 0.006, sun: 0x8fa6ff, sunI: 0.55, sunDir: [0.35, 0.75, -0.4], hemi: [0x34436e, 0x120e0c, 0.45], expo: 1.25, lamps: 1.0, windows: 1.0 },
+  safak:  { sky: [0x51628f, 0xf0b6a0], fog: 0xb7a9b5, fogD: 0.008, sun: 0xffc7a8, sunI: 1.3, sunDir: [0.9, 0.18, -0.2], hemi: [0x9fa8d0, 0x5c5050, 0.9], expo: 1.05, lamps: 0.35, windows: 0.4 },
+  yagmur: { sky: [0x2a3038, 0x59626c], fog: 0x4f5860, fogD: 0.012, sun: 0xb8c4d0, sunI: 0.9, sunDir: [-0.2, 0.9, -0.3], hemi: [0x7d8896, 0x2c2a28, 0.8], expo: 1.1, lamps: 0.7, windows: 0.8, wet: true },
+}[TIME];
+renderer.toneMappingExposure = PRESET.expo;
+scene.fog = new THREE.FogExp2(PRESET.fog, PRESET.fogD);
+// gökyüzü: dikey renk geçişi küresi
+{
+  const g = new THREE.SphereGeometry(900, 32, 16);
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color(PRESET.sky[0]) }, bot: { value: new THREE.Color(PRESET.sky[1]) } },
+    vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 bot; varying vec3 p; void main(){ float t = smoothstep(-0.05, 0.5, p.y); gl_FragColor = vec4(mix(bot, top, t), 1.); }' });
+  scene.add(new THREE.Mesh(g, m));
+}
+const hemi = new THREE.HemisphereLight(PRESET.hemi[0], PRESET.hemi[1], PRESET.hemi[2]); scene.add(hemi);
+const sun = new THREE.DirectionalLight(PRESET.sun, PRESET.sunI);
+const sd = new THREE.Vector3(...PRESET.sunDir).normalize();
+sun.position.copy(U(sd.x * 120, sd.y * 120, sd.z * 120)); sun.target.position.copy(U(0, 0, 0));
+sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 400 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+scene.add(sun); scene.add(sun.target);
+
+const loader = new THREE.TextureLoader();
+const texCache = {};
+function tex(path, srgb) {
+  const k = path + srgb; if (texCache[k]) return texCache[k];
+  const t = loader.load(path); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  return texCache[k] = t;
+}
+function makeMat(name, d) {
+  const p = { color: new THREE.Color(...d.tint), roughness: d.rough, metalness: 0 };
+  if (d.tex) {
+    const b = `doku/${d.tex}/${d.tex}_1K-JPG_`;
+    p.map = tex(b + 'Color.jpg', true); p.normalMap = tex(b + 'NormalGL.jpg', false); p.roughnessMap = tex(b + 'Roughness.jpg', false);
+    if (d.alpha) { p.alphaMap = tex(b + 'Opacity.jpg', false); p.alphaTest = 0.5; p.side = THREE.DoubleSide; p.transparent = false; }
+  }
+  if (d.emit) { p.emissive = new THREE.Color(...d.emit); p.emissiveIntensity = (d.emit_power || 1) * PRESET.windows; }
+  if (d.water) { p.roughness = 0.08; p.metalness = 0.6; p.color = new THREE.Color(TIME === 'gunduz' ? 0x2c5a7a : 0x10202e); }
+  if (PRESET.wet && !d.alpha && !d.emit && !d.water) p.roughness = Math.min(p.roughness, 0.35);
+  const m = new THREE.MeshStandardMaterial(p);
+  if (d.alpha) m.shadowSide = THREE.DoubleSide;
+  return m;
+}
+
+async function main() {
+  const data = await (await fetch('veri/ch1v2_yapilar.json')).json();
+  const mats = {}; for (const [k, v] of Object.entries(data.materials)) mats[k] = makeMat(k, v);
+  for (const mesh of data.meshes) {
+    if (mesh.invisible) continue;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(mesh.v, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(mesh.n, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(mesh.uv, 2));
+    const idx = []; const groups = []; const ms = [];
+    for (const s of mesh.sub) { groups.push([idx.length, s.tri.length, ms.length]); for (const i of s.tri) idx.push(i); ms.push(mats[s.mat]); }
+    g.setIndex(idx); for (const [st, c, mi] of groups) g.addGroup(st, c, mi);
+    const o = new THREE.Mesh(g, ms); o.castShadow = !mesh.name.startsWith('Deniz') && !mesh.name.startsWith('Tarihi'); o.receiveShadow = true;
+    world.add(o);
+  }
+  // eşyalar (Poly Haven glTF, gerçek ölçek) ve ışıklar: Unity kurucusunun okuduğu aynı yerleşim
+  const yer = await (await fetch('veri/ch1v2_yerlesim.json')).json();
+  const gl = new GLTFLoader(); const proto = {};
+  await Promise.all([...new Set(yer.props.map(p => p[0]))].map(a => new Promise(res => gl.load(`esya/${a}/${a}.gltf`, g => { proto[a] = g.scene; res(); }, undefined, () => res()))));
+  for (const [a, x, y, z, r, sc] of yer.props) {
+    if (!proto[a]) continue;
+    const o = proto[a].clone(true);
+    o.position.set(x, y, z); o.rotation.y = r * Math.PI / 180; o.scale.setScalar(sc);
+    o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+    world.add(o);
+  }
+  if (PRESET.lamps > 0) for (const [kind, x, y, z, col, inten, range] of yer.lights) {
+    const L = new THREE.PointLight(parseInt(col, 16), (kind === 'ates' ? 40 : 28) * inten * PRESET.lamps, range, 1.6);
+    L.position.set(x, y, z); world.add(L);
+  }
+  // yağmur çizgileri
+  if (PRESET.wet) {
+    const n = 9000, pos = new Float32Array(n * 6);
+    for (let i = 0; i < n; i++) { const x = (Math.random() - 0.5) * 140, y = Math.random() * 40, z = (Math.random() - 0.5) * 140;
+      pos.set([x, y, z, x + 0.15, y - 1.1, z], i * 6); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xaeb8c4, transparent: true, opacity: 0.35 })));
+  }
+  // kamera: oyun açısı (Desperados benzeri yüksek izometrik) ya da genel bakış
+  const VIEWS = {
+    genel:  { focus: [0, 0, -2],   dist: 150, pitch: 48, yaw: 30, fov: 32 },
+    ust:    { focus: [0, 0, 0],    dist: 150, pitch: 89, yaw: 0, fov: 40 },
+    rihtim: { focus: [-20, 0, -20], dist: 46, pitch: 52, yaw: 35, fov: 30 },
+    meydan: { focus: [-18, 0, 0],  dist: 44, pitch: 52, yaw: 210, fov: 30 },
+    liman:  { focus: [20, 0, -11], dist: 46, pitch: 52, yaw: 320, fov: 30 },
+    kule:   { focus: [12, 5, 26],  dist: 52, pitch: 42, yaw: 160, fov: 32 },
+    ufuk:   { focus: [0, 4, -120], dist: 60, pitch: 6, yaw: 180, fov: 45, from: [-6, 9, 30] },
+  };
+  const v = VIEWS[VIEW] || VIEWS.genel;
+  const cam = new THREE.PerspectiveCamera(v.fov, W / H, 0.5, 2500);
+  const p = v.pitch * Math.PI / 180, yw = v.yaw * Math.PI / 180;
+  const f = U(...v.focus);
+  if (v.from) cam.position.copy(U(...v.from));
+  else cam.position.set(f.x - Math.sin(yw) * Math.cos(p) * v.dist, f.y + Math.sin(p) * v.dist, f.z + Math.cos(yw) * Math.cos(p) * v.dist);
+  cam.lookAt(f);
+  await new Promise(r => setTimeout(r, 300));
+  const waitTex = () => new Promise(res => { const chk = () => (Object.values(texCache).every(t => t.image && t.image.complete) ? res() : setTimeout(chk, 200)); chk(); });
+  await waitTex();
+  renderer.render(scene, cam); renderer.render(scene, cam);
+  window.READY = true;
+}
+main().catch(e => { document.body.innerText = 'HATA ' + e; window.READY = true; });
+</script></body></html>
