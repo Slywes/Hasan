@@ -184,7 +184,9 @@ namespace IstanbulGolgeleri.EditorTools
         static Transform Figure(Transform parent, string name, Vector3 pos, Color color, float yaw, Mannequin.Preset preset = Mannequin.Preset.Man)
         {
             var root = new GameObject(name).transform; root.SetParent(parent); root.position = pos; root.rotation = Quaternion.Euler(0f, yaw, 0f);
-            T.Body(root, "Govde", color, preset);
+            var body = T.Body(root, "Govde", color, preset);
+            // sinematik konuşmacı adı: "A_Hilmi" → "Hilmi" (konuşurken jest yapar, diğerleri ona döner)
+            body.GetComponent<Mannequin>().actorName = name.Contains("_") ? name.Substring(name.IndexOf('_') + 1) : name;
             return root;
         }
 
@@ -346,6 +348,7 @@ namespace IstanbulGolgeleri.EditorTools
                 new ClosingSequence.Slide { speaker = "Haldun", text = "SELİM!", duration = 2.5f },
                 new ClosingSequence.Slide { text = "Kayıktan bunu gören Selim, abisinin emrine rağmen iskeleye atlar ve Hasan'a koşar.", duration = 4.5f },
                 new ClosingSequence.Slide { speaker = "Hilmi", text = "(Kapalıçarşı. Kapı tekmelenir.) Hoş geldiniz. Biraz geç kaldınız.", duration = 4.5f },
+                new ClosingSequence.Slide { text = "Askerler dükkânı didik didik arar. Dükkân boştur. Saatlerin tik takları arasında arka duvardaki gizli kapı sessizce kapanır.", duration = 5f },
                 new ClosingSequence.Slide { text = "Cihangir. Leyla perdenin aralığından geçen kamyonları izler. Elinde yakılmamış bir sigara.", duration = 4.5f },
                 new ClosingSequence.Slide { speaker = "Hasan", text = "Git, Yüzbaşım... Bu sefer git.", duration = 4f },
                 new ClosingSequence.Slide { text = "Selim yere yatırılır, kollarına kelepçe takılır. Kardeşler son kez göz göze gelir.", duration = 4.5f },

@@ -21,6 +21,64 @@ namespace IstanbulGolgeleri
         public Color skin = new Color(0.86f, 0.68f, 0.52f);
         [Tooltip("Boy (m)")] public float height = 1.78f;
         [Tooltip("Omuz genişliği çarpanı")] public float bulk = 1f;
+        [Tooltip("Sahibi olmayan figürler (sinematik setleri) için sabit poz: sit, row, lean, talk, kneel, look...")]
+        public string fixedPose = "";
+        [Tooltip("Sinematik konuşmacı adı (boşsa sahibinin adı ya da kök nesne adının ilk parçası)")]
+        public string actorName = "";
+
+        // ---------------- Sinematik oyunculuk (v1.5) ----------------
+        // Konuşan karakter el-kol hareketiyle konuşur (oturuyorsa oturarak), yakındaki diğerleri başını ona çevirir.
+        static string speakerName; static float speakerUntil; static int speakerSeed; static Mannequin speakerDirect;
+        static readonly List<Mannequin> all = new List<Mannequin>();
+
+        /// <summary>Bir replik başladı: o adı taşıyan figür konuşma jestleri yapar, diğerleri dinler.</summary>
+        public static void SetSpeaker(string name, float duration, int seed = 0)
+        {
+            speakerName = string.IsNullOrEmpty(name) ? null : name; speakerDirect = null;
+            speakerUntil = Time.unscaledTime + Mathf.Max(0.5f, duration);
+            speakerSeed = seed != 0 ? seed : (name != null ? name.Length * 7 + (int)(Time.unscaledTime * 10f) : 0);
+        }
+        /// <summary>Adı başkalarıyla aynı olan figür için (ör. iki "Nöbetçi"): doğrudan bu manken konuşur.</summary>
+        public static void SetSpeaker(Mannequin m, float duration)
+        {
+            if (m == null) return;
+            speakerDirect = m; speakerName = m.ActorName;
+            speakerUntil = Time.unscaledTime + Mathf.Max(0.5f, duration);
+            speakerSeed = m.GetInstanceID() + (int)(Time.unscaledTime * 10f);
+        }
+        public static void ClearSpeaker() { speakerName = null; speakerDirect = null; }
+
+        static bool SpeakerActive => speakerName != null && Time.unscaledTime < speakerUntil;
+
+        public string ActorName
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(actorName)) return actorName;
+                if (unit != null) return unit.displayName;
+                if (enemy != null) return enemy.DisplayName;
+                var root = transform.parent != null ? transform.parent : transform;
+                string n = root.name; int i = n.IndexOf('_');
+                return i > 0 ? n.Substring(0, i) : n;
+            }
+        }
+
+        static Mannequin FindSpeaker()
+        {
+            if (!SpeakerActive) return null;
+            if (speakerDirect != null && speakerDirect.isActiveAndEnabled) return speakerDirect;
+            Mannequin best = null;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var m = all[i];
+                if (m == null || !m.isActiveAndEnabled) continue;
+                if (m.ActorName == speakerName) { best = m; if (m.unit == null && m.enemy == null) break; }
+            }
+            return best;
+        }
+
+        void OnEnable() { if (!all.Contains(this)) all.Add(this); }
+        void OnDisable() { all.Remove(this); }
 
         // eklemler
         Transform hips, spine, chest, neck, head;
@@ -203,6 +261,8 @@ namespace IstanbulGolgeleri
         {
             if (!built) return;
             float dt = Time.deltaTime;
+            // Sinematiklerde zaman durur: sahipsiz figürler ve oyuncular yine de nefes alsın, konuşsun
+            if (dt <= 0f && ((unit == null && enemy == null) || (GameManager.Instance != null && GameManager.Instance.CinematicPause))) dt = Time.unscaledDeltaTime;
             if (dt <= 0f) return;
 
             // hız: ajandan, yoksa konum farkından
@@ -212,6 +272,7 @@ namespace IstanbulGolgeleri
             else { Vector3 d = transform.position - lastPos; d.y = 0f; speed = d.magnitude / dt; }
             lastPos = transform.position;
             if (speed > 12f) speed = 0f; // ışınlanma
+            if (unit == null && enemy == null && !string.IsNullOrEmpty(fixedPose)) speed = 0f; // kayıktaki figür yürümez
 
             string pose = CurrentPose(out bool crouch, out bool carry);
             if (pose != lastPose) { actionT = 0f; lastPose = pose; }
@@ -229,6 +290,7 @@ namespace IstanbulGolgeleri
             lastStepSign = sgn;
             if (carry) Carry(ref p);
             Action(pose, ref p);
+            Acting(pose, speed, ref p);
 
             float rate = pose == "stab" || pose == "aim" ? 22f : 12f;
             float kk = 1f - Mathf.Exp(-rate * dt);
@@ -236,6 +298,54 @@ namespace IstanbulGolgeleri
             Apply(spine, p.spine, kk); Apply(chest, p.chest, kk); Apply(neck, p.head * 0.4f, kk); Apply(head, p.head * 0.6f, kk);
             Apply(lSh, p.lSh, kk); Apply(lEl, p.lEl, kk); Apply(rSh, p.rSh, kk); Apply(rEl, p.rEl, kk);
             Apply(lHip, p.lHip, kk); Apply(lKnee, p.lKnee, kk); Apply(rHip, p.rHip, kk); Apply(rKnee, p.rKnee, kk);
+        }
+
+        /// <summary>Konuşma jestleri ve dinleyenin başını konuşana çevirmesi (oyuncu, muhafız ya da set figürü).</summary>
+        void Acting(string pose, float speed, ref Pose p)
+        {
+            if (!SpeakerActive || pose == "dead" || pose == "stab" || pose == "choke" || pose == "aim" || pose == "climb") return;
+            var sp = FindSpeaker();
+            if (sp == null) return;
+            float t = Time.unscaledTime;
+            if (sp == this)
+            {
+                if (speed > 0.6f) { p.head.x -= Mathf.Abs(Mathf.Sin(t * 5f)) * 4f; return; }
+                bool armsBusy = pose == "row" || pose == "kneel" || pose == "interact";
+                int g = Mathf.Abs(speakerSeed) % 4;
+                float a = Mathf.Sin(t * 3.3f), b = Mathf.Sin(t * 2.1f + 1.3f);
+                p.head.x += Mathf.Sin(t * 4.6f) * 4f + 3f; p.head.y += Mathf.Sin(t * 1.3f) * 7f;
+                p.chest.y += Mathf.Sin(t * 1.1f) * 4f;
+                if (armsBusy) return;
+                switch (g)
+                {
+                    case 0: // açık avuç, anlatır
+                        p.rSh = new Vector3(-45f + a * 14f, 0f, -8f); p.rEl = new Vector3(-65f + b * 15f, -20f, 0f);
+                        p.lSh = new Vector3(-25f + b * 8f, 0f, 10f); p.lEl = new Vector3(-50f, 10f, 0f);
+                        break;
+                    case 1: // elini göğsüne koyar
+                        p.lSh = new Vector3(-55f, 0f, -18f); p.lEl = new Vector3(-115f, 0f, 0f);
+                        p.rSh = new Vector3(-30f + a * 10f, 0f, -6f); p.rEl = new Vector3(-45f + b * 10f, 0f, 0f);
+                        p.spine.x += 4f;
+                        break;
+                    case 2: // işaret eder, kararlı
+                        p.rSh = new Vector3(-82f + a * 4f, 0f, -4f); p.rEl = new Vector3(-12f, 0f, 0f);
+                        p.lSh = new Vector3(-10f, 0f, 6f); p.lEl = new Vector3(-20f, 0f, 0f);
+                        p.head.x -= 4f;
+                        break;
+                    default: // iki elle, heyecanlı
+                        p.rSh = new Vector3(-50f + a * 18f, 0f, -14f); p.rEl = new Vector3(-70f + b * 18f, 0f, 0f);
+                        p.lSh = new Vector3(-50f - a * 16f, 0f, 14f); p.lEl = new Vector3(-70f - b * 16f, 0f, 0f);
+                        break;
+                }
+                return;
+            }
+            // Dinleyen: konuşana döner (yakındaysa)
+            Vector3 d = sp.transform.position - transform.position; d.y = 0f;
+            if (d.sqrMagnitude > 14f * 14f || d.sqrMagnitude < 0.01f) return;
+            float yaw = Vector3.SignedAngle(transform.forward, d, Vector3.up);
+            yaw = Mathf.Clamp(yaw, -75f, 75f);
+            p.head.y = yaw * 0.7f; p.chest.y += yaw * 0.25f;
+            p.head.x += Mathf.Sin(t * 0.8f + GetInstanceID()) * 2f;
         }
 
         void Apply(Transform t, Vector3 target, float k)
@@ -268,7 +378,7 @@ namespace IstanbulGolgeleri
                 if (enemy.State == EnemyState.Investigate) return enemy.IsRelighting ? "interact" : "look";
                 return "idle";
             }
-            return "idle";
+            return string.IsNullOrEmpty(fixedPose) ? "idle" : fixedPose;
         }
 
         Pose Locomotion(float speed, bool crouch, float dt)
@@ -381,6 +491,34 @@ namespace IstanbulGolgeleri
                     p.rSh = new Vector3(-125f, 0f, -20f); p.rEl = new Vector3(-120f, 0f, 0f);
                     p.spine.x += pose == "stagger" ? 25f : 8f; p.head.x += 15f;
                     p.spine.y += Mathf.Sin(t * 5f) * 10f;
+                    break;
+                case "sit":
+                case "row":
+                {
+                    p.hipsY = -0.48f * height / 1.78f;
+                    p.lHip = new Vector3(-85f, 0f, 4f); p.rHip = new Vector3(-85f, 0f, -4f);
+                    p.lKnee = new Vector3(85f, 0f, 0f); p.rKnee = new Vector3(85f, 0f, 0f);
+                    if (pose == "row")
+                    {
+                        float a = Mathf.Sin(t * 1.9f);
+                        p.spine.x = 10f + a * 16f;
+                        p.lSh = new Vector3(-70f - a * 25f, 0f, 12f); p.rSh = new Vector3(-70f - a * 25f, 0f, -12f);
+                        p.lEl = new Vector3(-40f + a * 30f, 0f, 0f); p.rEl = new Vector3(-40f + a * 30f, 0f, 0f);
+                    }
+                    else
+                    {
+                        p.spine.x = 12f + Mathf.Sin(t * 0.9f) * 2f;
+                        p.lSh = new Vector3(-35f, 0f, 8f); p.rSh = new Vector3(-35f, 0f, -8f);
+                        p.lEl = new Vector3(-55f, 0f, 0f); p.rEl = new Vector3(-55f, 0f, 0f);
+                        p.head = new Vector3(8f, Mathf.Sin(t * 0.6f) * 6f, 0f);
+                    }
+                    break;
+                }
+                case "lean":
+                    p.spine.x = 32f; p.chest.x = 6f;
+                    p.lSh = new Vector3(-60f, 0f, 18f); p.rSh = new Vector3(-60f + Mathf.Sin(t * 1.3f) * 8f, 0f, -18f);
+                    p.lEl = new Vector3(-20f, 0f, 0f); p.rEl = new Vector3(-25f, 0f, 0f);
+                    p.head = new Vector3(18f, Mathf.Sin(t * 0.7f) * 10f, 0f);
                     break;
                 case "look":
                     p.head = new Vector3(0f, Mathf.Sin(t * 1.4f) * 45f, 0f);

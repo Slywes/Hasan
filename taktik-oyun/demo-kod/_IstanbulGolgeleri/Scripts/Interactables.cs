@@ -167,7 +167,7 @@ namespace IstanbulGolgeleri
             if (inside == 0) return;
             if (!gm.HasDocument) { if (warnCooldown <= 0f) { gm.Push("Sevk defteri olmadan gidemeyiz!", ToastKind.Warn); warnCooldown = 4f; } return; }
             if (inside == alive) gm.OnVictory();
-            else if (warnCooldown <= 0f) { gm.Push("Kayığa herkes ulaşmalı (" + inside + "/" + alive + ").", ToastKind.Warn); warnCooldown = 4f; }
+            else if (warnCooldown <= 0f) { gm.Push("Herkes çıkışa ulaşmalı (" + inside + "/" + alive + ").", ToastKind.Warn); warnCooldown = 4f; }
         }
     }
 }

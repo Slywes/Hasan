@@ -5,14 +5,14 @@ namespace IstanbulGolgeleri
 {
     // =====================================================================================
     //  CHAPTER 1 — "GALATA'NIN GECESİ" (gri kutu, v1.0)
-    //  Haldun tek başına. Karaköy → Galata karakolu (Hasan'ın naaşı, isteğe bağlı) → Liman İdaresi (sevk sayfası,
+    //  v1.5: üç kişilik ekip (Haldun, Leyla, Hilmi). Karaköy → Galata karakolu (Hasan'ın naaşı, isteğe bağlı) → Liman İdaresi (sevk sayfası,
     //  yoklama) → Yüksekkaldırım → Kuledibi (projektör) → sığınak. Tasarım: docs/07-hikaye-kitabi.md, Chapter 1.
     // =====================================================================================
 
     /// <summary>Bölüm yöneticisi: hedef metinleri, isteğe bağlı naaş, bildiriler (iç ses), sayfa sonrası artan devriyeler, kapanış.</summary>
     public class Chapter1Director : MonoBehaviour
     {
-        public PlayerUnit haldun;
+        public PlayerUnit haldun, leyla, hilmi;
         public Enemy hasanBody;
         public HidingSpot cart;
         public ClosingSequence closing;
@@ -31,6 +31,24 @@ namespace IstanbulGolgeleri
 
         static readonly Color HaldunC = new Color(0.88f, 0.48f, 0.22f);
         static readonly Color NuriC = new Color(0.75f, 0.68f, 0.5f);
+        static readonly Color LeylaC = new Color(0.7f, 0.42f, 0.85f);
+        static readonly Color HilmiC = new Color(0.25f, 0.72f, 0.66f);
+        static Color ColorOf(string who) => who == "Nuri Baba" ? NuriC : who == "Leyla" ? LeylaC : who == "Hilmi" ? HilmiC : who == "" ? Color.gray : HaldunC;
+
+        /// <summary>Herhangi bir canlı ekip üyesi noktaya bu mesafeden yakın mı?</summary>
+        bool TeamNear(Vector3 p, float r, bool requireHigh = false)
+        {
+            foreach (var u in new[] { haldun, leyla, hilmi })
+                if (u != null && !u.IsDead && Flat(u.transform.position, p) < r && (!requireHigh || u.transform.position.y > 3f)) return true;
+            return false;
+        }
+        PlayerUnit Nearest(Vector3 p)
+        {
+            PlayerUnit best = null; float bd = float.MaxValue;
+            foreach (var u in new[] { haldun, leyla, hilmi })
+                if (u != null && !u.IsDead) { float d = Flat(u.transform.position, p); if (d < bd) { bd = d; best = u; } }
+            return best;
+        }
 
         const string ObjBefore = "Galata'ya gir: Liman İdaresi'ndeki sevk defterinden tutuklananların sayfasını al.";
         const string ObjAfter = "Sayfa sende. Yüksekkaldırım'dan Kuledibi'ne çık ve sığınağa ulaş (kuzeybatı, kapının önü).";
@@ -43,6 +61,9 @@ namespace IstanbulGolgeleri
             gm.objectiveText = ObjBefore;
             gm.optionalText = "Hasan'ın naaşını karakolun arka kapısındaki Nuri Baba'nın el arabasına taşı";
             Line("Haldun", "(Bu gece karanlık bizim. Ama sabah ezanına kadar.)", true, 0.6f);
+            Line("Hilmi", "Ezana on üç dakika var. Saatim hiç yanılmaz.", true, 3.2f);
+            Line("Leyla", "Liman İdaresi doğuda. Defter orada, ben okurum.", true, 6.2f);
+            InfoCards.Show("ekip");
 
         }
 
@@ -57,7 +78,7 @@ namespace IstanbulGolgeleri
             if (gm == null || haldun == null) return;
             float now = Time.unscaledTime;
             for (int i = pending.Count - 1; i >= 0; i--)
-                if (now >= pending[i].at) { var p = pending[i]; pending.RemoveAt(i); Barks.Script(p.who, p.who == "Nuri Baba" ? NuriC : p.who == "" ? Color.gray : HaldunC, p.text, p.whisper); }
+                if (now >= pending[i].at) { var p = pending[i]; pending.RemoveAt(i); Barks.Script(p.who, ColorOf(p.who), p.text, p.whisper); }
 
             if (gm.Victory)
             {
@@ -81,9 +102,20 @@ namespace IstanbulGolgeleri
             }
 
             // Bölgelere girişte kısa replikler ve kartlar
-            if (!karakolLine && Flat(hp, karakolCenter) < 18f) { karakolLine = true; Line("Haldun", "(Karakol. Hasan orada bir yerde... Avluda bir subay var.)", true); InfoCards.Show("subay"); }
-            if (!limanLine && Flat(hp, limanCenter) < 18f) { limanLine = true; Line("Haldun", "(Liman İdaresi. Çavuş adamlarını sayıyor: biri eksilirse fark eder.)", true); InfoCards.Show("yoklama"); }
-            if (!plateauLine && hp.y > 3f && Flat(hp, plateauCenter) < 24f && !gm.AlarmActive)
+            if (!karakolLine && TeamNear(karakolCenter, 18f))
+            {
+                karakolLine = true; InfoCards.Show("subay");
+                Line("Haldun", "(Karakol. Hasan orada bir yerde... Avluda bir subay var.)", true);
+                Line("Hilmi", "Subayı ancak sen indirirsin, Haldun. Batı duvarında telgraf kutusu var: önce hattı keseyim, çan çalsa da takviye gelmez.", true, 3f);
+                Line("Leyla", "Kapıdaki ikisi birbirini görüyor. Kılıkla birini oyalarım, öteki sizin.", true, 8f);
+            }
+            if (!limanLine && TeamNear(limanCenter, 18f))
+            {
+                limanLine = true; InfoCards.Show("yoklama");
+                Line("Leyla", "Çavuş adamlarını sayıyor. Biri eksilirse fark eder.", true);
+                Line("Hilmi", "Sayımlar arasında çalışırız. Ya da önce çavuşu susturur, gerisini sayıma kalmadan hallederiz.", true, 3.5f);
+            }
+            if (!plateauLine && TeamNear(plateauCenter, 24f, true) && !gm.AlarmActive)
             {
                 plateauLine = true;
                 InfoCards.Show("projektor");
@@ -92,14 +124,15 @@ namespace IstanbulGolgeleri
                     new StoryLine("", "Galata Kulesi. Haliç'teki savaş gemisinin projektörü meydanı tarıyor.", 3.5f),
                     new StoryLine("Haldun", "Babam beni buraya getirirdi. \"Şehre tepeden bak,\" derdi, \"o zaman kimse seni şaşırtamaz.\"", 4.5f),
                     new StoryLine("Haldun", "Şimdi şehre tepeden yabancı gemiler bakıyor.", 3.5f),
-                    new StoryLine("", "Işığın ritmini izle. Kemer altları ve çuvallar seni saklar.", 3.5f),
+                    new StoryLine("Leyla", "Işık her turda kemer altlarını boş bırakıyor. Ritmi sayın.", 3.5f),
+                    new StoryLine("Hilmi", "On iki saniye. Bir saat gibi düzenli. Sığınak kuzeybatıda.", 3.5f),
                 }, plateauCenter + new Vector3(0f, 0f, 2f), 18f, 32f);
             }
 
             // Hasan'ın naaşı
             if (hasanBody != null)
             {
-                if (!carriedOnce && Flat(hp, hasanBody.transform.position) < 3.5f && !hasanBody.Hidden && !gm.AlarmActive)
+                if (!carriedOnce && TeamNear(hasanBody.transform.position, 3.5f) && !hasanBody.Hidden && !gm.AlarmActive)
                 {
                     carriedOnce = true;
                     ScenePlayer.Instance?.Play("ch1_hasan", new List<StoryLine>
@@ -111,7 +144,8 @@ namespace IstanbulGolgeleri
                         new StoryLine("Haldun", "\"Abartıyorlar,\" demiştim. Dinlemedim.", 3.5f),
                         new StoryLine("Hasan", "Git, Yüzbaşım... Bu sefer git.", 3.5f),
                         new StoryLine("Haldun", "Gitmedim, Hasan. Bu sefer kalıyorum.", 3.5f),
-                        new StoryLine("", "Haldun, Hasan'ın gözlerini kapatır. Arka kapıda Nuri Baba'nın el arabası bekliyor olmalı.", 4f),
+                        new StoryLine("", "Haldun, Hasan'ın gözlerini kapatır.", 3f),
+                        new StoryLine("Hilmi", "Arka kapıda Nuri Baba'nın el arabası bekliyor. Onu burada bırakmayalım.", 3.5f),
                     }, hasanBody.transform.position, 7f, 40f);
                 }
                 if (!gm.OptionalDone && hasanBody.CarriedBy == null && cart != null && cart.Contains(hasanBody.transform.position))
@@ -132,14 +166,16 @@ namespace IstanbulGolgeleri
             if (gm.HasDocument && !pageReactionDone)
             {
                 pageReactionDone = true;
+                var reader = Nearest(limanCenter) ?? haldun;
                 ScenePlayer.Instance?.Play("ch1_sayfa", new List<StoryLine>
                 {
-                    new StoryLine("", "Haldun sevk defterinden tutuklananların sayfasını yırtar. İsimler, tarihler, sevk yerleri. Hepsi Fransızca.", 4f),
-                    new StoryLine("Haldun", "Okuyamıyorum...", 2.2f),
-                    new StoryLine("", "Bir damga gözüne çarpar: \"Bureau de Liaison Civile — Péra\".", 3.5f),
-                    new StoryLine("Haldun", "Pera... Selim'in son taşıdığı mektup da Pera'dan geliyordu.", 3.5f),
-                    new StoryLine("", "Koridordan ayak sesleri. Subay kayıp sayfayı fark etmek üzere.", 3f),
-                }, haldun.transform.position, 8f, 42f);
+                    new StoryLine("", "Sevk defterinden tutuklananların sayfası yırtılır. İsimler, tarihler, sevk yerleri. Hepsi Fransızca.", 4f),
+                    new StoryLine("Haldun", "Oku, Leyla.", 2f),
+                    new StoryLine("Leyla", "Galata'dan toplananlar. Yirmi üç isim, çoğu Bekirağa'ya. Ama biri ayrı yazılmış.", 4f),
+                    new StoryLine("Leyla", "\"Selim, gazeteci, on dokuz yaşında. Sevk: Bureau de Liaison Civile, Péra.\"", 4f),
+                    new StoryLine("Leyla", "Benim çalıştığım büro...", 2.6f),
+                    new StoryLine("Hilmi", "Ayak sesleri! Subay sayfanın yokluğunu fark etti.", 3f),
+                }, reader.transform.position, 8f, 42f);
                 gm.MarkAlerted();
                 gm.Push("Subay kayıp sayfayı fark etti! Devriyeler artıyor.", ToastKind.Warn);
             }
@@ -148,7 +184,7 @@ namespace IstanbulGolgeleri
             // Şafak: ezan okununca sokağa çıkma yasağı devriyeleri ikiye katlanır
             if (gm.DawnArrived)
             {
-                if (!dawnLineDone) { dawnLineDone = true; Line("Haldun", "(Ezan... Şafak söküyor. Sokaklar dolacak, acele etmeliyim.)", true, 0.5f); }
+                if (!dawnLineDone) { dawnLineDone = true; Line("Haldun", "(Ezan... Şafak söküyor. Sokaklar dolacak.)", true, 0.5f); Line("Hilmi", "Söylemiştim. Devriyeler ikiye katlanır, acele edelim.", true, 3f); }
                 if (gm.FindEnemy("d1") == null) SpawnDawnPatrols();
             }
         }

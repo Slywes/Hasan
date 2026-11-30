@@ -51,8 +51,6 @@ namespace IstanbulGolgeleri.EditorTools
             T.Hiding(w, "SuKenari", new Vector3(0f, 0.5f, -31.4f), new Vector3(100f, 1f, 1.2f), HidingKind.Water, "Su kenarı");
             T.Hiding(w, "SuKenari_Iskele_B", new Vector3(-41.4f, 0.5f, -36f), new Vector3(0.8f, 1f, 8f), HidingKind.Water, "Su kenarı");
             T.Hiding(w, "SuKenari_Iskele_D", new Vector3(-34.6f, 0.5f, -36f), new Vector3(0.8f, 1f, 8f), HidingKind.Water, "Su kenarı");
-            var boat = T.Box(w, "Yorgo_nun_Kayigi", new Vector3(-43f, -0.7f, -38f), new Vector3(2.4f, 1f, 5.5f), "Ahsap", new Color(0.33f, 0.22f, 0.14f));
-            Object.DestroyImmediate(boat.GetComponent<Collider>());
             T.Box(w, "Sinir_Bati", new Vector3(-50.3f, 3f, -2f), new Vector3(0.6f, 6f, 60f), "Duvar", stone);
             T.Box(w, "Sinir_Dogu", new Vector3(50.3f, 3f, -2f), new Vector3(0.6f, 6f, 60f), "Duvar", stone);
 
@@ -151,6 +149,30 @@ namespace IstanbulGolgeleri.EditorTools
             });
             haldunGo.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
             var haldun = haldunGo.GetComponent<PlayerUnit>(); haldun.strong = true;
+            haldunGo.transform.position = Start + new Vector3(0f, 0f, -0.5f);
+
+            // v1.5: üç kişilik ekip. Leyla iskelede bekliyordu, Hilmi Haldun'la kayıktan çıktı.
+            var leylaGo = T.BuildPlayer("Leyla", "Tercüman · Kılık · Hız", new Color(0.7f, 0.42f, 0.85f), Start + new Vector3(0.5f, 0f, 2.4f), 3, 4.0f, 2.4f, 1.8f, 1, new List<AbilityDef>
+            {
+                new AbilityDef { name = "Şapka İğnesi", kind = AbilityKind.MeleeLethal, useTime = 0.45f, noise = 1.2f, range = 1.25f, description = "Hızlı ve sessiz öldürme (en hızlısı). Subaya işlemez." },
+                new AbilityDef { name = "Kloroform", kind = AbilityKind.MeleeKnockout, useTime = 1.0f, noise = 0.8f, range = 1.25f, description = "Sessizce bayıltır. 45 sn sonra ayılır." },
+                new AbilityDef { name = "Kolonya", kind = AbilityKind.ThrowBlind, useTime = 0.35f, range = 10f, radius = 3f, cooldown = 10f, description = "Fırlatılır: 3 m içindeki muhafızlar 4,5 sn kör olur. Kör subayı herkes indirebilir." },
+                new AbilityDef { name = "Sohbet", kind = AbilityKind.Charm, useTime = 0.5f, range = 1.8f, description = "Sadece kılıktayken: bir muhafızı sohbete tutar, bakışı Leyla'ya kilitlenir ve yerinden ayrılmaz. Diğerleri arkasından geçer. Subay kılığı tanır." },
+            });
+            leylaGo.transform.rotation = Quaternion.Euler(0f, 185f, 0f);
+            var leyla = leylaGo.GetComponent<PlayerUnit>(); leyla.canDisguise = true; leyla.canRead = true;
+            var hilmiGo = T.BuildPlayer("Hilmi", "Saatçi · Mekanizma · Menzil", new Color(0.25f, 0.72f, 0.66f), Start + new Vector3(1.6f, 0f, -1.0f), 3, 3.0f, 1.8f, 1.6f, 1, new List<AbilityDef>
+            {
+                new AbilityDef { name = "Mauser", kind = AbilityKind.Rifle, useTime = 0.6f, range = 18f, noise = 9f, cooldown = 2.5f, ammo = 3, description = "Uzaktan öldürür. 3 mermi. Ses duyanları atış yerine çeker. Subay zırhlıdır: ölmez, 4 sn sersemler." },
+                new AbilityDef { name = "Çalar Saat", kind = AbilityKind.Clock, useTime = 0.6f, range = 10f, radius = 7f, ammo = 1, description = "Yere kurulur, ayarlanan sürede (3 / 5 / 8 sn, tuşa tekrar bas) çalar: duyanlar oraya gelir. Tek saat: çaldıktan sonra geri al." },
+                new AbilityDef { name = "Tel Tuzağı", kind = AbilityKind.Trap, useTime = 1.2f, range = 6f, ammo = 2, description = "Yere tel gerer. Üstünden geçen ilk muhafız takılıp düşer ve sessizce bayılır. 2 tel." },
+                new AbilityDef { name = "İlk Yardım", kind = AbilityKind.Heal, useTime = 2.5f, ammo = 3, description = "2,5 m içindeki en yaralı arkadaşı (kendisi dahil) 1 can iyileştirir. 3 sargı." },
+            });
+            hilmiGo.transform.rotation = Quaternion.Euler(0f, -30f, 0f);
+            var hilmi = hilmiGo.GetComponent<PlayerUnit>(); hilmi.canPick = true; hilmi.ammoBonus = 1;
+
+            // ---------------- v1.5: imza nesneleri (her biri bir karakterin kapısını açar) ----------------
+            BuildTeamProps(w);
 
             // ---------------- Muhafızlar: 6 tasarlanmış karşılaşma (v1.2) ----------------
             // Her karşılaşma farklı bir aletle çözülen küçük bir bulmaca. Zorluk iskeleden Kuledibi'ne artar.
@@ -199,6 +221,12 @@ namespace IstanbulGolgeleri.EditorTools
             var k10 = T.BuildEnemy(en, "k10", false, Trait.Normal, false, new[] { RPy(19f, 4f, 33.5f, 2f, 90f), RPy(41f, 4f, 33.5f, 2f, 0f), RPy(41f, 4f, 47.5f, 2f, 270f), RPy(22f, 4f, 47.5f, 2f, 180f) });
             T.GiveLantern(k10);
             T.BuildEnemy(en, "k11", false, Trait.Cesur, true, new[] { RPy(17f, 4f, 40f, 5f, 90f), RPy(17f, 4f, 40f, 5f, 120f) });
+            // v1.5 · üç kişiye göre ek baskı: sokak ortasında eş nöbetçi, Kuledibi'nde dikkatli gözcü, karakol arka sokağında devriye
+            var k12 = T.BuildEnemy(en, "k12", false, Trait.Dikkatli, true, new[] { T.RP(-15f, -15.6f, 5f, 270f), T.RP(-15f, -15.6f, 5f, 300f) });
+            var k3e = en.Find("Muhafiz_k3") != null ? en.Find("Muhafiz_k3").GetComponent<Enemy>() : null;
+            if (k3e != null) { k12.buddyId = "k3"; k3e.buddyId = "k12"; }
+            T.BuildEnemy(en, "k13", false, Trait.Dikkatli, true, new[] { RPy(46f, 4f, 31f, 5f, 270f), RPy(46f, 4f, 31f, 5f, 300f) });
+            T.BuildEnemy(en, "k14", false, Trait.Merakli, false, new[] { T.RP(-21f, -1f, 3f, 0f), T.RP(-21f, 17f, 4f, 180f) });
             var hasan = T.BuildEnemy(en, "hasan", false, Trait.Normal, false, new[] { T.RP(-6f, 9.5f, 1f, 90f) });
             hasan.startDead = true; hasan.typeName = "Çavuş Hasan";
             var hm = hasan.model != null ? hasan.model.GetComponent<Mannequin>() : null;
@@ -223,16 +251,17 @@ namespace IstanbulGolgeleri.EditorTools
             closing.orbitCenter = new Vector3(30f, 4f, 40f); closing.orbitRadius = 28f; closing.orbitHeight = 22f; closing.returnToHud = true;
             closing.slides = new List<ClosingSequence.Slide>
             {
-                new ClosingSequence.Slide { text = "Nuri Baba'nın kahvehanesi, arka oda. Gece yarısı çoktan geçmiş.", duration = 3.8f },
-                new ClosingSequence.Slide { text = "Haldun yırtık sayfaya bakar. Fransızca. Satırlar boyunca isimler, tarihler, sevk yerleri.", duration = 4.5f },
-                new ClosingSequence.Slide { speaker = "Nuri Baba", text = "Frenkçe. Ben de okuyamam.", duration = 3f },
-                new ClosingSequence.Slide { text = "Haldun sayfada tek bir şeyi tanır: Selim'in adını değil, bir damgayı. \"Bureau de Liaison Civile — Péra\".", duration = 5f },
-                new ClosingSequence.Slide { speaker = "Haldun", text = "Mektubu yazan kadın. Onu bulmam lazım.", duration = 3.5f },
-                new ClosingSequence.Slide { speaker = "Nuri Baba", text = "Pera'daki tercüman hanım. Adı Leyla. Dikkat et, Haldun... Dili bıçaktan keskindir.", duration = 5f },
+                new ClosingSequence.Slide { text = "Nuri Baba'nın kahvehanesi, arka oda. Gece yarısı çoktan geçmiş. Üç ıslak, yorgun insan bir mangalın başında.", duration = 4.5f },
+                new ClosingSequence.Slide { speaker = "Nuri Baba", text = "Üçünüz de sağ döndünüz. Bu gece bu bile zafer sayılır.", duration = 3.5f },
+                new ClosingSequence.Slide { speaker = "Leyla", text = "Damga benim çalıştığım büronun. Müdürü Binbaşı Crane. Selim'i o istetmiş.", duration = 4.5f },
+                new ClosingSequence.Slide { speaker = "Leyla", text = "Yarın gece Pera Palas'ta balo veriyor. Bütün şehir orada olacak.", duration = 4f },
+                new ClosingSequence.Slide { speaker = "Hilmi", text = "Baloya hamal kâhyası girmez, saatçi hiç girmez.", duration = 3.5f },
+                new ClosingSequence.Slide { speaker = "Leyla", text = "Hamal girmez. Ama bir hanımefendi ve iki uşağı girer.", duration = 3.8f },
+                new ClosingSequence.Slide { speaker = "Haldun", text = "Selim'i oradan alacağız. Ne gerekiyorsa.", duration = 3.5f },
             };
 
             var dir = sg.AddComponent<Chapter1Director>();
-            dir.haldun = haldun; dir.hasanBody = hasan; dir.cart = cartSpot; dir.closing = closing;
+            dir.haldun = haldun; dir.leyla = leyla; dir.hilmi = hilmi; dir.hasanBody = hasan; dir.cart = cartSpot; dir.closing = closing;
             dir.posters = new[] { new Vector3(-30f, 0f, -14f), new Vector3(1.5f, 0f, 0.8f), new Vector3(14.8f, 0f, -9f) };
             dir.posterLines = new[] { "(\"Sokağa çıkma yasağı. Yasağa uymayanlar kurşuna dizilecektir.\" Bir gecede şehrin sahibi değişti.)",
                                       "(Bildirinin altına biri kömürle yazmış: \"Bu şehir uyumaz.\")",
@@ -270,7 +299,11 @@ namespace IstanbulGolgeleri.EditorTools
 
             var intro = sg.AddComponent<IntroSequence>();
             intro.rig = camRig.transform; intro.iso = iso; intro.hud = hud; intro.controller = ctrl;
-            intro.shots = IntroShots(iso);
+            var sets = BuildCinemaSets(out var boatRoot, out var boatHaldun, out var boatHilmi, out var gazze, out var gHasan, out var cinemaLights);
+            intro.shots = IntroShots(iso, boatRoot, boatHaldun, boatHilmi, gHasan, haldun, leyla, hilmi);
+            intro.cinemaLights = cinemaLights;
+            intro.hideOnFinish = new[] { gazze, boatHaldun.gameObject, boatHilmi.gameObject };
+            intro.ambientBoost = 2.4f;
             intro.director = null;
             var starter = sg.AddComponent<Chapter1Starter>();
             starter.intro = intro; starter.director = dir;
@@ -351,7 +384,7 @@ namespace IstanbulGolgeleri.EditorTools
             var spot = T.Hiding(w, "Nuri_Baba_El_Arabasi", new Vector3(-16.6f, 0.5f, 12f), new Vector3(2f, 1f, 2.4f), HidingKind.Container, "Nuri Baba'nın el arabası");
             cartSpot = spot.GetComponent<HidingSpot>();
             var nuri = new GameObject("Nuri_Baba").transform; nuri.SetParent(w); nuri.position = new Vector3(-18.2f, 0f, 12.6f); nuri.rotation = Quaternion.Euler(0f, 90f, 0f);
-            T.Body(nuri, "Govde", new Color(0.62f, 0.55f, 0.4f), Mannequin.Preset.Civilian);
+            T.Body(nuri, "Govde", new Color(0.62f, 0.55f, 0.4f), Mannequin.Preset.Civilian).GetComponent<Mannequin>().actorName = "Nuri Baba";
         }
 
         static void BuildBell(Transform root, Vector3 c)
@@ -474,19 +507,181 @@ namespace IstanbulGolgeleri.EditorTools
             sl.disc = disc.transform;
         }
 
-        static List<IntroSequence.Shot> IntroShots(IsoCamera iso)
+        // ================= v1.5: imza nesneleri =================
+
+        static void BuildTeamProps(Transform w)
+        {
+            // Kıyafet sepeti (Leyla): iskelenin batısında, B1'in güney köşesinde. Kılıkla K1 ve kapı nöbetçileri sohbete tutulur.
+            var basket = T.Box(w, "Kiyafet_Sepeti", new Vector3(-47.4f, 0.35f, -27.2f), new Vector3(0.9f, 0.7f, 0.7f), "Sepet", new Color(0.62f, 0.5f, 0.32f));
+            Object.DestroyImmediate(basket.GetComponent<Collider>()); basket.isStatic = false;
+            var dc = basket.AddComponent<DisguiseCrate>(); dc.id = "ch1_kiyafet"; dc.label = "Kıyafet sepeti (Leyla: kılık)"; dc.useTime = 1.2f;
+            var dip = new GameObject("GiyinmeNoktasi").transform; dip.SetParent(basket.transform, true); dip.position = new Vector3(-47.4f, 0f, -28.3f); dc.interactPoint = dip;
+
+            // Telgraf kutusu (Hilmi): karakolun batı duvarı dışında. Kesilirse çan çalsa da karakoldan takviye çıkmaz.
+            var tel = T.Box(w, "Telgraf_Kutusu", new Vector3(-14.45f, 1.4f, 9.5f), new Vector3(0.3f, 0.7f, 0.5f), "Kol", new Color(0.3f, 0.3f, 0.34f));
+            Object.DestroyImmediate(tel.GetComponent<Collider>()); tel.isStatic = false;
+            var tb = tel.AddComponent<TelegraphBox>(); tb.id = "ch1_telgraf"; tb.label = "Telgraf hattını kes (Hilmi)"; tb.useTime = 2f;
+            var tlp = new GameObject("KesmeNoktasi").transform; tlp.SetParent(tel.transform, true); tlp.position = new Vector3(-15.3f, 0f, 9.5f); tb.interactPoint = tlp;
+            var wire = tel.AddComponent<LineRenderer>();
+            wire.positionCount = 2; wire.widthMultiplier = 0.03f; wire.useWorldSpace = true;
+            wire.sharedMaterial = T.Mat("Halat", new Color(0.8f, 0.75f, 0.6f));
+            wire.SetPosition(0, new Vector3(-14.45f, 1.75f, 9.5f)); wire.SetPosition(1, new Vector3(-14.45f, 5.5f, 9.5f));
+
+            // Gizli not (Leyla okur): sokak ortasındaki siper sandığında. Yoklamanın ve arka kapının sırrı.
+            var note = T.Box(w, "Gizli_Not", new Vector3(-8f, 1.13f, -14.5f), new Vector3(0.35f, 0.04f, 0.45f), "Belge", new Color(0.95f, 0.9f, 0.75f));
+            Object.DestroyImmediate(note.GetComponent<Collider>()); note.isStatic = false;
+            var sn = note.AddComponent<SecretNote>(); sn.id = "ch1_not"; sn.label = "Fransızca not (Leyla okur)"; sn.useTime = 1.5f;
+            sn.content = "\"Liman İdaresi: çavuş her 75 saniyede sayım yapar. Doğu kapısı kilitli, anahtar çavuşta. Sabah ezanında devriyeler ikiye katlanacak.\"";
+            var np = new GameObject("OkumaNoktasi").transform; np.SetParent(note.transform, true); np.position = new Vector3(-8f, 0f, -15.6f); sn.interactPoint = np;
+
+            // Sarmaşık (Leyla): Kuledibi düzlüğünün güney istinat duvarı. Merdiven nöbetçilerini atlayıp yukarıdaki gözcüyü arkadan alır.
+            T.BuildLadder(w, "Kuledibi_Sarmasigi", new Vector3(14f, 0f, 27.9f), 4f, new Vector3(14f, 0f, 26.8f), new Vector3(14f, 4f, 29.2f), true);
+
+            // İkmal (Hilmi): karakolun arka sokağında mermi, Liman'ın batısında sıhhiye çantası
+            T.BuildSupply(w, "Mermi_Sandigi", "ch1_mermi", new Vector3(-22.5f, 0f, 16f), AbilityKind.Rifle, 2, new Color(0.35f, 0.4f, 0.25f));
+            T.BuildSupply(w, "Sihhiye_Cantasi", "ch1_sihhiye", new Vector3(8f, 0f, -14f), AbilityKind.Heal, 2, new Color(0.8f, 0.78f, 0.72f));
+        }
+
+        // ================= v1.5: sinematik setleri =================
+
+        static readonly Vector3 G = new Vector3(300f, 0f, 300f);          // Gazze 1917 seti, haritadan uzakta
+        static readonly Vector3 BoatA = new Vector3(-72f, 0f, -64f);      // Haliç'in ortası
+        static readonly Vector3 BoatB = new Vector3(-58f, 0f, -52f);      // konuşma noktası
+        static readonly Vector3 BoatC = new Vector3(-43.6f, 0f, -38.2f);  // iskelenin yanı
+
+        static Transform Actor(Transform parent, string name, string actor, Vector3 pos, float yaw, Color clothes, Mannequin.Preset preset, string pose)
+        {
+            var root = new GameObject(name).transform; root.SetParent(parent, true); root.position = pos; root.rotation = Quaternion.Euler(0f, yaw, 0f);
+            var body = T.Body(root, "Govde", clothes, preset);
+            var m = body.GetComponent<Mannequin>(); m.actorName = actor; m.fixedPose = pose;
+            return root;
+        }
+
+        static Light PointLight(Transform parent, string name, Vector3 pos, Color c, float intensity, float range, bool enabled)
+        {
+            var l = new GameObject(name).AddComponent<Light>();
+            l.transform.SetParent(parent, true); l.transform.position = pos;
+            l.type = LightType.Point; l.color = c; l.intensity = intensity; l.range = range; l.shadows = LightShadows.Soft; l.enabled = enabled;
+            return l;
+        }
+
+        static GameObject BuildCinemaSets(out Transform boat, out Transform boatHaldun, out Transform boatHilmi, out GameObject gazze, out Transform gHasan, out Light[] cinemaLights)
+        {
+            var lights = new List<Light>();
+            var sets = new GameObject("Sinema_Setleri").transform;
+
+            // ---- Yorgo'nun kayığı: Haliç'ten iskeleye süzülür. Yorgo kürek çeker, Haldun ile Hilmi oturur. Kayık oyunda iskelede kalır.
+            var bt = new GameObject("Yorgo_nun_Kayigi").transform; boat = bt; bt.position = BoatA;
+            Vector3 dir = BoatC - BoatA; bt.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.z));
+            Color wood = new Color(0.33f, 0.22f, 0.14f), dark = new Color(0.22f, 0.15f, 0.1f);
+            System.Func<string, Vector3, Vector3, Color, GameObject> part = (n, lp, sz, c) =>
+            {
+                var g = T.Box(bt, n, bt.TransformPoint(lp), sz, "Ahsap", c);
+                g.transform.rotation = bt.rotation; Object.DestroyImmediate(g.GetComponent<Collider>()); g.isStatic = false; return g;
+            };
+            part("Taban", new Vector3(0f, -1.15f, 0f), new Vector3(1.9f, 0.3f, 5.2f), wood);
+            part("Borda_B", new Vector3(-0.95f, -0.85f, 0f), new Vector3(0.12f, 0.5f, 5.2f), dark);
+            part("Borda_D", new Vector3(0.95f, -0.85f, 0f), new Vector3(0.12f, 0.5f, 5.2f), dark);
+            part("Pruva", new Vector3(0f, -0.85f, 2.65f), new Vector3(1.4f, 0.5f, 0.3f), dark);
+            part("Kic", new Vector3(0f, -0.85f, -2.65f), new Vector3(1.9f, 0.5f, 0.12f), dark);
+            part("Oturak_1", new Vector3(0f, -0.62f, 1.3f), new Vector3(1.8f, 0.08f, 0.35f), wood);
+            part("Oturak_2", new Vector3(0f, -0.62f, 0.1f), new Vector3(1.8f, 0.08f, 0.35f), wood);
+            part("Oturak_3", new Vector3(0f, -0.62f, -1.6f), new Vector3(1.8f, 0.08f, 0.35f), wood);
+            var oarL = part("Kurek_B", new Vector3(-1.5f, -0.75f, -1.4f), new Vector3(1.8f, 0.06f, 0.12f), wood); oarL.transform.Rotate(0f, 0f, 14f);
+            var oarR = part("Kurek_D", new Vector3(1.5f, -0.75f, -1.4f), new Vector3(1.8f, 0.06f, 0.12f), wood); oarR.transform.Rotate(0f, 0f, -14f);
+            var lanternBox = part("Kayik_Feneri", new Vector3(0f, -0.35f, 2.45f), new Vector3(0.2f, 0.3f, 0.2f), new Color(1f, 0.8f, 0.45f));
+            lanternBox.GetComponent<Renderer>().sharedMaterial = T.Mat("FenerCam", new Color(1f, 0.82f, 0.45f));
+            PointLight(bt, "Kayik_Isigi", bt.TransformPoint(new Vector3(0f, 0.2f, 2.3f)), new Color(1f, 0.72f, 0.4f), 2.4f, 7f, true);
+            Actor(bt, "Yorgo_Kayikta", "Yorgo", bt.TransformPoint(new Vector3(0f, -0.95f, -1.6f)), bt.eulerAngles.y, new Color(0.25f, 0.28f, 0.36f), Mannequin.Preset.Man, "row");
+            boatHilmi = Actor(bt, "Hilmi_Kayikta", "Hilmi", bt.TransformPoint(new Vector3(0f, -0.95f, 0.1f)), bt.eulerAngles.y + 180f, new Color(0.25f, 0.72f, 0.66f), Mannequin.Preset.Hilmi, "sit");
+            boatHaldun = Actor(bt, "Haldun_Kayikta", "Haldun", bt.TransformPoint(new Vector3(0f, -0.95f, 1.3f)), bt.eulerAngles.y + 180f, new Color(0.88f, 0.48f, 0.22f), Mannequin.Preset.Haldun, "sit");
+
+            // ---- Gazze, 1917: bir karargâh çadırı. Lamba ışığında harita masası, dışarıda kamp ateşi. Genç Yüzbaşı Haldun haritaya eğilmiş.
+            gazze = new GameObject("Set_Gazze_1917");
+            var gz = gazze.transform; gz.SetParent(sets);
+            Color sand = new Color(0.55f, 0.45f, 0.3f), canvas = new Color(0.62f, 0.56f, 0.42f), khaki = new Color(0.47f, 0.44f, 0.3f);
+            var ground = T.Box(gz, "Kum", G + new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 40f), "Kum", sand); Object.DestroyImmediate(ground.GetComponent<Collider>());
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                var roof = T.Box(gz, "Cadir_Cati", G + new Vector3(sx * 1.55f, 2.3f, 0.5f), new Vector3(3.4f, 0.06f, 6f), "Kanvas", canvas);
+                roof.transform.rotation = Quaternion.Euler(0f, 0f, -sx * 32f); Object.DestroyImmediate(roof.GetComponent<Collider>());
+                var wall = T.Box(gz, "Cadir_Yan", G + new Vector3(sx * 2.95f, 0.65f, 0.5f), new Vector3(0.06f, 1.3f, 6f), "Kanvas", canvas * 0.9f); Object.DestroyImmediate(wall.GetComponent<Collider>());
+            }
+            var back = T.Box(gz, "Cadir_Arka", G + new Vector3(0f, 1.3f, 3.5f), new Vector3(5.9f, 2.6f, 0.06f), "Kanvas", canvas * 0.85f); Object.DestroyImmediate(back.GetComponent<Collider>());
+            var pole = T.Box(gz, "Cadir_Diregi", G + new Vector3(0f, 1.6f, -2.45f), new Vector3(0.1f, 3.2f, 0.1f), "Ahsap", wood); Object.DestroyImmediate(pole.GetComponent<Collider>());
+            var table = T.Box(gz, "Harita_Masasi", G + new Vector3(0f, 0.42f, 0.6f), new Vector3(2f, 0.84f, 1.2f), "Ahsap", wood); Object.DestroyImmediate(table.GetComponent<Collider>());
+            var map = T.Box(gz, "Harita", G + new Vector3(0f, 0.85f, 0.6f), new Vector3(1.6f, 0.01f, 0.95f), "Belge", new Color(0.86f, 0.8f, 0.62f)); Object.DestroyImmediate(map.GetComponent<Collider>());
+            var lampG = T.Box(gz, "Masa_Lambasi", G + new Vector3(0.65f, 1.0f, 0.85f), new Vector3(0.14f, 0.28f, 0.14f), "FenerCam", new Color(1f, 0.82f, 0.45f)); Object.DestroyImmediate(lampG.GetComponent<Collider>());
+            for (int i = 0; i < 3; i++)
+            {
+                var c = T.Box(gz, "Cephane_Sandigi", G + new Vector3(-2.2f, 0.3f + i * 0.5f, 2.6f - i * 0.1f), new Vector3(0.9f, 0.5f, 0.6f), "Sandik", new Color(0.4f, 0.36f, 0.22f)); Object.DestroyImmediate(c.GetComponent<Collider>());
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                var r = T.Box(gz, "Tufek", G + new Vector3(2.3f, 0.75f, 2.2f + i * 0.25f), new Vector3(0.06f, 1.5f, 0.06f), "Kol", new Color(0.18f, 0.14f, 0.1f));
+                r.transform.rotation = Quaternion.Euler(0f, 0f, 12f); Object.DestroyImmediate(r.GetComponent<Collider>());
+            }
+            var fire = T.Box(gz, "Kamp_Atesi", G + new Vector3(3.5f, 0.15f, -5f), new Vector3(0.7f, 0.3f, 0.7f), "Ates", new Color(1f, 0.45f, 0.15f)); Object.DestroyImmediate(fire.GetComponent<Collider>());
+            lights.Add(PointLight(gz, "Lamba_Isigi", G + new Vector3(0.65f, 1.5f, 0.85f), new Color(1f, 0.74f, 0.42f), 3.2f, 8f, false));
+            lights.Add(PointLight(gz, "Ates_Isigi", G + new Vector3(3.5f, 0.9f, -5f), new Color(1f, 0.5f, 0.2f), 3f, 10f, false));
+            lights.Add(PointLight(gz, "Dolgu_Isigi", G + new Vector3(-3f, 3f, -4f), new Color(0.45f, 0.55f, 0.85f), 1.2f, 14f, false));
+            Actor(gz, "Haldun_Gazze", "Yüzbaşı Haldun", G + new Vector3(0f, 0f, 1.5f), 180f, khaki, Mannequin.Preset.Haldun, "lean");
+            gHasan = Actor(gz, "Hasan_Gazze", "Çavuş Hasan", G + new Vector3(1.8f, 0f, -4.2f), 0f, new Color(0.52f, 0.46f, 0.32f), Mannequin.Preset.Man, "");
+            Actor(gz, "Nobetci_Gazze", "Nöbetçi", G + new Vector3(-2.6f, 0f, -3.4f), 200f, khaki * 0.9f, Mannequin.Preset.Man, "look");
+
+            cinemaLights = lights.ToArray();
+            return sets.gameObject;
+        }
+
+        static List<IntroSequence.Shot> IntroShots(IsoCamera iso, Transform boat, Transform boatHaldun, Transform boatHilmi, Transform gHasan, PlayerUnit haldun, PlayerUnit leyla, PlayerUnit hilmi)
         {
             Quaternion rot = Quaternion.Euler(iso.pitch, iso.yaw, 0f);
             Vector3 isoPos = Start - rot * Vector3.forward * iso.distance;
+            Vector3 fwd = (BoatC - BoatA).normalized; Vector3 side = Vector3.Cross(Vector3.up, fwd);
+            var playersHidden = new[] { haldun.model.gameObject, leyla.model.gameObject, hilmi.model.gameObject };
+            Vector3 hp = haldun.transform.position, lp = leyla.transform.position, mp = hilmi.transform.position;
+            Vector3 trio = (hp + lp + mp) / 3f;
             return new List<IntroSequence.Shot>
             {
-                new IntroSequence.Shot { black = true, duration = 3.5f, caption = "17 Mart 1920. Gece. Haliç'in bir köşesinde, Yorgo'nun kayığı.", from = Start + new Vector3(-6f, 6f, -12f), to = Start + new Vector3(-6f, 6f, -12f), lookFrom = Start, lookTo = Start },
-                new IntroSequence.Shot { black = true, duration = 9f, from = Start + new Vector3(-6f, 6f, -12f), to = Start + new Vector3(-6f, 6f, -12f), lookFrom = Start, lookTo = Start,
-                    speakers = new[] { "", "Haldun", "Yorgo", "Haldun" },
-                    lines = new[] { "(Haldun ıslak, titriyor. Yorgo bir şişe rakı uzatır. Haldun almaz.)", "Hasan'ı köpekler gibi gömmelerine izin vermem. Ve Selim'in nereye götürüldüğünü bilen biri var.", "Bu gece sokağa çıkma yasağı var, Haldun. Galata askerle dolu.", "O zaman karanlık bizim." } },
-                new IntroSequence.Shot { black = true, duration = 6f, caption = "Gazze, 1917.", from = Start, to = Start, lookFrom = Start + Vector3.forward, lookTo = Start + Vector3.forward,
-                    speakers = new[] { "Çavuş Hasan", "Yüzbaşı Haldun" }, lines = new[] { "Yüzbaşım, keşif kolu sol kanatta hareket görmüş...", "Abartıyorlar. Plan değişmiyor." } },
-                new IntroSequence.Shot { duration = 4.5f, from = Start + new Vector3(-8f, 3f, -10f), to = isoPos, lookFrom = Start + new Vector3(0f, 1.2f, 0f), lookTo = Start },
+                // 1 · Haliç, geniş: kayık karanlıkta süzülür, uzakta Galata'nın ışıkları
+                new IntroSequence.Shot { duration = 6.5f, caption = "17 Mart 1920. Gece. Haliç.", hide = playersHidden,
+                    from = BoatA + new Vector3(-10f, 7f, -12f), to = BoatA + new Vector3(-4f, 4.5f, -2f) + fwd * 4f, lookFrom = BoatA, lookTo = BoatA + fwd * 9f,
+                    mover = boat, moverFrom = BoatA, moverTo = BoatB },
+                // 2 · Kayıkta: Yorgo kürek çeker, Hilmi ve Haldun konuşur
+                new IntroSequence.Shot { duration = 15f,
+                    from = BoatB + side * 3.2f + fwd * 1.2f + new Vector3(0f, 0.9f, 0f), to = BoatB + side * 2.4f + fwd * 0.2f + new Vector3(0f, 0.7f, 0f),
+                    lookFrom = BoatB + fwd * 0.4f + new Vector3(0f, -0.1f, 0f), lookTo = BoatB + fwd * 0.6f + new Vector3(0f, -0.2f, 0f),
+                    mover = boat, moverFrom = BoatB, moverTo = BoatB + fwd * 2.5f,
+                    speakers = new[] { "Yorgo", "Hilmi", "Haldun", "Yorgo", "Haldun" },
+                    lines = new[] { "Baskından sağ çıkan bir sen, bir de bu saatçi. Allah sizi seviyor.",
+                                    "Allah değil, dükkânın sahte duvarı. Otuz yıldır bu geceyi bekliyordu.",
+                                    "Hasan'ı köpekler gibi gömmelerine izin vermem. Ve Selim'in nereye götürüldüğünü bilen biri var.",
+                                    "Bu gece sokağa çıkma yasağı var, Haldun. Galata askerle dolu.",
+                                    "O zaman karanlık bizim." } },
+                // 3 · Gazze, 1917: Hasan çadıra girer, haritaya eğilmiş yüzbaşıya rapor verir
+                new IntroSequence.Shot { duration = 9f, caption = "Gazze, 1917.",
+                    from = G + new Vector3(-3.6f, 1.9f, -4.6f), to = G + new Vector3(-2.2f, 1.6f, -2.4f), lookFrom = G + new Vector3(0.6f, 1.1f, -0.6f), lookTo = G + new Vector3(0.4f, 1.2f, 0.6f),
+                    moves = new[] { new IntroSequence.ActorMove { actor = gHasan, from = G + new Vector3(1.8f, 0f, -4.2f), to = G + new Vector3(1.1f, 0f, -0.5f), start = 0.2f, end = 2.6f, setYawAfter = true, yawAfter = -32f } },
+                    speakers = new[] { "", "Çavuş Hasan", "Yüzbaşı Haldun", "Çavuş Hasan" },
+                    lines = new[] { "(Çavuş Hasan tozlu, nefes nefese çadıra girer.)",
+                                    "Yüzbaşım, keşif kolu sol kanatta hareket görmüş...",
+                                    "Abartıyorlar. Plan değişmiyor.",
+                                    "Emredersiniz, Yüzbaşım." } },
+                // 4 · Karaköy iskelesi: kayık yanaşır, iskelede biri bekliyor
+                new IntroSequence.Shot { duration = 6f, caption = "Karaköy iskelesi. Biri onları bekliyor.",
+                    from = lp + new Vector3(1.2f, 2.2f, 2.6f), to = lp + new Vector3(0.6f, 1.9f, 1.6f), lookFrom = BoatC - fwd * 9f, lookTo = BoatC,
+                    show = new[] { leyla.model.gameObject }, mover = boat, moverFrom = BoatB + fwd * 2.5f, moverTo = BoatC },
+                // 5 · İskelede üçü: Leyla katılır
+                new IntroSequence.Shot { duration = 17f, hide = new[] { boatHaldun.gameObject, boatHilmi.gameObject }, show = playersHidden,
+                    from = trio + new Vector3(-3.6f, 1.7f, 1.6f), to = trio + new Vector3(-2.8f, 1.6f, 0.6f), lookFrom = trio + new Vector3(0f, 1.3f, 0f), lookTo = trio + new Vector3(0.2f, 1.25f, -0.2f),
+                    speakers = new[] { "Leyla", "Haldun", "Leyla", "Hilmi", "Haldun" },
+                    lines = new[] { "Haldun Bey. Baskını haber veren mektubu ben yazdım.",
+                                    "Geç kaldı. Hasan öldü, kardeşim götürüldü.",
+                                    "Biliyorum. Bu yüzden buradayım. Sevk defterleri Fransızca tutuluyor, okuyabilen biri lazım size.",
+                                    "Bir tercüman, bir saatçi, bir hamal kâhyası. Galata'yı bu mu alacak?",
+                                    "Bu gece alacak. Üçümüz." } },
+                // 6 · Oyun kamerasına iniş
+                new IntroSequence.Shot { duration = 4f, from = trio + new Vector3(-6f, 3f, -6f), to = isoPos, lookFrom = trio + new Vector3(0f, 1.2f, 0f), lookTo = Start },
             };
         }
     }

@@ -63,6 +63,18 @@ namespace IstanbulGolgeleri
     /// </summary>
     public class IntroSequence : MonoBehaviour
     {
+        /// <summary>Çekim içinde bir figürün yürüyüşü (sinematik anlatı: figürler yer değiştirir, döner, oturur).</summary>
+        [Serializable]
+        public class ActorMove
+        {
+            public Transform actor;
+            public Vector3 from, to;
+            public float start, end = 2f;
+            [Tooltip("Yürürken poz (boş: yürüyüş)")] public string poseDuring = "";
+            [Tooltip("Varınca poz (boş: ayakta)")] public string poseAfter = "";
+            public bool setYawAfter; public float yawAfter;
+        }
+
         [Serializable]
         public class Shot
         {
@@ -75,6 +87,9 @@ namespace IstanbulGolgeleri
             public string[] lines = new string[0];
             public Transform mover;
             public Vector3 moverFrom, moverTo;
+            public ActorMove[] moves = new ActorMove[0];
+            [Tooltip("Çekim başında gizlenecek / gösterilecek nesneler (ör. kayıktaki figürler iskeleye çıkınca)")]
+            public GameObject[] hide = new GameObject[0], show = new GameObject[0];
         }
 
         public Transform rig;
@@ -83,10 +98,16 @@ namespace IstanbulGolgeleri
         public PlayerController controller;
         public TutorialDirector director;
         public List<Shot> shots = new List<Shot>();
+        [Header("Sinematik ışık (v1.5): sahne karanlıkta kaybolmasın")]
+        [Tooltip("Sinematik boyunca ortam ışığı çarpanı")] public float ambientBoost = 2.2f;
+        [Tooltip("Sadece sinematikte yanan set ışıkları")] public Light[] cinemaLights = new Light[0];
+        [Tooltip("Sinematik bitince gizlenecek set nesneleri")] public GameObject[] hideOnFinish = new GameObject[0];
 
         public bool Playing { get; private set; }
         int index; float t;
-        GUIStyle capSt, cardT, cardS, lineSt, hintSt;
+        float shotDur; float[] lineStart = new float[0]; int lastLine = -1;
+        Color savedAmbient; bool ambientSaved;
+        GUIStyle capSt, cardT, cardS, lineSt, hintSt, nameSt;
 
         void Start()
         {
@@ -98,38 +119,131 @@ namespace IstanbulGolgeleri
             if (hud != null) hud.hidden = true;
             if (gm != null) gm.CinematicPause = true;
             Time.timeScale = 0f;
+            savedAmbient = RenderSettings.ambientLight; ambientSaved = true;
+            RenderSettings.ambientLight = savedAmbient * ambientBoost;
+            foreach (var l in cinemaLights) if (l != null) l.enabled = true;
+            BeginShot();
+        }
+
+        void BeginShot()
+        {
+            var s = shots[index];
+            t = 0f; lastLine = -1;
+            foreach (var g in s.hide) if (g != null) g.SetActive(false);
+            foreach (var g in s.show) if (g != null) g.SetActive(true);
+            // Replik süreleri: çekime eşit bölünür, seslendirme daha uzunsa uzar
+            int n = s.lines.Length;
+            lineStart = new float[n + 1];
+            float per = n > 0 ? s.duration / n : 0f, acc = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                lineStart[i] = acc;
+                string who = i < s.speakers.Length ? s.speakers[i] : "";
+                var clip = VoiceOver.Enabled ? VoiceOver.Find(who, s.lines[i]) : null;
+                acc += Mathf.Max(per, clip != null ? clip.length + 0.35f : 0f);
+            }
+            if (n > 0) lineStart[n] = acc;
+            shotDur = Mathf.Max(s.duration, acc);
             ApplyShot(0f);
         }
 
         void Update()
         {
             if (!Playing) return;
-            if (GameInput.Down(GKey.Space) || GameInput.Down(GKey.Escape) || GameInput.Down(GKey.Enter)) { Finish(); return; }
+            if (GameInput.Down(GKey.Escape)) { Finish(); return; }
+            bool skip = GameInput.Down(GKey.Space) || GameInput.Down(GKey.Enter);
             t += Time.unscaledDeltaTime;
-            ApplyShot(t);
-            if (t >= shots[index].duration)
+            var s = shots[index];
+            if (skip)
             {
-                index++; t = 0f;
+                // önce sıradaki repliğe, replik kalmadıysa sonraki çekime
+                if (lastLine >= 0 && lastLine + 1 < s.lines.Length) t = lineStart[lastLine + 1];
+                else t = shotDur;
+            }
+            ApplyShot(Mathf.Min(t, shotDur));
+            if (t >= shotDur)
+            {
+                FinishMoves(s);
+                index++;
                 if (index >= shots.Count) { Finish(); return; }
-                ApplyShot(0f);
+                BeginShot();
             }
         }
 
         void ApplyShot(float time)
         {
             var s = shots[index];
-            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(time / Mathf.Max(0.01f, s.duration)));
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(time / Mathf.Max(0.01f, shotDur)));
             rig.position = Vector3.Lerp(s.from, s.to, k);
             Vector3 look = Vector3.Lerp(s.lookFrom, s.lookTo, k);
             Vector3 d = look - rig.position;
             if (d.sqrMagnitude > 0.001f) rig.rotation = Quaternion.LookRotation(d);
-            if (s.mover != null) s.mover.position = Vector3.Lerp(s.moverFrom, s.moverTo, Mathf.Clamp01(time / s.duration));
+            if (s.mover != null) s.mover.position = Vector3.Lerp(s.moverFrom, s.moverTo, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(time / shotDur)));
+            foreach (var m in s.moves) ApplyMove(m, time);
+            // replik değişti: seslendir ve konuşanı oynat
+            if (s.lines.Length > 0)
+            {
+                int li = 0;
+                for (int i = 0; i < s.lines.Length; i++) if (time >= lineStart[i]) li = i;
+                if (li != lastLine)
+                {
+                    lastLine = li;
+                    string who = li < s.speakers.Length ? s.speakers[li] : "";
+                    float dur = lineStart[li + 1] - lineStart[li];
+                    if (!string.IsNullOrEmpty(who))
+                    {
+                        float vo = VoiceOver.Play(who, s.lines[li], dur);
+                        if (vo <= 0f) AudioManager.Instance?.Babble(who, s.lines[li].Length, false);
+                    }
+                    else VoiceOver.Stop();
+                }
+            }
+        }
+
+        static void ApplyMove(ActorMove m, float time)
+        {
+            if (m == null || m.actor == null || time < m.start) return;
+            var man = m.actor.GetComponentInChildren<Mannequin>();
+            float k = Mathf.Clamp01((time - m.start) / Mathf.Max(0.01f, m.end - m.start));
+            Vector3 p = Vector3.Lerp(m.from, m.to, k);
+            Vector3 dir = m.to - m.from; dir.y = 0f;
+            if (k < 1f)
+            {
+                m.actor.position = p;
+                if (dir.sqrMagnitude > 0.01f) m.actor.rotation = Quaternion.Slerp(m.actor.rotation, Quaternion.LookRotation(dir), 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime));
+                if (man != null) man.fixedPose = m.poseDuring;
+            }
+            else ArriveMove(m, man);
+        }
+
+        static void ArriveMove(ActorMove m, Mannequin man)
+        {
+            m.actor.position = m.to;
+            if (m.setYawAfter) m.actor.rotation = Quaternion.Euler(0f, m.yawAfter, 0f);
+            if (man != null) man.fixedPose = m.poseAfter;
+        }
+
+        static void FinishMoves(Shot s)
+        {
+            foreach (var m in s.moves) if (m != null && m.actor != null) ArriveMove(m, m.actor.GetComponentInChildren<Mannequin>());
         }
 
         void Finish()
         {
             if (!Playing && director != null && director.Begun) return;
             Playing = false;
+            VoiceOver.Stop();
+            if (ambientSaved) { RenderSettings.ambientLight = savedAmbient; ambientSaved = false; }
+            foreach (var l in cinemaLights) if (l != null) l.enabled = false;
+            // Esc ile geçildiyse kalan çekimlerin gizle/göster adımlarını uygula (oyuncular görünür kalsın)
+            for (int i = Mathf.Max(0, index + 1); i < shots.Count; i++)
+            {
+                foreach (var g in shots[i].hide) if (g != null) g.SetActive(false);
+                foreach (var g in shots[i].show) if (g != null) g.SetActive(true);
+                FinishMoves(shots[i]);
+            }
+            if (index < shots.Count) FinishMoves(shots[index]);
+            foreach (var g in hideOnFinish) if (g != null) g.SetActive(false);
             var gm = GameManager.Instance;
             if (gm != null) gm.CinematicPause = false;
             Time.timeScale = 1f;
@@ -151,7 +265,8 @@ namespace IstanbulGolgeleri
                 capSt = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { textColor = new Color(0.93f, 0.87f, 0.78f) } };
                 cardT = new GUIStyle(GUI.skin.label) { fontSize = 28, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.95f, 0.72f, 0.29f) } };
                 cardS = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Italic, normal = { textColor = new Color(0.93f, 0.87f, 0.78f) } };
-                lineSt = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.MiddleCenter, wordWrap = true, richText = true, normal = { textColor = Color.white } };
+                lineSt = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.UpperCenter, wordWrap = true, richText = true, normal = { textColor = new Color(0.95f, 0.92f, 0.86f) } };
+                nameSt = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.95f, 0.72f, 0.29f) } };
                 hintSt = new GUIStyle(GUI.skin.label) { fontSize = 12, alignment = TextAnchor.MiddleRight, normal = { textColor = new Color(1f, 1f, 1f, 0.5f) } };
             }
             var s = shots[index];
@@ -160,33 +275,38 @@ namespace IstanbulGolgeleri
             GUI.color = Color.black;
             if (s.black) GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture);
             else { GUI.DrawTexture(new Rect(0, 0, W, bar), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(0, H - bar, W, bar), Texture2D.whiteTexture); }
+            // çekim geçişlerinde kısa karartma
+            float edge = Mathf.Min(Mathf.Clamp01(t / 0.45f), Mathf.Clamp01((shotDur - t) / 0.35f));
+            if (!s.black && edge < 1f) { GUI.color = new Color(0f, 0f, 0f, 1f - edge); GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture); }
             GUI.color = prev;
 
-            float fadeIn = Mathf.Clamp01(t / 0.6f), fadeOut = Mathf.Clamp01((s.duration - t) / 0.5f);
+            float fadeIn = Mathf.Clamp01(t / 0.6f), fadeOut = Mathf.Clamp01((shotDur - t) / 0.5f);
             float a = Mathf.Min(fadeIn, fadeOut);
             GUI.color = new Color(1f, 1f, 1f, a);
             if (!string.IsNullOrEmpty(s.caption))
             {
-                Rect r = s.black ? new Rect(W * 0.15f, H * 0.42f, W * 0.7f, 80f) : new Rect(W * 0.1f, H - bar + 10f, W * 0.8f, bar - 20f);
+                Rect r = s.black ? new Rect(W * 0.15f, H * 0.42f, W * 0.7f, 80f) : new Rect(W * 0.1f, 14f, W * 0.8f, bar - 20f);
                 GUI.Label(r, s.caption, s.black ? new GUIStyle(capSt) { fontSize = 26 } : capSt);
             }
-            if (s.lines.Length > 0)
+            if (s.lines.Length > 0 && lastLine >= 0)
             {
-                float per = s.duration / s.lines.Length;
-                int li = Mathf.Clamp(Mathf.FloorToInt(t / per), 0, s.lines.Length - 1);
+                int li = lastLine;
+                float la = Mathf.Clamp01((t - lineStart[li]) / 0.25f) * fadeOut;
+                GUI.color = new Color(1f, 1f, 1f, la);
                 string who = li < s.speakers.Length ? s.speakers[li] : "";
-                string text = (who != "" ? "<color=#F2B84A>" + who + ":</color>  " : "") + s.lines[li];
-                GUI.Label(new Rect(W * 0.1f, H - bar - 60f, W * 0.8f, 50f), text, lineSt);
+                if (who != "") GUI.Label(new Rect(W * 0.15f, H - bar + 6f, W * 0.7f, 22f), who, nameSt);
+                string text = who == "" ? "<i>" + s.lines[li] + "</i>" : s.lines[li];
+                GUI.Label(new Rect(W * 0.12f, H - bar + (who != "" ? 28f : 18f), W * 0.76f, bar - 30f), text, lineSt);
             }
-            if (!string.IsNullOrEmpty(s.cardTitle) && t > s.duration * 0.35f)
+            if (!string.IsNullOrEmpty(s.cardTitle) && t > shotDur * 0.35f)
             {
-                float ca = Mathf.Clamp01((t - s.duration * 0.35f) / 0.4f) * fadeOut;
+                float ca = Mathf.Clamp01((t - shotDur * 0.35f) / 0.4f) * fadeOut;
                 GUI.color = new Color(1f, 1f, 1f, ca);
                 GUI.Label(new Rect(W * 0.07f, H * 0.55f, W * 0.6f, 44f), s.cardTitle, cardT);
                 GUI.Label(new Rect(W * 0.07f, H * 0.55f + 44f, W * 0.6f, 30f), s.cardSub, cardS);
             }
             GUI.color = prev;
-            GUI.Label(new Rect(W - 320f, H - 26f, 300f, 20f), "Space / Enter: geç", hintSt);
+            GUI.Label(new Rect(W - 380f, H - 22f, 360f, 18f), "Space: devam · Esc: sinematiği geç", hintSt);
         }
     }
 
@@ -498,6 +618,7 @@ namespace IstanbulGolgeleri
 
         bool playing, done;
         int index; float t, angle;
+        int voicedIndex = -1; float slideDur = 4f;
         GUIStyle txt, who, title, sub;
 
         public void Play()
@@ -523,8 +644,15 @@ namespace IstanbulGolgeleri
                 return;
             }
             t += Time.unscaledDeltaTime;
+            if (index < slides.Count && index != voicedIndex)
+            {
+                voicedIndex = index; slideDur = slides[index].duration;
+                var sl = slides[index];
+                if (!string.IsNullOrEmpty(sl.speaker)) { float vo = VoiceOver.Play(sl.speaker, sl.text, sl.duration); if (vo > 0f) slideDur = Mathf.Max(sl.duration, vo + 0.5f); }
+                else VoiceOver.Stop();
+            }
             if (GameInput.Down(GKey.Space) || GameInput.Down(GKey.Enter)) t = 999f;
-            if (index < slides.Count && t >= slides[index].duration) { index++; t = 0f; }
+            if (index < slides.Count && t >= slideDur) { index++; t = 0f; }
             if (index >= slides.Count)
             {
                 done = true;
@@ -571,7 +699,7 @@ namespace IstanbulGolgeleri
                 return;
             }
             var sl = slides[index];
-            float a = Mathf.Min(Mathf.Clamp01(t / 0.6f), Mathf.Clamp01((sl.duration - t) / 0.5f));
+            float a = Mathf.Min(Mathf.Clamp01(t / 0.6f), Mathf.Clamp01((slideDur - t) / 0.5f));
             GUI.color = new Color(1f, 1f, 1f, a);
             if (sl.black)
                 GUI.Label(new Rect(W * 0.15f, H * 0.4f, W * 0.7f, 120f), sl.text, new GUIStyle(txt) { fontSize = 26 });

@@ -175,11 +175,12 @@ namespace IstanbulGolgeleri
         static readonly System.Random rng = new System.Random(1920);
 
         /// <summary>Senaryo repliği (öğretici fısıltıları, sinematik dışı konuşmalar). Konuşanın oyunda olması gerekmez.</summary>
-        public static void Script(string speaker, Color color, string text, bool whisper)
+        public static void Script(string speaker, Color color, string text, bool whisper, string voiceSpeaker = null)
         {
             float now = Time.unscaledTime;
-            Recent.Add(new Line { speaker = speaker, color = color, text = text, whisper = whisper, time = now + text.Length * 0.03f });
-            AudioManager.Instance?.Babble(speaker, (text).Length, whisper);
+            float vo = VoiceOver.Play(voiceSpeaker ?? speaker, text, 1.5f + text.Length * 0.05f, whisper);
+            Recent.Add(new Line { speaker = speaker, color = color, text = text, whisper = whisper, time = now + Mathf.Max(text.Length * 0.03f, vo - 2f) });
+            if (vo <= 0f) AudioManager.Instance?.Babble(speaker, (text).Length, whisper);
             if (Recent.Count > 4) Recent.RemoveAt(0);
             lastAnyTime = now;
         }

@@ -47,6 +47,9 @@ namespace IstanbulGolgeleri
             Add("plan", CardCategory.YeniSistem, "Plan Modu",
                 "Space zamanı durdurur. Her karaktere bir emir ver. Space ile çıkınca plan saklanır: doğru anda Enter hepsini aynı anda başlatır. Birbirini gören muhafızları böyle indirirsin.",
                 "Space: plan aç/kapat · Enter: uygula · Shift + 1/2/3: tek karakter · Backspace: sil");
+            Add("ekip", CardCategory.Karakter, "Üç kişilik ekip",
+                "Haldun güçlüdür (subayı indirir, yığın devirir, kapı omuzlar). Leyla hızlıdır, kılık giyer, sarmaşığa tırmanır, Fransızca okur. Hilmi uzaktan vurur, tel gerer, saat kurar, kilit açar. Her karşılaşmanın en temiz çözümü ikisini ya da üçünü birlikte kullanmaktır.",
+                "1 / 2 / 3: karakter seç · Tab: sıradaki · Space: plan modu");
             Add("fener", CardCategory.Cevre, "Fener ışığı",
                 "Sarı ışık halkasında çömelmek seni gizlemez ve daha hızlı fark edilirsin. Sandık arkasında çömelmek ışıkta da gizler. Feneri söndürebilirsin: gören muhafız yakmaya gelir.",
                 "Fenere tıkla: söndür");

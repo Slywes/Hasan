@@ -25,7 +25,7 @@ namespace IstanbulGolgeleri
         public bool Playing { get; private set; }
 
         List<StoryLine> lines;
-        int index; float t;
+        int index; float t, curDur = 3.5f;
         Vector3 focus; float closeDist, closePitch;
         Vector3 fromPos; Quaternion fromRot;
         IsoCamera iso; PlayerController ctrl; HUD hud;
@@ -80,7 +80,7 @@ namespace IstanbulGolgeleri
                 t += dt;
                 bool next = GameInput.Down(GKey.Space) || GameInput.Down(GKey.Enter) || GameInput.LeftDown;
                 if (GameInput.Down(GKey.Escape)) { index = lines.Count; }
-                else if (next || t >= lines[index].duration) { index++; t = 0f; if (index < lines.Count) Babble(); }
+                else if (next || t >= curDur) { index++; t = 0f; if (index < lines.Count) Babble(); }
                 if (index >= lines.Count) { phase = 2; phaseT = 0f; fromPos = iso.transform.position; fromRot = iso.transform.rotation; }
                 return;
             }
@@ -96,12 +96,17 @@ namespace IstanbulGolgeleri
         {
             if (lines == null || index >= lines.Count) return;
             var l = lines[index];
-            if (!string.IsNullOrEmpty(l.speaker)) AudioManager.Instance?.Babble(l.speaker, l.text.Length, false);
+            curDur = l.duration;
+            if (string.IsNullOrEmpty(l.speaker)) { VoiceOver.Stop(); return; }
+            float vo = VoiceOver.Play(l.speaker, l.text, l.duration);
+            if (vo > 0f) curDur = Mathf.Max(l.duration, vo + 0.45f);
+            else AudioManager.Instance?.Babble(l.speaker, l.text.Length, false);
         }
 
         void Finish()
         {
             Playing = false;
+            VoiceOver.Stop();
             var gm = GameManager.Instance;
             gm.CinematicPause = false;
             Time.timeScale = 1f;
@@ -184,8 +189,15 @@ namespace IstanbulGolgeleri
             if (Time.time < next) return;
             if (index >= lines.Count) { done = true; gm.PlayedScenes.Add(sceneId); return; }
             var l = lines[index];
-            Barks.Script(string.IsNullOrEmpty(l.speaker) ? (index % 2 == 0 ? a.DisplayName : b.DisplayName + " (öteki)") : l.speaker, new Color(0.72f, 0.78f, 0.62f), l.text, false);
-            next = Time.time + Mathf.Max(2.6f, l.duration);
+            bool first = index % 2 == 0;
+            var who = first ? a : b;
+            Barks.Script(string.IsNullOrEmpty(l.speaker) ? (first ? a.DisplayName : b.DisplayName + " (öteki)") : l.speaker, new Color(0.72f, 0.78f, 0.62f), l.text, false,
+                         string.IsNullOrEmpty(l.speaker) ? (first ? "MuhafizA" : "MuhafizB") : null);
+            // konuşan muhafız el kol hareketi yapar (adı muhafızın kendi adı)
+            var clip = VoiceOver.Find(string.IsNullOrEmpty(l.speaker) ? (first ? "MuhafizA" : "MuhafizB") : l.speaker, l.text);
+            var wm = who.GetComponentInChildren<Mannequin>();
+            if (wm != null) Mannequin.SetSpeaker(wm, clip != null ? clip.length : 2.4f);
+            next = Time.time + Mathf.Max(2.6f, l.duration, clip != null ? clip.length + 0.5f : 0f);
             index++;
         }
     }
