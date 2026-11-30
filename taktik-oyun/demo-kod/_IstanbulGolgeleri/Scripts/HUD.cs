@@ -147,20 +147,39 @@ namespace IstanbulGolgeleri
         }
 
         // ---------------- Üst bölge ----------------
+        float topLeftBottom = 60f;
         void DrawTopLeft(GameManager gm)
         {
             string obj = gm.objectiveText;
             float h = txt.CalcHeight(new GUIContent(obj), 300f);
             int secrets = gm.SecretsTotal;
             bool opt = !string.IsNullOrEmpty(gm.optionalText);
-            float extra = (secrets > 0 ? 16f : 0f) + (opt ? 16f : 0f);
+            bool sides = gm.Sides.Count > 0;
+            float extra = sides ? 18f + gm.Sides.Count * 15f : (secrets > 0 ? 16f : 0f) + (opt ? 16f : 0f);
             Panel(new Rect(10f, 10f, 316f, 22f + h + extra), true);
             GUI.DrawTexture(new Rect(10f, 10f, 2f, 22f + h + extra), accentTex);
             GUI.Label(new Rect(18f, 13f, 300f, 14f), "GÖREV", new GUIStyle(txtTiny) { fontStyle = FontStyle.Bold, normal = { textColor = Gold } });
             GUI.Label(new Rect(18f, 27f, 300f, h), obj, txt);
             float oy = 29f + h;
-            if (secrets > 0) { GUI.Label(new Rect(18f, oy, 300f, 14f), "İsteğe bağlı · gizli not (Leyla okur): " + gm.SecretsFound + " / " + secrets, txtTiny); oy += 16f; }
-            if (opt) GUI.Label(new Rect(18f, oy, 300f, 14f), (gm.OptionalDone ? "✓ " : "İsteğe bağlı · ") + gm.optionalText, new GUIStyle(txtTiny) { normal = { textColor = gm.OptionalDone ? new Color(0.6f, 0.92f, 0.6f) : Muted } });
+            if (sides)
+            {
+                // v1.7: yan hedefler listesi
+                GUI.Label(new Rect(18f, oy + 2f, 300f, 14f), "YAN HEDEFLER  " + gm.SidesDone + " / " + gm.Sides.Count, new GUIStyle(txtTiny) { fontSize = 9, fontStyle = FontStyle.Bold, normal = { textColor = new Color(Gold.r, Gold.g, Gold.b, 0.75f) } });
+                oy += 18f;
+                foreach (var sd in gm.Sides)
+                {
+                    bool d = sd.done();
+                    string pr = sd.progress != null ? "  " + sd.progress() : "";
+                    GUI.Label(new Rect(18f, oy, 304f, 14f), (d ? "✓ " : "· ") + sd.text + pr, new GUIStyle(txtTiny) { wordWrap = false, clipping = TextClipping.Clip, normal = { textColor = d ? new Color(0.6f, 0.92f, 0.6f) : Muted } });
+                    oy += 15f;
+                }
+            }
+            else
+            {
+                if (secrets > 0) { GUI.Label(new Rect(18f, oy, 300f, 14f), "İsteğe bağlı · gizli not (Leyla okur): " + gm.SecretsFound + " / " + secrets, txtTiny); oy += 16f; }
+                if (opt) GUI.Label(new Rect(18f, oy, 300f, 14f), (gm.OptionalDone ? "✓ " : "İsteğe bağlı · ") + gm.optionalText, new GUIStyle(txtTiny) { normal = { textColor = gm.OptionalDone ? new Color(0.6f, 0.92f, 0.6f) : Muted } });
+            }
+            topLeftBottom = 10f + 22f + h + extra;
         }
 
         void DrawTopRight(GameManager gm, float W)
@@ -256,7 +275,7 @@ namespace IstanbulGolgeleri
         // ---------------- Kadro ve portre ----------------
         void DrawParty(GameManager gm, PlayerUnit u)
         {
-            float py = 10f + 22f + txt.CalcHeight(new GUIContent(gm.HasDocument && gm.objectiveText == "" ? "" : gm.objectiveText), 300f) + (gm.SecretsTotal > 0 ? 16f : 0f) + (!string.IsNullOrEmpty(gm.optionalText) ? 16f : 0f) + 10f;
+            float py = topLeftBottom + 10f;
             int n = 0;
             for (int i = 0; i < gm.Players.Count; i++)
             {
@@ -684,8 +703,10 @@ namespace IstanbulGolgeleri
         {
             GUI.DrawTexture(new Rect(0, 0, W, H), Tex(new Color(0f, 0f, 0f, 0.6f)));
             var badges = gm.Victory ? gm.BadgeResults : null;
-            float bh = badges != null ? 30f + badges.Count * 34f : 0f;
-            Rect r = new Rect(W * 0.5f - 250f, H * 0.5f - (250f + bh) * 0.5f, 500f, 250f + bh);
+            int cols = badges != null && badges.Count > 8 ? 2 : 1; // v1.7: çok rozet varsa iki sütun
+            float bh = badges != null ? 30f + Mathf.CeilToInt(badges.Count / (float)cols) * 34f : 0f;
+            float pw = cols == 2 ? 680f : 500f;
+            Rect r = new Rect(W * 0.5f - pw * 0.5f, H * 0.5f - (250f + bh) * 0.5f, pw, 250f + bh);
             Panel(r);
             GUI.DrawTexture(new Rect(r.x, r.y, r.width, 2f), Tex(c));
             GUI.Label(new Rect(r.x, r.y + 14f, r.width, 28f), ttl, new GUIStyle(centerSt) { fontSize = 20, fontStyle = FontStyle.Bold, normal = { textColor = c } });
@@ -701,13 +722,16 @@ namespace IstanbulGolgeleri
             float y = r.y + 176f;
             GUI.Label(new Rect(r.x + 24f, y, r.width - 48f, 18f), "ROZETLER  " + badges.FindAll(b => b.earned).Count + " / " + badges.Count, new GUIStyle(txtTiny) { fontStyle = FontStyle.Bold, normal = { textColor = Gold } });
             y += 22f;
-            foreach (var b in badges)
+            int perCol = Mathf.CeilToInt(badges.Count / (float)cols);
+            float colW = (r.width - 48f) / cols;
+            for (int i = 0; i < badges.Count; i++)
             {
+                var b = badges[i];
+                float bx = r.x + 24f + (i / perCol) * colW, by = y + (i % perCol) * 34f;
                 Color bc = b.earned ? Gold : b.everEarned ? new Color(0.75f, 0.7f, 0.55f) : new Color(0.5f, 0.5f, 0.52f);
-                GUI.DrawTexture(new Rect(r.x + 24f, y + 4f, 10f, 10f), Tex(b.earned ? Gold : new Color(0.3f, 0.3f, 0.32f)));
-                GUI.Label(new Rect(r.x + 42f, y, 200f, 16f), b.name + (b.earned ? "" : b.everEarned ? " (daha önce kazanıldı)" : ""), new GUIStyle(txtBold) { fontSize = 12, normal = { textColor = bc } });
-                GUI.Label(new Rect(r.x + 42f, y + 15f, r.width - 66f, 16f), b.desc, new GUIStyle(txtTiny) { normal = { textColor = b.earned ? Paper : Muted } });
-                y += 34f;
+                GUI.DrawTexture(new Rect(bx, by + 4f, 10f, 10f), Tex(b.earned ? Gold : new Color(0.3f, 0.3f, 0.32f)));
+                GUI.Label(new Rect(bx + 18f, by, colW - 24f, 16f), b.name + (b.earned ? "" : b.everEarned ? " (önceden)" : ""), new GUIStyle(txtBold) { fontSize = 12, wordWrap = false, normal = { textColor = bc } });
+                GUI.Label(new Rect(bx + 18f, by + 15f, colW - 24f, 16f), b.desc, new GUIStyle(txtTiny) { wordWrap = false, clipping = TextClipping.Clip, normal = { textColor = b.earned ? Paper : Muted } });
             }
         }
 

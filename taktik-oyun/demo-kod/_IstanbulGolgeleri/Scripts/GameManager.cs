@@ -80,6 +80,9 @@ namespace IstanbulGolgeleri
         public string badgeSet = "rihtim";
         [Tooltip("Sol üstte görevin altında gösterilen isteğe bağlı hedef")]
         public string optionalText = "";
+        /// <summary>Yan hedefler (v1.7): bölüm yöneticisi doldurur, durumları dünyadan okunur.</summary>
+        public readonly List<SideObjective> Sides = new List<SideObjective>();
+        public int SidesDone { get { int n = 0; foreach (var s in Sides) if (s.done()) n++; return n; } }
         public bool OptionalDone { get; set; }
         public int LampsOut { get; set; }
         [Tooltip("Şafağa kalan süre (sn). 0 = sayaç yok. Süre dolunca devriyeler artar.")]

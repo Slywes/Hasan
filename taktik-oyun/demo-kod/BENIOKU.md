@@ -1,3 +1,39 @@
+# v1.7: Chapter 1 içerik derinliği
+
+**Chapter 1'i menüden yeniden kur** (Sığınak'ı da yeniden kurmana gerek yok, kod güncellemesi yeterli).
+
+### Yan hedefler
+Sol üstteki görev panelinde artık bir **yan hedef listesi** var (durumları anlık, kayda girer):
+| Yan hedef | Nasıl |
+|---|---|
+| **Hasan'ın naaşı** | Karakol avlusundan Nuri Baba'nın el arabasına taşı |
+| **Tutuklu kafesi** | Karaköy'de, B6'nın doğusunda 3 tutuklu. Kafesi dikkatli bir nöbetçi bekliyor. Hilmi kilidi sessizce açar, Haldun omuzlarsa gürültülü olur. Açılınca kısa bir sahne, tutuklular suya kaçar |
+| **Bildiriler** | 3 işgal bildirisi artık **yırtılabilir** (hafif ses çıkarır). Sonuncusunda: *"Bu şehir uyumaz."* |
+| **Fransızca notlar** | Artık 3 not var. Leyla okur ve **çevirisini yüksek sesle fısıldar**: yoklama düzeni (sokak ortası), **Crane'e yazılmış not** (Liman masası: *"S.B. ile görüşme, Perşembe"*, Leyla: *"S.B... Olamaz."*), **bir askerin annesine mektubu** (Kuledibi sandığı) |
+| **Gizli yol** | Lağım ya da Yorgo'nun kayığı |
+
+### Gizli yollar ve alternatif girişler
+- **Lağım:** Karaköy arka sokağındaki dökme kapağı **sadece Haldun** kaldırır. Açılınca **herkes** geçer: Liman İdaresi'nin güneybatısına çıkar (ve geri).
+- **Yorgo'nun kayığı:** iskeleden **Liman İdaresi'nin arkasına**, kilitli doğu kapısının yanına (ve geri). Hilmi kapıyı sessizce açarsa Liman'a hiç görünmeden girilir.
+
+### Olaylar ve hikâye
+- **Oğlunu arayan anne:** sokak ortasındaki nöbetçiye oğlunu sorar (*"Adı Kemal. On altı yaşında..."*). Oyun durmaz, seslendirmelidir.
+- **Kuledibi'nde kulak misafiri:** iki nöbetçi Pera Palas balosunu ve **Yüzbaşı Crane'in listesini** konuşur (Chapter 2'ye köprü).
+- Yeni yönlendirici replikler (kafes, kayık yolu, lağım) ve **"Gizli yollar"** bilgi kartı.
+
+### Rozetler
+5 yeni rozet: **Kafes Açıldı · Bu Şehir Uyumaz · Fransızca Bilen · Lağım Faresi · Kayıkçının Dostu** (toplam 13, bitiş ekranında iki sütun).
+
+### Sığınak tepkileri
+Kafesi açtıysan Nuri Baba sabah boş bulunan kafesi anlatır; bildirileri yırttıysan mahalle çocuklarının duvarlara *"Bu şehir uyumaz"* yazdığını söyler. **İkdam** gazetesinin haberi de buna göre değişir.
+
+### Yeni muhafızlar
+Kafes bekçisi (Dikkatli) ve Kuledibi'nde sohbet eden iki nöbetçi (eş).
+
+Seslendirme: **138 replik** (geçici).
+
+---
+
 # v1.6: Ana menü, ayarlar, kayıt yuvaları, duraklatma, Sığınak
 
 **Kurulum (bir kez):** klasörü Assets'e kopyala, sonra menüden sırayla:

@@ -55,6 +55,11 @@ namespace IstanbulGolgeleri
                 Make("ch1_yukaridan", "Yukarıdan Selam", "Subayı damdan atlayarak indir.", gm.FlagOfficerFromAbove),
                 Make("ch1_kader", "Kader de Bizden Yana", "En az 2 muhafızı kazayla indir.", gm.Accidents >= 2),
                 Make("ch1_saat", "Sabaha Kadar Değil", "12 dakikanın altında bitir.", gm.PlayTime < 720f),
+                Make("ch1_kafes", "Kafes Açıldı", "Karaköy'deki tutukluları serbest bırak.", Ch1State.PrisonersFreed),
+                Make("ch1_bildiri", "Bu Şehir Uyumaz", "Bütün işgal bildirilerini yırt.", Ch1State.PostersTotal > 0 && Ch1State.PostersTorn >= Ch1State.PostersTotal),
+                Make("ch1_not", "Fransızca Bilen", "Bütün gizli notları oku.", gm.SecretsTotal > 0 && gm.SecretsFound >= gm.SecretsTotal),
+                Make("ch1_lagim", "Lağım Faresi", "Lağımdan Liman İdaresi'ne geç.", Ch1State.SewerUsed),
+                Make("ch1_kayik", "Kayıkçının Dostu", "Yorgo'nun kayığıyla Liman'ın arkasına geç.", Ch1State.BoatUsed),
             } : new List<Badge>
             {
                 Make("hayalet", "Hayalet", "Hiç alarm olmadan bitir.", gm.AlarmCount == 0),

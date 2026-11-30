@@ -123,10 +123,14 @@ namespace IstanbulGolgeleri.EditorTools
 
             // ---------------- Bildiriler (çevresel anlatım) ----------------
             Vector3[] posters = { new Vector3(-30f, 1.8f, -13.05f), new Vector3(1.5f, 1.6f, 1.72f), new Vector3(15.75f, 1.8f, -9f) };
+            Vector3[] posterGround = { new Vector3(-30f, 0f, -14f), new Vector3(1.5f, 0f, 0.8f), new Vector3(14.8f, 0f, -9f) };
             for (int i = 0; i < posters.Length; i++)
             {
-                var p = T.Box(w, "Isgal_Bildirisi_" + i, posters[i], new Vector3(i == 2 ? 0.05f : 0.9f, 1.2f, i == 2 ? 0.9f : 0.05f), "Bildiri", new Color(0.88f, 0.84f, 0.72f));
-                Object.DestroyImmediate(p.GetComponent<Collider>());
+                var root = new GameObject("Isgal_Bildirisi_" + i); root.transform.SetParent(w); root.transform.position = posters[i];
+                var p = T.Box(root.transform, "Kagit", posters[i], new Vector3(i == 2 ? 0.05f : 0.9f, 1.2f, i == 2 ? 0.9f : 0.05f), "Bildiri", new Color(0.88f, 0.84f, 0.72f));
+                Object.DestroyImmediate(p.GetComponent<Collider>()); p.isStatic = false;
+                var po = root.AddComponent<Poster>(); po.id = "ch1_bildiri_" + i; po.label = "Bildiriyi yırt"; po.useTime = 0.8f; po.visual = p;
+                var ip = new GameObject("YirtmaNoktasi").transform; ip.SetParent(root.transform); ip.position = posterGround[i]; po.interactPoint = ip;
             }
 
             // ---------------- Yönetici ----------------
@@ -173,6 +177,7 @@ namespace IstanbulGolgeleri.EditorTools
 
             // ---------------- v1.5: imza nesneleri (her biri bir karakterin kapısını açar) ----------------
             BuildTeamProps(w);
+            BuildDepth(w); // v1.7: yan hedefler, gizli yollar, olaylar
 
             // ---------------- Muhafızlar: 6 tasarlanmış karşılaşma (v1.2) ----------------
             // Her karşılaşma farklı bir aletle çözülen küçük bir bulmaca. Zorluk iskeleden Kuledibi'ne artar.
@@ -227,6 +232,11 @@ namespace IstanbulGolgeleri.EditorTools
             if (k3e != null) { k12.buddyId = "k3"; k3e.buddyId = "k12"; }
             T.BuildEnemy(en, "k13", false, Trait.Dikkatli, true, new[] { RPy(46f, 4f, 31f, 5f, 270f), RPy(46f, 4f, 31f, 5f, 300f) });
             T.BuildEnemy(en, "k14", false, Trait.Merakli, false, new[] { T.RP(-21f, -1f, 3f, 0f), T.RP(-21f, 17f, 4f, 180f) });
+            // v1.7 · tutuklu kafesinin bekçisi ve Kuledibi'nde sohbet eden iki nöbetçi (kulak misafiri)
+            T.BuildEnemy(en, "k15", false, Trait.Dikkatli, true, new[] { T.RP(8.4f, -22.4f, 5f, 135f), T.RP(8.4f, -22.4f, 5f, 165f) });
+            var k16a = T.BuildEnemy(en, "k16a", false, Trait.Tembel, true, new[] { RPy(35.8f, 4f, 46.2f, 6f, 90f), RPy(35.8f, 4f, 46.2f, 6f, 80f) });
+            var k16b = T.BuildEnemy(en, "k16b", false, Trait.Normal, true, new[] { RPy(37.6f, 4f, 46.2f, 6f, 270f), RPy(37.6f, 4f, 46.2f, 6f, 250f) });
+            k16a.buddyId = "k16b"; k16b.buddyId = "k16a";
             var hasan = T.BuildEnemy(en, "hasan", false, Trait.Normal, false, new[] { T.RP(-6f, 9.5f, 1f, 90f) });
             hasan.startDead = true; hasan.typeName = "Çavuş Hasan";
             var hm = hasan.model != null ? hasan.model.GetComponent<Mannequin>() : null;
@@ -295,6 +305,17 @@ namespace IstanbulGolgeleri.EditorTools
                 new StoryLine("", "Bir de çocuk var. Gazeteci. Mektup taşırken yakalamışlar."),
                 new StoryLine("", "Onu buraya değil, Pera'ya yollamışlar. İrtibat bürosuna."),
                 new StoryLine("", "Pera mı? Orada kimin işi olur ki onunla..."),
+            };
+
+            var ev3 = sg.AddComponent<Eavesdrop>();
+            ev3.sceneId = "ch1_kulak_kule"; ev3.guardA = "k16a"; ev3.guardB = "k16b"; ev3.radius = 10f;
+            ev3.lines = new List<StoryLine>
+            {
+                new StoryLine("", "Yarın gece Pera Palas'ta balo varmış. Subaylar şimdiden üniforma ütületiyor."),
+                new StoryLine("", "Bize ne baloda? Biz bu kulenin dibinde donarız."),
+                new StoryLine("", "Büroda bir yüzbaşı var, Crane. Herkes ondan korkuyor. Kimin nereye gideceğini o yazıyormuş."),
+                new StoryLine("", "Bu şehirde herkesin bir listesi var. Benimki kısa: eve dönmek."),
+                new StoryLine("", "Sus. Çavuş geliyor."),
             };
 
             var intro = sg.AddComponent<IntroSequence>();
@@ -532,6 +553,7 @@ namespace IstanbulGolgeleri.EditorTools
             Object.DestroyImmediate(note.GetComponent<Collider>()); note.isStatic = false;
             var sn = note.AddComponent<SecretNote>(); sn.id = "ch1_not"; sn.label = "Fransızca not (Leyla okur)"; sn.useTime = 1.5f;
             sn.content = "\"Liman İdaresi: çavuş her 75 saniyede sayım yapar. Doğu kapısı kilitli, anahtar çavuşta. Sabah ezanında devriyeler ikiye katlanacak.\"";
+            sn.readAloud = "Liman'da çavuş her yetmiş beş saniyede sayıyor. Doğu kapısı kilitli. Sabah ezanında devriyeler ikiye katlanacak.";
             var np = new GameObject("OkumaNoktasi").transform; np.SetParent(note.transform, true); np.position = new Vector3(-8f, 0f, -15.6f); sn.interactPoint = np;
 
             // Sarmaşık (Leyla): Kuledibi düzlüğünün güney istinat duvarı. Merdiven nöbetçilerini atlayıp yukarıdaki gözcüyü arkadan alır.
@@ -540,6 +562,99 @@ namespace IstanbulGolgeleri.EditorTools
             // İkmal (Hilmi): karakolun arka sokağında mermi, Liman'ın batısında sıhhiye çantası
             T.BuildSupply(w, "Mermi_Sandigi", "ch1_mermi", new Vector3(-22.5f, 0f, 16f), AbilityKind.Rifle, 2, new Color(0.35f, 0.4f, 0.25f));
             T.BuildSupply(w, "Sihhiye_Cantasi", "ch1_sihhiye", new Vector3(8f, 0f, -14f), AbilityKind.Heal, 2, new Color(0.8f, 0.78f, 0.72f));
+        }
+
+        // ================= v1.7: içerik derinliği =================
+
+        static void BuildDepth(Transform w)
+        {
+            Color metal = new Color(0.22f, 0.22f, 0.24f), bars = new Color(0.25f, 0.25f, 0.27f);
+
+            // ---- Tutuklu kafesi (Karaköy, B6'nın doğusu): Hilmi sessizce açar, Haldun omuzlar
+            var pen = new GameObject("Tutuklu_Kafesi").transform; pen.SetParent(w); pen.position = new Vector3(12f, 0f, -27f);
+            T.Box(pen, "Kafes_Guney", new Vector3(12f, 1.1f, -28.6f), new Vector3(4.2f, 2.2f, 0.12f), "Kafes", bars);
+            T.Box(pen, "Kafes_Bati", new Vector3(10f, 1.1f, -27f), new Vector3(0.12f, 2.2f, 3.2f), "Kafes", bars);
+            T.Box(pen, "Kafes_Dogu", new Vector3(14f, 1.1f, -27f), new Vector3(0.12f, 2.2f, 3.2f), "Kafes", bars);
+            T.Box(pen, "Kafes_Kuzey_B", new Vector3(10.7f, 1.1f, -25.4f), new Vector3(1.4f, 2.2f, 0.12f), "Kafes", bars);
+            T.Box(pen, "Kafes_Kuzey_D", new Vector3(13.3f, 1.1f, -25.4f), new Vector3(1.4f, 2.2f, 0.12f), "Kafes", bars);
+            for (int i = 0; i < 9; i++) { var b = T.Box(pen, "Parmaklik", new Vector3(10.2f + i * 0.47f, 1.1f, -25.35f), new Vector3(0.04f, 2.2f, 0.04f), "Kafes", metal); Object.DestroyImmediate(b.GetComponent<Collider>()); }
+            var doorRoot = new GameObject("Kafes_Kapisi"); doorRoot.transform.SetParent(pen); doorRoot.transform.position = new Vector3(12f, 0f, -25.4f);
+            var leaf = T.Box(doorRoot.transform, "Kapi_Kanadi", new Vector3(12f, 1.05f, -25.4f), new Vector3(1.2f, 2.1f, 0.14f), "Kafes", metal);
+            leaf.isStatic = false;
+            var obs = leaf.AddComponent<NavMeshObstacle>(); obs.carving = true; obs.size = Vector3.one;
+            var door = doorRoot.AddComponent<LockedDoor>(); door.id = "ch1_kafes_kapisi"; door.label = "Kafes kapısı (kilitli)"; door.useTime = 2f; door.doorLeaf = leaf.transform;
+            var dip = new GameObject("KapiNoktasi").transform; dip.SetParent(doorRoot.transform); dip.position = new Vector3(12f, 0f, -24.3f); door.interactPoint = dip;
+            var pp = pen.gameObject.AddComponent<PrisonerPen>();
+            pp.door = door; pp.sceneFocus = new Vector3(12f, 0f, -26f);
+            pp.prisoners = new[]
+            {
+                Actor(pen, "Tutuklu_1", "Tutuklu", new Vector3(11f, 0f, -27.6f), 0f, new Color(0.45f, 0.38f, 0.3f), Mannequin.Preset.Civilian, "kneel"),
+                Actor(pen, "Tutuklu_2", "Tutuklu Genç", new Vector3(12.1f, 0f, -27.9f), 10f, new Color(0.35f, 0.33f, 0.4f), Mannequin.Preset.Man, "kneel"),
+                Actor(pen, "Tutuklu_3", "Tutuklu Kadın", new Vector3(13.1f, 0f, -27.4f), -15f, new Color(0.4f, 0.25f, 0.22f), Mannequin.Preset.Woman, "kneel"),
+            };
+            pp.fleePath = new[] { new Vector3(12f, 0f, -24.4f), new Vector3(17.5f, 0f, -25.8f), new Vector3(20.5f, 0f, -30.9f) };
+
+            // ---- Lağım (Haldun kapağı kaldırır): Karaköy arka sokağından Liman İdaresi'nin güneybatısına
+            var sewerA = Manhole(w, "ch1_lagim_a", new Vector3(-30f, 0f, -1.4f), metal);
+            var sewerB = Manhole(w, "ch1_lagim_b", new Vector3(15f, 0f, -15.9f), metal);
+            sewerA.destination = sewerB.transform; sewerB.destination = sewerA.transform;
+            sewerA.linked = sewerB; sewerB.linked = sewerA;
+
+            // ---- Yorgo'nun kayığı: iskeleden Liman İdaresi'nin arkasına (doğu kapısının yanı) ve geri
+            var boatGo = new GameObject("ch1_kayik_git"); boatGo.transform.SetParent(w); boatGo.transform.position = new Vector3(-40.6f, 0f, -37.6f);
+            var boatBack = new GameObject("ch1_kayik_don"); boatBack.transform.SetParent(w); boatBack.transform.position = new Vector3(37f, 0f, -17.2f);
+            var pGo = boatGo.AddComponent<Passage>(); pGo.id = "ch1_kayik_git"; pGo.startOpen = true; pGo.travelTime = 4f;
+            pGo.openLabel = "Yorgo'nun kayığıyla Liman'ın arkasına geç"; pGo.closedLabel = pGo.openLabel; pGo.destination = boatBack.transform; pGo.openNoise = 0f;
+            var pBack = boatBack.AddComponent<Passage>(); pBack.id = "ch1_kayik_don"; pBack.startOpen = true; pBack.travelTime = 4f;
+            pBack.openLabel = "Kayıkla iskeleye dön"; pBack.closedLabel = pBack.openLabel; pBack.destination = boatGo.transform; pBack.openNoise = 0f;
+            var mark = T.Box(boatBack.transform, "Kayik_Yanasma", new Vector3(37f, 0.02f, -17.2f), new Vector3(1.4f, 0.04f, 1.4f), "Ahsap", new Color(0.4f, 0.31f, 0.22f));
+            Object.DestroyImmediate(mark.GetComponent<Collider>());
+
+            // ---- İki gizli not daha (Leyla okur)
+            Note(w, "ch1_not_crane", new Vector3(29.2f, 0.93f, 0.25f), new Vector3(29.2f, 0f, -1.1f),
+                 "\"Bürodan Yüzbaşı Crane'e: Galata'dan alınan genç gazeteci sorgu için Pera'ya. S.B. ile görüşme Perşembe gecesi.\"",
+                 "Genç gazeteci sorgu için Pera'ya... Bir de \"S.B. ile görüşme, Perşembe.\" S.B... Olamaz.");
+            Note(w, "ch1_not_asker", new Vector3(26f, 5.13f, 35f), new Vector3(26f, 4f, 33.7f),
+                 "\"Annecim, burada her gece birilerini götürüyorlar. Ben nöbet tutuyorum, gözlerimi kapatıyorum. Eve dönmek istiyorum.\"",
+                 "Bir askerin annesine mektubu. Her gece birilerini götürüyorlarmış, o da gözlerini kapatıyormuş. Onlar da eve dönmek istiyor.");
+
+            // ---- Ortam olayı: oğlunu arayan anne ile sokak ortasındaki nöbetçi
+            var mother = Actor(w, "Kadin_Anne", "Kadın", new Vector3(-17.4f, 0f, -17.1f), 57f, new Color(0.3f, 0.22f, 0.25f), Mannequin.Preset.Woman, "");
+            var amb = mother.gameObject.AddComponent<AmbientScene>();
+            amb.sceneId = "ch1_olay_anne"; amb.radius = 11f;
+            amb.beats = new List<AmbientScene.Beat>
+            {
+                new AmbientScene.Beat { who = "Kadın", display = "Kadın", text = "Efendi, oğlumu gördünüz mü? Dün gece götürdüler..." },
+                new AmbientScene.Beat { who = "guard:k12", display = "Nöbetçi", text = "Evine dön, kadın! Sokağa çıkma yasağı var!" },
+                new AmbientScene.Beat { who = "Kadın", display = "Kadın", text = "Adı Kemal. On altı yaşında. Ekmek almaya çıkmıştı yalnızca..." },
+                new AmbientScene.Beat { who = "guard:k12", display = "Nöbetçi", text = "Bilmiyorum! Liman'da defter var, sabah sor. Şimdi git!" },
+                new AmbientScene.Beat { who = "Kadın", display = "Kadın", text = "Defter... Hep bir defter." },
+            };
+        }
+
+        static Passage Manhole(Transform w, string id, Vector3 pos, Color metal)
+        {
+            var root = new GameObject(id); root.transform.SetParent(w); root.transform.position = pos;
+            var rim = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.DestroyImmediate(rim.GetComponent<Collider>());
+            rim.name = "Kapak_Yuvasi"; rim.transform.SetParent(root.transform, false); rim.transform.localScale = new Vector3(1.1f, 0.01f, 1.1f); rim.transform.localPosition = new Vector3(0f, 0.01f, 0f);
+            rim.GetComponent<Renderer>().sharedMaterial = T.Mat("Delik", new Color(0.03f, 0.03f, 0.03f));
+            var lidRoot = new GameObject("Kapak").transform; lidRoot.SetParent(root.transform, false);
+            var lid = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.DestroyImmediate(lid.GetComponent<Collider>());
+            lid.name = "Dokum_Kapak"; lid.transform.SetParent(lidRoot, false); lid.transform.localScale = new Vector3(1f, 0.02f, 1f); lid.transform.localPosition = new Vector3(0f, 0.03f, 0f);
+            lid.GetComponent<Renderer>().sharedMaterial = T.Mat("Dokum", metal);
+            var ps = root.AddComponent<Passage>(); ps.id = id; ps.need = Passage.Need.Strong; ps.lid = lidRoot;
+            ps.closedLabel = "Lağım kapağını kaldır (Haldun)"; ps.openLabel = "Lağıma in"; ps.openTime = 1.4f; ps.travelTime = 3f; ps.openNoise = 3f;
+            ps.openMessage = "Haldun dökme kapağı kaldırdı: lağım Karaköy'den Liman İdaresi'nin güneyine çıkıyor. Artık herkes geçebilir.";
+            return ps;
+        }
+
+        static void Note(Transform w, string id, Vector3 pos, Vector3 readPoint, string content, string readAloud)
+        {
+            var note = T.Box(w, "Gizli_Not_" + id, pos, new Vector3(0.35f, 0.04f, 0.45f), "Belge", new Color(0.95f, 0.9f, 0.75f));
+            Object.DestroyImmediate(note.GetComponent<Collider>()); note.isStatic = false;
+            var sn = note.AddComponent<SecretNote>(); sn.id = id; sn.label = "Fransızca not (Leyla okur)"; sn.useTime = 1.5f;
+            sn.content = content; sn.readAloud = readAloud;
+            var np = new GameObject("OkumaNoktasi").transform; np.SetParent(note.transform, true); np.position = readPoint; sn.interactPoint = np;
         }
 
         // ================= v1.5: sinematik setleri =================

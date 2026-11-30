@@ -45,7 +45,7 @@ namespace IstanbulGolgeleri
         /// <summary>Yeni oyun: hikâye bayrakları, ilişkiler ve teçhizat sıfırlanır (açılan bölümler kalır).</summary>
         public static void ResetStory()
         {
-            foreach (var f in new[] { "HASAN_GOMULDU", "LEYLA_SUPHE", "SIGINAK_LEYLA", "SIGINAK_HILMI", "SIGINAK_NURI", "SIGINAK_HALDUN", "SIGINAK_CENAZE", "SIGINAK_GAZETE" }) PlayerPrefs.DeleteKey("ig_flag_" + f);
+            foreach (var f in new[] { "HASAN_GOMULDU", "MAHPUS_KURTARILDI", "BILDIRI_YIRTILDI", "NOTLAR_OKUNDU", "LEYLA_SUPHE", "SIGINAK_LEYLA", "SIGINAK_HILMI", "SIGINAK_NURI", "SIGINAK_HALDUN", "SIGINAK_CENAZE", "SIGINAK_GAZETE" }) PlayerPrefs.DeleteKey("ig_flag_" + f);
             foreach (var w in new[] { "Leyla", "Hilmi", "Nuri" }) PlayerPrefs.DeleteKey("ig_rel_" + w);
             PlayerPrefs.DeleteKey("ig_loadout");
             PlayerPrefs.Save();
@@ -61,6 +61,9 @@ namespace IstanbulGolgeleri
             {
                 Unlock("siginak1");
                 if (gm != null) SetFlag("HASAN_GOMULDU", gm.OptionalDone);
+                SetFlag("MAHPUS_KURTARILDI", Ch1State.PrisonersFreed);
+                SetFlag("BILDIRI_YIRTILDI", Ch1State.PostersTotal > 0 && Ch1State.PostersTorn >= Ch1State.PostersTotal);
+                if (gm != null) SetFlag("NOTLAR_OKUNDU", gm.SecretsTotal > 0 && gm.SecretsFound >= gm.SecretsTotal);
             }
         }
 

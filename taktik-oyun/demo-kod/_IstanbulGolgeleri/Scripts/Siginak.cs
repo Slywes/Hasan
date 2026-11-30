@@ -110,6 +110,14 @@ namespace IstanbulGolgeleri
                     },
             });
             var nuri = talks[talks.Count - 1];
+            if (Flow.Flag("MAHPUS_KURTARILDI"))
+            {
+                nuri.lines.Add(new StoryLine("Nuri Baba", "Sabah Karaköy'de bir kafes boş bulunmuş. Bütün çarşı onu konuşuyor. Sizin işiniz, değil mi?", 4.5f));
+                nuri.lines.Add(new StoryLine("Haldun", "Bilmem.", 1.8f));
+                nuri.lines.Add(new StoryLine("Nuri Baba", "Bilmezsin tabii. Ama iyi ettin, evlat.", 3f));
+            }
+            if (Flow.Flag("BILDIRI_YIRTILDI"))
+                nuri.lines.Add(new StoryLine("Nuri Baba", "Bildirileri de yırtmışsınız. Mahallenin çocukları kömürle duvarlara yazmaya başlamış bile: \"Bu şehir uyumaz.\"", 5f));
             nuri.lines.Add(new StoryLine("Nuri Baba", "Bu kahvehane yüz yıldır sır saklar. Sizinkini de saklar. Hem ben kör değilim, millet öyle sanıyor.", 5f));
             nuri.lines.Add(new StoryLine("Nuri Baba", "Leyla Hanım'ın babası Nurettin Bey bu masada otururdu. Kızı ona çok benzer: dili keskin, yüreği yumuşak.", 5f));
             talks.Add(new Talk
@@ -300,7 +308,9 @@ namespace IstanbulGolgeleri
             GUI.Label(new Rect(r.x + 34f, r.y + 106f, r.width - 68f, 34f), "ŞEHİRDE SIKIYÖNETİM: SOKAĞA ÇIKMA YASAĞI UZATILDI", UIKit.Label(19, ink, TextAnchor.UpperLeft, true));
             GUI.Label(new Rect(r.x + 34f, r.y + 140f, r.width - 68f, 120f),
                 "Dersaadet'te ikinci gün. Galata ve Pera'da devriyeler artırıldı, gece yarısından sonra sokağa çıkanların tutuklanacağı ilan edildi. " +
-                "Dün gece Galata karakolunda bir kargaşa yaşandığı, Liman İdaresi'nden bazı evrakın kaybolduğu rivayet ediliyor. Resmî bir açıklama yapılmadı.", UIKit.Label(14, ink));
+                "Dün gece Galata karakolunda bir kargaşa yaşandığı, Liman İdaresi'nden bazı evrakın kaybolduğu rivayet ediliyor." +
+                (Flow.Flag("MAHPUS_KURTARILDI") ? " Karaköy'de sabaha karşı bir tutuklu kafesinin boş bulunduğu da konuşuluyor." : "") +
+                (Flow.Flag("BILDIRI_YIRTILDI") ? " Galata'da işgal bildirilerinin yırtıldığı görüldü." : "") + " Resmî bir açıklama yapılmadı.", UIKit.Label(14, ink));
             UIKit.Rect(new Rect(r.x + 30f, r.y + 268f, r.width - 60f, 1f), ink);
             GUI.Label(new Rect(r.x + 34f, r.y + 278f, (r.width - 80f) * 0.5f, 30f), "TUTUKLANANLAR NEREDE?", UIKit.Label(15, ink, TextAnchor.UpperLeft, true));
             GUI.Label(new Rect(r.x + 34f, r.y + 304f, (r.width - 80f) * 0.5f, 170f),

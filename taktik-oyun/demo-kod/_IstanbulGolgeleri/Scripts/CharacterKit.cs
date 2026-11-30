@@ -125,6 +125,7 @@ namespace IstanbulGolgeleri
     {
         public static readonly List<SecretNote> All = new List<SecretNote>();
         [TextArea] public string content = "\"Sevkiyat Salı gecesi Tophane'den. Liste bende. — S.B.\"";
+        [Tooltip("Okuyan karakterin yüksek sesle söylediği çeviri (seslendirilir)")] [TextArea] public string readAloud = "";
         bool read;
         public bool IsRead => read;
         protected override void OnEnable() { base.OnEnable(); if (!All.Contains(this)) All.Add(this); }
@@ -138,7 +139,8 @@ namespace IstanbulGolgeleri
             StateFlag = true;
             var gm = GameManager.Instance;
             gm.Push("Gizli not okundu: " + content, ToastKind.Good);
-            Barks.Say(u, "note", true);
+            if (!string.IsNullOrEmpty(readAloud)) Barks.Script(u.displayName, u.color, readAloud, true); // v1.7: Leyla çevirerek fısıldar
+            else Barks.Say(u, "note", true);
         }
 
         protected override void Start() { base.Start(); StateFlag = read; }

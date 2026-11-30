@@ -64,6 +64,17 @@ def collect():
                     add(spks[i] if i < len(spks) else "", t)
             for m in re.finditer(r'speaker\s*=\s*' + STR + r'\s*,\s*text\s*=\s*' + STR, src):
                 add(unescape(m.group(1)), unescape(m.group(2)))
+            # v1.7: ortam olayları (muhafız satırları MuhafizA sesiyle)
+            for m in re.finditer(r'who\s*=\s*' + STR + r'\s*,\s*display\s*=\s*' + STR + r'\s*,\s*text\s*=\s*' + STR, src):
+                who = unescape(m.group(1))
+                add("MuhafizA" if who.startswith("guard:") else who, unescape(m.group(3)))
+            # v1.7: Leyla'nın yüksek sesle okuduğu notlar
+            for m in re.finditer(r'readAloud\s*=\s*' + STR, src):
+                add("Leyla", unescape(m.group(1)))
+            for m in re.finditer(r'\bNote\(w,(.*?)\);', src, re.S):
+                strs = re.findall(STR, m.group(1))
+                if len(strs) >= 3:
+                    add("Leyla", unescape(strs[-1]))
     return lines
 
 # Karakter sesleri: piper konuşma hızı (length_scale, büyük = yavaş), perde (yarım ton), tını kayması (yarım ton)
@@ -79,6 +90,8 @@ VOICES = {
     "Yorgo":           dict(ls=1.04, pitch=-0.5, formant=+0.5),
     "Crane":           dict(ls=1.10, pitch=-2.5, formant=-0.5),
     "MuhafizA":        dict(ls=1.00, pitch=-1.0, formant=0.0),
+    "Kadın":           dict(ls=1.08, pitch=+5.5, formant=+2.5),
+    "Tutuklu":         dict(ls=1.06, pitch=-2.0, formant=-0.5),
     "MuhafizB":        dict(ls=0.95, pitch=+1.5, formant=+0.5),
 }
 DEFAULT = dict(ls=1.0, pitch=0.0, formant=0.0)

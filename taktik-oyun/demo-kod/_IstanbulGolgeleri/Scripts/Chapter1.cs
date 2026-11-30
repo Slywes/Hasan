@@ -27,7 +27,7 @@ namespace IstanbulGolgeleri
 
         public bool Begun { get; private set; }
         readonly HashSet<int> postersRead = new HashSet<int>();
-        bool carriedOnce, pageReactionDone, closingStarted, karakolLine, limanLine, plateauLine;
+        bool carriedOnce, pageReactionDone, closingStarted, karakolLine, limanLine, plateauLine, penLine, sewerLine;
 
         static readonly Color HaldunC = new Color(0.88f, 0.48f, 0.22f);
         static readonly Color NuriC = new Color(0.75f, 0.68f, 0.5f);
@@ -59,10 +59,18 @@ namespace IstanbulGolgeleri
             Begun = true;
             var gm = GameManager.Instance;
             gm.objectiveText = ObjBefore;
-            gm.optionalText = "Hasan'ın naaşını karakolun arka kapısındaki Nuri Baba'nın el arabasına taşı";
+            gm.optionalText = "";
+            // v1.7: yan hedefler
+            gm.Sides.Clear();
+            gm.Sides.Add(new SideObjective("hasan", "Hasan'ın naaşını Nuri Baba'nın arabasına taşı", () => gm.OptionalDone));
+            gm.Sides.Add(new SideObjective("kafes", "Karaköy'deki tutuklu kafesini aç", () => Ch1State.PrisonersFreed));
+            gm.Sides.Add(new SideObjective("bildiri", "İşgal bildirilerini yırt", () => Ch1State.PostersTotal > 0 && Ch1State.PostersTorn >= Ch1State.PostersTotal, () => Ch1State.PostersTorn + "/" + Ch1State.PostersTotal));
+            gm.Sides.Add(new SideObjective("not", "Fransızca notları oku (Leyla)", () => gm.SecretsTotal > 0 && gm.SecretsFound >= gm.SecretsTotal, () => gm.SecretsFound + "/" + gm.SecretsTotal));
+            gm.Sides.Add(new SideObjective("yol", "Gizli bir yol kullan (lağım ya da Yorgo'nun kayığı)", () => Ch1State.SecretRouteUsed));
             Line("Haldun", "(Bu gece karanlık bizim. Ama sabah ezanına kadar.)", true, 0.6f);
             Line("Hilmi", "Ezana on üç dakika var. Saatim hiç yanılmaz.", true, 3.2f);
             Line("Leyla", "Liman İdaresi doğuda. Defter orada, ben okurum.", true, 6.2f);
+            Line("Hilmi", "Yorgo kayığıyla iskelede bekliyor. Liman'ın arkasına su yolundan da gidilir.", true, 9.5f);
             InfoCards.Show("ekip");
 
         }
@@ -108,6 +116,18 @@ namespace IstanbulGolgeleri
                 Line("Haldun", "(Karakol. Hasan orada bir yerde... Avluda bir subay var.)", true);
                 Line("Hilmi", "Subayı ancak sen indirirsin, Haldun. Batı duvarında telgraf kutusu var: önce hattı keseyim, çan çalsa da takviye gelmez.", true, 3f);
                 Line("Leyla", "Kapıdaki ikisi birbirini görüyor. Kılıkla birini oyalarım, öteki sizin.", true, 8f);
+            }
+            // v1.7: kafes, lağım
+            if (!penLine && TeamNear(new Vector3(12f, 0f, -26f), 13f))
+            {
+                penLine = true;
+                Line("Leyla", "Kafeste insanlar var! Hilmi, o kilidi sessizce açabilir misin?", true);
+                Line("Hilmi", "Açarım. Ama önce şu dikkatli nöbetçi.", true, 3.5f);
+            }
+            if (!sewerLine && TeamNear(new Vector3(-30f, 0f, -1.4f), 6f))
+            {
+                sewerLine = true; InfoCards.Show("gizliyol");
+                Line("Haldun", "(Lağım kapağı. Altından Liman'a kadar gider, çocukken burada saklanırdık.)", true);
             }
             if (!limanLine && TeamNear(limanCenter, 18f))
             {

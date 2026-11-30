@@ -125,6 +125,6 @@ Karar: Chapter 2 ve 3 bekler. Oyunun **bütün sistemleri Chapter 1 üzerinde bi
 | **v2.0** | Görsel kesit: gerçek karakter modeli + animasyon, URP atmosfer (sis, yağmur, gece ışığı) |
 
 ## Şu anki sıradaki adımlar (bu hafta)
-1. **Claude:** v1.6 bitti (menü, ayarlar, kayıt yuvaları, duraklatma, Sığınak); sırada v1.7 (Chapter 1 içerik derinliği).
+1. **Claude:** v1.7 bitti (yan hedefler, gizli yollar, olaylar, rozetler); sırada v1.8 (his ve cila).
 2. **Sen:** Unity projesini GitHub'a gönder (Commit + Push). Bundan sonra güncellemeler tek **Pull** ile gelir.
 3. **Sen:** Chapter 1'i oyna ve şu üç soruya cevap ver: nerede sıkıldın, nerede zorlandın, hangi çözüm hoşuna gitti?
