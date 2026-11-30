@@ -35,6 +35,7 @@ namespace IstanbulGolgeleri
                 ["rollcall"] = new[] { "Yoklama... Eksikleri fark ettiler.", "Subay saydı. Birini arayacaklar." },
                 ["ropecut"] = new[] { "Çan sustu. Bağıran bağırsın artık.", "İp kesildi. Kimse kimseyi çağıramaz." },
                 ["lamp"] = new[] { "Karanlık dostumuzdur.", "Işık söndü." },
+                ["tie"] = new[] { "Hamal düğümü. Çözemez.", "Yat bakalım. Sabaha kadar." },
             },
             ["Leyla"] = new Dictionary<string, string[]>
             {
@@ -53,6 +54,7 @@ namespace IstanbulGolgeleri
                 ["rollcall"] = new[] { "Saydılar bizi... yani onları. Eksik çıktı.", "Yoklama! Birini özlediler." },
                 ["ropecut"] = new[] { "Çan artık sadece süs.", "Bir ip, bir makas. Ne kadar basit." },
                 ["lamp"] = new[] { "Mum ışığını hep sevmişimdir. Hiç ışığı daha çok.", "Karanlıkta herkes daha güzel." },
+                ["tie"] = new[] { "Kurdele gibi oldu. Biraz sıkı ama.", "Hemşirelikte sargı yapmayı da öğrendik." },
             },
             ["Hilmi"] = new Dictionary<string, string[]>
             {
@@ -71,6 +73,7 @@ namespace IstanbulGolgeleri
                 ["rollcall"] = new[] { "Yoklama yaptılar. Eksiği arayacaklar.", "Saat başı yoklama. Tam bir saat gibi." },
                 ["ropecut"] = new[] { "Çanın dili koptu.", "Sesini kestik." },
                 ["lamp"] = new[] { "Karanlıkta göz değil kulak çalışır.", "Fener söndü, evlat." },
+                ["tie"] = new[] { "Saat kayışı gibi sıkı.", "Sabırlı ol, evlat. Kimse seni unutmadı." },
             },
         };
 

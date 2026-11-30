@@ -98,6 +98,10 @@ namespace IstanbulGolgeleri.EditorTools
             // ---------------- Vinç ve asılı sandık (çevresel kaza) ----------------
             BuildCrane(world);
 
+            // ---------------- v0.4 kazaları: varil yığını ve iskele tuzağı ----------------
+            BuildBarrels(world);
+            BuildTrapPlank(world);
+
             // ---------------- Kayık ve çıkış ----------------
             var boat = Box(world, "Yorgo'nun_Kayigi", new Vector3(13f, -0.7f, 30f), new Vector3(2.6f, 1f, 6f), "Ahsap", new Color(0.33f, 0.22f, 0.14f));
             Object.DestroyImmediate(boat.GetComponent<Collider>());
@@ -165,7 +169,7 @@ namespace IstanbulGolgeleri.EditorTools
             BuildEnemy(enemies, "m3", false, Trait.Merakli, new[] { RP(-20f, -15f, 2f, 0f), RP(-12.5f, -9f, 2f, 180f) });                 // depo içi devriye
             BuildEnemy(enemies, "m4", true, Trait.Normal, new[] { RP(9f, -8f, 3f, -30f), RP(9f, -8f, 3f, 30f) });                        // subay (elit), gümrük önü
             BuildEnemy(enemies, "m5", false, Trait.Korkak, new[] { RP(-8f, 4f, 2f, 90f), RP(10f, 4f, 2f, 270f) });                        // orta devriye
-            BuildEnemy(enemies, "m6", false, Trait.Cesur, new[] { RP(8f, 23f, 3f, 180f), RP(8f, 23f, 3f, 150f), RP(8f, 23f, 3f, 210f) }); // iskele nöbetçisi
+            BuildEnemy(enemies, "m6", false, Trait.Cesur, new[] { RP(6.4f, 22.5f, 3f, 180f), RP(6.4f, 28.5f, 4f, 0f) });          // iskele devriyesi (batı kenarı: suya çekilebilir, tuzağın üstünden geçer)
 
             // ---------------- Kaydet ----------------
             EditorSceneManager.MarkSceneDirty(scene);
@@ -173,7 +177,7 @@ namespace IstanbulGolgeleri.EditorTools
             AddToBuildSettings(ScenePath);
             Selection.activeGameObject = player;
             EditorUtility.DisplayDialog("İstanbul Gölgeleri",
-                "Rıhtım Testi haritası kuruldu (v0.3):\n" + ScenePath + "\n\nOynamak için Play'e bas. Kontroller ve yeni muhafız kuralları oyun içinde H tuşunda.", "Tamam");
+                "Rıhtım Testi haritası kuruldu (v0.4):\n" + ScenePath + "\n\nOynamak için Play'e bas. Kontroller ve yeni muhafız kuralları oyun içinde H tuşunda.", "Tamam");
         }
 
         // ================= Yapı parçaları =================
@@ -401,6 +405,53 @@ namespace IstanbulGolgeleri.EditorTools
             var bc = go.AddComponent<BoxCollider>(); bc.isTrigger = true;
             var hs = go.AddComponent<HidingSpot>(); hs.kind = kind; hs.label = label;
             return go;
+        }
+
+        static void BuildBarrels(Transform world)
+        {
+            // Orta devriyenin (m5, z = 4) şeridine doğru yuvarlanır. Takoz kuzey tarafta.
+            var root = new GameObject("Varil_Yigini").transform; root.SetParent(world);
+            Vector3 c = new Vector3(-2f, 0f, 9.4f);
+            root.position = c;
+            Vector3[] offs = { new Vector3(-0.6f, 0.42f, 0f), new Vector3(0.6f, 0.42f, 0f), new Vector3(0f, 1.15f, 0f) };
+            var list = new List<Transform>();
+            for (int i = 0; i < offs.Length; i++)
+            {
+                var b = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Object.DestroyImmediate(b.GetComponent<Collider>());
+                b.name = "Varil_" + i; b.transform.SetParent(root);
+                b.transform.position = c + offs[i];
+                b.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+                b.transform.localScale = new Vector3(0.8f, 0.5f, 0.8f);
+                b.GetComponent<Renderer>().sharedMaterial = Mat("Varil", new Color(0.35f, 0.22f, 0.12f));
+                list.Add(b.transform);
+            }
+            var wedge = Box(root, "Takoz", c + new Vector3(0f, 0.12f, -0.55f), new Vector3(1.6f, 0.24f, 0.25f), "Ahsap", new Color(0.3f, 0.21f, 0.14f));
+            Object.DestroyImmediate(wedge.GetComponent<Collider>());
+            var rb = root.gameObject.AddComponent<RollingBarrels>();
+            rb.id = "varil_yigini"; rb.label = "Varil takozunu çek (kaza)"; rb.useTime = 0.8f;
+            rb.barrels = list.ToArray(); rb.rollDirection = Vector3.back; rb.rollLength = 9f; rb.rollTime = 1.4f; rb.laneWidth = 2f;
+            var ip = new GameObject("TakozNoktasi").transform; ip.SetParent(root); ip.position = c + new Vector3(0f, 0f, 1.3f);
+            rb.interactPoint = ip;
+            // yuvarlanma yolu işareti
+            var mark = Box(root, "Varil_Yolu", c + new Vector3(0f, 0.012f, -4.5f), new Vector3(2f, 0.02f, 9f), "KazaIsareti", new Color(0.85f, 0.35f, 0.2f));
+            Object.DestroyImmediate(mark.GetComponent<Collider>());
+            mark.GetComponent<Renderer>().enabled = false; // gri kutuda kapalı; istenirse açılır
+        }
+
+        static void BuildTrapPlank(Transform world)
+        {
+            var root = new GameObject("Iskele_Tuzagi").transform; root.SetParent(world);
+            Vector3 c = new Vector3(6.4f, 0f, 25.5f);
+            root.position = c;
+            var plank = Box(root, "Gevsek_Tahta", c + new Vector3(0f, 0.03f, 0f), new Vector3(1.6f, 0.06f, 0.55f), "Tahta", new Color(0.5f, 0.38f, 0.24f));
+            Object.DestroyImmediate(plank.GetComponent<Collider>());
+            plank.isStatic = false;
+            var tp = root.gameObject.AddComponent<TrapPlank>();
+            tp.id = "iskele_tuzagi"; tp.label = "İskele tahtasını gevşet (tuzak)"; tp.useTime = 2f;
+            tp.plank = plank.transform; tp.triggerRadius = 0.8f;
+            var ip = new GameObject("GevsetmeNoktasi").transform; ip.SetParent(root); ip.position = c + new Vector3(1.2f, 0f, 0f);
+            tp.interactPoint = ip;
         }
 
         static void BuildBell(Transform world)

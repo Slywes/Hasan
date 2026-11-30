@@ -51,6 +51,8 @@ namespace IstanbulGolgeleri
         public bool Discovered { get; set; }
         /// <summary>Yoklamada eksik olduğu fark edildi (bir kez sayılır).</summary>
         public bool Missed { get; set; }
+        /// <summary>Bağlandı: ayılsa da kımıldayamaz.</summary>
+        public bool Tied { get; private set; }
         public PlayerUnit CarriedBy { get; private set; }
         public float DetectProgress { get; private set; }
         public bool IsDetectingPlayer => !InCombat && State != EnemyState.Down && seenPlayer != null && DetectProgress > 0.01f;
@@ -99,7 +101,8 @@ namespace IstanbulGolgeleri
                 if (State == EnemyState.Down)
                 {
                     if (IsDead) return Sunk ? "Suya gömüldü" : Accident ? "Kazada öldü" : "Ölü";
-                    return "Baygın · " + Mathf.CeilToInt(wakeTimer) + " sn sonra ayılır";
+                    if (Tied) return "Bağlı · kımıldayamaz" + (Hidden ? " (saklı)" : "");
+                    return "Baygın · " + Mathf.CeilToInt(wakeTimer) + " sn sonra ayılır · T: bağla";
                 }
                 if (IsBlind) return "Kör (kolonya)";
                 switch (State)
@@ -567,7 +570,7 @@ namespace IstanbulGolgeleri
 
         void UpdateDown(float dt)
         {
-            if (!IsUnconscious || Sunk) return;
+            if (!IsUnconscious || Sunk || Tied) return;
             wakeTimer -= dt;
             if (wakeTimer <= 0f && CarriedBy == null) WakeUp();
         }
@@ -584,6 +587,38 @@ namespace IstanbulGolgeleri
             GameManager.Instance.MarkAlerted();
             Barks.Guard(this, "wake", true);
             StartInvestigate(transform.position, false, false);
+        }
+
+        /// <summary>Baygın muhafızı bağla: bir daha ayılmaz.</summary>
+        public void TieUp()
+        {
+            if (!IsDown || !IsUnconscious || Tied) return;
+            Tied = true;
+            Tint(0.6f);
+        }
+
+        /// <summary>Tuzak kazası: suya düşer, ceset kalmaz.</summary>
+        public void FallIntoWater()
+        {
+            if (IsDown) return;
+            IsDead = true; IsUnconscious = false; Accident = true;
+            GoDown();
+            Sunk = true; Hidden = true;
+            SetVisible(false);
+        }
+
+        /// <summary>Bağlam hamlesi sonrası: pusuda çuvalın içine çekilir ya da su kenarında suya çekilir.</summary>
+        public void DragTo(Vector3 pos, bool intoWater)
+        {
+            if (!IsDown) return;
+            transform.position = new Vector3(pos.x, 0f, pos.z);
+            if (intoWater)
+            {
+                Sunk = true; Hidden = true; IsDead = true; IsUnconscious = false;
+                SetVisible(false);
+                return;
+            }
+            Hidden = HidingSpot.At(transform.position) != null;
         }
 
         // ---------------- Taşıma / saklama ----------------
@@ -627,7 +662,7 @@ namespace IstanbulGolgeleri
                 hidden = Hidden, sunk = Sunk, accident = Accident, discovered = Discovered, wakeTimer = wakeTimer,
                 carriedBy = CarriedBy != null ? CarriedBy.displayName : "", detect = DetectProgress,
                 lastKnown = lastKnown, investigatePoint = investigatePoint, lookTimer = lookTimer, baseYaw = baseYaw, blind = blindTimer,
-                missed = Missed, relightLamp = relightLamp != null ? relightLamp.id : "", ringTimer = ringTimer, lookTotal = lookTotal
+                tied = Tied, missed = Missed, relightLamp = relightLamp != null ? relightLamp.id : "", ringTimer = ringTimer, lookTotal = lookTotal
             };
         }
 
@@ -636,7 +671,7 @@ namespace IstanbulGolgeleri
             ReleaseLamp();
             State = (EnemyState)s.state;
             IsDead = s.dead; IsUnconscious = s.unconscious; Hidden = s.hidden; Sunk = s.sunk; Accident = s.accident;
-            Discovered = s.discovered; wakeTimer = s.wakeTimer; DetectProgress = s.detect; Missed = s.missed;
+            Discovered = s.discovered; wakeTimer = s.wakeTimer; DetectProgress = s.detect; Missed = s.missed; Tied = s.tied;
             routeIndex = Mathf.Clamp(s.routeIndex, 0, Mathf.Max(0, route.Count - 1));
             arrived = s.arrived; waitTimer = s.waitTimer; lastKnown = s.lastKnown; investigatePoint = s.investigatePoint;
             lookTimer = s.lookTimer; lookTotal = s.lookTotal > 0f ? s.lookTotal : 4f; baseYaw = s.baseYaw;
@@ -652,7 +687,7 @@ namespace IstanbulGolgeleri
             {
                 if (agent != null && agent.enabled) agent.enabled = false;
                 SetLyingPose(true);
-                Tint(IsDead ? 0.45f : 0.7f);
+                Tint(IsDead ? 0.45f : Tied ? 0.6f : 0.7f);
             }
             else
             {

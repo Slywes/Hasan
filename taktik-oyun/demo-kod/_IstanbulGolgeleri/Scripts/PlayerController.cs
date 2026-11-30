@@ -20,6 +20,7 @@ namespace IstanbulGolgeleri
         public string Hint { get; private set; }
         public bool HintValid { get; private set; }
         public bool ShowHelp { get; set; }
+        public bool ShowJournal { get; set; }
         public readonly Dictionary<PlayerUnit, Order> Planned = new Dictionary<PlayerUnit, Order>();
 
         Vector3 mouseGround;
@@ -198,8 +199,12 @@ namespace IstanbulGolgeleri
             if (GameInput.Down(GKey.F5) || GameInput.Down(GKey.K)) gm.QuickSave();
             if (GameInput.Down(GKey.F9) || GameInput.Down(GKey.L)) { Planned.Clear(); TargetingAbility = -1; gm.QuickLoad(); }
             if (GameInput.Down(GKey.V)) { VisionCone.ShowAll = !VisionCone.ShowAll; gm.Push(VisionCone.ShowAll ? "Tüm koniler açık" : "Sadece fare altındaki koni", ToastKind.Info); }
-            if (GameInput.Down(GKey.H)) ShowHelp = !ShowHelp;
-            if (GameInput.Down(GKey.Escape)) { TargetingAbility = -1; ShowHelp = false; }
+            if (GameInput.Down(GKey.H)) { ShowHelp = !ShowHelp; if (ShowHelp) ShowJournal = false; }
+            if (GameInput.Down(GKey.J)) { ShowJournal = !ShowJournal; if (ShowJournal) { ShowHelp = false; InfoCards.HasNewInJournal = false; } }
+            if (GameInput.Down(GKey.I)) { InfoCards.ToggleEnabled(); gm.Push(InfoCards.Enabled ? "Bilgi kartları açık" : "Bilgi kartları kapalı (J: bilgi defteri)", ToastKind.Info); }
+            if (GameInput.Down(GKey.Enter)) InfoCards.Dismiss();
+            if (GameInput.Down(GKey.T)) TieKey();
+            if (GameInput.Down(GKey.Escape)) { TargetingAbility = -1; ShowHelp = false; ShowJournal = false; }
             if (GameInput.Down(GKey.Tab))
             {
                 int i = gm.Players.IndexOf(Selected);
@@ -247,6 +252,26 @@ namespace IstanbulGolgeleri
             else GameManager.Instance.Push("Yakında ceset yok.", ToastKind.Warn);
         }
 
+        /// <summary>T: fare altındaki ya da en yakın (8 m) baygın muhafızı bağla.</summary>
+        public void TieKey()
+        {
+            if (Selected == null) return;
+            Enemy target = HoverBody != null && HoverBody.IsUnconscious && !HoverBody.Tied && HoverBody.CarriedBy == null ? HoverBody : null;
+            if (target == null)
+            {
+                float bd = 8f;
+                foreach (var e in GameManager.Instance.Enemies)
+                {
+                    if (e == null || !e.IsDown || !e.IsUnconscious || e.Tied || e.CarriedBy != null) continue;
+                    float d = Vector3.Distance(e.transform.position, Selected.transform.position);
+                    if (d < bd) { bd = d; target = e; }
+                }
+            }
+            if (target == null) { GameManager.Instance.Push("Yakında bağlanacak baygın muhafız yok.", ToastKind.Warn); return; }
+            if (Selected.Carrying.Count > 0) { GameManager.Instance.Push("Ceset taşırken bağlayamazsın.", ToastKind.Warn); return; }
+            Give(Order.TieUpBody(target));
+        }
+
         public void TogglePlan(GameManager gm)
         {
             if (!gm.PlanMode) { gm.SetPlanMode(true); TargetingAbility = -1; return; }
@@ -280,7 +305,13 @@ namespace IstanbulGolgeleri
                 {
                     case AbilityTarget.Enemy:
                         if (HoverEnemy == null) { Hint = def.name + ": bir muhafıza tıkla · Sağ tık: iptal"; HintValid = true; }
-                        else { HintValid = err == null; Hint = err ?? def.name + ": " + (HoverEnemy.elite ? "Subay" : "Muhafız") + " · tıkla"; }
+                        else
+                        {
+                            HintValid = err == null;
+                            string ctx = (def.kind == AbilityKind.MeleeLethal || def.kind == AbilityKind.MeleeKnockout)
+                                ? " · " + PlayerUnit.ContextName(Selected.PreviewContext(def, HoverEnemy)) : "";
+                            Hint = err ?? def.name + ": " + (HoverEnemy.elite ? "Subay" : "Muhafız") + ctx + " · tıkla";
+                        }
                         break;
                     case AbilityTarget.Point:
                         float d = Vector3.Distance(Selected.transform.position, mouseGround);
@@ -301,7 +332,7 @@ namespace IstanbulGolgeleri
             if (gm.PlanMode) Hint = "PLAN MODU: her karaktere bir emir ver (1/2/3 ile geç), Space ile hepsi aynı anda · Sağ tık: emri sil";
             else if (HoverInteractable != null && HoverInteractable.CanUse(Selected)) Hint = HoverInteractable.label + " · tıkla";
             else if (HoverInteractable is LockedDoor ld && ld.IsLocked) { Hint = "Kilitli kapı · Hilmi açabilir"; HintValid = false; }
-            else if (HoverBody != null) Hint = (HoverBody.IsDead ? "Ceset" : "Baygın muhafız") + " · tıkla: taşı";
+            else if (HoverBody != null) Hint = (HoverBody.IsDead ? "Ceset" : HoverBody.Tied ? "Bağlı muhafız" : "Baygın muhafız") + " · tıkla: taşı" + (HoverBody.IsUnconscious && !HoverBody.Tied ? " · T: bağla" : "");
             else Hint = null;
         }
 

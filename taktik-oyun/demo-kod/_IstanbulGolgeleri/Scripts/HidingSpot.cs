@@ -39,6 +39,31 @@ namespace IstanbulGolgeleri
             return false;
         }
 
+        public static HidingSpot ConcealmentAt(Vector3 p)
+        {
+            for (int i = 0; i < all.Count; i++)
+                if (all[i].kind == HidingKind.Concealment && all[i].Contains(p)) return all[i];
+            return null;
+        }
+
+        /// <summary>Nokta bir su kenarı hacmine margin metreden yakın mı? Yakınsa sudaki en yakın noktayı verir.</summary>
+        public static bool NearWater(Vector3 p, float margin, out Vector3 waterPoint)
+        {
+            waterPoint = p;
+            float best = float.MaxValue;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var h = all[i];
+                if (h.kind != HidingKind.Water) continue;
+                if (h.col == null) h.col = h.GetComponent<Collider>();
+                Vector3 q = h.col.ClosestPointOnBounds(new Vector3(p.x, h.col.bounds.center.y, p.z));
+                q.y = 0f;
+                Vector3 d = q - new Vector3(p.x, 0f, p.z);
+                if (d.magnitude <= margin && d.magnitude < best) { best = d.magnitude; waterPoint = q; }
+            }
+            return best < float.MaxValue;
+        }
+
         public static HidingSpot At(Vector3 p)
         {
             for (int i = 0; i < all.Count; i++)

@@ -13,7 +13,7 @@ namespace IstanbulGolgeleri
 
         GUIStyle box, label, small, big, button, toastStyle, center;
         Texture2D panelTex, accentTex, dimTex, planFrameTex, slowFrameTex;
-        Rect abilityBarRect, portraitRect, topBarRect, partyRect;
+        Rect abilityBarRect, portraitRect, topBarRect, partyRect, cardRect, journalRect;
         static readonly Color Gold = new Color(0.95f, 0.72f, 0.29f);
         static readonly Color Paper = new Color(0.93f, 0.87f, 0.78f);
 
@@ -24,6 +24,14 @@ namespace IstanbulGolgeleri
             dimTex = Solid(new Color(0f, 0f, 0f, 0.55f));
             planFrameTex = Solid(new Color(0.5f, 0.7f, 1f, 0.8f));
             slowFrameTex = Solid(new Color(1f, 0.85f, 0.2f, 0.5f));
+        }
+
+        void Start()
+        {
+            // Demo haritasının bağlama duyarlı bilgi kartı tetikleri
+            var th = GetComponent<TutorialHints>();
+            if (th == null) th = gameObject.AddComponent<TutorialHints>();
+            if (th.controller == null) th.controller = controller;
         }
 
         static Texture2D Solid(Color c) { var t = new Texture2D(1, 1); t.SetPixel(0, 0, c); t.Apply(); return t; }
@@ -45,7 +53,8 @@ namespace IstanbulGolgeleri
         public bool IsMouseOverHud(Vector2 screenMouse)
         {
             Vector2 gui = new Vector2(screenMouse.x, Screen.height - screenMouse.y);
-            return abilityBarRect.Contains(gui) || portraitRect.Contains(gui) || topBarRect.Contains(gui) || partyRect.Contains(gui);
+            return abilityBarRect.Contains(gui) || portraitRect.Contains(gui) || topBarRect.Contains(gui) || partyRect.Contains(gui)
+                   || (InfoCards.Current != null && cardRect.Contains(gui)) || (controller.ShowJournal && journalRect.Contains(gui));
         }
 
         void OnGUI()
@@ -151,7 +160,7 @@ namespace IstanbulGolgeleri
                 // ---- alt orta yetenek çubuğu ----
                 string[] keys = { "A", "S", "D" };
                 int nAb = Mathf.Min(3, u.abilities.Count);
-                float bw = 100f, bh = 54f, gap = 6f; int n = nAb + 3;
+                float bw = 100f, bh = 54f, gap = 6f; int n = nAb + 4;
                 float totalW = n * bw + (n - 1) * gap + 20f;
                 abilityBarRect = new Rect(W * 0.5f - totalW * 0.5f, H - bh - 30f, totalW, bh + 20f);
                 GUI.Box(abilityBarRect, GUIContent.none, box);
@@ -172,6 +181,8 @@ namespace IstanbulGolgeleri
                 if (AbilityButton(new Rect(x, y, bw, bh), "C", u.Crouched ? "Kalk" : "Çömel", u.Crouched, "Çizgili bölgede ve sandık arkasında çömelen görünmez.")) u.ToggleCrouch();
                 x += bw + gap;
                 if (AbilityButton(new Rect(x, y, bw, bh), "E", u.Carrying.Count > 0 ? "Bırak" : "Taşı", u.Carrying.Count > 0, "Cesedi taşı / bırak. Çuvala, sandığa ya da suya bırakılırsa gizlenir.")) controller.CarryKey();
+                x += bw + gap;
+                if (AbilityButton(new Rect(x, y, bw, bh), "T", "Bağla", false, "Yakındaki (8 m) baygın muhafızı bağla: ayılsa da kımıldayamaz.")) controller.TieKey();
                 x += bw + gap;
                 if (AbilityButton(new Rect(x, y, bw, bh), "Space", gm.PlanMode ? "Uygula" : "Plan", gm.PlanMode, "Zamanı durdur, her karaktere bir emir ver, hepsi aynı anda başlasın.")) controller.TogglePlan(gm);
 
@@ -207,6 +218,8 @@ namespace IstanbulGolgeleri
             }
 
             DrawEnemyCard(gm);
+            DrawInfoCard(W, H);
+            if (controller.ShowJournal) DrawJournal(W, H);
 
             if (gm.PlanMode) Frame(planFrameTex);
             else if (gm.SlowMotion) Frame(slowFrameTex);
@@ -246,6 +259,71 @@ namespace IstanbulGolgeleri
             }
         }
 
+        /// <summary>
+        /// Bilgi kartı: sol orta, orta boy (ekran genişliğinin ~%30'u, 400–540 px). Soldan kayarak girer, sonunda solar.
+        /// </summary>
+        void DrawInfoCard(float W, float H)
+        {
+            var c = InfoCards.Current;
+            if (c == null) { cardRect = Rect.zero; return; }
+            float w = Mathf.Clamp(W * 0.3f, 400f, 540f);
+            float inner = w - 36f;
+            var titleSt = new GUIStyle(label) { fontSize = 19, fontStyle = FontStyle.Bold, normal = { textColor = Gold } };
+            var bodySt = new GUIStyle(label) { fontSize = 15 };
+            var keySt = new GUIStyle(small) { fontSize = 13, normal = { textColor = new Color(Gold.r, Gold.g, Gold.b, 0.9f) } };
+            float bodyH = bodySt.CalcHeight(new GUIContent(c.body), inner);
+            float keyH = string.IsNullOrEmpty(c.keys) ? 0f : keySt.CalcHeight(new GUIContent(c.keys), inner) + 6f;
+            float h = 18f + 18f + 30f + bodyH + 6f + keyH + 26f;
+            float age = InfoCards.CurrentAge;
+            float slide = Mathf.Clamp01(age / 0.25f);
+            float fade = Mathf.Clamp01((InfoCards.Duration - age) / 0.6f);
+            float x = 14f - (1f - slide) * (w + 20f);
+            float y = Mathf.Max(partyRect.yMax + 14f, H * 0.36f);
+            if (y + h > H - 150f) y = Mathf.Max(80f, H - 150f - h);
+            cardRect = new Rect(x, y, w, h);
+
+            Color prev = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, fade);
+            GUI.DrawTexture(cardRect, Tex(new Color(0.05f, 0.07f, 0.11f, 0.92f)));
+            Color cat = InfoCards.CategoryColor(c.category);
+            GUI.DrawTexture(new Rect(x, y, 5f, h), Tex(cat));
+            float cx = x + 20f, cy = y + 12f;
+            GUI.Label(new Rect(cx, cy, inner, 18f), InfoCards.CategoryLabel(c.category), new GUIStyle(small) { fontSize = 11, fontStyle = FontStyle.Bold, normal = { textColor = cat } });
+            cy += 18f;
+            GUI.Label(new Rect(cx, cy, inner, 28f), c.title, titleSt);
+            cy += 30f;
+            GUI.Label(new Rect(cx, cy, inner, bodyH), c.body, bodySt);
+            cy += bodyH + 6f;
+            if (keyH > 0f) GUI.Label(new Rect(cx, cy, inner, keyH), c.keys, keySt);
+            // süre çubuğu ve kapatma satırı
+            GUI.DrawTexture(new Rect(x + 5f, y + h - 3f, (w - 5f) * Mathf.Clamp01(1f - age / InfoCards.Duration), 3f), Tex(new Color(cat.r, cat.g, cat.b, 0.6f)));
+            GUI.Label(new Rect(cx, y + h - 22f, inner, 18f), "Enter / tık: anladım   ·   J: bilgi defteri   ·   I: kartları kapat",
+                      new GUIStyle(small) { fontSize = 11, alignment = TextAnchor.MiddleRight, normal = { textColor = new Color(0.7f, 0.68f, 0.62f) } });
+            GUI.color = prev;
+            if (Event.current.type == EventType.MouseDown && cardRect.Contains(Event.current.mousePosition)) { InfoCards.Dismiss(); Event.current.Use(); }
+        }
+
+        Vector2 journalScroll;
+        void DrawJournal(float W, float H)
+        {
+            journalRect = new Rect(W * 0.5f - 360f, H * 0.5f - 300f, 720f, 600f);
+            GUI.Box(journalRect, GUIContent.none, box);
+            GUILayout.BeginArea(new Rect(journalRect.x + 20f, journalRect.y + 14f, journalRect.width - 40f, journalRect.height - 28f));
+            GUILayout.Label("Bilgi Defteri", big);
+            GUILayout.Label(InfoCards.Journal.Count == 0 ? "Henüz kart yok." : "Görülen kartlar (" + InfoCards.Journal.Count + ") · J / Esc: kapat · I: kartlar " + (InfoCards.Enabled ? "açık" : "kapalı"), small);
+            journalScroll = GUILayout.BeginScrollView(journalScroll);
+            for (int i = InfoCards.Journal.Count - 1; i >= 0; i--)
+            {
+                var c = InfoCards.Journal[i];
+                GUILayout.Space(8f);
+                GUILayout.Label(InfoCards.CategoryLabel(c.category) + " · " + c.title, new GUIStyle(label) { fontStyle = FontStyle.Bold, normal = { textColor = InfoCards.CategoryColor(c.category) } });
+                GUILayout.Label(c.body, label);
+                if (!string.IsNullOrEmpty(c.keys)) GUILayout.Label(c.keys, new GUIStyle(small) { normal = { textColor = Gold } });
+            }
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
         /// <summary>İmleç bir muhafızın üstündeyken: tür, kişilik, ne yaptığı.</summary>
         void DrawEnemyCard(GameManager gm)
         {
@@ -280,7 +358,7 @@ namespace IstanbulGolgeleri
 
         void DrawHelp(float W, float H)
         {
-            Rect r = new Rect(W * 0.5f - 360f, H * 0.5f - 320f, 720f, 640f);
+            float hh = Mathf.Min(760f, H - 30f); Rect r = new Rect(W * 0.5f - 380f, H * 0.5f - hh * 0.5f, 760f, hh);
             GUI.Box(r, GUIContent.none, box);
             GUILayout.BeginArea(new Rect(r.x + 20f, r.y + 14f, r.width - 40f, r.height - 28f));
             GUILayout.Label("Kontroller", big);
@@ -289,7 +367,8 @@ namespace IstanbulGolgeleri
                 "1 / 2 / 3: Haldun / Leyla / Hilmi (iki kez bas: kamerayı odakla) · Tab: sıradaki",
                 "Sol tık: yürü / etkileşim / ceset al · Shift + sol tık: koş (gürültülü)",
                 "A / S / D: seçili karakterin yetenekleri · Sağ tık / Esc: iptal",
-                "C: çömel · E: ceset taşı / bırak · Space: Plan Modu",
+                "C: çömel · E: ceset taşı / bırak · T: baygını bağla · Space: Plan Modu",
+                "J: bilgi defteri · I: bilgi kartlarını aç / kapat · Enter: kartı kapat",
                 "F5 / K: kayıt · F9 / L: yükle · V: koniler · H: yardım",
                 "Kamera: ok tuşları / ekran kenarı / orta tuş · Z / X: döndür · tekerlek: yakınlaştır · G: odakla",
                 "",
@@ -304,9 +383,12 @@ namespace IstanbulGolgeleri
                 "Fark edilirsen muhafız bağırır, yakındakiler gelir ve biri ÇANA koşar. Çan çalarsa bütün liman alarmda: koşucuyu durdur ya da ipi önceden kes.",
                 "Subay ara ara yoklama yapar: etkisiz hâle getirdiklerin aranır. Subayı indirirsen yoklama olmaz.",
                 "Fener ışığında çömelmek seni gizlemez. Feneri söndürebilirsin, gören muhafız yakmaya gelir.",
-                "İmleci muhafızın üstüne getir: kişiliğini ve ne yaptığını gör (Tembel, Dikkatli, Korkak, Cesur, Meraklı)."
+                "İmleci muhafızın üstüne getir: kişiliğini ve ne yaptığını gör (Tembel, Dikkatli, Korkak, Cesur, Meraklı).",
+                "Bağlam hamleleri: arkadan hızlı, çömelerek sessiz, çuvaldan pusu, su kenarında suya çek, önden yavaş ve gürültülü.",
+                "Kazalar: vinçteki sandık, varil yığını, gevşetilebilen iskele tahtası (tuzak)."
             };
-            foreach (var s in rows) GUILayout.Label(s, label);
+            var helpSt = new GUIStyle(label) { fontSize = 13 };
+            foreach (var s in rows) GUILayout.Label(s, helpSt);
             GUILayout.EndArea();
         }
 

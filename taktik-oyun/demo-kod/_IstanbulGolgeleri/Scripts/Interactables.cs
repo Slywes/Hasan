@@ -16,6 +16,8 @@ namespace IstanbulGolgeleri
         public virtual bool CanUse(PlayerUnit u) => true;
         public abstract void Use(PlayerUnit u);
         public virtual bool StateFlag { get => false; set { } }
+        /// <summary>İkiden fazla durumu olan nesneler için (kayıt). Varsayılan: StateFlag.</summary>
+        public virtual int StateValue { get => StateFlag ? 1 : 0; set => StateFlag = value != 0; }
 
         protected virtual void OnEnable() { if (GameManager.Instance != null && !GameManager.Instance.Interactables.Contains(this)) GameManager.Instance.Interactables.Add(this); }
         protected virtual void OnDisable() { if (GameManager.Instance != null) GameManager.Instance.Interactables.Remove(this); }

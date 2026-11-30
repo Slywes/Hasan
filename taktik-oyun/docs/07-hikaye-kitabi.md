@@ -287,7 +287,7 @@
 ### Oynanış: "Rıhtım" (Haldun · yapay zekâ kontrollü Selim)
 **Durum:** 04.31. Baskına 29 dakika var. Son tüfek sandıkları Yorgo'nun motorlu kayığına yüklenmeli ve hamallar dağıtılmalı. Rıhtımda erken gelen bir keşif devriyesi ve fenerli liman bekçileri var.
 **Zaman:** Liman saat kulesi her beş dakikada bir çalar. Bu katı bir süre sınırı değildir, hikâyenin ritmini verir: her çanla devriyeler biraz daha artar.
-**Öğretim felsefesi:** Her bölüm **tek bir yeni şey** öğretir. Öğretim yazıyla değil Çavuş Hasan'ın ve Selim'in fısıltılarıyla yapılır (*"Yüzbaşım, fenerin ışığına girme"*). İsteyen oyuncu için ekran ipuçları ayrıca açılabilir.
+**Öğretim felsefesi:** Her bölüm **tek bir yeni şey** öğretir. İki kanal birlikte çalışır: Çavuş Hasan'ın ve Selim'in fısıltıları "ne yapmalı" der (*"Yüzbaşım, fenerin ışığına girme"*), ekranın sol ortasında beliren **orta boy bilgi kartları** "nasıl çalışır" der (kural, rakam, tuş). Kartlar ayarlardan kapatılabilir. Adım adım tasarım: `13-ogretici-tasarimi.md`.
 
 | # | Bölüm | Öğretilen | Hikâye anı |
 |---|---|---|---|

@@ -1,6 +1,29 @@
-# Demo Prototip v0.3: "Rıhtım Testi · Yaşayan Muhafızlar"
+# Demo Prototip v0.4: "Rıhtım Testi · Bağlam ve Kaza"
 
-Gri kutu test haritası. v0.2'deki üç karakterli oynanışın üstüne muhafız yapay zekâsı genişletildi. Muhafızlar artık birbirleriyle haberleşiyor, alarm çanına koşuyor, yoklama yapıyor, her birinin bir kişiliği var. Haritadaki fenerler oyunu değiştiriyor.
+Gri kutu test haritası. v0.3'teki yaşayan muhafızların üstüne **bilgi kartları**, **bağlam hamleleri**, **bağlama** ve **iki yeni kaza** eklendi.
+
+**v0.4'te yeni:**
+- **Bilgi kartları:** yeni bir şeyle ilk karşılaştığında ekranın **sol ortasında orta boy bir kart** belirir. Kartta kategori (YENİ SİSTEM / MUHAFIZ / ÇEVRE), başlık, kısa kural ve tuşlar yazar. Oyun durmaz. Enter ya da tıklayınca kapanır, kendiliğinden 14 sn sonra solar. Haritada 19 kart var: başlangıç, koni, fark edilmek, fener, kişilikler, subay, bağlam hamleleri, ceset, bağlama, pusu, kaza, tuzak, kilitli kapı, çan, koşucu, yoklama, arama, kayıt, Plan Modu. Ayrıntılı tasarım: `docs/13-ogretici-tasarimi.md`.
+- **Bilgi defteri (J):** görülen bütün kartlar burada kalır. **I** kartları açar / kapatır.
+- **Bağlam hamleleri:** yakın dövüşün nereden yapıldığı süreyi, sesi ve sonucu değiştirir. Hedeflerken ipucunda bağlam yazar:
+
+| Bağlam | Nasıl | Etkisi |
+|---|---|---|
+| **Arkadan** | Muhafızın sırtından | %15 daha hızlı, biraz daha sessiz |
+| **Alçaktan** | Arkadan ve çömelmiş | Sesi yarıya iner |
+| **Pusu** | Çuval yığınının içinde çömelmişken yanından geçene | %30 daha hızlı, sessiz, saldırırken görünmezsin, ceset **çuvalın içine çekilir** |
+| **Suya çek** | Muhafız su kenarındayken (öldürücü yeteneklerle) | Ceset suya çekilir, iz kalmaz |
+| **Kör muhafız** | Kolonyayla kör edilmişken | %30 daha hızlı |
+| **Önden** | Muhafızın yüzüne doğru | %35 daha yavaş ve çok daha gürültülü |
+
+- **Bağlama (T):** baygın muhafızı bağla (1,8 sn). Ayılsa da kımıldayamaz. Ama bulunursa alarm verilir ve yoklamada eksik sayılır. Alt çubukta "Bağla" düğmesi de var.
+- **Varil yığını (kaza):** rıhtımın ortasında, takozu çekince variller güneye yuvarlanır ve orta devriyenin (m5) şeridini ezer. Zamanlama önemli.
+- **İskele tuzağı (kaza):** iskelenin batı kenarındaki tahtayı gevşet (2 sn). Üstünden geçen ilk muhafız suya düşer ve kaybolur. Ceset kalmaz ama yoklamada eksik sayılır.
+- **İskele nöbetçisi (m6, Cesur)** artık iskelenin batı kenarında bir uçtan öbür uca devriye geziyor: tuzağın üstünden geçer ve su kenarında yürüdüğü için **suya çekilebilir**.
+
+---
+
+## v0.3: "Yaşayan Muhafızlar"
 
 **Derleme durumu:** Unity 6.3 LTS (6000.3.29f1) kütüphaneleriyle derlendi: eski Input Manager, yeni Input System ve editör aracı için **0 hata, 0 uyarı**. Ek paket gerekmez.
 
@@ -39,6 +62,14 @@ Gri kutu test haritası. v0.2'deki üç karakterli oynanışın üstüne muhafı
 ## Görev
 Depodaki **sevk defterini** al ve **üç kişi birlikte** iskelenin ucundaki **yeşil çıkış alanına** ulaşın.
 
+## v0.4'te denenecekler
+- **Pusu:** çuval yığınının içinde çömel, devriye yanından geçerken kancayla saldır. Ceset çuvalın içinde kalır.
+- **Suya çek:** iskele devriyesine (m6) su tarafından yaklaş, ceset suya gider.
+- **Tuzak:** iskele tahtasını gevşet, devriyenin üstünden geçmesini bekle.
+- **Varil:** orta devriye (m5) varil şeridine gelince takozu çek. m5 Korkak olduğu için onu ilk indirmek de işine yarar.
+- **Bağla ve unut:** bayıltıp bağla, sonra saklamayı unutma: bulunursa yine alarm.
+- **Önden saldırmayı dene:** ne kadar gürültülü olduğunu gör.
+
 ## Kontroller
 | Tuş | İşlev |
 |---|---|
@@ -47,6 +78,8 @@ Depodaki **sevk defterini** al ve **üç kişi birlikte** iskelenin ucundaki **y
 | Shift + sol tık | Koş (ayak sesi çıkarır!) |
 | A / S / D | Seçili karakterin yetenekleri (hedefe tıkla; Nara için tuşa ikinci kez bas) |
 | C | Çömel / kalk |
+| T | Yakındaki baygın muhafızı bağla |
+| J · I · Enter | Bilgi defteri · kartları aç / kapat · kartı kapat |
 | E | Ceset taşı / bırak (Haldun 2, diğerleri 1) |
 | Space | **Plan Modu**: zaman durur, her karaktere bir emir, Space ile hepsi aynı anda |
 | F5 / K · F9 / L | Hızlı kayıt / hızlı yükle |
@@ -83,11 +116,14 @@ Depodaki **sevk defterini** al ve **üç kişi birlikte** iskelenin ucundaki **y
 - **Depo:** içeri girince çatı kaybolur. İçeride bir muhafız ve görev eşyası var.
 
 ## Geri bildirim için sorular
-1. Koşucu ve çan sistemi heyecanlı mı, yoksa cezalandırıcı mı hissettiriyor? Koşucuyu durdurmak için yeterli zaman var mı?
-2. Yoklama sayacı baskı yaratıyor mu? 100 saniye az mı, çok mu?
-3. Kişilikler bilgi kartından anlaşılıyor mu? Oyun içinde farklı davrandıklarını fark ettin mi?
-4. Fener ışığı kuralı (ışıkta çömelmek gizlemez) anlaşılır mı?
-5. Koniler ve çizgili bölge anlaşılır mı?
-6. Sarı dolum ve ağır çekim adil hissettiriyor mu?
-7. Hangi çözüm en eğlenceliydi, hangisi sıkıcıydı?
-8. Takıldığın ya da hata gördüğün bir yer oldu mu? (Konsol hatalarını kopyala)
+1. Bilgi kartlarının boyutu ve yeri iyi mi? Okumaya vakit oluyor mu, oyunu kapatıyor mu?
+2. Bağlam hamleleri ipucunda anlaşılıyor mu? Pusu ve suya çekme tatmin edici mi?
+3. Yeni kazalar (varil, tuzak) bulunabiliyor ve zamanlanabiliyor mu?
+4. Koşucu ve çan sistemi heyecanlı mı, yoksa cezalandırıcı mı hissettiriyor? Koşucuyu durdurmak için yeterli zaman var mı?
+5. Yoklama sayacı baskı yaratıyor mu? 100 saniye az mı, çok mu?
+6. Kişilikler bilgi kartından anlaşılıyor mu? Oyun içinde farklı davrandıklarını fark ettin mi?
+7. Fener ışığı kuralı (ışıkta çömelmek gizlemez) anlaşılır mı?
+8. Koniler ve çizgili bölge anlaşılır mı?
+9. Sarı dolum ve ağır çekim adil hissettiriyor mu?
+10. Hangi çözüm en eğlenceliydi, hangisi sıkıcıydı?
+11. Takıldığın ya da hata gördüğün bir yer oldu mu? (Konsol hatalarını kopyala)

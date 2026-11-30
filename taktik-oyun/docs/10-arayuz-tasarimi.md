@@ -56,6 +56,9 @@
 3. **Sivil bölge göstergesi:** Karakter sivil bölgedeyken portrenin kenarında bir işaret ve şüpheli hareket yapınca uyarı.
 4. **Yoklama sayacı:** Yoklama yapılan bölgelerde, bir sonraki yoklamaya kalan süreyi gösteren küçük bir saat.
 5. **Ses seviyesi göstergesi:** Seçili yeteneğin ne kadar ses çıkaracağı, hedefleme sırasında dünyada halka olarak ve çubukta küçük bir simgeyle.
+6. **Bilgi kartları:** Öğretici ve yeni sistem anlarında ekranın **sol ortasında**, orta boyda (ekran genişliğinin ~%30'u, 400–540 px) bir kart: kategori etiketi, altın başlık, en fazla üç cümle, tuş satırı. Oyunu durdurmaz, Enter ile ya da 14 sn sonra kapanır, görülen kartlar bilgi defterinde (J) kalır. Ayrıntı: `13-ogretici-tasarimi.md`.
+7. **Muhafız bilgi kartı:** İmleç bir muhafızın üstüne gelince türü, kişiliği ve şu an ne yaptığı küçük bir kartta görünür. Baş üstünde durum işaretleri (?, !, ÇAN!, ayılma sayacı).
+8. **Bağlam etiketi:** Bir muhafızı hedeflerken saldırının bağlamı ipucunda yazar: Arkadan · Alçaktan · Pusu · Suya çek · Önden (yavaş ve gürültülü).
 
 ---
 

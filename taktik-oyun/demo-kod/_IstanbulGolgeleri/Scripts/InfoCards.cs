@@ -1,0 +1,233 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace IstanbulGolgeleri
+{
+    public enum CardCategory { YeniSistem, Muhafiz, Cevre, Karakter, Ipucu }
+
+    /// <summary>
+    /// Bilgi kartları (13-ogretici-tasarimi.md): ekranın sol ortasında orta boy kart.
+    /// Oyunu durdurmaz, Enter / tık ile ya da 14 sn sonra kapanır. Her kart bir kez çıkar, sonra bilgi defterinde (J) kalır.
+    /// </summary>
+    public static class InfoCards
+    {
+        public class Card
+        {
+            public string id, title, body, keys;
+            public CardCategory category;
+        }
+
+        public const float Duration = 14f;
+        public static bool Enabled = true;
+
+        static readonly List<Card> catalog = new List<Card>();
+        static readonly Dictionary<string, Card> byId = new Dictionary<string, Card>();
+        static readonly HashSet<string> seen = new HashSet<string>();      // oturum boyunca (yeniden başlatmada tekrar çıkmaz)
+        static readonly List<Card> queue = new List<Card>();
+        public static readonly List<Card> Journal = new List<Card>();
+
+        public static Card Current { get; private set; }
+        public static float CurrentAge { get; private set; }
+        public static bool HasNewInJournal { get; set; }
+
+        static InfoCards()
+        {
+            Add("baslangic", CardCategory.YeniSistem, "Rıhtım Testi",
+                "Depodaki sevk defterini al ve üç kişi birlikte iskeledeki yeşil alana ulaşın. Karakterleri 1, 2, 3 ile seç. Bütün kontroller H tuşunda.",
+                "1 / 2 / 3: karakter · Sol tık: yürü · H: yardım");
+            Add("koni", CardCategory.YeniSistem, "Görüş konisi",
+                "Muhafız konisinin içindekileri görür. Düz bölgede herkes görünür. 6 m'den sonraki çizgili bölgede çömelen görünmez. Sandık ve duvar görüşü keser.",
+                "V: bütün konileri göster · C: çömel");
+            Add("fark", CardCategory.YeniSistem, "Fark edilmek",
+                "Konide görünürsen sarı bir dolum sana doğru ilerler. Sana ulaşırsa muhafız bağırır. Zaman yavaşlar: hemen konidan çık ya da siper al.",
+                "");
+            Add("kayit", CardCategory.YeniSistem, "Hızlı kayıt",
+                "Her riskli hamleden önce kaydet. Üst çubuk son kaydından bu yana geçen süreyi gösterir.",
+                "F5 / K: kaydet · F9 / L: yükle");
+            Add("plan", CardCategory.YeniSistem, "Plan Modu",
+                "Space zamanı durdurur. Her karaktere bir emir ver, Space'e tekrar basınca hepsi aynı anda başlar. Birbirini gören muhafızları böyle indirirsin.",
+                "Space: plan / uygula · 1 / 2 / 3: karakter · Sağ tık: emri sil");
+            Add("fener", CardCategory.Cevre, "Fener ışığı",
+                "Sarı ışık halkasında çömelmek seni gizlemez ve daha hızlı fark edilirsin. Sandık arkasında çömelmek ışıkta da gizler. Feneri söndürebilirsin: gören muhafız yakmaya gelir.",
+                "Fenere tıkla: söndür");
+            Add("kisilik", CardCategory.Muhafiz, "Muhafız kişilikleri",
+                "Her muhafızın bir kişiliği var: Tembel, Dikkatli, Meraklı, Korkak, Cesur. İmleci üstüne getirince kartında ne yapacağı yazar. Planını buna göre kur.",
+                "İmleç muhafızın üstünde: bilgi kartı");
+            Add("subay", CardCategory.Muhafiz, "Subay",
+                "Siyah üniformalı, altın şeritli. Naraya ve çalar saate kanmaz, sadece başını çevirir. Kapış ve tüfek işlemez, Haldun'un kancası gerekir. Yoklamayı o yapar.",
+                "");
+            Add("baglam", CardCategory.YeniSistem, "Bağlam hamleleri",
+                "Saldırının nereden yapıldığı önemli. Arkadan: hızlı. Arkadan çömelerek: sessiz. Çuvalın içinden: pusu, ceset çuvala çekilir. Su kenarında: suya çekilir. Önden: yavaş ve gürültülü.",
+                "İpucunda bağlam yazar");
+            Add("ceset", CardCategory.YeniSistem, "Cesetler",
+                "Görünen bir ceset alarm sebebidir. Cesedi taşı ve çuvala, boş sandığa ya da suya bırak. Haldun iki ceset taşır.",
+                "Cesede tıkla: al · E: bırak");
+            Add("bagla", CardCategory.YeniSistem, "Bağlamak",
+                "Bayılan muhafız 45 sn sonra ayılır. Bağlarsan ayılsa da kımıldayamaz. Ama bulunursa yine alarm verilir ve yoklamada eksik sayılır.",
+                "T: yakındaki baygını bağla");
+            Add("pusu", CardCategory.Cevre, "Pusu",
+                "Çuval yığınının içinde çömelen görünmez. Yanından geçen muhafıza buradan saldırırsan pusu olur: hızlı, sessiz ve ceset çuvalın içine çekilir. Ama alarmda arayan muhafız dibine kadar gelirse seni bulur.",
+                "");
+            Add("kaza", CardCategory.Cevre, "Kazalar",
+                "Bazı nesneler kaza için kullanılabilir: vinçteki sandık, varil yığını, gevşek iskele tahtası. Kazada ölen alarm vermez, bulanlar sadece araştırır. Doğru anı bekle.",
+                "Nesneye tıkla: kullan");
+            Add("tuzak", CardCategory.Cevre, "Tuzak kazası",
+                "Gevşetilen iskele tahtası bir tuzaktır: üstünden geçen ilk muhafız suya düşer ve kaybolur. Ceset kalmaz, ama yoklamada eksik sayılır.",
+                "");
+            Add("kilit", CardCategory.Cevre, "Kilitli kapı",
+                "Kilitli kapıları sadece Hilmi'nin maymuncuğu açar. Arka kapılar nöbetçilerin görmediği yollar açar.",
+                "Hilmi: D Maymuncuk");
+            Add("can", CardCategory.Muhafiz, "Alarm çanı",
+                "Fark edilirsen muhafız önce bağırır, sadece duyanlar gelir. Biri çana koşar: çan çalarsa bütün liman alarma geçer. Çanın ipini önceden kesebilirsin.",
+                "Çana tıkla: ipi kes");
+            Add("kosucu", CardCategory.Muhafiz, "Koşucu!",
+                "Bir muhafız çana koşuyor. Çalmadan durdur: tüfek, pusu ya da önünü kes.",
+                "");
+            Add("yoklama", CardCategory.Muhafiz, "Yoklama",
+                "Subay ara ara yoklama yapar. Etkisiz hâle getirdiğin ama bulunmamış muhafızlar eksik sayılır ve aranır. Subayı indirirsen yoklama olmaz. Sayaç sağ üstte.",
+                "");
+            Add("arama", CardCategory.Muhafiz, "Alarm ve arama",
+                "Alarmda muhafızlar son görüldüğün yerin çevresini paylaşarak arar: çuvallara ve sandıklara da bakarlar. Uzaklaş, siper al, alarm sönene kadar bekle.",
+                "");
+        }
+
+        static void Add(string id, CardCategory cat, string title, string body, string keys)
+        {
+            var c = new Card { id = id, category = cat, title = title, body = body, keys = keys };
+            catalog.Add(c); byId[id] = c;
+        }
+
+        public static string CategoryLabel(CardCategory c)
+        {
+            switch (c)
+            {
+                case CardCategory.Muhafiz: return "MUHAFIZ";
+                case CardCategory.Cevre: return "ÇEVRE";
+                case CardCategory.Karakter: return "KARAKTER";
+                case CardCategory.Ipucu: return "İPUCU";
+                default: return "YENİ SİSTEM";
+            }
+        }
+
+        public static Color CategoryColor(CardCategory c)
+        {
+            switch (c)
+            {
+                case CardCategory.Muhafiz: return new Color(0.95f, 0.45f, 0.38f);
+                case CardCategory.Cevre: return new Color(0.5f, 0.85f, 0.55f);
+                case CardCategory.Karakter: return new Color(0.75f, 0.6f, 1f);
+                case CardCategory.Ipucu: return new Color(0.55f, 0.75f, 1f);
+                default: return new Color(0.95f, 0.72f, 0.29f);
+            }
+        }
+
+        public static bool Seen(string id) => seen.Contains(id);
+
+        /// <summary>Kartı göster (daha önce görülmediyse). Kapalıyken de deftere yazılır.</summary>
+        public static void Show(string id)
+        {
+            Card c;
+            if (!byId.TryGetValue(id, out c) || seen.Contains(id)) return;
+            seen.Add(id);
+            Journal.Add(c);
+            HasNewInJournal = true;
+            if (!Enabled) return;
+            queue.Add(c);
+            while (queue.Count > 3) queue.RemoveAt(0); // birikenler sadece defterde kalır
+        }
+
+        public static void Dismiss() { Current = null; CurrentAge = 0f; }
+
+        /// <summary>Kare başına bir kez çağrılır (TutorialHints.Update).</summary>
+        public static void Tick(bool paused)
+        {
+            if (Current == null)
+            {
+                if (queue.Count == 0) return;
+                Current = queue[0]; queue.RemoveAt(0); CurrentAge = 0f;
+                return;
+            }
+            if (!paused) CurrentAge += Time.unscaledDeltaTime;
+            if (CurrentAge >= Duration) Dismiss();
+        }
+
+        public static void ToggleEnabled()
+        {
+            Enabled = !Enabled;
+            if (!Enabled) { queue.Clear(); Dismiss(); }
+        }
+    }
+
+    /// <summary>
+    /// Demo haritası için bağlama duyarlı kart tetikleri. Prologda bunun yerini öğretici yöneticisi alacak.
+    /// </summary>
+    public class TutorialHints : MonoBehaviour
+    {
+        public PlayerController controller;
+        float t, check;
+
+        void Update()
+        {
+            var gm = GameManager.Instance;
+            if (gm == null || controller == null) return;
+            InfoCards.Tick(gm.PlanMode || gm.GameOver || gm.Victory); // kare başına bir kez (OnGUI karede birkaç kez çağrılır)
+            t += Time.unscaledDeltaTime;
+            check -= Time.unscaledDeltaTime;
+            if (check > 0f) return;
+            check = 0.25f;
+
+            if (t > 1.5f) InfoCards.Show("baslangic");
+            if (t > 8f) InfoCards.Show("koni");
+            if (t > 70f) InfoCards.Show("kayit");
+            if (t > 120f) InfoCards.Show("plan");
+
+            foreach (var e in gm.Enemies)
+                if (e != null && e.IsDetectingPlayer) { InfoCards.Show("fark"); break; }
+
+            foreach (var p in gm.Players)
+            {
+                if (p == null || p.IsDead) continue;
+                Vector3 pp = p.transform.position;
+                if (Lamp.IsLitAt(pp)) InfoCards.Show("fener");
+                if (gm.Bell != null && Flat(pp, gm.Bell.transform.position) < 9f) InfoCards.Show("can");
+                foreach (var it in gm.Interactables)
+                {
+                    if (it == null || !it.CanUse(p)) continue;
+                    float d = Flat(pp, it.InteractPosition);
+                    if (d > 7f) continue;
+                    if (it is HangingCrate || it is RollingBarrels) InfoCards.Show("kaza");
+                    else if (it is TrapPlank) { InfoCards.Show("kaza"); InfoCards.Show("tuzak"); }
+                }
+                if (HidingSpot.IsInsideConcealment(pp) && p.Crouched)
+                {
+                    foreach (var e in gm.Enemies)
+                        if (e != null && !e.IsDown && Flat(pp, e.transform.position) < 7f) { InfoCards.Show("pusu"); break; }
+                }
+            }
+
+            var he = controller.HoverEnemy;
+            if (he != null)
+            {
+                InfoCards.Show("kisilik");
+                if (he.elite) InfoCards.Show("subay");
+                var def = controller.Selected != null && controller.TargetingAbility >= 0 && controller.TargetingAbility < controller.Selected.abilities.Count
+                    ? controller.Selected.abilities[controller.TargetingAbility] : null;
+                if (def != null && (def.kind == AbilityKind.MeleeLethal || def.kind == AbilityKind.MeleeKnockout)) InfoCards.Show("baglam");
+            }
+            if (controller.HoverInteractable is LockedDoor ld && ld.IsLocked) InfoCards.Show("kilit");
+
+            foreach (var e in gm.Enemies)
+            {
+                if (e == null || !e.IsDown || e.Sunk) continue;
+                InfoCards.Show("ceset");
+                if (e.IsUnconscious && !e.Tied) InfoCards.Show("bagla");
+            }
+
+            if (gm.Runner != null) InfoCards.Show("kosucu");
+            if (gm.AlarmActive) InfoCards.Show("arama");
+            if (gm.Officer != null && !gm.AlarmActive && gm.RollCallTimer < 25f) InfoCards.Show("yoklama");
+        }
+
+        static float Flat(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }
+    }
+}

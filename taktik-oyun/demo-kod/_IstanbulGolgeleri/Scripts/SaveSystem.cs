@@ -40,6 +40,7 @@ namespace IstanbulGolgeleri
         public string relightLamp;
         public float ringTimer;
         public float lookTotal;
+        public bool tied;
     }
 
     [Serializable]
@@ -47,6 +48,7 @@ namespace IstanbulGolgeleri
     {
         public string id;
         public bool flag;
+        public int value = -1;
     }
 
     [Serializable]
@@ -94,7 +96,7 @@ namespace IstanbulGolgeleri
             foreach (var e in gm.Enemies) if (e != null) d.enemies.Add(e.Capture());
             foreach (var c in UnityEngine.Object.FindObjectsByType<AlarmClock>(FindObjectsSortMode.None)) d.clocks.Add(c.Capture());
             foreach (var it in UnityEngine.Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                d.interactables.Add(new InteractableSave { id = it.id, flag = it.StateFlag });
+                d.interactables.Add(new InteractableSave { id = it.id, flag = it.StateFlag, value = it.StateValue });
             return JsonUtility.ToJson(d);
         }
 
@@ -109,7 +111,7 @@ namespace IstanbulGolgeleri
             var items0 = UnityEngine.Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (var s in d.interactables)
                 foreach (var it in items0)
-                    if (it.id == s.id) { it.StateFlag = s.flag; break; }
+                    if (it.id == s.id) { if (s.value >= 0) it.StateValue = s.value; else it.StateFlag = s.flag; break; }
 
             // Önce muhafızlar (taşınan cesetler oyuncuya sonra bağlanır)
             var enemies = UnityEngine.Object.FindObjectsByType<Enemy>(FindObjectsInactive.Include, FindObjectsSortMode.None);

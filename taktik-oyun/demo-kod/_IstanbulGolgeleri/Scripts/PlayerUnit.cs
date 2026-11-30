@@ -51,7 +51,10 @@ namespace IstanbulGolgeleri
         }
     }
 
-    public enum OrderType { None, Move, Ability, Interact, PickUp }
+    public enum OrderType { None, Move, Ability, Interact, PickUp, TieUp }
+
+    /// <summary>Yakın dövüş saldırısının bağlamı: süreyi, sesi ve sonucu değiştirir.</summary>
+    public enum TakedownContext { Standard, Behind, LowBehind, Ambush, WaterEdge, Front, Blind }
 
     /// <summary>Bir emir. Plan Modu'nda kuyruğa alınır, normal oyunda hemen uygulanır.</summary>
     public struct Order
@@ -67,6 +70,7 @@ namespace IstanbulGolgeleri
         public static Order Use(int ability, Enemy target, Vector3 point, Interactable it) => new Order { type = OrderType.Ability, ability = ability, target = target, point = point, interactable = it };
         public static Order InteractWith(Interactable i) => new Order { type = OrderType.Interact, interactable = i };
         public static Order PickUpBody(Enemy e) => new Order { type = OrderType.PickUp, target = e };
+        public static Order TieUpBody(Enemy e) => new Order { type = OrderType.TieUp, target = e };
     }
 
     /// <summary>
@@ -186,6 +190,81 @@ namespace IstanbulGolgeleri
             }
         }
 
+        // ---------------- Bağlam hamleleri ----------------
+        /// <summary>
+        /// Saldırı nereden yapılıyor? from: saldırının yapılacağı konum (önizlemede tahmini yaklaşma noktası).
+        /// Pusu: çuval yığınında çömelmişken yanından geçene. Suya çek: hedef su kenarındayken (öldürücü).
+        /// Arkadan / alçaktan: hedefin sırtından. Önden: hedefin yüzüne doğru (yavaş, gürültülü).
+        /// </summary>
+        public TakedownContext ContextFor(AbilityDef a, Enemy t, Vector3 from)
+        {
+            if (t == null) return TakedownContext.Standard;
+            if (Crouched && HidingSpot.ConcealmentAt(from) != null && FlatBetween(from, t.transform.position) <= a.range + 0.7f) return TakedownContext.Ambush;
+            Vector3 wp;
+            if (a.kind == AbilityKind.MeleeLethal && HidingSpot.NearWater(t.transform.position, 1.3f, out wp)) return TakedownContext.WaterEdge;
+            if (t.IsBlind) return TakedownContext.Blind;
+            Vector3 toMe = from - t.transform.position; toMe.y = 0f;
+            Vector3 fwd = t.transform.forward; fwd.y = 0f;
+            float ang = toMe.sqrMagnitude < 0.01f ? 180f : Vector3.Angle(fwd, toMe);
+            if (ang > 110f) return Crouched ? TakedownContext.LowBehind : TakedownContext.Behind;
+            if (ang < 60f && !t.InCombat) return TakedownContext.Front;
+            return TakedownContext.Standard;
+        }
+
+        /// <summary>Önizleme için: karakter hedefe kendi tarafından yaklaşır.</summary>
+        public TakedownContext PreviewContext(AbilityDef a, Enemy t)
+        {
+            if (t == null) return TakedownContext.Standard;
+            Vector3 tp = t.transform.position;
+            Vector3 from = transform.position;
+            float d = FlatBetween(from, tp);
+            bool ambushReach = Crouched && HidingSpot.ConcealmentAt(from) != null && d <= a.range + 0.7f;
+            if (!ambushReach && d > a.range)
+            {
+                Vector3 dir = from - tp; dir.y = 0f;
+                from = tp + dir.normalized * a.range;
+            }
+            return ContextFor(a, t, from);
+        }
+
+        public static string ContextName(TakedownContext c)
+        {
+            switch (c)
+            {
+                case TakedownContext.Behind: return "Arkadan (hızlı)";
+                case TakedownContext.LowBehind: return "Alçaktan (sessiz)";
+                case TakedownContext.Ambush: return "Pusu (çuvala çeker)";
+                case TakedownContext.WaterEdge: return "Suya çek (ceset kalmaz)";
+                case TakedownContext.Front: return "Önden (yavaş, gürültülü)";
+                case TakedownContext.Blind: return "Kör muhafız (hızlı)";
+                default: return "Yandan";
+            }
+        }
+
+        static float ContextTime(TakedownContext c)
+        {
+            switch (c)
+            {
+                case TakedownContext.Behind: return 0.85f;
+                case TakedownContext.Ambush: return 0.7f;
+                case TakedownContext.Blind: return 0.7f;
+                case TakedownContext.Front: return 1.35f;
+                default: return 1f;
+            }
+        }
+
+        static float ContextNoise(TakedownContext c)
+        {
+            switch (c)
+            {
+                case TakedownContext.LowBehind: return 0.5f;
+                case TakedownContext.Ambush: return 0.5f;
+                case TakedownContext.Behind: return 0.85f;
+                case TakedownContext.Front: return 1.7f;
+                default: return 1f;
+            }
+        }
+
         public bool ClearShot(Enemy e)
         {
             Vector3 a = transform.position + Vector3.up * 1.4f, b = e.transform.position + Vector3.up * 1.3f;
@@ -285,6 +364,20 @@ namespace IstanbulGolgeleri
                         });
                     });
                     break;
+                case OrderType.TieUp:
+                    UpdateApproach(o.target != null ? o.target.transform.position : transform.position, 1.4f, () =>
+                    {
+                        var t = o.target;
+                        if (t == null || !t.IsDown || !t.IsUnconscious || t.Tied || t.CarriedBy != null) { CurrentOrder = default; return; }
+                        BeginAction(1.8f, false, t.transform.position, () =>
+                        {
+                            if (!t.IsUnconscious || t.Tied || t.CarriedBy != null) return;
+                            t.TieUp();
+                            GameManager.Instance.Push(displayName + " muhafızı bağladı. Artık ayılsa da kımıldayamaz.", ToastKind.Good);
+                            Barks.Say(this, "tie");
+                        });
+                    });
+                    break;
             }
 
             UpdateFootsteps(dt);
@@ -307,12 +400,32 @@ namespace IstanbulGolgeleri
                     {
                         if (CanUse(i, t, Vector3.zero, null) != null) { CurrentOrder = default; return; }
                         bool lethal = a.kind == AbilityKind.MeleeLethal;
-                        BeginAction(a.useTime, true, t.transform.position, () =>
+                        var ctx = ContextFor(a, t, transform.position);
+                        Vector3 hidePos = transform.position;
+                        // Pusuda karakter saklandığı yerden çıkmaz: eylem boyunca görünmez kalır.
+                        BeginAction(a.useTime * ContextTime(ctx), ctx != TakedownContext.Ambush, t.transform.position, () =>
                         {
-                            if (t.IsDown || Flat(t.transform.position) > a.range + 0.7f) return;
+                            if (t.IsDown || Flat(t.transform.position) > a.range + 1.2f) return;
                             if (lethal) t.Kill(false); else t.KnockOut();
                             GameManager.Instance.TakedownCount++;
-                            Noise.Emit(t.transform.position, a.noise, lethal ? NoiseKind.Kill : NoiseKind.Scuffle);
+                            var gm = GameManager.Instance;
+                            Vector3 wp;
+                            if (ctx == TakedownContext.WaterEdge && HidingSpot.NearWater(t.transform.position, 1.6f, out wp))
+                            {
+                                t.DragTo(wp, true);
+                                Noise.Emit(wp, 3f, NoiseKind.Scuffle, true);
+                                gm.Push("Suya çekti: ceset kalmadı.", ToastKind.Good);
+                            }
+                            else
+                            {
+                                Noise.Emit(t.transform.position, a.noise * ContextNoise(ctx), lethal ? NoiseKind.Kill : NoiseKind.Scuffle);
+                                if (ctx == TakedownContext.Ambush)
+                                {
+                                    t.DragTo(hidePos, false);
+                                    gm.Push("Pusu: muhafız çuvalın içine çekildi.", ToastKind.Good);
+                                }
+                                else if (ctx == TakedownContext.Front) gm.Push("Önden saldırı: boğuşma sesi çıktı.", ToastKind.Warn);
+                            }
                             Barks.Say(this, lethal ? "takedown" : "knockout");
                         });
                     });
