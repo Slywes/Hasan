@@ -79,6 +79,7 @@ namespace IstanbulGolgeleri
         public int lampsOut, rollCaught;
         public float dawnLeft = -1f;
         public bool dawnArrived;
+        public List<string> playedScenes = new List<string>();
         public Vector3 reinforcementCenter;
         public List<UnitSave> units = new List<UnitSave>();
         public List<EnemySave> enemies = new List<EnemySave>();
@@ -119,7 +120,7 @@ namespace IstanbulGolgeleri
                 playTime = gm.PlayTime, alarmCount = gm.AlarmCount, takedownCount = gm.TakedownCount,
                 bellRung = gm.BellRung, rollCallTimer = gm.RollCallTimer, rngState = GameRandom.State, scriptStep = gm.ScriptStep,
                 kills = gm.Kills, knockouts = gm.Knockouts, accidents = gm.Accidents, fAbove = gm.FlagOfficerFromAbove, fCharm = gm.FlagCharmTakedown, fTriple = gm.FlagTriple,
-                optionalDone = gm.OptionalDone, lampsOut = gm.LampsOut, rollCaught = gm.RollCallCaught, dawnLeft = gm.DawnLeft, dawnArrived = gm.DawnArrived,
+                optionalDone = gm.OptionalDone, lampsOut = gm.LampsOut, rollCaught = gm.RollCallCaught, dawnLeft = gm.DawnLeft, dawnArrived = gm.DawnArrived, playedScenes = new List<string>(gm.PlayedScenes),
                 reinforcementsSpawned = gm.Reinforcements != null && gm.Reinforcements.Spawned,
                 reinforcementCenter = gm.Reinforcements != null ? gm.Reinforcements.Center : Vector3.zero
             };
@@ -149,6 +150,7 @@ namespace IstanbulGolgeleri
             gm.ApplyStats(d.kills, d.knockouts, d.accidents, d.fAbove, d.fCharm, d.fTriple);
             gm.OptionalDone = d.optionalDone; gm.LampsOut = d.lampsOut; gm.RollCallCaught = d.rollCaught;
             gm.ApplyDawn(d.dawnLeft, d.dawnArrived);
+            gm.PlayedScenes.Clear(); foreach (var ps in d.playedScenes) gm.PlayedScenes.Add(ps);
             if (d.rngState != 0) GameRandom.State = d.rngState;
 
             // Fenerler muhafızlardan önce (feneri yakmaya giden muhafız feneri sahiplenir)

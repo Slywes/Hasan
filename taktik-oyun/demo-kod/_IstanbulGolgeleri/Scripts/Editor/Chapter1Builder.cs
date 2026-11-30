@@ -246,6 +246,28 @@ namespace IstanbulGolgeleri.EditorTools
             dir.dawnPatrolD = new[] { new Vector3(20f, 4f, 30.5f), new Vector3(44f, 4f, 30.5f) };
             dir.karakolCenter = new Vector3(-4f, 0f, 8f); dir.limanCenter = new Vector3(25f, 0f, -5f); dir.plateauCenter = new Vector3(30f, 4f, 40f);
 
+            // Kulak misafiri sahneleri (oyun durmaz, ipucu ve hikâye taşır)
+            var ev1 = sg.AddComponent<Eavesdrop>();
+            ev1.sceneId = "ch1_kulak_kapi"; ev1.guardA = "k5a"; ev1.guardB = "k5b"; ev1.radius = 11f;
+            ev1.lines = new List<StoryLine>
+            {
+                new StoryLine("", "Sabah avludaki cesetleri toplu mezara götürecekler."),
+                new StoryLine("", "Aralarında bir Türk çavuş da var. Rıhtımda kâhyaymış, defterleri yakmaya çalışmış."),
+                new StoryLine("", "Akrabaları gelip sorarsa?"),
+                new StoryLine("", "Kim gelecek? Sokağa çıkma yasağı var. Arka kapıda bir ihtiyar el arabasıyla dolanıp duruyor, çöpçü diye bıraktık."),
+                new StoryLine("", "Subay duymasın. Kapıdan ayrılırsak ikimizi de sürer."),
+            };
+            var ev2 = sg.AddComponent<Eavesdrop>();
+            ev2.sceneId = "ch1_kulak_liman"; ev2.guardA = "k8a"; ev2.guardB = "k8b"; ev2.radius = 10f;
+            ev2.lines = new List<StoryLine>
+            {
+                new StoryLine("", "Çavuş yine sayıyor. Her dakika bir. Biri eksik çıksa bütün gece aranırız."),
+                new StoryLine("", "Defterde kimler var biliyor musun? Galata'dan toplananlar."),
+                new StoryLine("", "Bir de çocuk var. Gazeteci. Mektup taşırken yakalamışlar."),
+                new StoryLine("", "Onu buraya değil, Pera'ya yollamışlar. İrtibat bürosuna."),
+                new StoryLine("", "Pera mı? Orada kimin işi olur ki onunla..."),
+            };
+
             var intro = sg.AddComponent<IntroSequence>();
             intro.rig = camRig.transform; intro.iso = iso; intro.hud = hud; intro.controller = ctrl;
             intro.shots = IntroShots(iso);

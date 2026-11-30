@@ -1,3 +1,23 @@
+# v1.4: Bölümün içinde hikâye
+
+**Chapter 1'i menüden yeniden kur.** Artık hikâye bölümün içinde yaşanıyor. İki tür sahne var:
+
+**1. Oyun içi sahneler** (zaman durur, kamera yaklaşır, siyah şeritler, karakterler konuşur · Space: devam · Esc: geç):
+| Sahne | Ne zaman | Ne olur |
+|---|---|---|
+| **Hasan** | Avludaki naaşa ilk yaklaştığında | Haldun diz çöker. Gazze 1917'den Hasan'ın sesi: "Git, Yüzbaşım... Bu sefer git." Haldun: "Gitmedim, Hasan. Bu sefer kalıyorum." |
+| **Nuri Baba** | Naaşı el arabasına bıraktığında | "Ağır mıydı, evlat?" · "Değildi." · Eyüp'te bir yer, "köpekler gibi gömülmeyecek" |
+| **Sayfa** | Sevk defterinden sayfayı yırttığında | Fransızca isimler, "Bureau de Liaison Civile — Péra" damgası, Selim'in mektubuyla bağlantı. Koridordan ayak sesleri |
+| **Kule** | Kuledibi'ne ilk çıktığında | Kamera kuleye ve projektöre döner. Haldun'un babasıyla bir hatırası |
+
+Sahneler alarm sırasında başlamaz (sayfa sahnesi hariç). Oynanan sahne kayda girer, yükleyince tekrar oynamaz.
+
+**2. Kulak misafiri** (oyun durmaz): yakınındaysan ve kimse seni fark etmek üzere değilse muhafızların sohbetini altyazıda duyarsın. Biri görevinden ayrılırsa konuşma kesilir.
+- **Karakol kapısındaki nöbetçiler:** cesetlerin sabah toplu mezara götürüleceği, Hasan'ın defterleri yakmaya çalıştığı, **arka kapıda el arabasıyla dolaşan ihtiyar** (Nuri Baba'nın yeri için ipucu).
+- **Liman İdaresi'ndeki nöbetçiler:** çavuşun dakikada bir sayım yaptığı, defterdeki isimler, **mektup taşırken yakalanan genç gazetecinin Pera'ya, irtibat bürosuna gönderildiği** (Selim!).
+
+---
+
 # v1.3: Ses ve gerilim
 
 Oyunda artık ses var. **Dışarıdan dosya yok:** bütün sesler oyun başında kodla sentezleniyor, müzik gerçek zamanlı üretiliyor. Sahneleri yeniden kurmak gerekmez, sadece kodu güncelle.

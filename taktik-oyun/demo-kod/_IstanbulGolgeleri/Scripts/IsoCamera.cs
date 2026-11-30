@@ -77,6 +77,8 @@ namespace IstanbulGolgeleri
         public void RotateRight() { targetYaw += 45f; }
         public void RotateLeft() { targetYaw -= 45f; }
         public void FocusOn(Vector3 p) { pivot = p; }
+        /// <summary>Oyun kamerasının şu anki odağına göre olması gereken konum ve yön (sahne dönüşü için).</summary>
+        public void GetPose(out Vector3 pos, out Quaternion rot) { rot = Quaternion.Euler(pitch, yaw, 0f); pos = pivot - rot * Vector3.forward * distance; }
 
         float trauma;
         /// <summary>Sarsıntı: kare kökü ile sönen "travma" (game-feel kuralı).</summary>

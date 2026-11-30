@@ -83,21 +83,48 @@ namespace IstanbulGolgeleri
             // Bölgelere girişte kısa replikler ve kartlar
             if (!karakolLine && Flat(hp, karakolCenter) < 18f) { karakolLine = true; Line("Haldun", "(Karakol. Hasan orada bir yerde... Avluda bir subay var.)", true); InfoCards.Show("subay"); }
             if (!limanLine && Flat(hp, limanCenter) < 18f) { limanLine = true; Line("Haldun", "(Liman İdaresi. Çavuş adamlarını sayıyor: biri eksilirse fark eder.)", true); InfoCards.Show("yoklama"); }
-            if (!plateauLine && hp.y > 3f && Flat(hp, plateauCenter) < 24f) { plateauLine = true; Line("Haldun", "(Kule... Gemilerin projektörü meydanı tarıyor.)", true); InfoCards.Show("projektor"); }
+            if (!plateauLine && hp.y > 3f && Flat(hp, plateauCenter) < 24f && !gm.AlarmActive)
+            {
+                plateauLine = true;
+                InfoCards.Show("projektor");
+                ScenePlayer.Instance?.Play("ch1_kule", new List<StoryLine>
+                {
+                    new StoryLine("", "Galata Kulesi. Haliç'teki savaş gemisinin projektörü meydanı tarıyor.", 3.5f),
+                    new StoryLine("Haldun", "Babam beni buraya getirirdi. \"Şehre tepeden bak,\" derdi, \"o zaman kimse seni şaşırtamaz.\"", 4.5f),
+                    new StoryLine("Haldun", "Şimdi şehre tepeden yabancı gemiler bakıyor.", 3.5f),
+                    new StoryLine("", "Işığın ritmini izle. Kemer altları ve çuvallar seni saklar.", 3.5f),
+                }, plateauCenter + new Vector3(0f, 0f, 2f), 18f, 32f);
+            }
 
             // Hasan'ın naaşı
             if (hasanBody != null)
             {
-                if (!carriedOnce && hasanBody.CarriedBy == haldun)
+                if (!carriedOnce && Flat(hp, hasanBody.transform.position) < 3.5f && !hasanBody.Hidden && !gm.AlarmActive)
                 {
                     carriedOnce = true;
-                    Line("", "(Haldun, Hasan'ın gözlerini kapatır. Tek kelime etmez.)", false);
+                    ScenePlayer.Instance?.Play("ch1_hasan", new List<StoryLine>
+                    {
+                        new StoryLine("", "Haldun naaşın başında diz çöker. Uzaklarda bir köpek havlar.", 3.5f),
+                        new StoryLine("Haldun", "Hasan...", 2.5f),
+                        new StoryLine("", "Gazze, 1917. Aynı ses, aynı sabır:", 2.5f),
+                        new StoryLine("Hasan", "Yüzbaşım, keşif kolu sol kanatta hareket görmüş...", 3.5f),
+                        new StoryLine("Haldun", "\"Abartıyorlar,\" demiştim. Dinlemedim.", 3.5f),
+                        new StoryLine("Hasan", "Git, Yüzbaşım... Bu sefer git.", 3.5f),
+                        new StoryLine("Haldun", "Gitmedim, Hasan. Bu sefer kalıyorum.", 3.5f),
+                        new StoryLine("", "Haldun, Hasan'ın gözlerini kapatır. Arka kapıda Nuri Baba'nın el arabası bekliyor olmalı.", 4f),
+                    }, hasanBody.transform.position, 7f, 40f);
                 }
                 if (!gm.OptionalDone && hasanBody.CarriedBy == null && cart != null && cart.Contains(hasanBody.transform.position))
                 {
                     gm.OptionalDone = true;
                     gm.Push("Hasan'ın naaşı Nuri Baba'ya teslim edildi.", ToastKind.Good);
-                    Line("Nuri Baba", "Ben götürürüm onu, Haldun. Köpekler gibi gömülmeyecek. Git sen.", false, 0.3f);
+                    ScenePlayer.Instance?.Play("ch1_nuri", new List<StoryLine>
+                    {
+                        new StoryLine("Nuri Baba", "Ağır mıydı, evlat?", 2.5f),
+                        new StoryLine("Haldun", "Değildi.", 2f),
+                        new StoryLine("Nuri Baba", "Ben götürürüm onu. Eyüp'te bir yer biliyorum, köpekler gibi gömülmeyecek.", 4f),
+                        new StoryLine("Nuri Baba", "Sen git, Haldun. Sabah olmadan o kâğıdı al.", 3.5f),
+                    }, cart.transform.position, 7f, 38f);
                 }
             }
 
@@ -105,7 +132,14 @@ namespace IstanbulGolgeleri
             if (gm.HasDocument && !pageReactionDone)
             {
                 pageReactionDone = true;
-                Line("Haldun", "(Fransızca... Okuyamıyorum. Ama bir damga var.)", true, 0.4f);
+                ScenePlayer.Instance?.Play("ch1_sayfa", new List<StoryLine>
+                {
+                    new StoryLine("", "Haldun sevk defterinden tutuklananların sayfasını yırtar. İsimler, tarihler, sevk yerleri. Hepsi Fransızca.", 4f),
+                    new StoryLine("Haldun", "Okuyamıyorum...", 2.2f),
+                    new StoryLine("", "Bir damga gözüne çarpar: \"Bureau de Liaison Civile — Péra\".", 3.5f),
+                    new StoryLine("Haldun", "Pera... Selim'in son taşıdığı mektup da Pera'dan geliyordu.", 3.5f),
+                    new StoryLine("", "Koridordan ayak sesleri. Subay kayıp sayfayı fark etmek üzere.", 3f),
+                }, haldun.transform.position, 8f, 42f);
                 gm.MarkAlerted();
                 gm.Push("Subay kayıp sayfayı fark etti! Devriyeler artıyor.", ToastKind.Warn);
             }

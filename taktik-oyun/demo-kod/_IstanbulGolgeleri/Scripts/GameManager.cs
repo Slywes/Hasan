@@ -40,6 +40,8 @@ namespace IstanbulGolgeleri
         public bool SuppressEndScreen { get; set; }
         /// <summary>Senaryo adımı (prolog öğreticisi). Kayda girer, yüklenince senaryo o adıma döner.</summary>
         public int ScriptStep { get; set; }
+        /// <summary>Oynanmış hikâye sahneleri (kayda girer, yükleyince tekrar oynamaz).</summary>
+        public readonly HashSet<string> PlayedScenes = new HashSet<string>();
         public int SecretsFound { get { int n = 0; foreach (var s in SecretNote.All) if (s != null && s.IsRead) n++; return n; } }
         public int SecretsTotal => SecretNote.All.Count;
         /// <summary>Sinematik oynarken zaman durur; yönetici zaman ölçeğine dokunmaz.</summary>
@@ -156,6 +158,7 @@ namespace IstanbulGolgeleri
             EnemyFactory.Tracked.Clear();
             if (GetComponent<ErrorOverlay>() == null) gameObject.AddComponent<ErrorOverlay>();
             if (GetComponent<AudioManager>() == null) gameObject.AddComponent<AudioManager>();
+            if (GetComponent<ScenePlayer>() == null) gameObject.AddComponent<ScenePlayer>();
             ObjectiveItem.BaseObjective = null;
             Time.timeScale = 1f;
             Barks.Reset();
