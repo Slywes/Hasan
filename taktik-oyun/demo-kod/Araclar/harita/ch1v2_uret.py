@@ -941,13 +941,43 @@ def buildings(meshes):
             if name == "RihtimCaddesi" and side == -1: continue       # güney yüzü apron (açık)
             lots(meshes, detailed, name, side, rnd)
     infill(meshes, detailed, rnd)
+    fill_voids(rnd)
+    meshes.append(BG_GARDEN)
     meshes.append(detailed); meshes.append(GARDEN_MESH)
     life(rnd)
     meshes.append(PROPS_MESH)
 
 
+def laundry_span(p0, p1, yl, rnd):
+    """Sokağın iki yanındaki binalar arasında gerili çamaşır ipi (direksiz)."""
+    q = Mesh("_ls")
+    L = math.hypot(p1[0] - p0[0], p1[1] - p0[1]); ang = math.atan2(p1[1] - p0[1], p1[0] - p0[0])
+    q.box(0, yl - 0.01, -0.01, L, yl + 0.01, 0.01, "Demir")
+    u = 0.5
+    cloth = ["Tente", "Tente2", "Tente3", "Cuval", "SivaBeyaz", "AhsapMaviK", "SivaKrem", "AhsapAsiK"]
+    while u < L - 0.8:
+        cw = rnd.uniform(0.4, 1.0); ch = rnd.uniform(0.5, 1.2); mat = rnd.choice(cloth)
+        sag = 0.25 * math.sin(math.pi * (u / L))
+        q.poly([(u, yl - ch - sag, 0), (u, yl - sag, 0), (u + cw, yl - sag, 0), (u + cw, yl - ch - sag, 0)], mat, (0, 0, -1))
+        q.poly([(u + cw, yl - ch - sag, 0.01), (u + cw, yl - sag, 0.01), (u, yl - sag, 0.01), (u, yl - ch - sag, 0.01)], mat, (0, 0, 1))
+        u += cw + rnd.uniform(0.1, 0.5)
+    merge(PROPS_MESH, xform(q, p0[0], p0[1], ang))
+
+
 def life(rnd):
-    """Kamusal alan hayatı (yukarıdan okunur): pazar tenteleri, rıhtım ve sokak arabaları, meydan çamaşırı."""
+    """Kamusal alan hayatı (yukarıdan okunur): pazar tenteleri, rıhtım ve sokak arabaları, sokak üstü çamaşırlar."""
+    n = 0
+    for name, (w, _, _, kind) in STREETS.items():
+        if kind == "cadde": continue
+        S = street_samples(name); acc = 0.0
+        for i in range(1, len(S)):
+            acc += math.hypot(S[i][0] - S[i - 1][0], S[i][1] - S[i - 1][1])
+            if acc < 7: continue
+            tx, tz = tangent(S, i); nx, nz = -tz, tx
+            pa = (S[i][0] + nx * (w / 2 + 1.2), S[i][1] + nz * (w / 2 + 1.2)); pb = (S[i][0] - nx * (w / 2 + 1.2), S[i][1] - nz * (w / 2 + 1.2))
+            if _occupied(*pa, 0.0) and _occupied(*pb, 0.0) and rnd.random() < 0.55:
+                ea = (S[i][0] + nx * (w / 2 + 0.75), S[i][1] + nz * (w / 2 + 0.75)); eb = (S[i][0] - nx * (w / 2 + 0.75), S[i][1] - nz * (w / 2 + 0.75))
+                laundry_span(ea, eb, H(*S[i]) + rnd.uniform(4.6, 6.4), rnd); n += 1; acc = 0.0
     for (x, z, ang, mat) in ((-39.6, -5, math.pi / 2, "Tente"), (-39.6, 0, math.pi / 2, "Tente3"), (-39.6, 5, math.pi / 2, "Tente2"),
                              (-34, 11, 0.3, "Tente3"), (-22, 11.5, -0.2, "Tente"), (-19, -9.5, 0.5, "Tente2")):
         awning(x, z, ang, 2.6, 2.0, mat)
@@ -959,6 +989,7 @@ def life(rnd):
 GAPS = []        # boş arsalar ve bahçeler (ağaç ve bahçe eşyası için)
 GARDEN_MESH = Mesh("Bahceler")
 SHOPFRONTS = []  # dükkân önleri (eşya kümeleri için)
+FRONTS = []      # bütün ayrıntılı binaların kapı önleri: (x, z, dış yön x, z)
 
 
 def lots(meshes, bg, street, side, rnd):
@@ -1040,6 +1071,7 @@ def lots(meshes, bg, street, side, rnd):
             podium(meshes, nm, ox, oz, a, w, d + (wing[2] if wing else 0), y)
             place(meshes, nm, ox, oz, a, bld)
             if kind == "dukkan": SHOPFRONTS.append((cx, cz, -nx, -nz, a))
+            else: FRONTS.append((cx, cz, -nx, -nz))
         else:
             tmp = []
             Building(nm, 0, 0, w, d, rnd.choice([2, 3, 3, 4, 4, 5]), y0=y, mat=_pick(WALL_POOLS[kind], _recent_walls, rnd),
@@ -1064,10 +1096,11 @@ def wall_line(m, p0, p1, h, mat="TasDuvar", cap="Tas", t=0.3):
         merge(m, xform(q, a[0], a[1], ang))
 
 
-def garden(m, ox, oz, a, x0, z0, x1, z1, h, rnd):
+def garden(m, ox, oz, a, x0, z0, x1, z1, h, rnd, closed=False):
     """Duvarla çevrili arka bahçe: üç kenarda duvar (bina tarafı açık), bir kenarda kapı aralığı, çimen zemin."""
     C = [L2W(ox, oz, a, x0, z0), L2W(ox, oz, a, x1, z0), L2W(ox, oz, a, x1, z1), L2W(ox, oz, a, x0, z1)]
     gate = rnd.choice([1, 2, 3])
+    if closed: wall_line(m, C[0], C[1], h)
     for k, (pa, pb) in enumerate(((C[1], C[2]), (C[2], C[3]), (C[3], C[0]))):
         if k + 1 == gate:
             mid = ((pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2); L = math.hypot(pb[0] - pa[0], pb[1] - pa[1]) or 1
@@ -1101,6 +1134,40 @@ def garden(m, ox, oz, a, x0, z0, x1, z1, h, rnd):
     if rnd.random() < 0.55 and x1 - x0 > 3.5:              # çamaşır ipi
         zz = z0 + (z1 - z0) * rnd.uniform(0.3, 0.7)
         laundry(L2W(ox, oz, a, x0 + 0.4, zz), L2W(ox, oz, a, x1 - 0.4, zz), rnd)
+
+
+def fill_voids(rnd):
+    """Kalan çıplak toprağı kapat: en yakın sokağa dönük duvarlı bahçeler (çimen, sebze, avlu, meyve bahçesi)."""
+    pts = [(x, z) for x in range(-150, 151, 3) for z in range(-22, 141, 3)]
+    rnd.shuffle(pts)
+    for (x, z) in pts:
+        x += rnd.uniform(-1, 1); z += rnd.uniform(-1, 1)
+        if _occupied(x, z, 0.3) or _on_street(x, z, 1.4): continue
+        if any(math.hypot(x - c[0], z - c[1]) < c[2] for c in KEEP_OUT[:3]): continue
+        best = None
+        for name, (w, _, _, _) in STREETS.items():
+            S = street_samples(name)
+            for i in range(0, len(S), 4):
+                dd = math.hypot(S[i][0] - x, S[i][1] - z)
+                if best is None or dd < best[0]: best = (dd, S[i])
+        fx, fz = (best[1][0] - x, best[1][1] - z) if best else (0, -1)
+        for (w, d) in ((rnd.uniform(7, 11), rnd.uniform(6, 9)), (rnd.uniform(4.5, 6.5), rnd.uniform(4, 6))):
+            ox, oz, a = frame_front(x, z, fx, fz, w)
+            ox, oz = ox - math.cos(a + math.pi / 2) * 0, oz
+            P = rect_poly(ox, oz, a, 0, 0, w, d)
+            if not clear(P, margin=0.4): continue
+            OCC.append(P)
+            inside = all(X0 - 2 < q[0] < X1 + 2 and q[1] < ZP1 + 4 for q in P)
+            garden(GARDEN_MESH if inside else BG_GARDEN, ox, oz, a, 0.15, 0.15, w - 0.15, d - 0.15, rnd.choice([1.0, 1.9, 1.9, 1.4]), rnd, closed=True)
+            gc = L2W(ox, oz, a, w / 2, d / 2)
+            GAPS.append(gc)
+            if w * d > 50 and rnd.random() < 0.5:            # meyve bahçesi: birkaç ağaç daha
+                for k in range(rnd.choice([2, 3])):
+                    GAPS.append(L2W(ox, oz, a, w * rnd.uniform(0.2, 0.8), d * rnd.uniform(0.25, 0.75)))
+            break
+
+
+BG_GARDEN = Mesh("Arka_Bahceler", collide=False)
 
 
 def infill(meshes, bg, rnd, tries=2600):
@@ -1478,7 +1545,18 @@ def props():
         n += 1
     # lağım kapakları (gizli yollar)
     for (x, z) in [(-22, -6), (31, -20), (40, 2)]: put("water_manhole_cover", x, z, 0, sc=1.4, dy=0.04)
-    return {"props": P, "lights": L, "siviller": civilians(rnd)}
+    # kapı önleri: saksı, tabure, fıçı, sepet, süpürge yerine kova
+    rf = random.Random(55)
+    for (x, z, fx, fz) in FRONTS:
+        if not (X0 - 30 < x < X1 + 30 and z < ZP1 + 30): continue
+        for k in range(rf.choice([0, 1, 2, 2, 3])):
+            side = rf.choice([-1, 1]); off = rf.uniform(1.0, 2.6)
+            px, pz = x + fx * 0.45 + fz * side * off, z + fz * 0.45 - fx * side * off
+            if _on_street(px, pz, -0.2): continue
+            a = rf.choice(["planter_pot_clay", "planter_pot_clay", "wooden_stool_01", "wine_barrel_01", "wicker_basket_01", "wooden_bucket_01", "ceramic_vase_01"])
+            put(a, px, pz, sc=2.0 if a == "planter_pot_clay" else 1.0)
+            if a == "planter_pot_clay": put("shrub_02", px, pz, sc=0.32, dy=0.42)
+    return {"props": P, "lights": L, "siviller": civilians(rnd), "muhafizlar": guards()}
 
 
 def civilians(rnd):
@@ -1505,7 +1583,57 @@ def civilians(rnd):
     add("Erkek2", 24.5, -38.5, 90, "bekle")
     add("Kadin2", 4.2, 51.6, 90, "otur", 50); add("Erkek1", 4.2, 52.4, 90, "otur", 50)
     add("Kadin1", 16, 56, 0, "cift", 51); add("Erkek2", 16.6, 56, 0, "cift", 51)
+    # kapı önlerinde oturan, bekleyen, sohbet eden komşular
+    roles = ["Erkek1", "Erkek2", "Erkek3", "Yasli", "Kadin1", "Kadin2", "Kadin3"]
+    fr = [f for f in FRONTS if X0 < f[0] < X1 and ZP0 < f[1] < ZP1]
+    rnd.shuffle(fr)
+    g = 60
+    for (x, z, fx, fz) in fr[:26]:
+        px, pz = x + fx * 0.6, z + fz * 0.6
+        act = rnd.choice(["otur", "otur", "bekle", "sohbet"])
+        yaw = math.degrees(math.atan2(fx, fz))
+        add(rnd.choice(roles), px, pz, yaw, act, g)
+        if act == "sohbet":
+            add(rnd.choice(roles), px + fx * 1.0 + fz * 0.3, pz + fz * 1.0 - fx * 0.3, yaw + 180, "dinle", g)
+        g += 1
+    for (x, z, fx, fz, a) in SHOPFRONTS:                     # dükkân sahipleri
+        if X0 < x < X1 and ZP0 < z < ZP1:
+            add(rnd.choice(["Erkek1", "Erkek2", "Yasli"]), x + fx * 0.9, z + fz * 0.9, math.degrees(math.atan2(fx, fz)), "satici")
+    # sokaklarda yürüyenler ve el ele çiftler
+    k = 0
+    for name, (w, _, _, kind) in STREETS.items():
+        if name.startswith("Pera") or name.endswith("Dis"): continue
+        S = street_samples(name)
+        for i in range(rnd.randint(5, 25), len(S) - 2, rnd.randint(18, 30)):
+            x, z = S[i]
+            if not (X0 < x < X1 and ZP0 < z < ZP1): continue
+            tx, tz = tangent(S, i); fwd = rnd.choice([1, -1]); yaw = math.degrees(math.atan2(tx * fwd, tz * fwd))
+            off = rnd.uniform(-w / 4, w / 4); nx, nz = -tz, tx
+            x, z = x + nx * off, z + nz * off
+            if rnd.random() < 0.25:
+                add(rnd.choice(["Erkek1", "Erkek3", "Yasli"]), x, z, yaw, "cift", 300 + k); add(rnd.choice(["Kadin1", "Kadin2"]), x + nx * 0.6, z + nz * 0.6, yaw, "cift", 300 + k)
+            else:
+                add(rnd.choice(roles), x, z, yaw, "yuru")
+            k += 1
     return C
+
+
+def guards():
+    """İşgal kuvvetleri muhafızları: [rol, x, y, z, bakış, durum (nobet/devriye)] — yasak bölgelerin kapıları ve rıhtım."""
+    G = []
+    def lg(hero_name, lx, lz, yaw_local, durum="nobet", rol="Muhafiz1"):
+        ox, oz, a, y = HEROES[hero_name]; x, z = L2W(ox, oz, a, lx, lz)
+        G.append([rol, round(x, 2), round(y + 0.02, 2), round(z, 2), round(yaw_local - math.degrees(a), 1), durum])
+    def wg(x, z, yaw, durum="devriye", rol="Muhafiz2"):
+        G.append([rol, round(x, 2), round(H(x, z) + 0.06, 2), round(z, 2), round(yaw, 1), durum])
+    lg("Karakol", 10.2, -1.6, 180); lg("Karakol", 13.8, -1.6, 180, rol="Muhafiz2")
+    lg("Karakol", 9, 9, 90, "devriye"); lg("Karakol", 16, 12, 270, "nobet", "Muhafiz2")
+    lg("Liman_Idaresi", 10.4, -1.4, 180); lg("Liman_Idaresi", 13.6, -1.4, 180, rol="Muhafiz2"); lg("Liman_Idaresi", 12, 6, 0, "devriye")
+    wg(-1.0, -23.2, 180, "nobet", "Muhafiz1"); wg(2.6, -23.4, 200, "nobet", "Muhafiz2")              # kontrol noktası
+    wg(-30, -45, 90); wg(36, -46, 270, "devriye", "Muhafiz1")                                         # rıhtım devriyesi
+    wg(6, 49.5, 160, "nobet", "Muhafiz1"); wg(18, 46, 200, "devriye", "Muhafiz2")                     # kule düzlüğü
+    wg(-24, -10, 30, "devriye", "Muhafiz1")                                                           # meydan
+    return G
 
 
 def tower(meshes, cx, cz, r, y0):

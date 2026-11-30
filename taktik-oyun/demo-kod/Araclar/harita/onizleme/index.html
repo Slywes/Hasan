@@ -12,6 +12,9 @@ import { EffectComposer } from './lib/EffectComposer.js';
 import { RenderPass } from './lib/RenderPass.js';
 import { GTAOPass } from './lib/GTAOPass.js';
 import { OutputPass } from './lib/OutputPass.js';
+import { FBXLoader } from './lib/FBXLoader.js';
+import { TGALoader } from './lib/TGALoader.js';
+import * as SkeletonUtils from './lib/SkeletonUtils.js';
 const q = new URLSearchParams(location.search);
 const VIEW = q.get('gorunum') || 'genel', TIME = q.get('saat') || 'gunduz';
 const W = +(q.get('w') || 1600), H = +(q.get('h') || 900);
@@ -72,6 +75,62 @@ function makeMat(name, d) {
   return m;
 }
 
+async function people(yer) {
+  const AV = { Erkek1: 'Male_Adult_03', Erkek2: 'Male_Adult_05', Erkek3: 'Male_Adult_02', Yasli: 'Male_Adult_15', Kadin1: 'Female_Adult_06',
+               Kadin2: 'Female_Adult_10', Kadin3: 'Female_Adult_11', Muhafiz1: 'Male_Adult_08', Muhafiz2: 'Male_Adult_07' };
+  const M = { otur: 'sit_chair_idle_neutral_01', kahve: 'sit_table_idle_neutral_01', sohbet: 'gestic_talk_neutral_01', dinle: 'gestic_listen_neutral_01',
+              bekle: 'idle_neutral_01', satici: 'work_table', yuru: 'walk_neutral_01', cift: 'walk_neutral_01', balik: 'sit_chair_idle_neutral_01',
+              nobet: 'idle_neutral_01', devriye: 'walk_neutral_01' };
+  const FEM = new Set(['gestic_talk_neutral_01', 'idle_neutral_01', 'sit_chair_idle_neutral_01', 'walk_neutral_01']);
+  const FEMALT = { sit_table_idle_neutral_01: 'sit_chair_idle_neutral_01', gestic_listen_neutral_01: 'idle_neutral_01', work_table: 'idle_neutral_01' };
+  const mgr = new THREE.LoadingManager(); let cur = '';
+  mgr.addHandler(/\.tga$/i, new TGALoader(mgr));
+  mgr.setURLModifier(u => (/\.(tga|png|jpe?g)$/i.test(u) && !u.includes('/Textures/')) ? `insan/${cur}/Textures/${u.split(/[\\/]/).pop()}` : u);
+  const fl = new FBXLoader(mgr);
+  const people = [...yer.siviller.map(c => ({ rol: c[0], x: c[1], y: c[2], z: c[3], yaw: c[4], act: c[5] })),
+                  ...(yer.muhafizlar || []).map(g => ({ rol: g[0], x: g[1], y: g[2], z: g[3], yaw: g[4], act: g[5], asker: true }))];
+  const proto = {}, height = {};
+  for (const av of new Set(people.map(p => AV[p.rol]).filter(Boolean))) {
+    cur = av;
+    const o = await new Promise(r => fl.load(`insan/${av}/Export/${av}.fbx`, r, undefined, () => r(null)));
+    if (!o) continue;
+    const drop = []; o.traverse(c => { if (c.isLight || c.isCamera) drop.push(c); }); drop.forEach(c => c.parent.remove(c));   // FBX içindeki ışık/kamera
+    o.traverse(c => {
+      if (!c.isMesh) return;
+      const n = c.name.toLowerCase();
+      if (n.includes('lowpoly') || (n.includes('poly') && !n.includes('hipoly'))) { c.visible = false; return; }
+      const conv = m => { const op = (m.name || '').toLowerCase().includes('opacity');
+        return new THREE.MeshStandardMaterial({ map: m.map, roughness: 0.85, metalness: 0, alphaTest: op ? 0.5 : 0, alphaMap: op ? m.map : null,
+                                                transparent: false, side: op ? THREE.DoubleSide : THREE.FrontSide, envMapIntensity: PRESET.env }); };
+      c.material = Array.isArray(c.material) ? c.material.map(conv) : conv(c.material);
+      c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false;
+    });
+    const b = new THREE.Box3().setFromObject(o); height[av] = b.max.y - b.min.y; proto[av] = o;
+  }
+  const clips = {};
+  for (const f of new Set(people.map(p => { const fem = AV[p.rol] && AV[p.rol].startsWith('Female'); let a = M[p.act] || 'idle_neutral_01';
+                                            if (fem && !FEM.has(a)) a = FEMALT[a] || 'idle_neutral_01'; p.clip = (fem ? 'f_' : 'm_') + a; return p.clip; }))) {
+    const o = await new Promise(r => fl.load(`insan/anim/${f}.max.fbx`, r, undefined, () => r(null)));
+    if (o && o.animations.length) clips[f] = o.animations[0];
+  }
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const p of people) {
+    const av = AV[p.rol]; if (!proto[av]) continue;
+    const inst = SkeletonUtils.clone(proto[av]);
+    const tall = (av.startsWith('Female') ? 1.64 : 1.76) * (0.96 + rnd() * 0.08);
+    inst.scale.setScalar(tall / height[av]);
+    const clip = clips[p.clip];
+    if (clip) { const mx = new THREE.AnimationMixer(inst); mx.clipAction(clip).play(); mx.setTime(rnd() * clip.duration); }
+    inst.updateMatrixWorld(true);
+    const box = new THREE.Box3(), tmp = new THREE.Box3();
+    inst.traverse(c => { if (c.isSkinnedMesh && c.visible) { c.computeBoundingBox(); tmp.copy(c.boundingBox).applyMatrix4(c.matrixWorld); box.union(tmp); } });
+    if (!box.isEmpty()) { const ctr = box.getCenter(new THREE.Vector3()); inst.position.x -= ctr.x; inst.position.z -= ctr.z; inst.position.y -= box.min.y; }
+    const h = new THREE.Group(); h.add(inst);
+    h.position.set(p.x, p.y, p.z); h.rotation.y = (p.yaw + (+(q.get('insanyon') || 0))) * Math.PI / 180;
+    world.add(h);
+  }
+}
+
 async function main() {
   const data = await (await fetch('veri/ch1v2_yapilar.json')).json();
   const mats = {}; for (const [k, v] of Object.entries(data.materials)) mats[k] = makeMat(k, v);
@@ -102,6 +161,8 @@ async function main() {
     const L = new THREE.PointLight(parseInt(col, 16), (kind === 'ates' ? 40 : 28) * inten * PRESET.lamps, range, 1.6);
     L.position.set(x, y, z); world.add(L);
   }
+  // insanlar: Rocketbox karakterleri (siviller + muhafızlar), etkinliğe göre mocap pozunda
+  if (q.get('insan') !== '0') { try { await people(yer); } catch (e) { console.error('insan', e); } }
   // yağmur çizgileri
   if (PRESET.wet) {
     const n = 9000, pos = new Float32Array(n * 6);
