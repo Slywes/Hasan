@@ -46,6 +46,48 @@ namespace IstanbulGolgeleri
             if (th == null && demoHints) th = gameObject.AddComponent<TutorialHints>();
             if (th != null && th.controller == null) th.controller = controller;
             if (th != null) th.skipIntro = skipIntroCards;
+            if (GetComponent<Portraits>() == null) gameObject.AddComponent<Portraits>();
+        }
+
+        // ---------------- v1.5 panel dili: gradyan zemin, ince kenar, üst parıltı, köşe işaretleri ----------------
+        static readonly Color PanelTop = new Color(0.12f, 0.12f, 0.16f, 0.9f), PanelBottom = new Color(0.035f, 0.04f, 0.065f, 0.92f);
+        void Panel(Rect r, bool soft = false, bool corners = true)
+        {
+            Color prev = GUI.color;
+            if (soft) GUI.color = new Color(1f, 1f, 1f, 0.62f);
+            GUI.DrawTexture(r, HudArt.Gradient(PanelTop, PanelBottom));
+            GUI.color = prev;
+            Color edge = new Color(1f, 1f, 1f, soft ? 0.04f : 0.08f);
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, 1f), Tex(new Color(1f, 0.9f, 0.7f, soft ? 0.06f : 0.12f)));
+            GUI.DrawTexture(new Rect(r.x, r.yMax - 1f, r.width, 1f), Tex(edge));
+            GUI.DrawTexture(new Rect(r.x, r.y, 1f, r.height), Tex(edge));
+            GUI.DrawTexture(new Rect(r.xMax - 1f, r.y, 1f, r.height), Tex(edge));
+            if (corners && !soft)
+            {
+                Color g = new Color(Gold.r, Gold.g, Gold.b, 0.55f); var gt = Tex(g); const float L = 6f;
+                GUI.DrawTexture(new Rect(r.x, r.y, L, 1f), gt); GUI.DrawTexture(new Rect(r.x, r.y, 1f, L), gt);
+                GUI.DrawTexture(new Rect(r.xMax - L, r.y, L, 1f), gt); GUI.DrawTexture(new Rect(r.xMax - 1f, r.y, 1f, L), gt);
+                GUI.DrawTexture(new Rect(r.x, r.yMax - 1f, L, 1f), gt); GUI.DrawTexture(new Rect(r.x, r.yMax - L, 1f, L), gt);
+                GUI.DrawTexture(new Rect(r.xMax - L, r.yMax - 1f, L, 1f), gt); GUI.DrawTexture(new Rect(r.xMax - 1f, r.yMax - L, 1f, L), gt);
+            }
+        }
+
+        /// <summary>Canlı portre (yoksa renkli kare ve baş harf), yuvarlak köşeli çerçeveyle.</summary>
+        void Face(Rect r, PlayerUnit p, int fontSize)
+        {
+            var rt = Portraits.Get(p);
+            Color pc = p.IsDead ? Color.gray : (p.Disguised ? p.disguiseColor : p.color);
+            if (rt != null && !p.IsDead)
+            {
+                GUI.DrawTexture(r, rt, ScaleMode.ScaleAndCrop, false);
+                if (p.Health < p.maxHealth) { Color prev = GUI.color; GUI.color = new Color(0.8f, 0.1f, 0.05f, 0.18f * (p.maxHealth - p.Health)); GUI.DrawTexture(r, Texture2D.whiteTexture); GUI.color = prev; }
+            }
+            else
+            {
+                GUI.DrawTexture(r, Tex(pc));
+                GUI.Label(r, p.displayName.Substring(0, 1), new GUIStyle(centerSt) { fontSize = fontSize, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.1f, 0.08f, 0.06f) } });
+            }
+            GUI.DrawTexture(r, HudArt.PortraitMask(new Color(pc.r, pc.g, pc.b, 0.95f)));
         }
 
         static Texture2D Solid(Color c) { var t = new Texture2D(1, 1); t.SetPixel(0, 0, c); t.Apply(); return t; }
@@ -112,7 +154,7 @@ namespace IstanbulGolgeleri
             int secrets = gm.SecretsTotal;
             bool opt = !string.IsNullOrEmpty(gm.optionalText);
             float extra = (secrets > 0 ? 16f : 0f) + (opt ? 16f : 0f);
-            GUI.DrawTexture(new Rect(10f, 10f, 316f, 22f + h + extra), panelSoft);
+            Panel(new Rect(10f, 10f, 316f, 22f + h + extra), true);
             GUI.DrawTexture(new Rect(10f, 10f, 2f, 22f + h + extra), accentTex);
             GUI.Label(new Rect(18f, 13f, 300f, 14f), "GÖREV", new GUIStyle(txtTiny) { fontStyle = FontStyle.Bold, normal = { textColor = Gold } });
             GUI.Label(new Rect(18f, 27f, 300f, h), obj, txt);
@@ -128,7 +170,7 @@ namespace IstanbulGolgeleri
             else if (gm.Alerted) { status = "Tetikte"; sc = new Color(1f, 0.78f, 0.35f); }
             else { status = "Fark edilmedin"; sc = new Color(0.6f, 0.92f, 0.6f); }
             Rect pill = new Rect(W - 176f, 10f, 166f, 22f);
-            GUI.DrawTexture(pill, panelTex);
+            Panel(pill);
             GUI.DrawTexture(new Rect(pill.x, pill.y, 3f, pill.height), Tex(sc));
             GUI.Label(pill, status, new GUIStyle(centerSt) { fontSize = 12, fontStyle = FontStyle.Bold, normal = { textColor = sc } });
 
@@ -157,7 +199,7 @@ namespace IstanbulGolgeleri
                 Color c = t.kind == ToastKind.Alarm ? new Color(1f, 0.6f, 0.55f) : t.kind == ToastKind.Good ? new Color(0.68f, 0.95f, 0.62f) : t.kind == ToastKind.Warn ? new Color(1f, 0.83f, 0.48f) : Paper;
                 var st = new GUIStyle(txtSmall) { fontSize = 12, normal = { textColor = c } };
                 float h = st.CalcHeight(new GUIContent(t.text), 262f) + 6f;
-                GUI.DrawTexture(new Rect(W - 282f, y, 272f, h), panelSoft);
+                Panel(new Rect(W - 282f, y, 272f, h), true);
                 GUI.DrawTexture(new Rect(W - 282f, y, 2f, h), Tex(c));
                 GUI.Label(new Rect(W - 276f, y + 3f, 262f, h), t.text, st);
                 y += h + 3f;
@@ -171,7 +213,7 @@ namespace IstanbulGolgeleri
             if (gm.dawnSeconds > 0f) line = (gm.DawnArrived ? "ŞAFAK SÖKTÜ · devriyeler arttı" : "Şafağa " + FormatTime(Mathf.Max(0f, gm.DawnLeft < 0f ? gm.dawnSeconds : gm.DawnLeft))) + "   ·   " + line;
             Vector2 sz = txtSmall.CalcSize(new GUIContent(line));
             topBarRect = new Rect(W * 0.5f - sz.x * 0.5f - 10f, 8f, sz.x + 20f, 18f);
-            GUI.DrawTexture(topBarRect, panelSoft);
+            Panel(topBarRect, true);
             var st = new GUIStyle(txtSmall) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
             if (gm.LastSaveRealtime < 0f || Time.realtimeSinceStartup - gm.LastSaveRealtime > 120f) st.normal.textColor = new Color(1f, 0.75f, 0.45f);
             if (gm.dawnSeconds > 0f && (gm.DawnArrived || gm.DawnLeft < 120f && gm.DawnLeft >= 0f)) st.normal.textColor = new Color(1f, 0.5f, 0.42f);
@@ -181,7 +223,7 @@ namespace IstanbulGolgeleri
             if (gm.FastForward && !gm.AlarmActive && !gm.SlowMotion)
             {
                 Rect fr = new Rect(W * 0.5f - 40f, y, 80f, 20f);
-                GUI.DrawTexture(fr, panelTex);
+                Panel(fr);
                 GUI.Label(fr, ">> 3×", new GUIStyle(centerSt) { fontSize = 12, fontStyle = FontStyle.Bold, normal = { textColor = Gold } });
                 y += 24f;
             }
@@ -195,7 +237,7 @@ namespace IstanbulGolgeleri
                 var ws = new GUIStyle(centerSt) { fontSize = 13, fontStyle = FontStyle.Bold, normal = { textColor = blink ? new Color(1f, 0.38f, 0.32f) : new Color(1f, 0.75f, 0.62f) } };
                 Vector2 wsz = ws.CalcSize(new GUIContent(warn));
                 Rect r = new Rect(W * 0.5f - wsz.x * 0.5f - 12f, y, wsz.x + 24f, 22f);
-                GUI.DrawTexture(r, panelTex);
+                Panel(r);
                 GUI.Label(r, warn, ws);
                 y += 26f;
             }
@@ -206,7 +248,7 @@ namespace IstanbulGolgeleri
                 float hw = Mathf.Min(620f, hs.CalcSize(new GUIContent(controller.Hint)).x + 24f);
                 float hh = hs.CalcHeight(new GUIContent(controller.Hint), hw - 16f) + 6f;
                 Rect r = new Rect(W * 0.5f - hw * 0.5f, y, hw, hh);
-                GUI.DrawTexture(r, panelSoft);
+                Panel(r, true);
                 GUI.Label(new Rect(r.x + 8f, r.y + 3f, r.width - 16f, r.height - 6f), controller.Hint, hs);
             }
         }
@@ -223,12 +265,9 @@ namespace IstanbulGolgeleri
                 Rect r = new Rect(10f, py + n * 42f, 138f, 38f);
                 n++;
                 bool sel = p == u;
-                GUI.DrawTexture(r, sel ? panelTex : panelSoft);
+                Panel(r, !sel);
                 if (sel) GUI.DrawTexture(new Rect(r.x, r.y, 2f, r.height), accentTex);
-                Color pc = p.IsDead ? Color.gray : p.color;
-                if (!p.selectable) pc *= 0.6f;
-                GUI.DrawTexture(new Rect(r.x + 5f, r.y + 4f, 30f, 30f), Tex(pc));
-                GUI.Label(new Rect(r.x + 5f, r.y + 4f, 30f, 30f), p.displayName.Substring(0, 1), new GUIStyle(centerSt) { fontSize = 15, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.1f, 0.08f, 0.06f) } });
+                Face(new Rect(r.x + 4f, r.y + 3f, 32f, 32f), p, 15);
                 GUI.Label(new Rect(r.x + 41f, r.y + 3f, 95f, 15f), (p.selectable ? (i + 1) + " " : "") + p.displayName, new GUIStyle(txtBold) { fontSize = 12 });
                 for (int h = 0; h < p.maxHealth; h++) GUI.DrawTexture(new Rect(r.x + 41f + h * 11f, r.y + 19f, 9f, 3f), h < p.Health ? accentTex : dimTex);
                 string ps = p.IsDead ? "Düştü" : !p.selectable ? "yanında" : controller.Planned.ContainsKey(p) ? (controller.PlannedSecond.ContainsKey(p) ? "plan ×2 · Shift+" : "plan · Shift+") + (i + 1) : p.Disguised ? "kılıkta" : p.InAction ? "eylemde" : p.Crouched ? "çömelmiş" : "";
@@ -241,10 +280,10 @@ namespace IstanbulGolgeleri
         void DrawPortrait(PlayerUnit u, float H)
         {
             portraitRect = new Rect(10f, H - 74f, 210f, 64f);
-            GUI.DrawTexture(portraitRect, panelTex);
+            Panel(portraitRect);
             GUI.DrawTexture(new Rect(portraitRect.x, portraitRect.y, 2f, portraitRect.height), Tex(u.color));
-            GUI.DrawTexture(new Rect(18f, H - 66f, 46f, 46f), Tex(u.Disguised ? u.disguiseColor : u.color));
-            GUI.Label(new Rect(18f, H - 66f, 46f, 46f), u.displayName.Substring(0, 1), new GUIStyle(centerSt) { fontSize = 22, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.1f, 0.08f, 0.06f) } });
+            var pt = GetComponent<Portraits>(); if (pt != null) pt.Selected = u;
+            Face(new Rect(16f, H - 69f, 52f, 52f), u, 22);
             GUI.Label(new Rect(72f, H - 69f, 140f, 18f), u.displayName, title);
             GUI.Label(new Rect(72f, H - 51f, 140f, 13f), u.role, txtTiny);
             for (int i = 0; i < u.maxHealth; i++) GUI.DrawTexture(new Rect(72f + i * 15f, H - 36f, 12f, 4f), i < u.Health ? accentTex : dimTex);
@@ -262,10 +301,10 @@ namespace IstanbulGolgeleri
         {
             string[] keys = { "A", "S", "D", "F" };
             int nAb = Mathf.Min(4, u.abilities.Count);
-            float bw = 62f, bh = 44f, gap = 4f; int n = nAb + 4;
+            float bw = 62f, bh = 50f, gap = 4f; int n = nAb + 4;
             float totalW = n * bw + (n - 1) * gap + 12f + 8f;
             abilityBarRect = new Rect(W * 0.5f - totalW * 0.5f, H - bh - 22f, totalW, bh + 12f);
-            GUI.DrawTexture(abilityBarRect, panelTex);
+            Panel(abilityBarRect);
             float x = abilityBarRect.x + 6f, y = abilityBarRect.y + 6f;
             string tip = null;
             for (int i = 0; i < nAb; i++)
@@ -275,24 +314,24 @@ namespace IstanbulGolgeleri
                 float cd = u.CooldownLeft(i);
                 bool usable = cd <= 0f && (a.ammo < 0 || u.AmmoLeft(i) > 0);
                 string label = a.name + (a.kind == AbilityKind.Clock ? " " + u.clockDelay + "s" : "");
-                if (Slot(new Rect(x, y, bw, bh), keys[i], label, active, usable, a.cooldown > 0f ? cd / a.cooldown : 0f, a.ammo >= 0 ? "×" + u.AmmoLeft(i) : null, a.description, ref tip)) controller.BeginAbility(i);
+                if (Slot(new Rect(x, y, bw, bh), keys[i], label, active, usable, a.cooldown > 0f ? cd / a.cooldown : 0f, a.ammo >= 0 ? "×" + u.AmmoLeft(i) : null, a.description, ref tip, HudArt.Icon(a.kind))) controller.BeginAbility(i);
                 x += bw + gap;
             }
             x += 8f; // ayırıcı
             GUI.DrawTexture(new Rect(x - 6f, y + 6f, 1f, bh - 12f), dimTex);
-            if (Slot(new Rect(x, y, bw, bh), "C", u.Crouched ? "Kalk" : "Çömel", u.Crouched, true, 0f, null, "Çizgili bölgede ve sandık arkasında çömelen görünmez. Kılıktayken çömelmek şüphelidir.", ref tip)) u.ToggleCrouch();
+            if (Slot(new Rect(x, y, bw, bh), "C", u.Crouched ? "Kalk" : "Çömel", u.Crouched, true, 0f, null, "Çizgili bölgede ve sandık arkasında çömelen görünmez. Kılıktayken çömelmek şüphelidir.", ref tip, HudArt.Action(u.Crouched ? "kalk" : "comel"))) u.ToggleCrouch();
             x += bw + gap;
-            if (Slot(new Rect(x, y, bw, bh), "E", u.Carrying.Count > 0 ? "Bırak" : "Taşı", u.Carrying.Count > 0, true, 0f, null, "Cesedi taşı / bırak. Çuvala, sandığa ya da suya bırakılırsa gizlenir.", ref tip)) controller.CarryKey();
+            if (Slot(new Rect(x, y, bw, bh), "E", u.Carrying.Count > 0 ? "Bırak" : "Taşı", u.Carrying.Count > 0, true, 0f, null, "Cesedi taşı / bırak. Çuvala, sandığa ya da suya bırakılırsa gizlenir.", ref tip, HudArt.Action("tasi"))) controller.CarryKey();
             x += bw + gap;
-            if (Slot(new Rect(x, y, bw, bh), "T", "Bağla", false, true, 0f, null, "Yakındaki (8 m) baygın muhafızı bağla: ayılsa da kımıldayamaz.", ref tip)) controller.TieKey();
+            if (Slot(new Rect(x, y, bw, bh), "T", "Bağla", false, true, 0f, null, "Yakındaki (8 m) baygın muhafızı bağla: ayılsa da kımıldayamaz.", ref tip, HudArt.Action("bagla"))) controller.TieKey();
             x += bw + gap;
             bool planReady = controller.Planned.Count > 0;
             if (planReady && !gm.PlanMode)
             {
-                if (Slot(new Rect(x, y, bw, bh), "Enter", "Uygula " + controller.Planned.Count, true, true, 0f, null, "Bekleyen planı şimdi uygula. Shift + 1/2/3: tek karakter. Backspace: sil.", ref tip)) controller.ExecuteAll(gm);
+                if (Slot(new Rect(x, y, bw, bh), "Enter", "Uygula " + controller.Planned.Count, true, true, 0f, null, "Bekleyen planı şimdi uygula. Shift + 1/2/3: tek karakter. Backspace: sil.", ref tip, HudArt.Action("uygula"))) controller.ExecuteAll(gm);
             }
             else if (Slot(new Rect(x, y, bw, bh), "Space", gm.PlanMode ? "Kapat" : "Plan", gm.PlanMode, true, 0f, null,
-                          "Zamanı durdur, her karaktere bir emir ver. Plan saklanır: doğru anda Enter ile hepsi aynı anda başlar." + (controller.LeaderPresent ? " Haldun sahadayken her karaktere 2. emir verilebilir." : ""), ref tip)) controller.TogglePlan(gm);
+                          "Zamanı durdur, her karaktere bir emir ver. Plan saklanır: doğru anda Enter ile hepsi aynı anda başlar." + (controller.LeaderPresent ? " Haldun sahadayken her karaktere 2. emir verilebilir." : ""), ref tip, HudArt.Action("plan"))) controller.TogglePlan(gm);
 
             if (!string.IsNullOrEmpty(tip))
             {
@@ -300,13 +339,13 @@ namespace IstanbulGolgeleri
                 float tw = Mathf.Max(abilityBarRect.width, 360f);
                 float th = ts.CalcHeight(new GUIContent(tip), tw - 16f) + 8f;
                 Rect r = new Rect(W * 0.5f - tw * 0.5f, abilityBarRect.y - th - 4f, tw, th);
-                GUI.DrawTexture(r, panelTex);
+                Panel(r);
                 GUI.Label(new Rect(r.x + 8f, r.y + 4f, r.width - 16f, r.height - 8f), tip, ts);
             }
         }
 
         /// <summary>Tek yetenek yuvası: ad, tuş, bekleme süresi örtüsü, mermi. Tıklanırsa true.</summary>
-        bool Slot(Rect r, string key, string name, bool active, bool usable, float cooldown01, string ammo, string tip, ref string hoverTip)
+        bool Slot(Rect r, string key, string name, bool active, bool usable, float cooldown01, string ammo, string tip, ref string hoverTip, Texture2D icon = null)
         {
             Color prev = GUI.color;
             if (!usable && !active) GUI.color = new Color(1f, 1f, 1f, 0.45f);
@@ -315,7 +354,15 @@ namespace IstanbulGolgeleri
             if (cooldown01 > 0f) GUI.DrawTexture(new Rect(r.x, r.y, r.width, r.height * Mathf.Clamp01(cooldown01)), Tex(new Color(0f, 0f, 0f, 0.55f)));
             GUI.Label(new Rect(r.x + 3f, r.y + 2f, 30f, 12f), key, new GUIStyle(txtTiny) { fontSize = 9, fontStyle = FontStyle.Bold, normal = { textColor = Gold }, wordWrap = false });
             if (ammo != null) GUI.Label(new Rect(r.x, r.y + 2f, r.width - 3f, 12f), ammo, new GUIStyle(txtTiny) { fontSize = 9, alignment = TextAnchor.UpperRight, wordWrap = false, normal = { textColor = Paper } });
-            GUI.Label(new Rect(r.x + 2f, r.y + 14f, r.width - 4f, r.height - 16f), name, new GUIStyle(txt) { fontSize = 11, alignment = TextAnchor.MiddleCenter, normal = { textColor = active ? Gold : Paper } });
+            if (icon != null)
+            {
+                Color ic = GUI.color; GUI.color = new Color(active ? Gold.r : Paper.r, active ? Gold.g : Paper.g, active ? Gold.b : Paper.b, ic.a * 0.92f);
+                GUI.DrawTexture(new Rect(r.center.x - 11f, r.y + 6f, 22f, 22f), icon);
+                GUI.color = ic;
+                GUI.Label(new Rect(r.x + 1f, r.yMax - 15f, r.width - 2f, 13f), name, new GUIStyle(txt) { fontSize = 10, alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Clip, normal = { textColor = active ? Gold : Muted } });
+            }
+            else GUI.Label(new Rect(r.x + 2f, r.y + 14f, r.width - 4f, r.height - 16f), name, new GUIStyle(txt) { fontSize = 11, alignment = TextAnchor.MiddleCenter, normal = { textColor = active ? Gold : Paper } });
+            if (r.Contains(Event.current.mousePosition) && usable) GUI.DrawTexture(new Rect(r.x, r.yMax - 1f, r.width, 1f), Tex(new Color(1f, 1f, 1f, 0.35f)));
             GUI.color = prev;
             Vector2 mp = Event.current.mousePosition;
             if (r.Contains(mp)) hoverTip = tip;
@@ -405,7 +452,7 @@ namespace IstanbulGolgeleri
                 string t = kv.Key.displayName + " · " + eta.ToString("0.0") + " sn" + (controller.PlannedSecond.ContainsKey(kv.Key) ? " (+2. emir)" : "");
                 Vector2 sz = st.CalcSize(new GUIContent(t));
                 Rect r = new Rect(g.x - sz.x * 0.5f - 5f, g.y - 9f, sz.x + 10f, 18f);
-                GUI.DrawTexture(r, panelTex);
+                Panel(r);
                 GUI.Label(r, t, st);
             }
             if (controller.Planned.Count < 2 || line == "") return;
@@ -415,7 +462,7 @@ namespace IstanbulGolgeleri
             var ls = new GUIStyle(centerSt) { fontSize = 12, normal = { textColor = c } };
             Vector2 lsz = ls.CalcSize(new GUIContent(txtLine));
             Rect lr = new Rect(W * 0.5f - lsz.x * 0.5f - 10f, 84f, lsz.x + 20f, 20f);
-            GUI.DrawTexture(lr, panelTex);
+            Panel(lr);
             GUI.Label(lr, txtLine, ls);
         }
 
@@ -441,7 +488,7 @@ namespace IstanbulGolgeleri
                 string t = runner ? "ÇAN" : "!";
                 Color c = runner || e.InCombat ? new Color(1f, 0.35f, 0.3f) : new Color(1f, 0.85f, 0.3f);
                 Rect r = new Rect(g.x - 16f, g.y - 11f, 32f, 22f);
-                GUI.DrawTexture(r, panelTex);
+                Panel(r);
                 GUI.DrawTexture(new Rect(r.x, r.yMax - 2f, r.width, 2f), Tex(c));
                 GUI.Label(r, t, new GUIStyle(centerSt) { fontSize = 12, fontStyle = FontStyle.Bold, normal = { textColor = c } });
             }
@@ -479,7 +526,7 @@ namespace IstanbulGolgeleri
             var st = new GUIStyle(centerSt) { fontSize = 12, normal = { textColor = c } };
             Vector2 sz = st.CalcSize(new GUIContent(t));
             Rect r = new Rect(g.x - sz.x * 0.5f - 8f, g.y + 12f, sz.x + 16f, 20f);
-            GUI.DrawTexture(r, panelTex);
+            Panel(r);
             GUI.Label(r, t, st);
         }
 
@@ -491,7 +538,7 @@ namespace IstanbulGolgeleri
             var st = new GUIStyle(centerSt) { fontSize = 10, fontStyle = FontStyle.Bold, normal = { textColor = c } };
             Vector2 size = st.CalcSize(new GUIContent(text));
             Rect r = new Rect(g.x - size.x * 0.5f - 5f, g.y - 8f, size.x + 10f, 16f);
-            GUI.DrawTexture(r, panelSoft);
+            Panel(r, true);
             GUI.Label(r, text, st);
         }
 
@@ -541,7 +588,7 @@ namespace IstanbulGolgeleri
         {
             float jh = Mathf.Min(560f, H - 60f);
             journalRect = new Rect(W * 0.5f - 300f, H * 0.5f - jh * 0.5f, 600f, jh);
-            GUI.DrawTexture(journalRect, panelTex);
+            Panel(journalRect);
             GUILayout.BeginArea(new Rect(journalRect.x + 18f, journalRect.y + 12f, journalRect.width - 36f, journalRect.height - 24f));
             GUILayout.Label("Bilgi Defteri", title);
             GUILayout.Label(InfoCards.Journal.Count == 0 ? "Henüz kart yok." : "Görülen kartlar (" + InfoCards.Journal.Count + ") · J / Esc: kapat · I: kartlar " + (InfoCards.Enabled ? "açık" : "kapalı"), txtSmall);
@@ -575,7 +622,7 @@ namespace IstanbulGolgeleri
             float h = 26f + bh + sh + 8f;
             float x = Mathf.Min(m.x + 18f, W - 262f), y = Mathf.Min(m.y + 16f, H - h - 10f);
             Rect r = new Rect(x, y, 252f, h);
-            GUI.DrawTexture(r, panelTex);
+            Panel(r);
             GUI.DrawTexture(new Rect(x, y, 2f, h), e.elite ? accentTex : Tex(new Color(0.95f, 0.45f, 0.38f)));
             GUI.Label(new Rect(x + 8f, y + 5f, 236f, 16f), head, new GUIStyle(txtBold) { fontSize = 12, normal = { textColor = e.elite ? Gold : Paper } });
             GUI.Label(new Rect(x + 8f, y + 22f, 236f, bh), body, bs);
@@ -596,7 +643,7 @@ namespace IstanbulGolgeleri
         {
             float hh = Mathf.Min(660f, H - 40f);
             Rect r = new Rect(W * 0.5f - 330f, H * 0.5f - hh * 0.5f, 660f, hh);
-            GUI.DrawTexture(r, panelTex);
+            Panel(r);
             GUILayout.BeginArea(new Rect(r.x + 18f, r.y + 12f, r.width - 36f, r.height - 24f));
             GUILayout.Label("Kontroller", title);
             string[] rows =
@@ -631,7 +678,7 @@ namespace IstanbulGolgeleri
             var badges = gm.Victory ? gm.BadgeResults : null;
             float bh = badges != null ? 30f + badges.Count * 34f : 0f;
             Rect r = new Rect(W * 0.5f - 250f, H * 0.5f - (200f + bh) * 0.5f, 500f, 200f + bh);
-            GUI.DrawTexture(r, panelTex);
+            Panel(r);
             GUI.DrawTexture(new Rect(r.x, r.y, r.width, 2f), Tex(c));
             GUI.Label(new Rect(r.x, r.y + 14f, r.width, 28f), ttl, new GUIStyle(centerSt) { fontSize = 20, fontStyle = FontStyle.Bold, normal = { textColor = c } });
             GUI.Label(new Rect(r.x + 24f, r.y + 46f, r.width - 48f, 36f), body, new GUIStyle(centerSt) { fontSize = 12, wordWrap = true });

@@ -1,3 +1,46 @@
+# v1.5: Sinema dili, üç kişilik Chapter 1, animasyon ve arayüz
+
+**Chapter 1'i ve Prolog'u menüden yeniden kur** (sahneler ve setler değişti). Klasörü yine Assets'e kopyala; `Resources/Ses` klasörü de gelsin.
+
+### Üç kişilik ekip
+Chapter 1 artık **Haldun + Leyla + Hilmi** ile oynanıyor (1 / 2 / 3 ile seç). Her karşılaşmanın en temiz çözümü iki ya da üç karakteri birlikte kullanmak:
+| Yer | Kombinasyon |
+|---|---|
+| İskelenin batısı | **Kıyafet sepeti:** Leyla kılık giyer, kapı nöbetçisini **sohbete** tutar, Haldun ötekini arkadan alır |
+| Karakolun batı duvarı | **Telgraf kutusu:** Hilmi hattı keser, çan çalsa da karakoldan takviye çıkmaz |
+| Sokak ortasındaki sandık | **Gizli not:** Leyla okur: yoklama düzeni, doğu kapısı, şafak devriyeleri |
+| Kuledibi'nin güney duvarı | **Sarmaşık:** Leyla merdiven nöbetçilerini atlar, tepedeki gözcüyü arkadan alır, diğerleri merdivenden çıkar |
+| Karakolun arkası / Liman'ın batısı | **İkmal:** Hilmi'nin mermisi ve sargısı dolar |
+| Liman doğu kapısı | Hilmi sessizce açar, Haldun omuzlarsa gürültülü olur |
+Üç kişiye göre yeni muhafızlar da eklendi (sokak ortasında dikkatli eş nöbetçi, Kuledibi'nde gözcü, karakol arkasında meraklı devriye). Çıkışa **herkes** ulaşmalı.
+
+### Açılış sineması: artık siyah ekran yok
+Gerçek setler ve figürlerle 7 çekim: Haliç'te kayık (geniş) → kayıkta Yorgo, Hilmi, Haldun → **Gazze 1917** karargâh çadırı (Hasan çadıra girer) → sudan Galata ve projektör → iskelede bekleyen Leyla → üçü iskelede → oyun kamerasına iniş. Sinematik boyunca sahne ışığı artırılır, bitince geri döner. **Space:** sonraki replik / çekim · **Esc:** sinematiği geç.
+
+### Sinema dili
+- **Otomatik çekim / karşı çekim:** konuşan değişince kamera keser: ikili çekimle kurar, sonra **omuz üstü** ve **yakın plan**. 180° kuralı korunur, duvar kadrajı kapatıyorsa başka açı seçilir. Oyun içi sahnelerde de aynı.
+- Çekim başına görüş açısı (geniş açılış, tele yanaşma), hareketli nesneyi izleme, kayıkla birlikte giden kamera, hafif el kamerası, kesmelerde yavaş itme.
+- **Oyunculuk:** konuşan figür el-kol jestleri yapar (anlatır, elini göğsüne koyar, işaret eder), dinleyenler başını ona çevirir. Yorgo kürek çeker, oturanlar oturur, Haldun haritaya eğilir, figürler yürüyüp yer değiştirir. Zaman dursa da herkes nefes alır.
+
+### Oyun içi animasyon
+- Yürüyüş ↔ koşu yumuşak geçer; hızlanınca öne, yavaşlayınca geriye, dönüşte içe eğilir; koşuda dirsekler kırılır, baş dengede kalır.
+- **Bekleme kişiliği:** muhafız tüfeği yere dayar; **Tembel** kambur durur ve esner, **Dikkatli** düzenli tarar, **Korkak** tedirgin bakınır, **Cesur** göğsü önde durur, **Meraklı** başını eğip bakınır. Subay ve Hilmi ellerini arkada kenetler, Leyla önde, Haldun kollarını açık tutar. Ağırlık bir bacaktan ötekine geçer.
+- **Muhafız tepkileri:** seni fark etmeye başlayınca başını sana çevirir ve öne uzanır; araştırmaya başlarken irkilir; nişan alırken tüfeği kaldırır; çatışmada tüfek göğüste koşar.
+- **İndirmeler:** bıçakta sol el ağzı kapatır → sağ el geri çekilir → hızlı vuruş. Boğmada kol kenetlenir, saldırgan geriye yaslanıp çöker. **Kurban senkron tepki verir** (çırpınır, dizleri çözülür) ve **yere düşer** (önce dizler, sonra devrilir, hafif seker). Ayılan muhafız sendeleyerek kalkar.
+
+### Arayüz
+- **Canlı portreler:** her karakterin yüzüne bakan küçük kamera (parti kartları ve portre panelinde). Yaralanınca portre kızarır.
+- **Yetenek simgeleri:** her yeteneğin ve eylemin kodla çizilmiş simgesi (önizleme: `docs/konsept/arayuz-simgeler-v15.png`).
+- Gradyanlı, ince kenarlı, köşe işaretli paneller.
+
+### Geçici seslendirme
+87 replik seslendirildi (sinematikler, sahneler, kulak misafiri, bölüm içi fısıltılar). Her karakterin kendi perdesi ve tınısı var; ses varsa replik süresi sese göre uzar. **Geçicidir:** Piper TTS (tr_TR-dfki, CC BY-NC-SA 4.0) ile üretildi, ticari sürümde gerçek seslendirme ya da lisanslı TTS ile değişecek. Üretici: `Araclar/seslendirme_uret.py` (replikleri koddan kendisi toplar). Gerçek karakter sesleri için Higgsfield'a kredi yüklenmesi gerekiyor.
+
+### Hikâye
+Hilmi prolog kapanışında baskından sahte duvarla kaçar. Leyla Chapter 1 açılışında katılır ve sevk sayfasını okur: *"Selim, gazeteci, on dokuz yaşında. Sevk: Bureau de Liaison Civile, Péra."* Kapanış: Crane'in Pera Palas balosu. Ayrıntı: `docs/07-hikaye-kitabi.md`.
+
+---
+
 # v1.4: Bölümün içinde hikâye
 
 **Chapter 1'i menüden yeniden kur.** Artık hikâye bölümün içinde yaşanıyor. İki tür sahne var:

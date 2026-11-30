@@ -321,29 +321,40 @@
 ---
 
 ## CHAPTER 1 — "GALATA'NIN GECESİ"
-**Tarih:** 17 Mart 1920, gece · **Mekân:** Karaköy ve Galata sokakları, Kuledibi, Galata karakolu, Liman İdaresi binası, Yüksekkaldırım merdivenleri · **Oynanabilir:** Haldun (tek başına)
-**Amaç (hikâye):** Haldun'un yalnızlığı, suçluluğu ve kararlılığı. Hasan'ın naaşı ve Selim'in izi.
-**Amaç (oynanış):** Prologda öğrenilenlerin tek karakterle ustalaşılması. Yeni mekanikler: ışık ve karanlık, fener söndürme, ilk **elit düşman** (subay), ilk **yoklama**.
+> **Kanon revizyonu (v1.5, Kasım 2026):** Oyun testinde tek karakterle oynamak sıkıcı ve zor bulundu. Karar: **prolog dışında her bölümde üç karakter** oynanır. Hilmi baskından dükkânın sahte duvarından kaçar (prolog kapanışı), Leyla baskını haber veren mektubu yazdığı için Chapter 1'in açılışında Karaköy iskelesinde ekibe katılır: sevk defteri Fransızcadır ve okuyabilen birine ihtiyaç vardır. Haldun'un yalnızlığı artık "bu insanlara güvenebilir miyim" sorusuna dönüşür. Chapter 3'ün hikâyesi Hasan'ı gömdüğü için tutuklanan Nuri Baba'yı kurtarmak ve Selim'in izi olarak güncellenecek.
+
+**Tarih:** 17 Mart 1920, gece · **Mekân:** Karaköy ve Galata sokakları, Kuledibi, Galata karakolu, Liman İdaresi binası, Yüksekkaldırım merdivenleri · **Oynanabilir:** Haldun + Leyla + Hilmi
+**Amaç (hikâye):** Haldun'un suçluluğu ve kararlılığı; üç yabancının ilk gecesi. Hasan'ın naaşı ve Selim'in izi.
+**Amaç (oynanış):** Üç karakterin imzalarını birleştiren karşılaşmalar (kılıkla oyalama + arkadan indirme, telgraf hattını kesip çanı etkisiz bırakma, sarmaşıktan çıkıp gözcüyü arkadan alma, tel tuzağı + saat yemi). Yeni mekanikler: ışık ve karanlık, fener söndürme, ilk **elit düşman** (subay), ilk **yoklama**.
 **Neden farklı bir mekân:** Prolog rıhtımda geçti. Chapter 1 şehrin içine, işgalin ilk gecesine girer: sokağa çıkma yasağı, boş sokaklar, karakol önünde sıraya dizilmiş tutuklular, duvarlarda yeni yapıştırılmış işgal bildirileri.
 
-### Açılış sinematiği: "Kâhya Odası"
-Yorgo'nun kayığı, Haliç'in bir köşesinde. Haldun ıslak, titriyor, gözleri boş. Yorgo ona bir şişe rakı uzatır, Haldun almaz.
-- **Haldun:** *"Hasan'ı köpekler gibi gömmelerine izin vermem. Ve Selim'in nereye götürüldüğünü bilen biri var."*
-- **Yorgo:** *"Bu gece sokağa çıkma yasağı var, Haldun. Galata askerle dolu."*
-- **Haldun** (ayağa kalkarak): *"O zaman karanlık bizim."*
-Kısa bir geri dönüş: Gazze, 1917. Genç yüzbaşı Haldun haritaya eğilmiş. Çavuş Hasan bir uyarıyı söylüyor. Haldun başını sallıyor: *"Abartıyorlar. Plan değişmiyor."* Ses kesilir.
+### Açılış sinematiği: "Üç Yabancı" (v1.5, oyunda kurulu)
+1. **Haliç, geniş çekim:** Yorgo'nun fenerli kayığı karanlık suda süzülür.
+2. **Kayıkta** (Yorgo kürek çeker, Haldun ve Hilmi oturur):
+   - **Yorgo:** *"Baskından sağ çıkan bir sen, bir de bu saatçi. Allah sizi seviyor."*
+   - **Hilmi:** *"Allah değil, dükkânın sahte duvarı. Otuz yıldır bu geceyi bekliyordu."*
+   - **Haldun:** *"Hasan'ı köpekler gibi gömmelerine izin vermem. Ve Selim'in nereye götürüldüğünü bilen biri var."*
+   - **Yorgo:** *"Bu gece sokağa çıkma yasağı var, Haldun. Galata askerle dolu."* · **Haldun:** *"O zaman karanlık bizim."*
+3. **Gazze, 1917:** Karargâh çadırı, lamba ışığında harita masası. Çavuş Hasan nefes nefese girer: *"Yüzbaşım, keşif kolu sol kanatta hareket görmüş..."* Genç yüzbaşı başını kaldırmadan: *"Abartıyorlar. Plan değişmiyor."*
+4. **Sudan Galata:** kulenin önünde savaş gemisinin projektörü. *"Galata. Sokağa çıkma yasağı."*
+5. **Karaköy iskelesi:** iskelede bekleyen bir kadın.
+   - **Leyla:** *"Haldun Bey. Baskını haber veren mektubu ben yazdım."* · **Haldun:** *"Geç kaldı. Hasan öldü, kardeşim götürüldü."*
+   - **Leyla:** *"Biliyorum. Bu yüzden buradayım. Sevk defterleri Fransızca tutuluyor, okuyabilen biri lazım size."*
+   - **Hilmi:** *"Bir tercüman, bir saatçi, bir hamal kâhyası. Galata'yı bu mu alacak?"* · **Haldun:** *"Bu gece alacak. Üçümüz."*
 
 ### Oynanış akışı
 1. **Karaköy iskelesinden çıkış:** Yorgo Haldun'u karanlık bir iskeleye bırakır. Sokağa çıkma yasağı yüzünden sokaklar boş: her figür tehlike. **Gaz lambaları ve fenerler** sokakları ışık adalarına böler. **Bölüme özel mekanik: ışık ve karanlık.** Fener söndürmek karanlık bir yol açar, ama bekçiler sönen feneri fark edip yakmaya gelir. Bu da bir dikkat dağıtma aracıdır.
 2. **Galata karakolu:** Hasan'ın naaşı karakolun avlusunda, sabah toplu mezara götürülecek başka cesetlerle birlikte. Avluda ilk kez bir **subay (elit)** var. Sadece Haldun'un kancası ona işler, ama subay tek başına durmaz, iki askeriyle birlikte. Naaşı almak **isteğe bağlıdır**. Haldun onu karakolun arka kapısında bekleyen Nuri Baba'nın el arabasına taşır (yavaş ve tehlikeli). **Sessiz bir duygusal an:** Haldun Hasan'ın gözlerini kapatır, tek kelime etmez.
 3. **Duvardaki bildiriler:** Yol boyunca Haldun işgal bildirilerinin önünden geçer (çevresel anlatım). Oyuncu bir bildirinin yanında durursa Haldun'un iç sesi: *"Bir gecede şehrin sahibi değişti."*
-4. **Liman İdaresi binası:** Rıhtımın ucundaki taş bina. İşgal subayı tutuklananların sevk defterini burada tutuyor. Binada **yoklama** vardır: nöbetçi çavuş her birkaç dakikada bir adamlarını sayar, eksik olanı aramaya gönderir. Haldun sevk defterinin ilgili sayfasını yırtıp alır. Defter Fransızca yazılmış, Haldun okuyamaz.
+4. **Liman İdaresi binası:** Rıhtımın ucundaki taş bina. İşgal subayı tutuklananların sevk defterini burada tutuyor. Binada **yoklama** vardır: nöbetçi çavuş her birkaç dakikada bir adamlarını sayar, eksik olanı aramaya gönderir. Sevk defterinin ilgili sayfası yırtılır. **Leyla okur:** yirmi üç isim, çoğu Bekirağa'ya; biri ayrı yazılmış: *"Selim, gazeteci, on dokuz yaşında. Sevk: Bureau de Liaison Civile, Péra."* Leyla'nın çalıştığı büro.
 5. **Kaçış: Yüksekkaldırım merdivenleri.** Sayfa alındıktan sonra subay kaybolan sayfayı fark eder ve devriyeler artar. Haldun dik merdivenlerden Kuledibi'ne çıkıp Galata Kulesi'nin gölgesinden geçerek kendi mahallesindeki bir eve sığınır. Galata Kulesi'nin dibinde bölümün en görsel anı yaşanır: kuleyi tarayan bir savaş gemisi projektörü.
 
-### Kapanış sinematiği: "Fransızca"
-Nuri Baba'nın kahvehanesinin arka odası. Haldun yırtık sayfaya bakar. Nuri Baba omzunun üstünden: *"Frenkçe. Ben de okuyamam."* Haldun sayfada tek bir şeyi tanır: Selim'in adını değil, bir damgayı: *"Bureau de Liaison Civile — Péra"*. Selim'in son taşıdığı mektubu hatırlar.
-- **Haldun:** *"Mektubu yazan kadın. Onu bulmam lazım."*
-- **Nuri Baba:** *"Pera'daki tercüman hanım. Adı Leyla. Dikkat et, Haldun, dili bıçaktan keskindir."*
+### Kapanış sinematiği: "Balo Daveti" (v1.5)
+Nuri Baba'nın kahvehanesinin arka odası, bir mangalın başında üç ıslak insan.
+- **Nuri Baba:** *"Üçünüz de sağ döndünüz. Bu gece bu bile zafer sayılır."*
+- **Leyla:** *"Damga benim çalıştığım büronun. Müdürü Binbaşı Crane. Selim'i o istetmiş. Yarın gece Pera Palas'ta balo veriyor."*
+- **Hilmi:** *"Baloya hamal kâhyası girmez, saatçi hiç girmez."* · **Leyla:** *"Hamal girmez. Ama bir hanımefendi ve iki uşağı girer."*
+- **Haldun:** *"Selim'i oradan alacağız. Ne gerekiyorsa."*
 
 ### Sığınak (ilk kez): Nuri Baba'nın kahvehanesi
 Hasan'ın naaşı alındıysa cenazesi gizlice kılınır. Haldun mezarın başında tek başına durur. Sığınak sistemi burada açılır: Nuri Baba'nın gazetesi, teçhizat masası, harita.
@@ -354,6 +365,8 @@ Hasan'ın naaşı alındıysa cenazesi gizlice kılınır. Haldun mezarın baş�
 ---
 
 ## CHAPTER 2 — "PERA'DA BİR GECE"
+> **Kanon revizyonu (v1.5):** Haldun ile Leyla artık Chapter 1'de tanışır. Bu bölümün açılışı "Tanışma" yerine "Balo hazırlığı" olur; sürtüşme (Leyla'nın Crane'le ilişkisi, güven sorunu) korunur. Oynanabilir: Leyla + Haldun + Hilmi.
+
 **Tarih:** 20 Mart 1920, gece · **Mekân:** Pera Caddesi ve Pera Palas Oteli · **Oynanabilir:** Leyla + Haldun
 **Amaç (hikâye):** Haldun ile Leyla'nın tanışması ve sürtüşmesi. Listenin varlığının ortaya çıkması. Crane ile Leyla'nın kedi-fare oyunu.
 **Amaç (oynanış):** Sivil bölgeler ve kılık değiştirme sistemi. İki karakterin uyumu.

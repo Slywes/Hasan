@@ -111,7 +111,20 @@ Her bölüm için: **gri kutu ve oynanış** (1,5–2 hafta) → **görsel geçi
 | **Eğlence** (sistemler var ama zevk yok riski) | Her fazın sonunda oyun testi. "Bir daha oynar mısın?" sorusu. Karşılaşma tasarımı kuralları (her kümenin en az 3 çözümü) |
 | **Motivasyon / süreklilik** | Her 2–3 haftada oynanabilir bir sürüm. Somut ara hedef (Haziran 2027 Steam demosu) |
 
+## Plan değişikliği (30 Kasım 2026): önce Chapter 1'i tamamen bitir
+
+Karar: Chapter 2 ve 3 bekler. Oyunun **bütün sistemleri Chapter 1 üzerinde bitirilir** (dikey kesit), sonra diğer bölümler sadece harita ve hikâye işi olur.
+
+| Sürüm | Chapter 1'de bitecek olan |
+|---|---|
+| **v1.5** | Açılış sineması gerçek setlerle, sinema dili (çekim / karşı çekim), üç karakter, imza kombinasyonları, oyun içi animasyon katmanı, arayüz cilası (simgeler, canlı portreler), geçici seslendirme |
+| **v1.6** | Ana menü, ayarlar (ses, seslendirme, zorluk, arayüz boyutu, tuşlar), kayıt yuvaları, duraklatma menüsü, bölüm sonu → Sığınak |
+| **v1.7** | İçerik derinliği: yan hedefler, gizli yollar, alternatif çözümler, sivil/olay sahneleri, rozetler |
+| **v1.8** | His ve cila: animasyon geçişleri, vuruş hissi, ses miksajı, kamera, öğretici kartlarının Chapter 1'e uyarlanması |
+| **v1.9** | Denge ve hata turu: zorluk seviyeleri, performans, kayıt/yükleme testleri |
+| **v2.0** | Görsel kesit: gerçek karakter modeli + animasyon, URP atmosfer (sis, yağmur, gece ışığı) |
+
 ## Şu anki sıradaki adımlar (bu hafta)
-1. **Claude:** v1.3 ses ve gerilim (yarım), ardından v1.4 bölüm içi hikâye.
+1. **Claude:** v1.5 bitti; sırada v1.6 (menü, ayarlar, kayıt yuvaları, duraklatma, Sığınak geçişi).
 2. **Sen:** Unity projesini GitHub'a gönder (Commit + Push). Bundan sonra güncellemeler tek **Pull** ile gelir.
 3. **Sen:** Chapter 1'i oyna ve şu üç soruya cevap ver: nerede sıkıldın, nerede zorlandın, hangi çözüm hoşuna gitti?
