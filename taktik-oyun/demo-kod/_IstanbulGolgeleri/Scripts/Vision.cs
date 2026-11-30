@@ -23,8 +23,11 @@ namespace IstanbulGolgeleri
 
         public static float RangeOf(Enemy e) => e.elite ? EliteRange : Range;
 
-        /// <summary>Muhafız bir yer noktasını görebiliyor mu?</summary>
-        public static bool CanSee(Enemy e, Vector3 groundPos, bool crouched, bool isBody)
+        /// <summary>
+        /// Muhafız bir yer noktasını görebiliyor mu? lit=true: hedef yanan bir fenerin ışığında,
+        /// çizgili bölgede çömelmek onu gizlemez (siper arkasında çömelmek yine gizler).
+        /// </summary>
+        public static bool CanSee(Enemy e, Vector3 groundPos, bool crouched, bool isBody, bool lit = false)
         {
             Vector3 origin = e.transform.position;
             Vector3 flat = groundPos - origin; flat.y = 0f;
@@ -37,7 +40,7 @@ namespace IstanbulGolgeleri
             }
             if (!isBody && crouched)
             {
-                if (dist > Near) return false;
+                if (dist > Near && !lit) return false;
                 if (HidingSpot.IsInsideConcealment(groundPos)) return false;
             }
             float h = isBody ? BodyHeight : (crouched ? CrouchHeight : StandHeight);

@@ -25,6 +25,14 @@ namespace IstanbulGolgeleri
         public float slowMotionScale = 0.4f;
         public string objectiveText = "Depodaki sevk defterini al ve iskeledeki kayığa ulaş.";
 
+        [Header("Muhafız düzeni (v0.3)")]
+        [Tooltip("Fark eden muhafızın bağırışını duyup gelenlerin yarıçapı")]
+        public float shoutRadius = 15f;
+        [Tooltip("Subayın yoklama aralığı (sn). Alarm sırasında sayaç durur.")]
+        public float rollCallInterval = 100f;
+        [Tooltip("Çan çalınca genel alarmın süresi")]
+        public float bellAlarmDuration = 40f;
+
         public readonly List<PlayerUnit> Players = new List<PlayerUnit>();
         public readonly List<Enemy> Enemies = new List<Enemy>();
         public readonly List<Interactable> Interactables = new List<Interactable>();
@@ -41,6 +49,20 @@ namespace IstanbulGolgeleri
         public int AlarmCount { get; private set; }
         public int TakedownCount { get; set; }
         public float LastSaveRealtime { get; private set; } = -1f;
+
+        public AlarmBell Bell { get; private set; }
+        public bool BellRung { get; private set; }
+        public float RollCallTimer { get; private set; }
+        public Vector3 LastAlarmPos { get; private set; }
+
+        /// <summary>Yoklamayı yapan subay (ayakta olan ilk elit). Yoksa yoklama yapılmaz.</summary>
+        public Enemy Officer { get { foreach (var e in Enemies) if (e != null && e.elite && !e.IsDown) return e; return null; } }
+        /// <summary>Şu an alarm çanına koşan muhafız.</summary>
+        public Enemy Runner { get { foreach (var e in Enemies) if (e != null && e.State == EnemyState.RunToBell) return e; return null; } }
+
+        readonly List<Vector3> searchPoints = new List<Vector3>();
+        readonly List<bool> searchTaken = new List<bool>();
+        Vector3 searchCenter = new Vector3(9999f, 0f, 9999f);
 
         public struct Toast { public string text; public ToastKind kind; public float time; }
         public readonly List<Toast> Toasts = new List<Toast>();
@@ -69,6 +91,12 @@ namespace IstanbulGolgeleri
             Time.timeScale = 1f;
             Barks.Reset();
             BakeNavMesh();
+            RollCallTimer = rollCallInterval;
+        }
+
+        void Start()
+        {
+            Bell = FindFirstObjectByType<AlarmBell>();
         }
 
         void OnDestroy()
@@ -107,8 +135,16 @@ namespace IstanbulGolgeleri
                 {
                     AlarmActive = false;
                     foreach (var e in Enemies) if (e != null) e.OnAlarmEnded();
-                    Push("Alarm söndü. Muhafızlar tetikte.", ToastKind.Good);
+                    Push(BellRung ? "Genel alarm söndü. Çan yeniden çalınabilir, muhafızlar tetikte." : "Alarm söndü. Muhafızlar tetikte.", ToastKind.Good);
+                    BellRung = false;
+                    searchCenter = new Vector3(9999f, 0f, 9999f);
                 }
+            }
+            else if (!GameOver && !Victory)
+            {
+                // Yoklama sayacı sadece sakin zamanda işler.
+                RollCallTimer -= Time.deltaTime;
+                if (RollCallTimer <= 0f) { RollCall(); RollCallTimer = rollCallInterval; }
             }
 
             // Ağır çekim: bir muhafız oyuncuyu fark etmek üzereyken
@@ -127,29 +163,215 @@ namespace IstanbulGolgeleri
         }
 
         // ---------------- Alarm ----------------
+        /// <summary>
+        /// Bir muhafız seni fark etti (ya da ceset buldu / silah sesi duydu).
+        /// Çan varsa ve çalmadıysa: YEREL alarm. Fark eden bağırır, sadece bağırışı duyanlar gelir, biri çana koşar.
+        /// Çan çaldıysa ya da haritada çan yoksa: GENEL alarm, herkes harekete geçer.
+        /// </summary>
         public void RaiseAlarm(Vector3 pos, Enemy spotter)
         {
             if (GameOver) return;
-            if (!AlarmActive)
+            bool global = BellRung || Bell == null;
+            bool first = !AlarmActive;
+            if (first)
             {
-                AlarmCount++; Push("ALARM!", ToastKind.Alarm);
+                AlarmCount++;
+                Push(global ? "ALARM!" : "Fark edildin! Muhafız yardım çağırıyor.", ToastKind.Alarm);
                 foreach (var p in Players) if (p != null && !p.IsDead) { Barks.Say(p, "alarm", true); break; }
             }
             AlarmActive = true;
-            AlarmTimer = alarmDuration;
+            AlarmTimer = Mathf.Max(AlarmTimer, global ? bellAlarmDuration : alarmDuration);
             Alerted = true;
+            LastAlarmPos = pos;
+            ResetSearch(pos);
+
+            if (global)
+            {
+                foreach (var e in Enemies)
+                {
+                    if (e == null || e.IsDown) continue;
+                    e.EnterAlarm(pos, e == spotter || FlatDist(e.transform.position, pos) < 30f);
+                }
+                return;
+            }
+
+            Vector3 c = spotter != null ? spotter.transform.position : pos;
+            if (spotter != null && spotter.State != EnemyState.Alarm && spotter.State != EnemyState.RunToBell)
+            {
+                NoiseRing.Spawn(c, shoutRadius, NoiseKind.Shout, new Color(1f, 0.4f, 0.3f));
+                Barks.Guard(spotter, "shout", false);
+            }
+            var group = new List<Enemy>();
             foreach (var e in Enemies)
             {
                 if (e == null || e.IsDown) continue;
-                bool near = e == spotter || Vector3.Distance(e.transform.position, pos) < 25f;
-                e.EnterAlarm(pos, near);
+                if (e == spotter || FlatDist(e.transform.position, c) <= shoutRadius * Traits.HearingMul(e.trait))
+                {
+                    group.Add(e);
+                    e.EnterAlarm(pos, true);
+                }
+            }
+            TrySendRunner(group, spotter);
+        }
+
+        /// <summary>Alarm grubundan çana en uygun muhafızı gönderir. Korkaklar ilk gönüllüdür; cesurlar ve subay gitmez.</summary>
+        void TrySendRunner(List<Enemy> group, Enemy spotter)
+        {
+            if (Bell == null || !Bell.Usable || BellRung || Runner != null) return;
+            Enemy pick = null; float best = float.MaxValue;
+            foreach (var e in group)
+            {
+                if (e.IsDown || e.elite || e.trait == Trait.Cesur) continue;
+                float score = FlatDist(e.transform.position, Bell.InteractPosition);
+                if (e.trait == Trait.Korkak) score -= 1000f;
+                if (e == spotter && group.Count > 1) score += 12f; // gören, gözünü senden ayırmamayı tercih eder
+                if (score < best) { best = score; pick = e; }
+            }
+            if (pick == null) return;
+            pick.BecomeRunner(Bell);
+            Push("Bir muhafız alarm çanına koşuyor! Çalmadan durdur!", ToastKind.Alarm);
+            foreach (var p in Players) if (p != null && !p.IsDead) { Barks.Say(p, "runner", true, false); break; }
+        }
+
+        /// <summary>Koşucu çanı çaldı: genel alarm.</summary>
+        public void OnBellRung(Enemy ringer)
+        {
+            if (!AlarmActive) AlarmCount++;
+            BellRung = true;
+            AlarmActive = true;
+            AlarmTimer = bellAlarmDuration;
+            Alerted = true;
+            Push("ÇAN ÇALIYOR! Bütün muhafızlar alarmda.", ToastKind.Alarm);
+            if (Bell != null) NoiseRing.Spawn(Bell.transform.position, 30f, NoiseKind.Gunshot, new Color(1f, 0.3f, 0.25f));
+            Barks.Guard(ringer, "bell", true);
+            foreach (var p in Players) if (p != null && !p.IsDead) { Barks.Say(p, "bell", true, false); break; }
+            ResetSearch(LastAlarmPos);
+            foreach (var e in Enemies)
+            {
+                if (e == null || e.IsDown || e == ringer) continue;
+                e.EnterAlarm(LastAlarmPos, FlatDist(e.transform.position, LastAlarmPos) < 30f);
             }
         }
 
         public void RefreshAlarm(Vector3 pos)
         {
             if (!AlarmActive) return;
-            AlarmTimer = alarmDuration;
+            AlarmTimer = Mathf.Max(AlarmTimer, BellRung ? bellAlarmDuration : alarmDuration);
+            LastAlarmPos = pos;
+            if (FlatDist(pos, searchCenter) > 6f) ResetSearch(pos);
+        }
+
+        public void MarkAlerted() { Alerted = true; }
+
+        static float FlatDist(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }
+
+        // ---------------- Paylaştırılmış arama ----------------
+        /// <summary>
+        /// Son görülen yerin çevresinde arama noktaları üretir: yakındaki saklanma yerleri (çuval, sandık) ve
+        /// iki halka. Her muhafız sıradaki boş noktayı alır, böylece herkes aynı yere koşmaz.
+        /// </summary>
+        void ResetSearch(Vector3 center)
+        {
+            searchCenter = center;
+            searchPoints.Clear(); searchTaken.Clear();
+            foreach (var h in HidingSpot.All)
+            {
+                if (h == null || h.kind == HidingKind.Water) continue;
+                if (FlatDist(h.transform.position, center) > 14f) continue;
+                AddSearchPoint(h.transform.position);
+            }
+            for (int ring = 0; ring < 2; ring++)
+            {
+                float r = ring == 0 ? 4.5f : 9f;
+                int n = ring == 0 ? 5 : 8;
+                float off = Random.value * 360f;
+                for (int i = 0; i < n; i++)
+                {
+                    float a = (off + i * 360f / n) * Mathf.Deg2Rad;
+                    AddSearchPoint(center + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r));
+                }
+            }
+        }
+
+        void AddSearchPoint(Vector3 p)
+        {
+            NavMeshHit hit;
+            if (!NavMesh.SamplePosition(new Vector3(p.x, 0f, p.z), out hit, 2f, NavMesh.AllAreas)) return;
+            searchPoints.Add(hit.position); searchTaken.Add(false);
+        }
+
+        public bool NextSearchPoint(Enemy e, out Vector3 point)
+        {
+            point = e.transform.position;
+            if (searchPoints.Count == 0) ResetSearch(LastAlarmPos);
+            int bi = -1; float bd = float.MaxValue;
+            for (int i = 0; i < searchPoints.Count; i++)
+            {
+                if (searchTaken[i]) continue;
+                float d = FlatDist(e.transform.position, searchPoints[i]);
+                if (d < bd) { bd = d; bi = i; }
+            }
+            if (bi < 0)
+            {
+                // Hepsi bakıldı: arama alanını genişletip yeniden dağıt.
+                ResetSearch(LastAlarmPos);
+                if (searchPoints.Count == 0) return false;
+                bi = Random.Range(0, searchPoints.Count);
+            }
+            searchTaken[bi] = true;
+            point = searchPoints[bi];
+            return true;
+        }
+
+        // ---------------- Yoklama ----------------
+        /// <summary>
+        /// Subay ara ara yoklama yapar. Etkisiz hâle getirilmiş (bulunmamış) muhafızlar "cevap vermedi" sayılır:
+        /// muhafızlar tetikte olur ve her kayıp için biri onun nöbet yerine bakmaya gider. Subay yoksa yoklama yapılmaz.
+        /// </summary>
+        void RollCall()
+        {
+            var officer = Officer;
+            if (officer == null)
+            {
+                Push("Yoklama saati geçti ama subay yok: yoklama yapılmadı.", ToastKind.Good);
+                return;
+            }
+            var missing = new List<Enemy>();
+            foreach (var e in Enemies)
+                if (e != null && e != officer && e.IsDown && !e.Missed && !e.Discovered) missing.Add(e);
+            if (missing.Count == 0)
+            {
+                Barks.Guard(officer, "rollcall_ok", true);
+                Push("Yoklama: herkes yerinde.", ToastKind.Info);
+                return;
+            }
+            Barks.Guard(officer, "rollcall_missing", true);
+            Alerted = true;
+            Push("Yoklama: " + missing.Count + " muhafız cevap vermedi! Kayıpları aramaya çıkıyorlar.", ToastKind.Warn);
+            foreach (var p in Players) if (p != null && !p.IsDead) { Barks.Say(p, "rollcall", true, false); break; }
+            var used = new List<Enemy>();
+            foreach (var m in missing)
+            {
+                m.Missed = true;
+                Enemy searcher = null; float bd = float.MaxValue;
+                foreach (var e in Enemies)
+                {
+                    if (e == null || e.IsDown || e.elite || e.InCombat || used.Contains(e)) continue;
+                    float d = FlatDist(e.transform.position, m.PostPosition);
+                    if (d < bd) { bd = d; searcher = e; }
+                }
+                if (searcher == null) continue;
+                used.Add(searcher);
+                searcher.CheckOnMissing(m.PostPosition);
+            }
+        }
+
+        public void ApplyGuardState(bool bellRung, float rollCallTimer)
+        {
+            BellRung = bellRung;
+            RollCallTimer = rollCallTimer >= 0f ? rollCallTimer : rollCallInterval;
+            searchCenter = new Vector3(9999f, 0f, 9999f);
+            searchPoints.Clear(); searchTaken.Clear();
         }
 
         // ---------------- Plan Modu ----------------

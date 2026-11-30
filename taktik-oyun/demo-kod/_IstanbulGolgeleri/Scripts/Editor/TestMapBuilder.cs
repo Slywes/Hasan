@@ -10,7 +10,7 @@ namespace IstanbulGolgeleri.EditorTools
     /// <summary>
     /// "İstanbul Gölgeleri → Rıhtım Testi Haritasını Kur" menüsü.
     /// Gri kutu test haritasını sıfırdan kurar: rıhtım, depo (çatı kesmeli), sandıklar, çuval yığınları,
-    /// su kenarı, fenerler, vinçte asılı sandık, 6 muhafız, Haldun, kamera, yönetici ve arayüz.
+    /// su kenarı, söndürülebilir fenerler, alarm çanı, vinçte asılı sandık, kişilikli 6 muhafız, üç karakter, kamera, yönetici ve arayüz.
     /// </summary>
     public static class TestMapBuilder
     {
@@ -88,8 +88,12 @@ namespace IstanbulGolgeleri.EditorTools
 
             // ---------------- Fenerler ----------------
             Vector3[] lamps = { new Vector3(-18f, 0f, 16f), new Vector3(-4f, 0f, 16f), new Vector3(12f, 0f, 16f), new Vector3(8f, 0f, 30f), new Vector3(-14f, 0f, -5f), new Vector3(9f, 0f, -9.3f), new Vector3(24f, 0f, -7.3f) };
-            int li = 0;
-            foreach (var p in lamps) Lamp(world, "Fener_" + (li++), p);
+            // Duvara yakın fenerlerin söndürme noktası duvardan uzak tarafta
+            Vector3[] lampUse = { new Vector3(0.9f, 0f, -0.6f), new Vector3(0.9f, 0f, -0.6f), new Vector3(-0.9f, 0f, -0.6f), new Vector3(-0.9f, 0f, 0f), new Vector3(0.9f, 0f, 0.4f), new Vector3(-1.4f, 0f, 0.6f), new Vector3(0f, 0f, 0.9f) };
+            for (int li = 0; li < lamps.Length; li++) Lamp(world, "Fener_" + li, "fener_" + li, lamps[li], lampUse[li]);
+
+            // ---------------- Alarm çanı (gümrük binasının batısı) ----------------
+            BuildBell(world);
 
             // ---------------- Vinç ve asılı sandık (çevresel kaza) ----------------
             BuildCrane(world);
@@ -112,6 +116,8 @@ namespace IstanbulGolgeleri.EditorTools
             gm.navBoundsCenter = new Vector3(0f, 2f, 6f);
             gm.navBoundsSize = new Vector3(70f, 14f, 60f);
             gm.objectiveText = "Depodaki sevk defterini al ve üç kişi birlikte iskeledeki kayığa ulaşın.";
+            gm.rollCallInterval = 100f;
+            gm.shoutRadius = 15f;
 
             var player = BuildPlayer("Haldun", "Yüzbaşı · Lider", new Color(0.88f, 0.48f, 0.22f), new Vector3(-26f, 0f, 9f), 4, 3.5f, 2.0f, 2.8f, 2, new List<AbilityDef>
             {
@@ -153,12 +159,13 @@ namespace IstanbulGolgeleri.EditorTools
 
             // ---------------- Muhafızlar ----------------
             var enemies = new GameObject("Muhafizlar").transform;
-            BuildEnemy(enemies, "m1", false, new[] { RP(-20f, 14f, 2.5f, 90f), RP(18f, 14f, 2.5f, 270f) });               // rıhtım devriyesi (vinç altından geçer)
-            BuildEnemy(enemies, "m2", false, new[] { RP(-14f, -3.5f, 3f, -20f), RP(-14f, -3.5f, 3f, 40f) });               // depo kapısı nöbetçisi
-            BuildEnemy(enemies, "m3", false, new[] { RP(-20f, -15f, 2f, 0f), RP(-12.5f, -9f, 2f, 180f) });                 // depo içi devriye
-            BuildEnemy(enemies, "m4", true, new[] { RP(9f, -8f, 3f, -30f), RP(9f, -8f, 3f, 30f) });                        // subay (elit), gümrük önü
-            BuildEnemy(enemies, "m5", false, new[] { RP(-8f, 4f, 2f, 90f), RP(10f, 4f, 2f, 270f) });                        // orta devriye
-            BuildEnemy(enemies, "m6", false, new[] { RP(8f, 23f, 3f, 180f), RP(8f, 23f, 3f, 150f), RP(8f, 23f, 3f, 210f) }); // iskele nöbetçisi
+            // Kişilikler: m1 Tembel, m2 Dikkatli, m3 Meraklı, m4 Subay (yoklamayı yapar), m5 Korkak (çana ilk o koşar), m6 Cesur
+            BuildEnemy(enemies, "m1", false, Trait.Tembel, new[] { RP(-20f, 14f, 2.5f, 90f), RP(18f, 14f, 2.5f, 270f) });               // rıhtım devriyesi (vinç altından geçer)
+            BuildEnemy(enemies, "m2", false, Trait.Dikkatli, new[] { RP(-14f, -3.5f, 3f, -20f), RP(-14f, -3.5f, 3f, 40f) });               // depo kapısı nöbetçisi
+            BuildEnemy(enemies, "m3", false, Trait.Merakli, new[] { RP(-20f, -15f, 2f, 0f), RP(-12.5f, -9f, 2f, 180f) });                 // depo içi devriye
+            BuildEnemy(enemies, "m4", true, Trait.Normal, new[] { RP(9f, -8f, 3f, -30f), RP(9f, -8f, 3f, 30f) });                        // subay (elit), gümrük önü
+            BuildEnemy(enemies, "m5", false, Trait.Korkak, new[] { RP(-8f, 4f, 2f, 90f), RP(10f, 4f, 2f, 270f) });                        // orta devriye
+            BuildEnemy(enemies, "m6", false, Trait.Cesur, new[] { RP(8f, 23f, 3f, 180f), RP(8f, 23f, 3f, 150f), RP(8f, 23f, 3f, 210f) }); // iskele nöbetçisi
 
             // ---------------- Kaydet ----------------
             EditorSceneManager.MarkSceneDirty(scene);
@@ -166,7 +173,7 @@ namespace IstanbulGolgeleri.EditorTools
             AddToBuildSettings(ScenePath);
             Selection.activeGameObject = player;
             EditorUtility.DisplayDialog("İstanbul Gölgeleri",
-                "Rıhtım Testi haritası kuruldu:\n" + ScenePath + "\n\nOynamak için Play'e bas. Kontroller oyun içinde H tuşunda.", "Tamam");
+                "Rıhtım Testi haritası kuruldu (v0.3):\n" + ScenePath + "\n\nOynamak için Play'e bas. Kontroller ve yeni muhafız kuralları oyun içinde H tuşunda.", "Tamam");
         }
 
         // ================= Yapı parçaları =================
@@ -303,7 +310,7 @@ namespace IstanbulGolgeleri.EditorTools
             return go;
         }
 
-        static void BuildEnemy(Transform parent, string id, bool elite, RoutePoint[] route)
+        static void BuildEnemy(Transform parent, string id, bool elite, Trait trait, RoutePoint[] route)
         {
             var go = new GameObject(elite ? "Subay_" + id : "Muhafiz_" + id);
             go.transform.SetParent(parent);
@@ -322,7 +329,7 @@ namespace IstanbulGolgeleri.EditorTools
                 band.GetComponent<Renderer>().sharedMaterial = Mat("Altin", new Color(0.85f, 0.65f, 0.2f));
             }
             var e = go.AddComponent<Enemy>();
-            e.id = id; e.elite = elite; e.model = model;
+            e.id = id; e.elite = elite; e.trait = trait; e.model = model;
             e.route = new List<RoutePoint>(route);
             var cone = go.AddComponent<VisionCone>();
             cone.enemy = e;
@@ -396,7 +403,35 @@ namespace IstanbulGolgeleri.EditorTools
             return go;
         }
 
-        static void Lamp(Transform parent, string name, Vector3 groundPos)
+        static void BuildBell(Transform world)
+        {
+            var root = new GameObject("Alarm_Cani").transform; root.SetParent(world);
+            Vector3 c = new Vector3(2.2f, 0f, -11.5f);
+            root.position = c;
+            Color wood = new Color(0.3f, 0.21f, 0.14f);
+            Box(root, "Can_Direk_Bati", c + new Vector3(-0.75f, 1.6f, 0f), new Vector3(0.22f, 3.2f, 0.22f), "Ahsap", wood);
+            Box(root, "Can_Direk_Dogu", c + new Vector3(0.75f, 1.6f, 0f), new Vector3(0.22f, 3.2f, 0.22f), "Ahsap", wood);
+            var bar = Box(root, "Can_Kiris", c + new Vector3(0f, 3.25f, 0f), new Vector3(1.9f, 0.22f, 0.28f), "Ahsap", wood);
+            Object.DestroyImmediate(bar.GetComponent<Collider>());
+            var pivot = new GameObject("Can_Mafsal").transform; pivot.SetParent(root); pivot.position = c + new Vector3(0f, 3.1f, 0f);
+            var bell = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.DestroyImmediate(bell.GetComponent<Collider>());
+            bell.name = "Can"; bell.transform.SetParent(pivot, false);
+            bell.transform.localPosition = new Vector3(0f, -0.45f, 0f); bell.transform.localScale = new Vector3(0.7f, 0.8f, 0.7f);
+            bell.GetComponent<Renderer>().sharedMaterial = Mat("Bronz", new Color(0.72f, 0.5f, 0.2f));
+            var ropeGo = new GameObject("Can_Ipi"); ropeGo.transform.SetParent(root);
+            var rope = ropeGo.AddComponent<LineRenderer>();
+            rope.positionCount = 2; rope.widthMultiplier = 0.05f; rope.useWorldSpace = true;
+            rope.sharedMaterial = Mat("Halat", new Color(0.8f, 0.75f, 0.6f));
+            rope.SetPosition(0, c + new Vector3(0f, 2.5f, 0f)); rope.SetPosition(1, c + new Vector3(0f, 0.9f, 0.6f));
+            var ab = root.gameObject.AddComponent<AlarmBell>();
+            ab.id = "alarm_cani"; ab.label = "Çanın ipini kes (sabotaj)"; ab.useTime = 1.5f;
+            ab.bellVisual = pivot; ab.rope = rope;
+            var ip = new GameObject("CanNoktasi").transform; ip.SetParent(root); ip.position = c + new Vector3(0f, 0f, 1.1f);
+            ab.interactPoint = ip;
+        }
+
+        static void Lamp(Transform parent, string name, string id, Vector3 groundPos, Vector3 useOffset)
         {
             var root = new GameObject(name).transform; root.SetParent(parent); root.position = groundPos;
             var post = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -412,6 +447,11 @@ namespace IstanbulGolgeleri.EditorTools
             l.transform.SetParent(root, false); l.transform.localPosition = new Vector3(0f, 3.2f, 0f);
             l.type = LightType.Point; l.range = 9f; l.intensity = 2.5f; l.color = new Color(1f, 0.74f, 0.4f);
             l.shadows = LightShadows.None;
+            var lamp = root.gameObject.AddComponent<Lamp>();
+            lamp.id = id; lamp.label = "Feneri söndür"; lamp.useTime = 0.8f;
+            lamp.lightSource = l; lamp.glass = head.GetComponent<Renderer>(); lamp.radius = 4.5f;
+            var ip = new GameObject("SondurmeNoktasi").transform; ip.SetParent(root); ip.position = groundPos + useOffset;
+            lamp.interactPoint = ip;
         }
 
         // ================= Yardımcılar =================

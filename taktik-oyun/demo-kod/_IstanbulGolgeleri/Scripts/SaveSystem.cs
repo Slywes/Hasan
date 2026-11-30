@@ -36,6 +36,10 @@ namespace IstanbulGolgeleri
         public float lookTimer;
         public float baseYaw;
         public float blind;
+        public bool missed;
+        public string relightLamp;
+        public float ringTimer;
+        public float lookTotal;
     }
 
     [Serializable]
@@ -48,7 +52,7 @@ namespace IstanbulGolgeleri
     [Serializable]
     public class SaveData
     {
-        public int version = 1;
+        public int version = 2;
         public bool alarm;
         public float alarmTimer;
         public bool alerted;
@@ -56,6 +60,8 @@ namespace IstanbulGolgeleri
         public float playTime;
         public int alarmCount;
         public int takedownCount;
+        public bool bellRung;
+        public float rollCallTimer = -1f;
         public List<UnitSave> units = new List<UnitSave>();
         public List<EnemySave> enemies = new List<EnemySave>();
         public List<InteractableSave> interactables = new List<InteractableSave>();
@@ -81,7 +87,8 @@ namespace IstanbulGolgeleri
             var d = new SaveData
             {
                 alarm = gm.AlarmActive, alarmTimer = gm.AlarmTimer, alerted = gm.Alerted, hasDocument = gm.HasDocument,
-                playTime = gm.PlayTime, alarmCount = gm.AlarmCount, takedownCount = gm.TakedownCount
+                playTime = gm.PlayTime, alarmCount = gm.AlarmCount, takedownCount = gm.TakedownCount,
+                bellRung = gm.BellRung, rollCallTimer = gm.RollCallTimer
             };
             foreach (var p in gm.Players) if (p != null) d.units.Add(p.Capture());
             foreach (var e in gm.Enemies) if (e != null) d.enemies.Add(e.Capture());
@@ -96,6 +103,13 @@ namespace IstanbulGolgeleri
             SaveData d = JsonUtility.FromJson<SaveData>(json);
             if (d == null) return;
             gm.ApplyGlobalState(d.alarm, d.alarmTimer, d.alerted, d.hasDocument, d.playTime, d.alarmCount, d.takedownCount);
+            gm.ApplyGuardState(d.bellRung, d.rollCallTimer);
+
+            // Fenerler muhafızlardan önce (feneri yakmaya giden muhafız feneri sahiplenir)
+            var items0 = UnityEngine.Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var s in d.interactables)
+                foreach (var it in items0)
+                    if (it.id == s.id) { it.StateFlag = s.flag; break; }
 
             // Önce muhafızlar (taşınan cesetler oyuncuya sonra bağlanır)
             var enemies = UnityEngine.Object.FindObjectsByType<Enemy>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -112,10 +126,6 @@ namespace IstanbulGolgeleri
             foreach (var c in UnityEngine.Object.FindObjectsByType<AlarmClock>(FindObjectsSortMode.None)) UnityEngine.Object.Destroy(c.gameObject);
             foreach (var c in d.clocks) AlarmClock.Spawn(c.pos, c.timer, c.radius);
 
-            var items = UnityEngine.Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            foreach (var s in d.interactables)
-                foreach (var it in items)
-                    if (it.id == s.id) { it.StateFlag = s.flag; break; }
         }
     }
 }

@@ -19,6 +19,7 @@ namespace IstanbulGolgeleri
 
         static readonly List<HidingSpot> all = new List<HidingSpot>();
         Collider col;
+        public static IReadOnlyList<HidingSpot> All => all;
 
         void OnEnable() { col = GetComponent<Collider>(); all.Add(this); }
         void OnDisable() { all.Remove(this); }

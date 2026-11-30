@@ -98,7 +98,7 @@ namespace IstanbulGolgeleri
         void LateUpdate()
         {
             bool show = enemy != null && !enemy.IsDown &&
-                        (ShowAll || Highlighted == enemy || enemy.DetectProgress > 0.01f || enemy.State == EnemyState.Alarm);
+                        (ShowAll || Highlighted == enemy || enemy.DetectProgress > 0.01f || enemy.InCombat);
             SetVisible(show);
             if (!show) return;
 
@@ -115,7 +115,7 @@ namespace IstanbulGolgeleri
                 brightD[i] = Mathf.Min(Vision.Near, low, high);
             }
 
-            Color baseC = enemy.State == EnemyState.Alarm ? new Color(0.95f, 0.3f, 0.25f)
+            Color baseC = enemy.InCombat ? new Color(0.95f, 0.3f, 0.25f)
                         : enemy.State == EnemyState.Investigate ? new Color(1f, 0.7f, 0.25f)
                         : new Color(0.35f, 0.85f, 0.6f);
             bool strong = Highlighted == enemy || !ShowAll;
@@ -147,7 +147,7 @@ namespace IstanbulGolgeleri
             stripeMat.color = new Color(baseC.r, baseC.g, baseC.b, 0.6f * k);
 
             // sarı dolum
-            float prog = enemy.State == EnemyState.Alarm ? 0f : enemy.DetectProgress;
+            float prog = enemy.InCombat ? 0f : enemy.DetectProgress;
             fillR.enabled = prog > 0.01f;
             if (prog > 0.01f)
             {

@@ -30,6 +30,11 @@ namespace IstanbulGolgeleri
                 ["idle"] = new[] { "Acele etmek yok. Her adım hesaplı.", "Gözünüz devriyelerde olsun.", "Bu gece kimseyi geride bırakmıyoruz." },
                 ["doc"] = new[] { "Defter bizde. Çekiliyoruz." },
                 ["accident"] = new[] { "Kader de bizden yana." },
+                ["runner"] = new[] { "Çana koşuyor! Durdurun onu!", "Koşanı indirin, çabuk!" },
+                ["bell"] = new[] { "Çan çaldı. Bütün liman ayakta artık.", "Geç kaldık... Gölgeye!" },
+                ["rollcall"] = new[] { "Yoklama... Eksikleri fark ettiler.", "Subay saydı. Birini arayacaklar." },
+                ["ropecut"] = new[] { "Çan sustu. Bağıran bağırsın artık.", "İp kesildi. Kimse kimseyi çağıramaz." },
+                ["lamp"] = new[] { "Karanlık dostumuzdur.", "Işık söndü." },
             },
             ["Leyla"] = new Dictionary<string, string[]>
             {
@@ -43,6 +48,11 @@ namespace IstanbulGolgeleri
                 ["respond"] = new[] { "Temiz iş, Yüzbaşım.", "Fena değil.", "Etkileyici, itiraf ediyorum." },
                 ["idle"] = new[] { "Bu iş bitince bana bir kahve borçlusun.", "Pera'da olsam şimdi baloda olurdum.", "Bu rıhtımın kokusu üstüme sindi." },
                 ["accident"] = new[] { "Ne talihsiz bir kaza." },
+                ["runner"] = new[] { "Biri çana koşuyor! Yetişin!", "Koşan muhafız! Durdurun!" },
+                ["bell"] = new[] { "Ve işte konser başladı.", "Çan çaldı, beyler. Dans vakti." },
+                ["rollcall"] = new[] { "Saydılar bizi... yani onları. Eksik çıktı.", "Yoklama! Birini özlediler." },
+                ["ropecut"] = new[] { "Çan artık sadece süs.", "Bir ip, bir makas. Ne kadar basit." },
+                ["lamp"] = new[] { "Mum ışığını hep sevmişimdir. Hiç ışığı daha çok.", "Karanlıkta herkes daha güzel." },
             },
             ["Hilmi"] = new Dictionary<string, string[]>
             {
@@ -56,14 +66,82 @@ namespace IstanbulGolgeleri
                 ["respond"] = new[] { "Aferin, evlat.", "Eline sağlık." },
                 ["idle"] = new[] { "Sabreden derviş muradına ermiş.", "Saatin tik takı gibi, evlat. Ritmi tut.", "Mehmet de böyle gecelerde sabırsızlanırdı." },
                 ["accident"] = new[] { "Vinç de bizdenmiş." },
+                ["runner"] = new[] { "Çana koşuyor, evlat! Nişan alın!", "Koşanı durdurun!" },
+                ["bell"] = new[] { "Çan çaldı. Sabır vakti geçti.", "Şimdi saat bizim aleyhimize işliyor." },
+                ["rollcall"] = new[] { "Yoklama yaptılar. Eksiği arayacaklar.", "Saat başı yoklama. Tam bir saat gibi." },
+                ["ropecut"] = new[] { "Çanın dili koptu.", "Sesini kestik." },
+                ["lamp"] = new[] { "Karanlıkta göz değil kulak çalışır.", "Fener söndü, evlat." },
             },
         };
+
+        // ---------------- Muhafız replikleri ----------------
+        // Anahtar "olay" ya da kişiliğe özel "olay:Kişilik". Kişiliğe özel varsa o kullanılır.
+        static readonly Dictionary<string, string[]> guardLines = new Dictionary<string, string[]>
+        {
+            ["investigate"] = new[] { "Kim var orada?", "Bir ses duydum...", "Ne oluyor orada?", "Hey! Biri mi var?" },
+            ["investigate:Tembel"] = new[] { "Of... Şimdi bakmam mı lazım?", "Kedi olsun lütfen. Kedi olsun." },
+            ["investigate:Merakli"] = new[] { "Bu da ne? Bakmam lazım.", "Aaa, ilginç bir ses!" },
+            ["investigate:Korkak"] = new[] { "K-kim var orada? Silahım var, haberin olsun!", "Lütfen hayalet olmasın..." },
+            ["investigate:Cesur"] = new[] { "Çık ortaya!", "Saklanma, korkak!" },
+            ["investigate:Dikkatli"] = new[] { "Bir şey var... eminim.", "Yavaş... Gözüm üstünde." },
+            ["giveup"] = new[] { "Rüzgârdır herhalde.", "Bir şey yok.", "Kediydi galiba." },
+            ["giveup:Tembel"] = new[] { "Uğraşamam şimdi.", "Neyse, kimse görmedi beni bakarken." },
+            ["giveup:Dikkatli"] = new[] { "Şimdilik bir şey yok. Şimdilik.", "Gözümü dört açacağım." },
+            ["giveup:Korkak"] = new[] { "Oh... Hiçbir şey. İyi ki hiçbir şey.", "Kalbim hâlâ küt küt atıyor." },
+            ["giveup:Merakli"] = new[] { "Hmm, tuhaf. Çok tuhaf.", "Bir dahaki sefere bulacağım." },
+            ["spot"] = new[] { "Hey! Sen!", "Dur! Kımıldama!", "Davetsiz misafir!" },
+            ["spot:Korkak"] = new[] { "Ay! Biri var! Biri var!", "İmdat!" },
+            ["shout"] = new[] { "Herkes buraya!", "Yardım edin! Burada biri var!" },
+            ["runner"] = new[] { "Çana koşuyorum!", "Alarm vereceğim!" },
+            ["runner:Korkak"] = new[] { "Ben haber vereyim! Ben gidiyorum!", "Çana! Çana!" },
+            ["bell"] = new[] { "Silah başına! Herkes silah başına!" },
+            ["ropecut"] = new[] { "İp kesilmiş! Sabotaj!", "Çan çalmıyor! Kim yaptı bunu?" },
+            ["body"] = new[] { "Ölü asker! Alarm!", "Biri öldürülmüş!" },
+            ["accident"] = new[] { "Zavallı... Halat kopmuş.", "Ne biçim kaza bu?" },
+            ["lamp"] = new[] { "Fener sönmüş... Rüzgâr mı?", "Kim söndürdü bunu?" },
+            ["lamp:Tembel"] = new[] { "Yine mi sönmüş bu fener? Of." },
+            ["relight"] = new[] { "Böylesi daha iyi.", "Tamam, yandı." },
+            ["blind"] = new[] { "Gözlerim! Göremiyorum!", "Ah! Bu ne koku!" },
+            ["wake"] = new[] { "Başım... Biri vurdu bana!", "Ne oldu? Neredeyim?" },
+            ["rollcall_ok"] = new[] { "Yoklama! ... Tamam, herkes burada.", "Sayım tamam. Nöbete devam!" },
+            ["rollcall_missing"] = new[] { "Yoklama! ... Cevap yok mu? Bulun onu!", "Biri eksik! Nöbet yerine bakın!" },
+            ["search_missing"] = new[] { "Neredesin? Cevap ver!", "Yine uyuyakaldı herhalde..." },
+        };
+
+        static readonly Dictionary<Enemy, float> guardLast = new Dictionary<Enemy, float>();
+        static float guardAnyLast = -10f;
+
+        /// <summary>Muhafız repliği. Sadece bir oyuncu karakterin duyabileceği mesafedeyse (22 m) altyazıya düşer.</summary>
+        public static void Guard(Enemy e, string evt, bool force = false)
+        {
+            if (e == null) return;
+            var gm = GameManager.Instance;
+            if (gm == null) return;
+            float hear = float.MaxValue;
+            foreach (var p in gm.Players)
+            {
+                if (p == null || p.IsDead) continue;
+                Vector3 d = p.transform.position - e.transform.position; d.y = 0f;
+                hear = Mathf.Min(hear, d.magnitude);
+            }
+            if (hear > 22f) return;
+            float now = Time.unscaledTime;
+            float last;
+            if (!force && guardLast.TryGetValue(e, out last) && now - last < 4f) return;
+            if (!force && now - guardAnyLast < 1f) return;
+            string[] pool;
+            if (!guardLines.TryGetValue(evt + ":" + e.trait, out pool) && !guardLines.TryGetValue(evt, out pool)) return;
+            guardLast[e] = now; guardAnyLast = now;
+            Color c = e.elite ? new Color(0.85f, 0.7f, 0.35f) : new Color(0.72f, 0.78f, 0.62f);
+            Recent.Add(new Line { speaker = e.DisplayName, color = c, text = pool[rng.Next(pool.Length)], whisper = false, time = now });
+            if (Recent.Count > 4) Recent.RemoveAt(0);
+        }
 
         static readonly Dictionary<string, float> lastEventTime = new Dictionary<string, float>();
         static float lastAnyTime = -10f;
         static readonly System.Random rng = new System.Random(1920);
 
-        public static void Reset() { Recent.Clear(); lastEventTime.Clear(); lastAnyTime = -10f; convIndex = -1; convUsed.Clear(); Pending = null; }
+        public static void Reset() { guardLast.Clear(); guardAnyLast = -10f; Recent.Clear(); lastEventTime.Clear(); lastAnyTime = -10f; convIndex = -1; convUsed.Clear(); Pending = null; }
 
         /// <summary>Bir karakterin bir olaya tepki vermesi. force=true olursa genel bekleme süresine bakılmaz.</summary>
         public static bool Say(PlayerUnit speaker, string evt, bool force = false, bool allowResponse = true)

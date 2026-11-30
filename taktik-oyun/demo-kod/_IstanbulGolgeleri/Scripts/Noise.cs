@@ -17,7 +17,7 @@ namespace IstanbulGolgeleri
                 Enemy e = gm.Enemies[i];
                 if (e == null || e.IsDown) continue;
                 Vector3 d = e.transform.position - pos; d.y = 0f;
-                if (d.magnitude <= radius) e.OnNoise(pos, kind);
+                if (d.magnitude <= radius * Traits.HearingMul(e.trait)) e.OnNoise(pos, kind);
             }
         }
     }

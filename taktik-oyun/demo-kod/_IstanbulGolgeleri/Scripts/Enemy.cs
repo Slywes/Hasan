@@ -13,17 +13,23 @@ namespace IstanbulGolgeleri
         public float lookYaw = 0f; // beklerken bakılan yön (derece, dünya Y ekseni)
     }
 
-    public enum EnemyState { Routine, Investigate, Alarm, Down }
+    /// <summary>Kayıt dosyası sayıları kullandığı için yeni durumlar hep sona eklenir.</summary>
+    public enum EnemyState { Routine, Investigate, Alarm, Down, RunToBell }
 
     /// <summary>
-    /// Muhafız yapay zekâsı v0.1: devriye / nöbet, algı (görüş ve ses), sarı dolumla fark etme,
-    /// araştırma, alarm ve arama, ceset bulma. Bayıltılabilir ve öldürülebilir; cesedi taşınabilir.
+    /// Muhafız yapay zekâsı v0.3 "Yaşayan Muhafızlar":
+    ///  - devriye / nöbet, görüş ve ses, sarı dolumla fark etme, araştırma, ceset bulma
+    ///  - kişilik (Dikkatli, Tembel, Korkak, Cesur, Meraklı) algıyı ve kararları değiştirir
+    ///  - ekip iletişimi: fark eden bağırır, yakındakiler gelir, biri alarm çanına koşar
+    ///  - bölgelere bölünmüş arama (saklanma yerleri dahil), yoklamada kaybolanları arama
+    ///  - sönen feneri fark edip yeniden yakma
     /// </summary>
     public class Enemy : MonoBehaviour
     {
         [Header("Kimlik")]
         public string id = "m1";
         public bool elite = false;
+        public Trait trait = Trait.Normal;
 
         [Header("Rutin")]
         public List<RoutePoint> route = new List<RoutePoint>();
@@ -36,18 +42,25 @@ namespace IstanbulGolgeleri
         // --- çalışma durumu ---
         public EnemyState State { get; private set; } = EnemyState.Routine;
         public bool IsDown => State == EnemyState.Down;
+        public bool InCombat => State == EnemyState.Alarm || State == EnemyState.RunToBell;
         public bool IsDead { get; private set; }
         public bool IsUnconscious { get; private set; }
         public bool Hidden { get; private set; }
         public bool Sunk { get; private set; }
         public bool Accident { get; private set; }
         public bool Discovered { get; set; }
+        /// <summary>Yoklamada eksik olduğu fark edildi (bir kez sayılır).</summary>
+        public bool Missed { get; set; }
         public PlayerUnit CarriedBy { get; private set; }
         public float DetectProgress { get; private set; }
-        public bool IsDetectingPlayer => State != EnemyState.Alarm && State != EnemyState.Down && seenPlayer != null && DetectProgress > 0.01f;
+        public bool IsDetectingPlayer => !InCombat && State != EnemyState.Down && seenPlayer != null && DetectProgress > 0.01f;
         public bool SeesPlayerNow => seenPlayer != null;
         public PlayerUnit SeenPlayer => seenPlayer;
         public bool IsBlind => blindTimer > 0f;
+        public float WakeTimeLeft => IsUnconscious ? wakeTimer : 0f;
+        public bool IsRelighting => relightLamp != null;
+        public Vector3 PostPosition => route.Count > 0 ? route[0].position : spawnPos;
+        public string DisplayName => elite ? "Subay" : "Muhafız";
         float blindTimer;
 
         NavMeshAgent agent;
@@ -55,15 +68,21 @@ namespace IstanbulGolgeleri
         float waitTimer;
         bool arrived;
         float lookTimer;
+        float lookTotal = 4f;
         float baseYaw;
         float desiredYaw;
         bool hasDesiredYaw;
         Vector3 investigatePoint;
         Vector3 lastKnown;
+        Vector3 spawnPos;
         float searchTimer;
         float aimTimer;
         float wakeTimer;
         float turnHeadTimer;
+        float lampCheckTimer;
+        float ringTimer;
+        AlarmBell runBell;
+        Lamp relightLamp;
         PlayerUnit seenPlayer;
         Enemy seenBody;
         Renderer[] renderers;
@@ -72,6 +91,27 @@ namespace IstanbulGolgeleri
 
         public NavMeshAgent Agent => agent;
 
+        /// <summary>Arayüzde gösterilen kısa durum.</summary>
+        public string StateLabel
+        {
+            get
+            {
+                if (State == EnemyState.Down)
+                {
+                    if (IsDead) return Sunk ? "Suya gömüldü" : Accident ? "Kazada öldü" : "Ölü";
+                    return "Baygın · " + Mathf.CeilToInt(wakeTimer) + " sn sonra ayılır";
+                }
+                if (IsBlind) return "Kör (kolonya)";
+                switch (State)
+                {
+                    case EnemyState.RunToBell: return arrived ? "Çanı çalıyor!" : "Alarm çanına koşuyor!";
+                    case EnemyState.Alarm: return seenPlayer != null ? "Ateş ediyor" : "Arıyor";
+                    case EnemyState.Investigate: return relightLamp != null ? "Feneri yakmaya gidiyor" : "Araştırıyor";
+                    default: return route.Count > 1 && route[0].position != route[route.Count - 1].position ? "Devriyede" : "Nöbette";
+                }
+            }
+        }
+
         void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
@@ -79,6 +119,7 @@ namespace IstanbulGolgeleri
             baseColors = new Color[renderers.Length];
             for (int i = 0; i < renderers.Length; i++) baseColors[i] = renderers[i].material.color;
             rng = new System.Random(id.GetHashCode());
+            spawnPos = transform.position;
         }
 
         void OnEnable() { if (GameManager.Instance != null && !GameManager.Instance.Enemies.Contains(this)) GameManager.Instance.Enemies.Add(this); }
@@ -97,6 +138,7 @@ namespace IstanbulGolgeleri
                 agent.stoppingDistance = 0.15f;
             }
             baseYaw = transform.eulerAngles.y;
+            lampCheckTimer = (float)rng.NextDouble() * 0.3f;
             if (route.Count > 0) { routeIndex = 0; GoTo(route[0].position, walkSpeed); }
         }
 
@@ -119,7 +161,11 @@ namespace IstanbulGolgeleri
                 StopMoving();
                 SetDesiredYaw(transform.eulerAngles.y + 30f);
                 ApplyRotation(dt);
-                if (blindTimer <= 0f) StartInvestigate(transform.position, false);
+                if (blindTimer <= 0f)
+                {
+                    if (State == EnemyState.RunToBell && runBell != null) GoTo(runBell.InteractPosition, runSpeed * 1.05f);
+                    else if (State != EnemyState.Alarm) StartInvestigate(transform.position, false, false);
+                }
                 return;
             }
 
@@ -131,6 +177,7 @@ namespace IstanbulGolgeleri
                 case EnemyState.Routine: UpdateRoutine(dt); break;
                 case EnemyState.Investigate: UpdateInvestigate(dt); break;
                 case EnemyState.Alarm: UpdateAlarm(dt); break;
+                case EnemyState.RunToBell: UpdateRunToBell(dt); break;
             }
 
             if (turnHeadTimer > 0f) turnHeadTimer -= dt;
@@ -141,14 +188,18 @@ namespace IstanbulGolgeleri
         void Perceive(float dt)
         {
             var gm = GameManager.Instance;
-            PlayerUnit best = null; float bestDist = float.MaxValue;
+            PlayerUnit best = null; float bestDist = float.MaxValue; bool bestLit = false;
             foreach (var p in gm.Players)
             {
                 if (p == null || p.IsDead) continue;
-                if (Vision.CanSee(this, p.transform.position, p.IsCrouchedForVision, false))
+                Vector3 pp = p.transform.position;
+                float d = FlatDistance(pp);
+                bool lit = Lamp.IsLitAt(pp);
+                // Arama sırasında dibine kadar gelen muhafız, çuvalın içinde de olsa seni bulur.
+                bool touch = State == EnemyState.Alarm && d < 1.8f;
+                if (touch || Vision.CanSee(this, pp, p.IsCrouchedForVision, false, lit))
                 {
-                    float d = FlatDistance(p.transform.position);
-                    if (d < bestDist) { bestDist = d; best = p; }
+                    if (d < bestDist) { bestDist = d; best = p; bestLit = lit; }
                 }
             }
             seenPlayer = best;
@@ -156,26 +207,28 @@ namespace IstanbulGolgeleri
 
             if (best != null)
             {
-                if (State == EnemyState.Alarm)
+                if (InCombat)
                 {
                     lastKnown = best.transform.position;
                     gm.RefreshAlarm(lastKnown);
                     DetectProgress = bestDist;
                     return;
                 }
-                float rate = Vision.DetectRate;
+                float rate = Vision.DetectRate * Traits.DetectMul(trait);
                 if (gm.Alerted) rate *= 1.3f;
                 if (elite) rate *= 1.2f;
                 if (State == EnemyState.Investigate) rate *= 1.3f;
+                if (bestLit) rate *= 1.4f;
                 DetectProgress = Mathf.Min(DetectProgress + rate * dt, Vision.RangeOf(this) + 1f);
                 if (DetectProgress >= bestDist)
                 {
+                    Barks.Guard(this, "spot", true);
                     gm.RaiseAlarm(best.transform.position, this);
                 }
                 return;
             }
 
-            if (State != EnemyState.Alarm)
+            if (!InCombat)
             {
                 Enemy body = null; float bd = float.MaxValue;
                 foreach (var e in gm.Enemies)
@@ -190,27 +243,75 @@ namespace IstanbulGolgeleri
                 if (body != null)
                 {
                     seenBody = body;
-                    DetectProgress = Mathf.Min(DetectProgress + Vision.DetectRate * dt, Vision.RangeOf(this) + 1f);
+                    DetectProgress = Mathf.Min(DetectProgress + Vision.DetectRate * Traits.DetectMul(trait) * dt, Vision.RangeOf(this) + 1f);
                     if (DetectProgress >= bd)
                     {
                         body.Discovered = true;
                         DetectProgress = 0f;
                         if (body.Accident)
                         {
+                            Barks.Guard(this, "accident", true);
                             gm.Push("Bir muhafız kaza yerini inceliyor.", ToastKind.Warn);
-                            StartInvestigate(body.transform.position, true);
+                            ReleaseLamp();
+                            StartInvestigate(body.transform.position, true, false);
                         }
                         else
                         {
+                            Barks.Guard(this, "body", true);
                             gm.Push("Bir muhafız ceset buldu!", ToastKind.Alarm);
                             gm.RaiseAlarm(body.transform.position, this);
                         }
                     }
                     return;
                 }
+
+                // Sönen fener: nöbetteki muhafız fark eder ve yakmaya gider.
+                if (State == EnemyState.Routine)
+                {
+                    lampCheckTimer -= dt;
+                    if (lampCheckTimer <= 0f)
+                    {
+                        lampCheckTimer = 0.3f;
+                        Lamp l = FindDarkLamp();
+                        if (l != null)
+                        {
+                            l.ClaimedBy = this;
+                            relightLamp = l;
+                            Barks.Guard(this, "lamp");
+                            StartInvestigate(l.InteractPosition, false, false);
+                        }
+                    }
+                }
             }
 
             DetectProgress = Mathf.Max(0f, DetectProgress - Vision.DetectDecay * dt);
+        }
+
+        Lamp FindDarkLamp()
+        {
+            float maxD = Traits.LampNoticeRange(trait, Vision.RangeOf(this));
+            Vector3 eye = transform.position + Vector3.up * Vision.EyeHeight;
+            Vector3 fwd = transform.forward; fwd.y = 0f;
+            foreach (var l in Lamp.All)
+            {
+                if (l == null || l.Lit || l.ClaimedBy != null) continue;
+                Vector3 flat = l.transform.position - transform.position; flat.y = 0f;
+                float d = flat.magnitude;
+                if (d > maxD) continue;
+                if (d > 1f && Vector3.Angle(fwd, flat) > Vision.Fov * 0.5f) continue;
+                // Fener başı yüksekte: arada duvar yoksa görünür.
+                Vector3 head = l.transform.position + Vector3.up * 3.3f;
+                Vector3 dir = head - eye; float len = dir.magnitude;
+                if (len > 0.8f && Physics.Raycast(eye, dir / len, len - 0.8f, Vision.ObstacleMask, QueryTriggerInteraction.Ignore)) continue;
+                return l;
+            }
+            return null;
+        }
+
+        void ReleaseLamp()
+        {
+            if (relightLamp != null && relightLamp.ClaimedBy == this) relightLamp.ClaimedBy = null;
+            relightLamp = null;
         }
 
         float FlatDistance(Vector3 p) { Vector3 d = p - transform.position; d.y = 0f; return d.magnitude; }
@@ -241,12 +342,23 @@ namespace IstanbulGolgeleri
         }
 
         // ---------------- Araştırma ----------------
-        void StartInvestigate(Vector3 point, bool run)
+        void StartInvestigate(Vector3 point, bool run, bool bark)
         {
             State = EnemyState.Investigate;
             investigatePoint = point;
             lookTimer = 0f;
-            GoTo(point, run ? runSpeed : walkSpeed * 1.3f);
+            float speed = run ? runSpeed : trait == Trait.Tembel ? walkSpeed : walkSpeed * 1.3f;
+            GoTo(point, speed);
+            if (bark) Barks.Guard(this, "investigate");
+        }
+
+        /// <summary>Yoklamada cevap vermeyen arkadaşının nöbet yerine bakmaya gider.</summary>
+        public void CheckOnMissing(Vector3 post)
+        {
+            if (IsDown || InCombat) return;
+            ReleaseLamp();
+            StartInvestigate(post, false, false);
+            Barks.Guard(this, "search_missing");
         }
 
         void UpdateInvestigate(float dt)
@@ -256,16 +368,28 @@ namespace IstanbulGolgeleri
                 if (ReachedDestination(1.2f))
                 {
                     arrived = true;
-                    lookTimer = 4f;
-                    baseYaw = transform.eulerAngles.y;
+                    lookTotal = relightLamp != null ? (trait == Trait.Dikkatli ? 3f : 1.6f) : Traits.LookTime(trait);
+                    lookTimer = lookTotal;
+                    baseYaw = relightLamp != null ? YawTo(relightLamp.transform.position) : transform.eulerAngles.y;
                     StopMoving();
                 }
                 return;
             }
             lookTimer -= dt;
-            float ph = 4f - lookTimer;
-            SetDesiredYaw(baseYaw + (ph < 1.3f ? 0f : ph < 2.6f ? 80f : -80f));
-            if (lookTimer <= 0f) ResumeRoutine();
+            float ph = 1f - lookTimer / Mathf.Max(0.1f, lookTotal);
+            if (relightLamp != null) SetDesiredYaw(baseYaw);
+            else SetDesiredYaw(baseYaw + (ph < 0.33f ? 0f : ph < 0.66f ? 80f : -80f));
+            if (lookTimer <= 0f)
+            {
+                if (relightLamp != null)
+                {
+                    relightLamp.Relight();
+                    relightLamp = null;
+                    Barks.Guard(this, "relight");
+                }
+                else Barks.Guard(this, "giveup");
+                ResumeRoutine();
+            }
         }
 
         void ResumeRoutine()
@@ -279,8 +403,10 @@ namespace IstanbulGolgeleri
         public void EnterAlarm(Vector3 pos, bool respond)
         {
             if (IsDown) return;
-            State = EnemyState.Alarm;
+            ReleaseLamp();
             DetectProgress = 0f;
+            if (State == EnemyState.RunToBell) { lastKnown = pos; return; } // koşucu yolundan dönmez
+            State = EnemyState.Alarm;
             lastKnown = respond ? pos : transform.position;
             searchTimer = respond ? 0f : 999f;
             aimTimer = 0f;
@@ -294,6 +420,8 @@ namespace IstanbulGolgeleri
             DetectProgress = 0f;
         }
 
+        float AimTime => trait == Trait.Cesur ? 0.6f : trait == Trait.Korkak ? 1.1f : 0.8f;
+
         void UpdateAlarm(float dt)
         {
             if (seenPlayer != null && !seenPlayer.IsDead)
@@ -301,7 +429,7 @@ namespace IstanbulGolgeleri
                 StopMoving();
                 SetDesiredYaw(YawTo(seenPlayer.transform.position));
                 aimTimer += dt;
-                if (aimTimer >= 0.8f)
+                if (aimTimer >= AimTime)
                 {
                     aimTimer = -0.6f;
                     Noise.Emit(transform.position, 14f, NoiseKind.Gunshot);
@@ -317,17 +445,64 @@ namespace IstanbulGolgeleri
             SetDesiredYaw(transform.eulerAngles.y + 45f);
             if (searchTimer <= 0f)
             {
-                Vector3 offset = new Vector3((float)(rng.NextDouble() * 2 - 1), 0f, (float)(rng.NextDouble() * 2 - 1)) * 5f;
-                NavMeshHit hit;
-                if (NavMesh.SamplePosition(lastKnown + offset, out hit, 3f, NavMesh.AllAreas)) GoTo(hit.position, runSpeed * 0.8f);
-                searchTimer = 3f;
+                // Arama noktalarını yönetici paylaştırır: herkes farklı bir yere, saklanma yerleri dahil.
+                Vector3 next;
+                if (GameManager.Instance.NextSearchPoint(this, out next)) GoTo(next, runSpeed * 0.8f);
+                searchTimer = 2.5f;
             }
+        }
+
+        // ---------------- Çana koşma ----------------
+        public void BecomeRunner(AlarmBell bell)
+        {
+            if (IsDown || bell == null) return;
+            ReleaseLamp();
+            State = EnemyState.RunToBell;
+            runBell = bell;
+            ringTimer = 0f;
+            DetectProgress = 0f;
+            GoTo(bell.InteractPosition, runSpeed * 1.05f);
+            Barks.Guard(this, "runner", true);
+        }
+
+        void UpdateRunToBell(float dt)
+        {
+            var gm = GameManager.Instance;
+            if (runBell == null || gm.BellRung) { runBell = null; EnterAlarmFromRun(); return; }
+            if (!arrived)
+            {
+                if (ReachedDestination(0.6f))
+                {
+                    arrived = true;
+                    StopMoving();
+                    ringTimer = runBell.ringDuration;
+                    SetDesiredYaw(YawTo(runBell.transform.position));
+                }
+                return;
+            }
+            SetDesiredYaw(YawTo(runBell.transform.position));
+            ringTimer -= dt;
+            if (ringTimer > 0f) return;
+            var b = runBell; runBell = null;
+            if (!b.TryRing(this))
+            {
+                Barks.Guard(this, "ropecut", true);
+                gm.Push("Koşucu çanın ipini kesik buldu! Genel alarm yok.", ToastKind.Good);
+            }
+            EnterAlarmFromRun();
+        }
+
+        void EnterAlarmFromRun()
+        {
+            State = EnemyState.Alarm;
+            searchTimer = 0f; aimTimer = 0f;
+            GoTo(lastKnown, runSpeed);
         }
 
         // ---------------- Ses ----------------
         public void OnNoise(Vector3 pos, NoiseKind kind)
         {
-            if (IsDown) return;
+            if (IsDown || State == EnemyState.RunToBell) return; // koşucu hiçbir şeye bakmaz
             if (State == EnemyState.Alarm)
             {
                 if (kind != NoiseKind.Footstep) { lastKnown = pos; GoTo(pos, runSpeed); }
@@ -338,6 +513,7 @@ namespace IstanbulGolgeleri
                 GameManager.Instance.RaiseAlarm(pos, this);
                 return;
             }
+            if (kind == NoiseKind.Footstep && trait == Trait.Tembel) return;
             if (elite && (kind == NoiseKind.Shout || kind == NoiseKind.Clock))
             {
                 // Subay yerinden ayrılmaz, sadece başını çevirir.
@@ -345,13 +521,16 @@ namespace IstanbulGolgeleri
                 SetDesiredYaw(YawTo(pos));
                 return;
             }
-            StartInvestigate(pos, kind == NoiseKind.Kill || kind == NoiseKind.Crash || kind == NoiseKind.Rifle);
+            ReleaseLamp();
+            bool run = kind == NoiseKind.Kill || kind == NoiseKind.Crash || kind == NoiseKind.Rifle || trait == Trait.Cesur;
+            StartInvestigate(pos, run, true);
         }
 
         // ---------------- Körlük (kolonya) ----------------
         public void Blind(float seconds)
         {
             if (IsDown) return;
+            if (blindTimer <= 0f) Barks.Guard(this, "blind", true);
             blindTimer = Mathf.Max(blindTimer, seconds);
             DetectProgress = 0f;
         }
@@ -374,12 +553,16 @@ namespace IstanbulGolgeleri
 
         void GoDown()
         {
+            bool wasRunner = State == EnemyState.RunToBell;
+            ReleaseLamp();
+            runBell = null;
             State = EnemyState.Down;
             DetectProgress = 0f;
             seenPlayer = null;
             if (agent != null && agent.enabled) { agent.ResetPath(); agent.enabled = false; }
             SetLyingPose(true);
             Tint(IsDead ? 0.45f : 0.7f);
+            if (wasRunner) GameManager.Instance.Push("Koşucu durduruldu! Çan çalmadı.", ToastKind.Good);
         }
 
         void UpdateDown(float dt)
@@ -397,8 +580,10 @@ namespace IstanbulGolgeleri
             SetLyingPose(false);
             Tint(1f);
             if (agent != null) { agent.enabled = true; agent.Warp(transform.position); }
-            GameManager.Instance.Push("Bayılan bir muhafız ayıldı!", ToastKind.Warn);
-            StartInvestigate(transform.position, false);
+            GameManager.Instance.Push("Bayılan bir muhafız ayıldı! Muhafızlar tetikte.", ToastKind.Warn);
+            GameManager.Instance.MarkAlerted();
+            Barks.Guard(this, "wake", true);
+            StartInvestigate(transform.position, false, false);
         }
 
         // ---------------- Taşıma / saklama ----------------
@@ -441,18 +626,24 @@ namespace IstanbulGolgeleri
                 routeIndex = routeIndex, arrived = arrived, waitTimer = waitTimer, dead = IsDead, unconscious = IsUnconscious,
                 hidden = Hidden, sunk = Sunk, accident = Accident, discovered = Discovered, wakeTimer = wakeTimer,
                 carriedBy = CarriedBy != null ? CarriedBy.displayName : "", detect = DetectProgress,
-                lastKnown = lastKnown, investigatePoint = investigatePoint, lookTimer = lookTimer, baseYaw = baseYaw, blind = blindTimer
+                lastKnown = lastKnown, investigatePoint = investigatePoint, lookTimer = lookTimer, baseYaw = baseYaw, blind = blindTimer,
+                missed = Missed, relightLamp = relightLamp != null ? relightLamp.id : "", ringTimer = ringTimer, lookTotal = lookTotal
             };
         }
 
         public void Restore(EnemySave s)
         {
+            ReleaseLamp();
             State = (EnemyState)s.state;
             IsDead = s.dead; IsUnconscious = s.unconscious; Hidden = s.hidden; Sunk = s.sunk; Accident = s.accident;
-            Discovered = s.discovered; wakeTimer = s.wakeTimer; DetectProgress = s.detect;
+            Discovered = s.discovered; wakeTimer = s.wakeTimer; DetectProgress = s.detect; Missed = s.missed;
             routeIndex = Mathf.Clamp(s.routeIndex, 0, Mathf.Max(0, route.Count - 1));
             arrived = s.arrived; waitTimer = s.waitTimer; lastKnown = s.lastKnown; investigatePoint = s.investigatePoint;
-            lookTimer = s.lookTimer; baseYaw = s.baseYaw; hasDesiredYaw = false; aimTimer = 0f; searchTimer = 0f; blindTimer = s.blind;
+            lookTimer = s.lookTimer; lookTotal = s.lookTotal > 0f ? s.lookTotal : 4f; baseYaw = s.baseYaw;
+            hasDesiredYaw = false; aimTimer = 0f; searchTimer = 0f; blindTimer = s.blind; ringTimer = s.ringTimer;
+            runBell = State == EnemyState.RunToBell ? GameManager.Instance.Bell : null;
+            if (!string.IsNullOrEmpty(s.relightLamp))
+                foreach (var l in Lamp.All) if (l != null && l.id == s.relightLamp) { relightLamp = l; l.ClaimedBy = this; break; }
             CarriedBy = null;
             transform.position = s.pos;
             transform.rotation = Quaternion.Euler(0f, s.yaw, 0f);
@@ -468,10 +659,13 @@ namespace IstanbulGolgeleri
                 SetLyingPose(false);
                 Tint(1f);
                 if (agent != null) { agent.enabled = true; agent.Warp(s.pos); }
-                if (State == EnemyState.Routine && route.Count > 0 && !arrived) GoTo(route[routeIndex].position, walkSpeed);
-                else if (State == EnemyState.Investigate && !arrived) GoTo(investigatePoint, walkSpeed * 1.3f);
+                bool keepArrived = arrived;
+                if (State == EnemyState.Routine && route.Count > 0 && !keepArrived) GoTo(route[routeIndex].position, walkSpeed);
+                else if (State == EnemyState.Investigate && !keepArrived) GoTo(investigatePoint, walkSpeed * 1.3f);
                 else if (State == EnemyState.Alarm) GoTo(lastKnown, runSpeed);
+                else if (State == EnemyState.RunToBell && runBell != null && !keepArrived) GoTo(runBell.InteractPosition, runSpeed * 1.05f);
                 else StopMoving();
+                arrived = keepArrived && State != EnemyState.Alarm;
             }
         }
 

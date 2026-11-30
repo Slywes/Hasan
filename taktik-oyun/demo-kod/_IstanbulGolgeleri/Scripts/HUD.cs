@@ -70,13 +70,40 @@ namespace IstanbulGolgeleri
             GUI.Box(new Rect(W - 230f, 8f, 220f, 30f), GUIContent.none, box);
             GUI.Label(new Rect(W - 230f, 8f, 220f, 30f), status, new GUIStyle(center) { normal = { textColor = sc } });
 
+            // ---- yoklama ve çan ----
+            string roll; Color rc;
+            if (gm.Officer == null) { roll = "Yoklama yok (subay etkisiz)"; rc = new Color(0.55f, 0.9f, 0.55f); }
+            else if (gm.AlarmActive) { roll = "Yoklama: alarmda bekliyor"; rc = Paper; }
+            else { roll = "Yoklama: " + FormatTime(Mathf.Max(0f, gm.RollCallTimer)); rc = gm.RollCallTimer < 15f ? new Color(1f, 0.6f, 0.4f) : Paper; }
+            string bell; Color bc;
+            if (gm.Bell == null) { bell = ""; bc = Paper; }
+            else if (gm.BellRung) { bell = "Çan: ÇALDI"; bc = new Color(1f, 0.4f, 0.35f); }
+            else if (!gm.Bell.Usable) { bell = "Çan: ipi kesik"; bc = new Color(0.55f, 0.9f, 0.55f); }
+            else { bell = "Çan: hazır"; bc = Paper; }
+            GUI.Box(new Rect(W - 230f, 40f, 220f, bell == "" ? 24f : 44f), GUIContent.none, box);
+            GUI.Label(new Rect(W - 222f, 42f, 210f, 20f), roll, new GUIStyle(small) { normal = { textColor = rc } });
+            if (bell != "") GUI.Label(new Rect(W - 222f, 62f, 210f, 20f), bell, new GUIStyle(small) { normal = { textColor = bc } });
+
+            DrawWorldMarkers(gm);
+
+            // ---- koşucu uyarısı ----
+            var runner = gm.Runner;
+            if (runner != null && gm.Bell != null)
+            {
+                Vector3 d = gm.Bell.InteractPosition - runner.transform.position; d.y = 0f;
+                bool blink = Mathf.Repeat(Time.unscaledTime, 0.6f) < 0.4f;
+                GUI.Box(new Rect(W * 0.5f - 230f, 82f, 460f, 32f), GUIContent.none, box);
+                GUI.Label(new Rect(W * 0.5f - 230f, 82f, 460f, 32f), "MUHAFIZ ÇANA KOŞUYOR · " + Mathf.CeilToInt(d.magnitude) + " m · DURDUR!",
+                          new GUIStyle(center) { normal = { textColor = blink ? new Color(1f, 0.35f, 0.3f) : new Color(1f, 0.75f, 0.6f) } });
+            }
+
             // ---- görev ----
             GUI.Box(new Rect(10f, 8f, 360f, 54f), GUIContent.none, box);
             GUI.Label(new Rect(20f, 12f, 340f, 20f), "GÖREV", new GUIStyle(small) { normal = { textColor = Gold }, fontStyle = FontStyle.Bold });
             GUI.Label(new Rect(20f, 30f, 340f, 30f), gm.HasDocument ? "✔ Defter alındı. Ekibi iskeledeki kayığa ulaştır." : gm.objectiveText, small);
 
             // ---- bildirimler ----
-            float ty = 46f;
+            float ty = 90f;
             foreach (var t in gm.Toasts)
             {
                 Color c = t.kind == ToastKind.Alarm ? new Color(1f, 0.6f, 0.55f) : t.kind == ToastKind.Good ? new Color(0.65f, 0.95f, 0.6f) : t.kind == ToastKind.Warn ? new Color(1f, 0.82f, 0.45f) : Paper;
@@ -179,6 +206,8 @@ namespace IstanbulGolgeleri
                 GUI.Label(new Rect(W * 0.5f - 330f, 46f, 660f, 30f), controller.Hint, hs);
             }
 
+            DrawEnemyCard(gm);
+
             if (gm.PlanMode) Frame(planFrameTex);
             else if (gm.SlowMotion) Frame(slowFrameTex);
 
@@ -186,6 +215,52 @@ namespace IstanbulGolgeleri
 
             if (gm.GameOver) DrawEnd(W, H, "Görev Başarısız", "Ekipten biri düştü.\n\nF9 / L: son kayda dön   ·   R: baştan başla", new Color(1f, 0.55f, 0.5f), gm);
             else if (gm.Victory) DrawEnd(W, H, "Görev Tamamlandı", "Sevk defteri ele geçirildi.\n\nR: baştan başla", new Color(0.65f, 0.95f, 0.6f), gm);
+        }
+
+        /// <summary>Baş üstü işaretleri: ? araştırıyor, ! alarmda, ÇAN koşucu, kör, uyuyan için ayılma sayacı.</summary>
+        void DrawWorldMarkers(GameManager gm)
+        {
+            Camera cam = controller.cam;
+            if (cam == null) return;
+            foreach (var e in gm.Enemies)
+            {
+                if (e == null || e.Sunk || e.CarriedBy != null) continue;
+                string mark = null; Color c = Paper;
+                if (e.IsDown)
+                {
+                    if (!e.IsUnconscious) continue;
+                    mark = "z " + Mathf.CeilToInt(e.WakeTimeLeft); c = new Color(0.7f, 0.8f, 1f);
+                }
+                else if (e.IsBlind) { mark = "kör"; c = new Color(0.9f, 0.85f, 1f); }
+                else if (e.State == EnemyState.RunToBell) { mark = "ÇAN!"; c = new Color(1f, 0.3f, 0.25f); }
+                else if (e.State == EnemyState.Alarm) { mark = "!"; c = new Color(1f, 0.35f, 0.3f); }
+                else if (e.State == EnemyState.Investigate) { mark = e.IsRelighting ? "fener" : "?"; c = new Color(1f, 0.8f, 0.3f); }
+                if (mark == null) continue;
+                Vector3 sp = cam.WorldToScreenPoint(e.transform.position + Vector3.up * (e.IsDown ? 0.9f : 2.4f));
+                if (sp.z <= 0f) continue;
+                var st = new GUIStyle(center) { fontSize = mark.Length > 2 ? 13 : 20, normal = { textColor = c } };
+                var sh = new GUIStyle(st) { normal = { textColor = new Color(0f, 0f, 0f, 0.8f) } };
+                Rect r = new Rect(sp.x - 30f, Screen.height - sp.y - 14f, 60f, 28f);
+                GUI.Label(new Rect(r.x + 1f, r.y + 1f, r.width, r.height), mark, sh);
+                GUI.Label(r, mark, st);
+            }
+        }
+
+        /// <summary>İmleç bir muhafızın üstündeyken: tür, kişilik, ne yaptığı.</summary>
+        void DrawEnemyCard(GameManager gm)
+        {
+            Enemy e = controller.HoverEnemy != null ? controller.HoverEnemy : controller.HoverBody;
+            if (e == null) return;
+            Vector2 m = GameInput.MousePosition;
+            float x = Mathf.Min(m.x + 22f, Screen.width - 300f), y = Mathf.Clamp(Screen.height - m.y + 18f, 0f, Screen.height - 120f);
+            string head = e.DisplayName + (e.elite ? "" : " · " + Traits.Name(e.trait));
+            string body = e.elite ? "Naraya ve çalar saate kanmaz, sadece başını çevirir. Kapış işlemez, tüfek zırhına işlemez. Yoklamayı o yapar."
+                                  : Traits.Description(e.trait);
+            Rect r = new Rect(x, y, 290f, 104f);
+            GUI.Box(r, GUIContent.none, box);
+            GUI.Label(new Rect(r.x + 10f, r.y + 6f, 270f, 20f), head, new GUIStyle(label) { fontStyle = FontStyle.Bold, normal = { textColor = e.elite ? Gold : Paper } });
+            GUI.Label(new Rect(r.x + 10f, r.y + 26f, 270f, 52f), body, small);
+            GUI.Label(new Rect(r.x + 10f, r.y + 80f, 270f, 20f), "Durum: " + e.StateLabel, new GUIStyle(small) { normal = { textColor = Gold } });
         }
 
         bool AbilityButton(Rect r, string key, string text, bool active, string tip)
@@ -205,7 +280,7 @@ namespace IstanbulGolgeleri
 
         void DrawHelp(float W, float H)
         {
-            Rect r = new Rect(W * 0.5f - 320f, H * 0.5f - 250f, 640f, 500f);
+            Rect r = new Rect(W * 0.5f - 360f, H * 0.5f - 320f, 720f, 640f);
             GUI.Box(r, GUIContent.none, box);
             GUILayout.BeginArea(new Rect(r.x + 20f, r.y + 14f, r.width - 40f, r.height - 28f));
             GUILayout.Label("Kontroller", big);
@@ -224,7 +299,12 @@ namespace IstanbulGolgeleri
                 "",
                 "Çizgili bölgede çömelen görünmez. Saldırmak ve ateş etmek ayağa kaldırır.",
                 "Muhafızın yanında karakterler fısıldar, dibindeyken susar.",
-                "Plan Modu'nda her karaktere bir emir ver: Space ile hepsi aynı anda başlar."
+                "Plan Modu'nda her karaktere bir emir ver: Space ile hepsi aynı anda başlar.",
+                "",
+                "Fark edilirsen muhafız bağırır, yakındakiler gelir ve biri ÇANA koşar. Çan çalarsa bütün liman alarmda: koşucuyu durdur ya da ipi önceden kes.",
+                "Subay ara ara yoklama yapar: etkisiz hâle getirdiklerin aranır. Subayı indirirsen yoklama olmaz.",
+                "Fener ışığında çömelmek seni gizlemez. Feneri söndürebilirsin, gören muhafız yakmaya gelir.",
+                "İmleci muhafızın üstüne getir: kişiliğini ve ne yaptığını gör (Tembel, Dikkatli, Korkak, Cesur, Meraklı)."
             };
             foreach (var s in rows) GUILayout.Label(s, label);
             GUILayout.EndArea();
