@@ -1,3 +1,12 @@
+# v2.0 (7. adım): Gölgeler, sandıklar, çatı nöbetçisi
+
+Menüden **v2 · 4) Chapter 1: Güneş Batmadan** ile sahneyi yeniden kur (harita verisi yenilendi).
+
+- **Kapı oyukları (gece):** 12 bina kapısının önü akşamdan sonra gölge saklanağı olur. Üstüne fener ışığı düşmüyorsa orada çömelen görülmez. Yanan fener, muhafız feneri ya da ışıldak gölgeyi bozar: **feneri söndürmek gölge açar.** Gündüz etkisizdir. Ekrandaki etikette "fener ışığında" yazıyorsa o an saklamaz.
+- **Askerî sandıklar:** rıhtımdaki 13 askerî sandık yığınına ceset saklanır.
+- **Çatı nöbetçisi:** Liman İdaresi'nin ön damında, uzağı gören ama dar açılı bir nöbetçi var. Sırayla sokağa ve avluya bakar. Çatı yolunu kullanan önce onu atlatmalı ya da arkadan halletmeli.
+- Liman İdaresi'ne yaklaşınca ve yasak başlayınca ekipten yeni ipuçları.
+
 # v2.0 (6. adım): Çatı yolları
 
 Menüden **v2 · 4) Chapter 1: Güneş Batmadan** ile sahneyi yeniden kur (harita verisi de yenilendi).

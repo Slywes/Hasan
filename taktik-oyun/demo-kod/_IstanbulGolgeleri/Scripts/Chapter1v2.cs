@@ -88,6 +88,7 @@ namespace IstanbulGolgeleri
             Line("Haldun", "(Ezan... Sokaklar boşalıyor. Artık kalabalık yok, karanlık var.)", true, 0.5f);
             Line("Hilmi", "Yasak devriyeleri çıktı. Fenerlerden uzak durun... ya da söndürün: ama gören muhafız yakmaya gelir.", true, 3.5f);
             Line("Leyla", "Lağım kapakları da var. Haldun kaldırırsa yerin altından geçeriz.", true, 7.5f);
+            Line("Haldun", "(Kapı oyukları karardı. Fener vurmuyorsa orada çömelen gölgeden ayırt edilmez.)", true, 11.5f);
             for (int i = 0; i < yasakDevriyeleri.Count; i++)
             {
                 var r = yasakDevriyeleri[i];
@@ -154,6 +155,7 @@ namespace IstanbulGolgeleri
                 Line("Leyla", "Liman İdaresi. Çavuş adamlarını sayıyor. Biri eksilirse fark eder.", true);
                 Line("Leyla", "Doğu cephesinde sarmaşık var, dama ben çıkarım. Avlunun içinde damdan inen bir merdiven gördüm.", true, 4.5f);
                 Line("Hilmi", "Yukarıda çömelirsen aşağıdakiler seni görmez kızım. Ayakta durma yeter.", true, 9f);
+                Line("Leyla", "Ön damda bir nöbetçi var. Sokağa bakıyor, arada dönüp avluyu kolluyor.", true, 13f);
                 if (saat != null && saat.saat < 15f) saat.Ilerle(15.5f, 30f);   // ikindi
             }
             if (hasanBody != null)

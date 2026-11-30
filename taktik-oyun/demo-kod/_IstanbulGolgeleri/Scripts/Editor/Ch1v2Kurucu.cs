@@ -184,7 +184,8 @@ namespace IstanbulGolgeleri.EditorTools
                 foreach (List<object> h in (List<object>)place["saklanma"])
                 {
                     var kind = (HidingKind)Enum.Parse(typeof(HidingKind), S(h[0]));
-                    T.Hiding(hides, "Saklanma_" + (hi++), new Vector3(F(h[1]), F(h[2]), F(h[3])), new Vector3(F(h[4]), F(h[5]), F(h[6])), kind, S(h[7]));
+                    var hgo = T.Hiding(hides, "Saklanma_" + (hi++), new Vector3(F(h[1]), F(h[2]), F(h[3])), new Vector3(F(h[4]), F(h[5]), F(h[6])), kind, S(h[7]));
+                    if (h.Count > 8 && h[8] is bool dark && dark) hgo.GetComponent<HidingSpot>().yalnizKaranlik = true;     // kapı oyuğu: gece gölgesi
                 }
 
                 // ---- ekip, muhafızlar, siviller
@@ -823,8 +824,9 @@ namespace IstanbulGolgeleri.EditorTools
                     rps[k] = new RoutePoint { position = new Vector3(F(r[0]), F(r[1]), F(r[2])), wait = F(r[3]), lookYaw = F(r[4]) };
                 }
                 bool elite = i == 3;                                     // karakol avlusundaki subay
-                var e = T.BuildEnemy(en, "v2_" + i, elite, traits[i % traits.Length], durum == "nobet", rps);
+                var e = T.BuildEnemy(en, "v2_" + i, elite, traits[i % traits.Length], durum == "nobet" || durum == "cati", rps);
                 if (night && durum == "devriye") T.GiveLantern(e);
+                if (durum == "cati") { e.fovOverride = 60f; e.rangeOverride = 20f; e.typeName = "Çatı nöbetçisi"; e.trait = Trait.Dikkatli; }   // damdan uzağı görür, dar açı
             }
         }
 

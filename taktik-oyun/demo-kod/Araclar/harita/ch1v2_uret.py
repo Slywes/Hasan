@@ -1081,6 +1081,8 @@ def life(rnd):
 GAPS = []        # boş arsalar ve bahçeler (ağaç ve bahçe eşyası için)
 GARDEN_MESH = Mesh("Bahceler")
 SHOPFRONTS = []  # dükkân önleri (eşya kümeleri için)
+ROOF_POSTS = []  # çatı nöbetçileri (x, y, z, bakış)
+DOORS = []       # ayrıntılı binaların kapı önü noktaları (x, z, tür): gece gölgede saklanılır
 FRONTS = []      # bütün ayrıntılı binaların kapı önleri: (x, z, dış yön x, z)
 
 
@@ -1163,7 +1165,12 @@ def lots(meshes, bg, street, side, rnd):
             podium(meshes, nm, ox, oz, a, w, d + (wing[2] if wing else 0), y)
             place(meshes, nm, ox, oz, a, bld)
             if kind == "dukkan": SHOPFRONTS.append((cx, cz, -nx, -nz, a))
-            else: FRONTS.append((cx, cz, -nx, -nz))
+            else:
+                FRONTS.append((cx, cz, -nx, -nz))
+                # kapı oyuğu (gece gölge saklanağı): binalar.facade ile aynı bölme hesabı
+                bw_ = {"osmanli": 2.3, "han": 3.0, "levanten": 2.6, "kucuk": 2.6}[kind]
+                nb_ = max(1, int(w / bw_)); st_ = w / nb_
+                DOORS.append(L2W(ox, oz, a, st_ * (nb_ // 2 + 0.5), -0.55) + (kind,))
         else:
             tmp = []
             Building(nm, 0, 0, w, d, rnd.choice([2, 3, 3, 4, 4, 5]), y0=y, mat=_pick(WALL_POOLS[kind], _recent_walls, rnd),
@@ -1288,6 +1295,8 @@ def infill(meshes, bg, rnd, tries=7000):
         fl = 1 if small else rnd.randint(2, 3)
         if inside:
             place(meshes, nm, ox, oz, a, lambda t, k=kind, f=fl, w_=w, d_=d, y_=y, n_=nm: K(t, n_, 0, 0, w_, d_, k, f, y0=y_, front="S", doors="S", roof="besik" if f == 1 else route_roof(n_, k, f)))
+            bw_ = {"osmanli": 2.3, "levanten": 2.6, "kucuk": 2.6}[kind]; nb_ = max(1, int(w / bw_)); st_ = w / nb_
+            DOORS.append(L2W(ox, oz, a, st_ * (nb_ // 2 + 0.5), -0.55) + (kind,))
             podium(meshes, nm, ox, oz, a, w, d, y)
         else:
             tmp = []
@@ -1674,6 +1683,14 @@ def props():
     for pr in P:
         if pr[0] in ("shrub_02", "shrub_03", "shrub_04", "nettle_plant") and pr[5] >= 1.1 and X0 < pr[1] < X1 and ZP0 < pr[3] < ZP1:
             hide.append(["Concealment", pr[1], round(pr[2] + 0.5, 2), pr[3], 1.8, 1.0, 1.8, "Çalılık"])
+    # kapı oyukları: gece, üstüne fener ışığı düşmüyorsa çömelen görünmez (feneri söndürmek gölge açar). 9. alan: yalnız karanlıkta
+    for (x, z, k) in DOORS:
+        if X0 < x < X1 and ZP0 < z < ZP1 and not _on_street(x, z, -0.6):
+            hide.append(["Concealment", round(x, 2), round(H(x, z) + 0.5, 2), round(z, 2), 1.2, 1.0, 1.2, "Kapı oyuğu (gece)", True])
+    # askerî sandık yığınları: ceset içine saklanır
+    for pr in P:
+        if pr[0] == "wooden_military_crate" and X0 < pr[1] < X1 and ZP0 < pr[3] < ZP1:
+            hide.append(["Container", pr[1], round(pr[2] + 0.5, 2), pr[3], 1.6, 1.0, 1.6, "Askerî sandık"])
     ox, oz, a, y = HEROES["Siginak_Evi"]; ex, ez = L2W(ox, oz, a, 5, -1.4)
     lx, lz = L2W(*HEROES["Liman_Idaresi"][:3], 12, 9.4)
     sx_, sz_ = T(-54.5, -56.0)
@@ -1824,6 +1841,9 @@ def guards():
     wg(-30, -45, 90); wg(36, -46, 270, "devriye", "Muhafiz1")                                         # rıhtım devriyesi
     wg(6, 49.5, 160, "nobet", "Muhafiz1"); wg(18, 46, 200, "devriye", "Muhafiz2")                     # kule düzlüğü
     wg(-24, -10, 30, "devriye", "Muhafiz1")                                                           # meydan
+    # çatı nöbetçisi: Liman İdaresi'nin ön damında, sırayla sokağa ve avluya bakar (çatı yolunu kullanan önce onu halletmeli)
+    for (x, y, z, yaw) in ROOF_POSTS:
+        G.append(["Muhafiz2", x, y, z, yaw, "cati", [[x, y, z, 7.0, yaw], [x, y, z, 5.0, round((yaw + 150) % 360, 1)], [x, y, z, 5.0, round((yaw + 210) % 360, 1)]]])
     return G
 
 
@@ -2118,6 +2138,12 @@ def rooftops(meshes):
         if not all(X0 - 3 < q[0] < X1 + 3 and ZP0 - 3 < q[1] < ZP1 + 3 for q in P): continue
         roofs.append({"meta": meta, "fr": fr, "P": P, "y": meta["y"] + 0.05, "n": 0})
     climbs = []
+    for r in roofs:
+        if r["meta"]["name"] == "Liman_Idaresi_S0":
+            ox, oz, a = r["fr"]; rx0, rz0, rx1, rz1 = r["meta"]["roof"]
+            px, pz = L2W(ox, oz, a, rx0 + 2.0, rz0 + 1.6)              # sokak tarafında, batı köşe (avlu merdiveninden uzak)
+            fx, fz = math.sin(a), -math.cos(a)                           # yerel -z (sokak) dünyada
+            ROOF_POSTS.append((round(px, 2), round(r["y"], 2), round(pz, 2), round(math.degrees(math.atan2(fx, fz)) % 360, 1)))
     # avlulu kahraman yapılar: kanat tabanları (avluya iniş noktası bunların dışında, avlunun içinde olmalı)
     for r in roofs:
         ox, oz, a = r["fr"]; bx0, bz0, bx1, bz1 = r["meta"]["base"]

@@ -16,6 +16,13 @@ namespace IstanbulGolgeleri
     {
         public HidingKind kind = HidingKind.Concealment;
         public string label = "Çuval yığını";
+        [Tooltip("v2.0 gölge: yalnız fener vaktinde ve üstüne ışık düşmüyorken saklar (kapı oyuğu). Feneri söndürmek gölgeyi açar.")]
+        public bool yalnizKaranlik;
+
+        /// <summary>Şu an saklıyor mu (gölge türü: karanlık ve ışıksız olmalı).</summary>
+        public bool Etkin => !yalnizKaranlik || Karanlik(transform.position);
+        /// <summary>Nokta karanlıkta mı: fener vakti (akşam / gece) ve yanan fener, muhafız feneri ya da ışıldak altında değil.</summary>
+        public static bool Karanlik(Vector3 p) => GunSaati.FenerVakti && GunSaati.Instance != null && !Lamp.IsLitAt(p);
 
         static readonly List<HidingSpot> all = new List<HidingSpot>();
         Collider col;
@@ -35,14 +42,14 @@ namespace IstanbulGolgeleri
         public static bool IsInsideConcealment(Vector3 p)
         {
             for (int i = 0; i < all.Count; i++)
-                if (all[i].kind == HidingKind.Concealment && all[i].Contains(p)) return true;
+                if (all[i].kind == HidingKind.Concealment && all[i].Contains(p) && all[i].Etkin) return true;
             return false;
         }
 
         public static HidingSpot ConcealmentAt(Vector3 p)
         {
             for (int i = 0; i < all.Count; i++)
-                if (all[i].kind == HidingKind.Concealment && all[i].Contains(p)) return all[i];
+                if (all[i].kind == HidingKind.Concealment && all[i].Contains(p) && all[i].Etkin) return all[i];
             return null;
         }
 
@@ -67,7 +74,7 @@ namespace IstanbulGolgeleri
         public static HidingSpot At(Vector3 p)
         {
             for (int i = 0; i < all.Count; i++)
-                if (all[i].Contains(p)) return all[i];
+                if (all[i].Contains(p) && all[i].Etkin) return all[i];
             return null;
         }
     }

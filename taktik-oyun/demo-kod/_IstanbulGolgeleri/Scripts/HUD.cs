@@ -533,6 +533,7 @@ namespace IstanbulGolgeleri
             foreach (var h in HidingSpot.All)
             {
                 if (h == null) continue;
+                if (h.yalnizKaranlik && !h.Etkin) { if (GunSaati.FenerVakti) Label3D(cam, h.transform.position + Vector3.up * 0.9f, h.label + " · fener ışığında", Muted); continue; }
                 Label3D(cam, h.transform.position + Vector3.up * 0.9f, h.kind == HidingKind.Water ? "Su (ceset batar)" : h.label + (h.kind == HidingKind.Concealment ? " · saklan" : " · ceset sakla"), new Color(0.55f, 0.8f, 1f));
             }
             foreach (var e in gm.Enemies)
