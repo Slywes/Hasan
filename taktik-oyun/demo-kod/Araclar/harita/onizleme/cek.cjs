@@ -6,10 +6,10 @@ const { chromium } = require('playwright');
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('console', m => { if (m.type() === 'error') console.log('konsol:', m.text()); });
   for (const s of shots) {
-    const [g, t] = s.split(':');
-    await page.goto(`${base}/index.html?gorunum=${g}&saat=${t}`);
+    const [g, t, yw] = s.split(":");
+    await page.goto(`${base}/index.html?gorunum=${g}&saat=${t}${yw ? "&yaw=" + yw : ""}`);
     await page.waitForFunction('window.READY === true', null, { timeout: 300000 });
-    await page.screenshot({ path: `${out}/${g}_${t}.png` });
+    await page.screenshot({ path: `${out}/${g}_${t}${yw ? "_" + yw : ""}.png` });
     console.log('çekildi', g, t);
   }
   await browser.close();

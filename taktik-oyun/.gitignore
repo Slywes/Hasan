@@ -37,3 +37,7 @@
 
 # macOS
 .DS_Store
+
+# v2 harita: ham ağ verisi büyük; depoda yalnızca .gz hali tutulur
+/demo-kod/_IstanbulGolgeleri/Haritalar/Ch1v2/ch1v2_yapilar.json
+__pycache__/
