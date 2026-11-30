@@ -63,7 +63,7 @@ namespace IstanbulGolgeleri
         static float lastAnyTime = -10f;
         static readonly System.Random rng = new System.Random(1920);
 
-        public static void Reset() { Recent.Clear(); lastEventTime.Clear(); lastAnyTime = -10f; }
+        public static void Reset() { Recent.Clear(); lastEventTime.Clear(); lastAnyTime = -10f; convIndex = -1; convUsed.Clear(); Pending = null; }
 
         /// <summary>Bir karakterin bir olaya tepki vermesi. force=true olursa genel bekleme süresine bakılmaz.</summary>
         public static bool Say(PlayerUnit speaker, string evt, bool force = false, bool allowResponse = true)
@@ -107,22 +107,133 @@ namespace IstanbulGolgeleri
         static PlayerUnit Pending;
         static float PendingAt;
 
-        /// <summary>Her kare çağrılır: bekleyen cevaplar ve boşta sohbet.</summary>
+        // ================= Sohbetler =================
+        // Sakin anlarda karakterler kendi aralarında konuşur: fıkralar, laf atmalar, bazen de içten anlar.
+        // Tehlike anında sohbet kesilir; ortalık sakinleşince konuşan "Ne diyordum..." diye kaldığı yerden devam eder.
+        struct ConvLine { public string who; public string text; public ConvLine(string w, string t) { who = w; text = t; } }
+        static ConvLine L(string w, string t) => new ConvLine(w, t);
+
+        static readonly ConvLine[][] conversations =
+        {
+            new[] { L("Leyla", "Yüzbaşım, sizce bu semer bana yakışır mı?"), L("Haldun", "Sana değil, bana bile yakışmıyor."), L("Leyla", "En azından dürüstsünüz.") },
+            new[] { L("Hilmi", "Bir gün Hoca'ya sormuşlar: 'Dünyanın merkezi neresi?'"), L("Leyla", "Bildim! Eşeğinin bastığı yer."), L("Hilmi", "...Fıkrayı ben anlatıyordum, kızım."), L("Haldun", "İkiniz de sessiz olun.") },
+            new[] { L("Leyla", "Hamallar arasında da fıkra anlatılır mı, Yüzbaşım?"), L("Haldun", "Anlatılır. Biri sırtında sandıkla merdivenden yuvarlanmış."), L("Haldun", "'Ne oldu?' demişler. 'Sandık sağlam' demiş."), L("Leyla", "...Bu fıkra mıydı şimdi?"), L("Haldun", "Hamal fıkrası. Gülmek zorunda değilsin.") },
+            new[] { L("Leyla", "Crane bana yine şiir okudu. Homeros."), L("Hilmi", "Sen ne cevap verdin?"), L("Leyla", "Fuzuli okudum. Hâlâ çeviriyordur.") },
+            new[] { L("Hilmi", "Dükkânımda hiç geri kalmayan bir saat var."), L("Leyla", "Nasıl olur öyle şey?"), L("Hilmi", "Durmuş. Günde iki kere dakikası dakikasına doğruyu gösterir."), L("Haldun", "Bizim planlar gibi.") },
+            new[] { L("Haldun", "Bu iş bitince Nuri Baba'da bir çay."), L("Leyla", "Çay mı? Ben kuzu tandır istiyorum. Yanında da künefe."), L("Hilmi", "Kızım, bu saatte kim künefe yapar?"), L("Leyla", "Koca Hilal Şebekesi'nin bir künefecisi yok mu? Ayıp.") },
+            new[] { L("Hilmi", "Hoca komşusundan kazan almış, içine küçük bir tencere koyup geri vermiş: 'Kazanınız doğurdu.'"), L("Leyla", "Sonra kazanı hiç vermemiş, 'Kazanınız öldü' demiş. Biliyoruz, Usta."), L("Hilmi", "Bu zamanın gençleri... Fıkranın tadını kaçırırlar.") },
+            new[] { L("Leyla", "Duydum ki gençken yağlı güreşe çıkarmışsınız."), L("Haldun", "Çıkardım."), L("Leyla", "Kazandınız mı bari?"), L("Haldun", "Bir kere. Rakibim kaydı."), L("Hilmi", "Yağlı güreşte herkes kayar, evlat.") },
+            new[] { L("Leyla", "Bu yağmur saçlarımı mahvetti."), L("Haldun", "Saçın değil, başın sağlam olsun."), L("Leyla", "Bunu bir askerden duymak... Ne kadar romantik.") },
+            new[] { L("Hilmi", "Bu Mauser'in namlusunu kendi ellerimle düzelttim."), L("Haldun", "Kaç atış daha dayanır?"), L("Hilmi", "Benden fazla.") },
+            new[] { L("Leyla", "Yüzbaşım, o semeri hiç çıkarmıyor musunuz?"), L("Haldun", "Çıkarırsam kim taşıyacak?"), L("Leyla", "Neyi?"), L("Haldun", "Herkesi."), L("Leyla", "...Bazen tatlı olabiliyorsunuz, biliyor musunuz?") },
+            new[] { L("Hilmi", "Gençken ben de böyle gece işlerine çıkardım."), L("Leyla", "Ne işi, Usta?"), L("Hilmi", "Gece bekçiliği. Uyuyakaldım, saatimi çaldılar."), L("Hilmi", "O gün saatçi olmaya karar verdim. Bir daha kimse saatimi çalamasın diye.") },
+            new[] { L("Leyla", "Hiç korkmaz mısınız, Yüzbaşım?"), L("Haldun", "Korkarım."), L("Leyla", "Belli etmiyorsunuz."), L("Haldun", "Etmem. Siz korkmayasınız diye.") },
+            new[] { L("Leyla", "Nuri Baba fincanıma baktı, 'Yolun açık' dedi."), L("Hilmi", "Benimkine 'Yolun uzun' dedi."), L("Haldun", "Benimkine bakmadı."), L("Leyla", "Neden?"), L("Haldun", "Fincanı kırdım.") },
+            new[] { L("Hilmi", "Şu martıya bakın. İşgalden haberi yok."), L("Leyla", "Ya da umurunda değil. Akıllı hayvan."), L("Haldun", "Martı da olsa vapuru kaçırmaz.") },
+            new[] { L("Haldun", "Kaç dil biliyorsun sen?"), L("Leyla", "Dört. Bir de sizinkini."), L("Haldun", "Benimki ne?"), L("Leyla", "Sessizlik. En zoru o.") },
+            new[] { L("Leyla", "Selim'i bulacağız, Yüzbaşım."), L("Haldun", "Biliyorum."), L("Leyla", "Bulunca da kulağını çekeceğim. Mektubumu öyle kapıp kaçar mı insan?"), L("Haldun", "Önce ben çekerim. Sonra sarılırım.") },
+            new[] { L("Leyla", "Usta, Mehmet nasıl biriydi?"), L("Hilmi", "Senin gibi. Çok konuşurdu."), L("Hilmi", "...Bir de her sabah saatimi bir dakika ileri alırdı. Geç kalmayayım diye."), L("Leyla", "Hâlâ ileri mi?"), L("Hilmi", "Hâlâ.") },
+            new[] { L("Leyla", "Hoca bir gün göle maya çalıyormuş. 'Ya tutarsa!' demiş."), L("Haldun", "Bizim iş de öyle."), L("Hilmi", "Tutacak, evlatlar. Tutacak.") },
+            new[] { L("Haldun", "Sessiz ol, Leyla."), L("Leyla", "Bir şey demedim ki!"), L("Haldun", "Diyecektin."), L("Leyla", "...Haklısınız, diyecektim.") },
+        };
+
+        static int convIndex = -1;     // oynanan sohbet
+        static int convLine;           // sıradaki satır
+        static float convNextAt;       // sıradaki satırın zamanı
+        static bool convInterrupted;   // tehlike yüzünden kesildi mi
+        static readonly List<int> convUsed = new List<int>();
+
+        /// <summary>Her kare çağrılır: bekleyen cevaplar, sohbetler ve boşta replikler.</summary>
         public static void Tick(GameManager gm)
         {
             float now = Time.unscaledTime;
             if (Pending != null && now >= PendingAt) { Say(Pending, "respond", true, false); Pending = null; }
             for (int i = Recent.Count - 1; i >= 0; i--) if (now - Recent[i].time > 5f) Recent.RemoveAt(i);
 
-            // boşta sohbet: kimse fark edilmiyorken ve alarm yokken arada bir
-            if (gm.AlarmActive || gm.PlanMode || gm.GameOver || gm.Victory) return;
-            if (now - lastAnyTime < 28f) return;
-            foreach (var e in gm.Enemies) if (e != null && e.IsDetectingPlayer) return;
+            bool danger = gm.AlarmActive || gm.PlanMode || gm.GameOver || gm.Victory;
+            if (!danger) foreach (var e in gm.Enemies) if (e != null && e.IsDetectingPlayer) { danger = true; break; }
+
+            // devam eden sohbet
+            if (convIndex >= 0)
+            {
+                if (danger)
+                {
+                    if (!convInterrupted) { convInterrupted = true; lastAnyTime = now; }
+                    return;
+                }
+                if (convInterrupted)
+                {
+                    if (now - lastAnyTime < 10f) return; // ortalık sakinleşsin
+                    var c0 = conversations[convIndex][convLine];
+                    var sp0 = gm.FindPlayer(c0.who);
+                    if (sp0 == null || sp0.IsDead) { convIndex = -1; return; }
+                    if (Speak(sp0, "Ne diyordum... Ha, evet."))
+                    {
+                        convInterrupted = false;
+                        convNextAt = now + 1.8f;
+                    }
+                    return;
+                }
+                if (now < convNextAt) return;
+                var line = conversations[convIndex][convLine];
+                var sp = gm.FindPlayer(line.who);
+                if (sp == null || sp.IsDead) { convIndex = -1; return; }
+                if (!Speak(sp, line.text)) { convInterrupted = true; lastAnyTime = now; return; }
+                convLine++;
+                convNextAt = now + 1.4f + line.text.Length * 0.045f;
+                if (convLine >= conversations[convIndex].Length) { convIndex = -1; lastAnyTime = now; }
+                return;
+            }
+
+            if (danger) return;
+            if (now - lastAnyTime < 26f) return;
+
+            // yeni sohbet: katılanların hepsi hayatta, birbirine yakın ve muhafızların dibinde değil
+            for (int tries = 0; tries < conversations.Length; tries++)
+            {
+                int k = rng.Next(conversations.Length);
+                if (convUsed.Contains(k)) continue;
+                if (!CanHold(gm, conversations[k])) continue;
+                convUsed.Add(k);
+                if (convUsed.Count >= conversations.Length) convUsed.Clear();
+                convIndex = k; convLine = 0; convNextAt = now; convInterrupted = false;
+                return;
+            }
+
+            // uygun sohbet yoksa tek replik
             var speakers = new List<PlayerUnit>();
             foreach (var p in gm.Players) if (p != null && !p.IsDead && NearestAwakeEnemy(p.transform.position) > 10f) speakers.Add(p);
             if (speakers.Count == 0) return;
             Say(speakers[rng.Next(speakers.Count)], "idle", true, false);
             lastAnyTime = now;
+        }
+
+        static bool CanHold(GameManager gm, ConvLine[] conv)
+        {
+            var who = new List<PlayerUnit>();
+            foreach (var l in conv)
+            {
+                var p = gm.FindPlayer(l.who);
+                if (p == null || p.IsDead) return false;
+                if (NearestAwakeEnemy(p.transform.position) < 5f) return false;
+                if (!who.Contains(p)) who.Add(p);
+            }
+            for (int i = 0; i < who.Count; i++)
+                for (int j = i + 1; j < who.Count; j++)
+                    if (Vector3.Distance(who[i].transform.position, who[j].transform.position) > 18f) return false;
+            return true;
+        }
+
+        /// <summary>Sohbet satırı: fısıltı ve susma kuralları burada da geçerli.</summary>
+        static bool Speak(PlayerUnit speaker, string text)
+        {
+            float nearest = NearestAwakeEnemy(speaker.transform.position);
+            if (nearest < 3f) return false;
+            float now = Time.unscaledTime;
+            Recent.Add(new Line { speaker = speaker.displayName, color = speaker.color, text = text, whisper = nearest < 8f, time = now });
+            if (Recent.Count > 4) Recent.RemoveAt(0);
+            lastAnyTime = now;
+            return true;
         }
 
         static float NearestAwakeEnemy(Vector3 p)
