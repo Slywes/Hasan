@@ -73,6 +73,8 @@ namespace IstanbulGolgeleri
         public int scriptStep;
         public int kills, knockouts, accidents;
         public bool fAbove, fCharm, fTriple;
+        public bool optionalDone;
+        public int lampsOut, rollCaught;
         public Vector3 reinforcementCenter;
         public List<UnitSave> units = new List<UnitSave>();
         public List<EnemySave> enemies = new List<EnemySave>();
@@ -104,6 +106,7 @@ namespace IstanbulGolgeleri
                 playTime = gm.PlayTime, alarmCount = gm.AlarmCount, takedownCount = gm.TakedownCount,
                 bellRung = gm.BellRung, rollCallTimer = gm.RollCallTimer, rngState = GameRandom.State, scriptStep = gm.ScriptStep,
                 kills = gm.Kills, knockouts = gm.Knockouts, accidents = gm.Accidents, fAbove = gm.FlagOfficerFromAbove, fCharm = gm.FlagCharmTakedown, fTriple = gm.FlagTriple,
+                optionalDone = gm.OptionalDone, lampsOut = gm.LampsOut, rollCaught = gm.RollCallCaught,
                 reinforcementsSpawned = gm.Reinforcements != null && gm.Reinforcements.Spawned,
                 reinforcementCenter = gm.Reinforcements != null ? gm.Reinforcements.Center : Vector3.zero
             };
@@ -124,6 +127,7 @@ namespace IstanbulGolgeleri
             gm.ApplyGuardState(d.bellRung, d.rollCallTimer);
             gm.ScriptStep = d.scriptStep;
             gm.ApplyStats(d.kills, d.knockouts, d.accidents, d.fAbove, d.fCharm, d.fTriple);
+            gm.OptionalDone = d.optionalDone; gm.LampsOut = d.lampsOut; gm.RollCallCaught = d.rollCaught;
             if (d.rngState != 0) GameRandom.State = d.rngState;
 
             // Fenerler muhafızlardan önce (feneri yakmaya giden muhafız feneri sahiplenir)

@@ -72,6 +72,13 @@ namespace IstanbulGolgeleri
         [Header("Görev sonu")]
         [Tooltip("Görev sonunda rozetler değerlendirilsin mi (rıhtım testi evet, prolog hayır)")]
         public bool useBadges = false;
+        [Tooltip("Rozet seti: rihtim, ch1")]
+        public string badgeSet = "rihtim";
+        [Tooltip("Sol üstte görevin altında gösterilen isteğe bağlı hedef")]
+        public string optionalText = "";
+        public bool OptionalDone { get; set; }
+        public int LampsOut { get; set; }
+        public int RollCallCaught { get; set; }
         public int Kills { get; set; }
         public int Knockouts { get; set; }
         public int Accidents { get; set; }
@@ -99,7 +106,17 @@ namespace IstanbulGolgeleri
         }
 
         /// <summary>Yoklamayı yapan subay (ayakta olan ilk elit). Yoksa yoklama yapılmaz.</summary>
-        public Enemy Officer { get { foreach (var e in Enemies) if (e != null && e.elite && !e.IsDown) return e; return null; } }
+        public Enemy Officer
+        {
+            get
+            {
+                bool hasCaller = false;
+                foreach (var e in Enemies) if (e != null && e.rollCaller) { hasCaller = true; if (!e.IsDown) return e; }
+                if (hasCaller) return null;
+                foreach (var e in Enemies) if (e != null && e.elite && !e.IsDown) return e;
+                return null;
+            }
+        }
         /// <summary>Şu an alarm çanına koşan muhafız.</summary>
         public Enemy Runner { get { foreach (var e in Enemies) if (e != null && e.State == EnemyState.RunToBell) return e; return null; } }
 
@@ -131,6 +148,7 @@ namespace IstanbulGolgeleri
         void Awake()
         {
             Instance = this;
+            ObjectiveItem.BaseObjective = null;
             Time.timeScale = 1f;
             Barks.Reset();
             BakeNavMesh();
@@ -396,6 +414,7 @@ namespace IstanbulGolgeleri
             }
             Barks.Guard(officer, "rollcall_missing", true);
             Alerted = true;
+            RollCallCaught++;
             Push("Yoklama: " + missing.Count + " muhafız cevap vermedi! Kayıpları aramaya çıkıyorlar.", ToastKind.Warn);
             foreach (var p in Players) if (p != null && !p.IsDead) { Barks.Say(p, "rollcall", true, false); break; }
             var used = new List<Enemy>();

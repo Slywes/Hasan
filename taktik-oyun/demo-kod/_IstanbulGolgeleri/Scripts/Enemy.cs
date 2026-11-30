@@ -36,6 +36,10 @@ namespace IstanbulGolgeleri
         public float fovOverride = 0f;
         public float rangeOverride = 0f;
         public string typeName = "";
+        [Tooltip("Yoklamayı bu muhafız yapar (nöbetçi çavuş). Yoksa subay yapar.")]
+        public bool rollCaller = false;
+        [Tooltip("Sahne başında ceset olarak başlar (Ch1: Çavuş Hasan'ın naaşı). Bulunmuş sayılır, alarm vermez.")]
+        public bool startDead = false;
 
         [Header("Rutin")]
         public List<RoutePoint> route = new List<RoutePoint>();
@@ -180,6 +184,13 @@ namespace IstanbulGolgeleri
         void Start()
         {
             if (GameManager.Instance != null && !GameManager.Instance.Enemies.Contains(this)) GameManager.Instance.Enemies.Add(this);
+            if (startDead && !restoredBeforeStart)
+            {
+                IsDead = true; IsUnconscious = false; Discovered = true; State = EnemyState.Down;
+                if (agent != null) agent.enabled = false;
+                SetLyingPose(true); Tint(0.5f);
+                return;
+            }
             if (restoredBeforeStart)
             {
                 // Kayıttan yüklenen takviye: durumu Restore kurdu, üstüne yazma.

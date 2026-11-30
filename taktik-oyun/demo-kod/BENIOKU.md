@@ -1,3 +1,52 @@
+# v1.0: Chapter 1 "Galata'nın Gecesi" (gri kutu)
+
+**Menü:** İstanbul Gölgeleri → **Chapter 1: Galata'nın Gecesi (gri kutu)**. Sahne: `Assets/_IstanbulGolgeleri/Scenes/Ch1_Galata.unity`.
+Tasarım: `docs/07-hikaye-kitabi.md` → Chapter 1. 17 Mart 1920 gecesi, sokağa çıkma yasağı. **Haldun tek başına.**
+
+**Açılış "Kâhya Odası"** (yaklaşık 23 sn, Space ile geçilir):
+1. Yorgo'nun kayığı: "Hasan'ı köpekler gibi gömmelerine izin vermem."
+2. Gazze 1917'ye kısa bir geri dönüş: "Abartıyorlar. Plan değişmiyor."
+3. Kamera iskelenin üstünden oyun açısına iner.
+
+**Harita (güneybatıdan kuzeydoğuya):**
+| Bölge | Ne var | Öğrettiği |
+|---|---|---|
+| **Karaköy iskelesi** (başlangıç) | Sırtı dönük tembel nöbetçi, su kenarı | Sessiz bir ilk indirme |
+| **Karaköy sokakları** | 4 blok, fenerlerle ışık adaları, **fenerli devriye**, meraklı devriye, fenerin dibindeki tembel, **asma tabela kazası** | Işık ve karanlık, fener söndürme |
+| **Galata karakolu** | Avluda **ilk subay**, korkak avlu devriyesi (çana ilk o koşar), kapıda dikkatli nöbetçi, **çan** ve 3 kişilik takviye kapısı, **devrilir yığın** (Haldun), sundurma damına **merdiven** (oradan subayın üstüne atla), **Hasan'ın naaşı** | Subay, çan, yukarıdan atlama |
+| **Liman İdaresi** | İçeride **yoklama yapan nöbetçi çavuş** (indirirsen yoklama biter), meraklı iç devriye, kapıda sabit nöbetçi, masada **sevk defteri**, doğu duvarında **kilitli kapı** (Haldun omuzlar: gürültülü) | Yoklama |
+| **Yüksekkaldırım** | Merdivenin dibinde yukarı bakan nöbetçi (arkasından yaklaş) | — |
+| **Kuledibi** (yüksek düzlük) | **Galata Kulesi**, gemi **projektörü** (sekiz çizerek tarar, halkasına yakalanırsan anında görülürsün), fenerli devriye, cesur nöbetçi, kemer altları, **sığınak kapısı** (çıkış) | Projektörün ritmi |
+
+**Hedefler:**
+1. Liman İdaresi'ndeki sevk defterinden tutuklananların sayfasını yırt. Sayfa alınınca subay fark eder: **devriyeler artar**, 2 yeni muhafız çıkar.
+2. Yüksekkaldırım'dan Kuledibi'ne çık ve sığınağa ulaş.
+- **İsteğe bağlı:** Hasan'ın naaşını karakolun avlusundan al ve batıdaki arka kapının dışında bekleyen **Nuri Baba'nın el arabasına** bırak. Taşıması yavaş ve tehlikeli. Ceset arabaya bırakılınca Nuri Baba: "Köpekler gibi gömülmeyecek. Git sen."
+- **Duvardaki işgal bildirileri:** önünde durunca Haldun'un iç sesi duyulur (3 bildiri).
+
+**Kapanış "Fransızca":** Nuri Baba'nın kahvehanesi. Sayfadaki damga "Bureau de Liaison Civile — Péra", sonra "Pera'daki tercüman hanım. Adı Leyla." Ardından görev sonu ekranı gelir: istatistikler ve **Chapter 1 rozetleri**.
+
+| Rozet | Koşul |
+|---|---|
+| Gölgedeki Adam | Hiç alarm olmadan bitir |
+| Kansız | Kimseyi öldürmeden bitir |
+| Geride Kimse Kalmaz | Hasan'ın naaşını Nuri Baba'ya taşı |
+| Karanlık Bizim | En az 5 fener söndür |
+| Yoklamada Tam | Hiçbir yoklamada eksik muhafız çıkmasın |
+| Yukarıdan Selam | Subayı damdan atlayarak indir |
+| Kader de Bizden Yana | En az 2 muhafızı kazayla indir |
+| Sabaha Kadar Değil | 12 dakikanın altında bitir |
+
+**Haldun'un bu bölümdeki seti:** Kanca, Kapış, Nara, **Çifte** (Yorgo'nun çiftesi). Yığın devirme ve kapı omuzlama da var. Liderlik Chapter 3'te ekip toplanınca açılacak.
+
+**Chapter 1 için sorular:**
+1. Harita okunuyor mu? Nereye gideceğini bulabildin mi?
+2. Projektör adil mi? Ritmi okunabiliyor mu?
+3. Hasan'ın naaşını taşımak duygusal ve gergin bir an oldu mu, yoksa sıkıcı mı?
+4. Sayfadan sonra artan devriyeler kaçışı heyecanlı yaptı mı?
+
+---
+
 # Demo Prototip v0.9: "Okunabilirlik, Zorluk ve Görev Sonu"
 
 v0.9, oynanış araştırmasındaki eksik listesinden kalan öncelikli maddeleri kapatıyor. Oyuncu artık ne olduğunu, neden yakalandığını ve planının ne zaman gerçekleşeceğini görüyor. Görev sonunda istatistikler ve rozetler var.

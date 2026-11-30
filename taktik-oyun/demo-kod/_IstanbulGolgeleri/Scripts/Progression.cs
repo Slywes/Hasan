@@ -45,7 +45,17 @@ namespace IstanbulGolgeleri
 
         public static List<Badge> Evaluate(GameManager gm)
         {
-            var list = new List<Badge>
+            var list = gm.badgeSet == "ch1" ? new List<Badge>
+            {
+                Make("ch1_hayalet", "Gölgedeki Adam", "Hiç alarm olmadan bitir.", gm.AlarmCount == 0),
+                Make("ch1_kansiz", "Kansız", "Kimseyi öldürmeden bitir.", gm.Kills == 0 && gm.Accidents == 0),
+                Make("ch1_hasan", "Geride Kimse Kalmaz", "Hasan'ın naaşını Nuri Baba'nın el arabasına taşı.", gm.OptionalDone),
+                Make("ch1_karanlik", "Karanlık Bizim", "En az 5 fener söndür.", gm.LampsOut >= 5),
+                Make("ch1_yoklama", "Yoklamada Tam", "Hiçbir yoklamada eksik muhafız çıkmasın.", gm.RollCallCaught == 0),
+                Make("ch1_yukaridan", "Yukarıdan Selam", "Subayı damdan atlayarak indir.", gm.FlagOfficerFromAbove),
+                Make("ch1_kader", "Kader de Bizden Yana", "En az 2 muhafızı kazayla indir.", gm.Accidents >= 2),
+                Make("ch1_saat", "Sabaha Kadar Değil", "12 dakikanın altında bitir.", gm.PlayTime < 720f),
+            } : new List<Badge>
             {
                 Make("hayalet", "Hayalet", "Hiç alarm olmadan bitir.", gm.AlarmCount == 0),
                 Make("kansiz", "Kansız", "Kimseyi öldürmeden bitir (bayıltmak serbest).", gm.Kills == 0 && gm.Accidents == 0),

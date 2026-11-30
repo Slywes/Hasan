@@ -493,6 +493,8 @@ namespace IstanbulGolgeleri
         public Vector3 orbitCenter;
         public float orbitRadius = 34f, orbitHeight = 20f;
         public List<Slide> slides = new List<Slide>();
+        [Tooltip("Slaytlar bitince standart görev sonu ekranına (istatistik, rozetler) dön")]
+        public bool returnToHud = false;
 
         bool playing, done;
         int index; float t, angle;
@@ -523,7 +525,19 @@ namespace IstanbulGolgeleri
             t += Time.unscaledDeltaTime;
             if (GameInput.Down(GKey.Space) || GameInput.Down(GKey.Enter)) t = 999f;
             if (index < slides.Count && t >= slides[index].duration) { index++; t = 0f; }
-            if (index >= slides.Count) done = true;
+            if (index >= slides.Count)
+            {
+                done = true;
+                if (returnToHud)
+                {
+                    playing = false;
+                    var gm = GameManager.Instance;
+                    gm.SuppressEndScreen = false;
+                    if (hud != null) hud.hidden = false;
+                    if (controller != null) controller.enabled = true;
+                    if (iso != null) iso.enabled = true;
+                }
+            }
         }
 
         void OnGUI()

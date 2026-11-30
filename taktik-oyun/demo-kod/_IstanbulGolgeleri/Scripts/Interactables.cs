@@ -114,13 +114,28 @@ namespace IstanbulGolgeleri
     public class ObjectiveItem : Interactable
     {
         bool taken;
-        public override bool StateFlag { get => taken; set { taken = value; gameObject.SetActive(!value); } }
+        [TextArea] public string pickupMessage = "sevk defterini aldı! Şimdi iskeledeki kayığa.";
+        [TextArea] public string objectiveAfter = "Defter alındı. Ekibi iskeledeki kayığa ulaştır.";
+        public static string BaseObjective;
+        public override bool StateFlag
+        {
+            get => taken;
+            set
+            {
+                taken = value; gameObject.SetActive(!value);
+                var gm = GameManager.Instance;
+                if (gm != null) { if (BaseObjective == null) BaseObjective = gm.objectiveText; gm.objectiveText = value ? objectiveAfter : BaseObjective; }
+            }
+        }
         public override bool CanUse(PlayerUnit u) => !taken;
         public override void Use(PlayerUnit u)
         {
+            var gm = GameManager.Instance;
+            if (BaseObjective == null) BaseObjective = gm.objectiveText;
             taken = true;
-            GameManager.Instance.HasDocument = true;
-            GameManager.Instance.Push(u.displayName + " sevk defterini aldı! Şimdi iskeledeki kayığa.", ToastKind.Good);
+            gm.HasDocument = true;
+            gm.objectiveText = objectiveAfter;
+            gm.Push(u.displayName + " " + pickupMessage, ToastKind.Good);
             Barks.Say(GameManager.Instance.FindPlayer("Haldun") ?? u, "doc", true);
             gameObject.SetActive(false);
         }

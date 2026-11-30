@@ -18,6 +18,8 @@ namespace IstanbulGolgeleri
         public bool demoHints = true;
         [Tooltip("Arayüz ölçeği (1 = 1080p'de tasarlanan boyut)")]
         [Range(0.6f, 1.5f)] public float uiScale = 1f;
+        [Tooltip("Bilgi kartlarında giriş kartlarını (başlangıç, koni, kayıt, plan) atla")]
+        public bool skipIntroCards = false;
 
         GUIStyle txt, txtSmall, txtTiny, txtBold, title, centerSt;
         Texture2D panelTex, panelSoft, accentTex, dimTex, planFrameTex, slowFrameTex;
@@ -43,6 +45,7 @@ namespace IstanbulGolgeleri
             var th = GetComponent<TutorialHints>();
             if (th == null && demoHints) th = gameObject.AddComponent<TutorialHints>();
             if (th != null && th.controller == null) th.controller = controller;
+            if (th != null) th.skipIntro = skipIntroCards;
         }
 
         static Texture2D Solid(Color c) { var t = new Texture2D(1, 1); t.SetPixel(0, 0, c); t.Apply(); return t; }
@@ -104,16 +107,18 @@ namespace IstanbulGolgeleri
         // ---------------- Üst bölge ----------------
         void DrawTopLeft(GameManager gm)
         {
-            string obj = gm.HasDocument ? "Defter alındı. Ekibi iskeledeki kayığa ulaştır." : gm.objectiveText;
+            string obj = gm.objectiveText;
             float h = txt.CalcHeight(new GUIContent(obj), 300f);
             int secrets = gm.SecretsTotal;
-            float extra = secrets > 0 ? 16f : 0f;
+            bool opt = !string.IsNullOrEmpty(gm.optionalText);
+            float extra = (secrets > 0 ? 16f : 0f) + (opt ? 16f : 0f);
             GUI.DrawTexture(new Rect(10f, 10f, 316f, 22f + h + extra), panelSoft);
             GUI.DrawTexture(new Rect(10f, 10f, 2f, 22f + h + extra), accentTex);
             GUI.Label(new Rect(18f, 13f, 300f, 14f), "GÖREV", new GUIStyle(txtTiny) { fontStyle = FontStyle.Bold, normal = { textColor = Gold } });
             GUI.Label(new Rect(18f, 27f, 300f, h), obj, txt);
-            if (secrets > 0)
-                GUI.Label(new Rect(18f, 29f + h, 300f, 14f), "İsteğe bağlı · gizli not (Leyla okur): " + gm.SecretsFound + " / " + secrets, txtTiny);
+            float oy = 29f + h;
+            if (secrets > 0) { GUI.Label(new Rect(18f, oy, 300f, 14f), "İsteğe bağlı · gizli not (Leyla okur): " + gm.SecretsFound + " / " + secrets, txtTiny); oy += 16f; }
+            if (opt) GUI.Label(new Rect(18f, oy, 300f, 14f), (gm.OptionalDone ? "✓ " : "İsteğe bağlı · ") + gm.optionalText, new GUIStyle(txtTiny) { normal = { textColor = gm.OptionalDone ? new Color(0.6f, 0.92f, 0.6f) : Muted } });
         }
 
         void DrawTopRight(GameManager gm, float W)
@@ -207,7 +212,7 @@ namespace IstanbulGolgeleri
         // ---------------- Kadro ve portre ----------------
         void DrawParty(GameManager gm, PlayerUnit u)
         {
-            float py = 10f + 22f + txt.CalcHeight(new GUIContent(gm.objectiveText), 300f) + (gm.SecretsTotal > 0 ? 16f : 0f) + 10f;
+            float py = 10f + 22f + txt.CalcHeight(new GUIContent(gm.HasDocument && gm.objectiveText == "" ? "" : gm.objectiveText), 300f) + (gm.SecretsTotal > 0 ? 16f : 0f) + (!string.IsNullOrEmpty(gm.optionalText) ? 16f : 0f) + 10f;
             int n = 0;
             for (int i = 0; i < gm.Players.Count; i++)
             {

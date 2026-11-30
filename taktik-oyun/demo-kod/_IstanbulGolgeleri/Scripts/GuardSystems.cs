@@ -142,6 +142,7 @@ namespace IstanbulGolgeleri
         {
             if (!Lit) return;
             SetLit(false);
+            GameManager.Instance.LampsOut++;
             GameManager.Instance.Push("Fener söndü. Gören muhafız yakmaya gelecek.", ToastKind.Info);
             Barks.Say(u, "lamp", false);
         }
@@ -187,7 +188,7 @@ namespace IstanbulGolgeleri
                     Vector3 d = p - e.LanternCenter; d.y = 0f;
                     if (d.sqrMagnitude <= e.lanternRadius * e.lanternRadius) return true;
                 }
-            return false;
+            return Searchlight.IsLitAt(p);
         }
 
         void BuildDisc()

@@ -185,6 +185,9 @@ namespace IstanbulGolgeleri
             Add("neden", CardCategory.Ipucu, "Neden yakalandım?",
                 "Her alarmda sağ üstte nedeni yazar: kim, neyi gördü ya da duydu, sen ne yapıyordun (ayakta, ışıkta, çok yakın). Görev sonunda da son alarmın nedeni görünür.",
                 "");
+            Add("projektor", CardCategory.Cevre, "Projektör",
+                "Savaş gemisinin projektörü meydanı tarar. Işık halkasına yakalanırsan anında görülürsün: çömelmek de kurtarmaz. Kemer altlarına ve çuvallara saklan, ritmini izle.",
+                "");
             Add("arama", CardCategory.Muhafiz, "Alarm ve arama",
                 "Alarmda muhafızlar son görüldüğün yerin çevresini paylaşarak arar: çuvallara ve sandıklara da bakarlar. Uzaklaş, siper al, alarm sönene kadar bekle.",
                 "");
@@ -273,6 +276,7 @@ namespace IstanbulGolgeleri
     public class TutorialHints : MonoBehaviour
     {
         public PlayerController controller;
+        public bool skipIntro;
         float t, check;
 
         void Update()
@@ -285,7 +289,7 @@ namespace IstanbulGolgeleri
             if (check > 0f) return;
             check = 0.25f;
 
-            if (t > 1.5f) InfoCards.Show("baslangic");
+            if (t > 1.5f && !skipIntro) InfoCards.Show("baslangic");
             if (t > 8f) InfoCards.Show("koni");
             if (t > 25f) InfoCards.Show("vurgu");
             if (t > 50f) InfoCards.Show("goz");
