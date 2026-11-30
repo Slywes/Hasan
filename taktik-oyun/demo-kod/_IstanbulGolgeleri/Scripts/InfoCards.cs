@@ -188,6 +188,12 @@ namespace IstanbulGolgeleri
             Add("projektor", CardCategory.Cevre, "Projektör",
                 "Savaş gemisinin projektörü meydanı tarar. Işık halkasına yakalanırsan anında görülürsün: çömelmek de kurtarmaz. Kemer altlarına ve çuvallara saklan, ritmini izle.",
                 "");
+            Add("yoldas", CardCategory.Muhafiz, "Eşli muhafızlar",
+                "Bazı muhafızlar eşlidir: birbirlerini görürler, sese birlikte gelirler. Eşini en son gördüğü yere bakıp onu orada bulamayan muhafız şüphelenir ve aramaya gelir. Onu da pusuya düşürebilirsin. Muhafız kartında \"eşli\" yazar.",
+                "İmleç muhafızın üstünde: eşi var mı?");
+            Add("safak", CardCategory.YeniSistem, "Şafak",
+                "Sabah ezanına kadar vaktin var (üst ortada sayaç). Ezan okununca sokağa çıkma yasağı devriyeleri ikiye katlanır ve herkes tetikte olur. Bölüm bitmez ama çok zorlaşır.",
+                "");
             Add("arama", CardCategory.Muhafiz, "Alarm ve arama",
                 "Alarmda muhafızlar son görüldüğün yerin çevresini paylaşarak arar: çuvallara ve sandıklara da bakarlar. Uzaklaş, siper al, alarm sönene kadar bekle.",
                 "");
@@ -296,6 +302,7 @@ namespace IstanbulGolgeleri
             if (t > 70f) InfoCards.Show("kayit");
             if (t > 120f) InfoCards.Show("plan");
             if (t > 12f) InfoCards.Show("zorluk");
+            if (t > 4f && gm.dawnSeconds > 0f) InfoCards.Show("safak");
             if (t > 90f) InfoCards.Show("hizlandir");
             if (t > 150f) InfoCards.Show("omuzla");
             if (controller.Planned.Count >= 2) InfoCards.Show("zamanlama");
@@ -344,6 +351,7 @@ namespace IstanbulGolgeleri
                 if (he.elite) InfoCards.Show("subay");
                 if (he.stationary && he.fovOverride <= 0f) InfoCards.Show("nobetci");
                 if (he.fovOverride > 0f) InfoCards.Show("nisanci");
+                if (he.Buddy != null) InfoCards.Show("yoldas");
                 var def = controller.Selected != null && controller.TargetingAbility >= 0 && controller.TargetingAbility < controller.Selected.abilities.Count
                     ? controller.Selected.abilities[controller.TargetingAbility] : null;
                 if (def != null && (def.kind == AbilityKind.MeleeLethal || def.kind == AbilityKind.MeleeKnockout)) InfoCards.Show("baglam");

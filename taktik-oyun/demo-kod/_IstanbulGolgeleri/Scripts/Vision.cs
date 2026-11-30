@@ -14,7 +14,7 @@ namespace IstanbulGolgeleri
         public const float CrouchHeight = 0.8f;  // çömelmiş hedefin bakılan noktası
         public const float BodyHeight = 0.3f;    // yerdeki ceset
         public const float LowRayHeight = 0.6f;  // koni çiziminde alçak engel ışını
-        public const float DetectRate = 4f;      // sarı dolum hızı (m/sn)
+        public const float DetectRate = 4.6f;    // sarı dolum hızı (m/sn) · v1.2: biraz daha sert
         public const float DetectDecay = 3f;
 
         public const int IgnoreRaycastLayer = 2;

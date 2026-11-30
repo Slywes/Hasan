@@ -78,6 +78,11 @@ namespace IstanbulGolgeleri
         public string optionalText = "";
         public bool OptionalDone { get; set; }
         public int LampsOut { get; set; }
+        [Tooltip("Şafağa kalan süre (sn). 0 = sayaç yok. Süre dolunca devriyeler artar.")]
+        public float dawnSeconds = 0f;
+        public float DawnLeft { get; private set; } = -1f;
+        public bool DawnArrived { get; private set; }
+        public event System.Action OnDawn;
         public int RollCallCaught { get; set; }
         public int Kills { get; set; }
         public int Knockouts { get; set; }
@@ -148,6 +153,7 @@ namespace IstanbulGolgeleri
         void Awake()
         {
             Instance = this;
+            EnemyFactory.Tracked.Clear();
             if (GetComponent<ErrorOverlay>() == null) gameObject.AddComponent<ErrorOverlay>();
             ObjectiveItem.BaseObjective = null;
             Time.timeScale = 1f;
@@ -191,6 +197,17 @@ namespace IstanbulGolgeleri
         void Update()
         {
             if (!GameOver && !Victory) PlayTime += Time.deltaTime;
+            if (dawnSeconds > 0f && !DawnArrived && !GameOver && !Victory && !CinematicPause)
+            {
+                if (DawnLeft < 0f) DawnLeft = dawnSeconds;
+                DawnLeft -= Time.deltaTime;
+                if (DawnLeft <= 0f)
+                {
+                    DawnLeft = 0f; DawnArrived = true; Alerted = true;
+                    Push("Sabah ezanı okunuyor: sokağa çıkma yasağı devriyeleri ikiye katlandı!", ToastKind.Alarm);
+                    OnDawn?.Invoke();
+                }
+            }
 
             if (AlarmActive)
             {
@@ -560,6 +577,8 @@ namespace IstanbulGolgeleri
             Victory = true;
             Time.timeScale = 0f;
         }
+
+        public void ApplyDawn(float left, bool arrived) { DawnLeft = left; DawnArrived = arrived; }
 
         public void ApplyStats(int kills, int kos, int acc, bool fAbove, bool fCharm, bool fTriple)
         {

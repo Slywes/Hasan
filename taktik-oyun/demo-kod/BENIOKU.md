@@ -1,3 +1,30 @@
+# v1.2: Karşılaşma tasarımı ve zorluk (Chapter 1 baştan)
+
+"Oyun kendini tekrar ediyor, zorluk yok" geri bildirimine cevap. **Chapter 1'i menüden yeniden kur.**
+
+**Daha akıllı muhafızlar:**
+- **Eşli muhafızlar:** muhafız, eşini en son gördüğü yere baktığında onu orada bulamazsa şüphelenir ("Ahmet? Neredesin?"), tetikte olur ve o noktaya gidip bakar. Birbirine bakan nöbetçiler ve beraber gezen devriyeler bu kuralla birbirini korur. Eşinin cesedi görünüyorsa normal ceset kuralı işler.
+- **Sese birlikte gelirler:** bir muhafız sese gidince 12 m içindeki boştaki eşi de biraz geriden gelir. Artık tek bir narayla iki kişiyi çekiyorsun: pusu kurmak daha zor.
+- Muhafız kartında "EŞLİ" yazar.
+- Tespit hızı %15 arttı (bütün zorluklarda).
+
+**Baskı:**
+- **Şafak sayacı (Chapter 1: 13 dk):** üst ortada "Şafağa 12:40" yazar, son 2 dakikada kızarır. Ezan okununca 4 yeni devriye çıkar ve herkes tetikte olur. Bölüm bitmez ama çok zorlaşır.
+- **Yoklama 75 saniyede bir.**
+- Sayfadan ve şafaktan sonra çıkan muhafızlar artık kayda giriyor. Eski bir kaydı yükleyince fazladan muhafız kalmıyor.
+
+**Chapter 1'in 6 karşılaşması** (her biri farklı bir aletle çözülen bir bulmaca, zorluk artarak):
+| # | Karşılaşma | Bulmaca | Çözüm yolları |
+|---|---|---|---|
+| 1 | **İskele ikilisi** (kolay) | Sırtı dönük tembel nöbetçi ve 4 sn denize, 4 sn ona bakan eşi | Eşi denize bakarken indir ve sakla. Eşi kaybolduğunu fark edip gelince onu da çuvalda pusuya düşür |
+| 2 | **Fenerin penceresi** | Fenerli devriye döngüsü ve fenerin dibinde sokağa bakan dikkatli eşi | Devriye uzak köşedeyken karanlık pencere · asma tabela kazası · feneri söndür ve yakmaya gelen eşi al |
+| 3 | **Göz göze kapı** | Karakol kapısının iki yanında birbirine bakan iki nöbetçi | Batı ara sokaktan dolaşıp sundurma merdiveniyle avluya gir · meydandaki çuvaldan nara at, ikisi birlikte gelir, birini pusuya düşür, ötekini eşini aramaya gelince al · çifte (gürültülü) |
+| 4 | **Avlu üçgeni** | Subay, avlu devriyesi ve binanın kapısında avluya bakan sabit nöbetçi (devriyenin eşi) | Devriye doğu uçtayken sundurma damından subaya atla · yığını devriyenin üstüne devir · nöbetçi eşini aramaya çıkınca onu al · çanın ipini önce kes |
+| 5 | **Liman yoklaması** | Çavuş üç noktalı rotada dolaşıyor ve 75 sn'de bir sayım yapıyor. İki iç nöbetçi birbirini gözlüyor | Önce çavuşu indir (yoklama biter) ama onu iki nöbetçi de görebilir: sırayı doğru seç · arka kapıyı omuzla (gürültülü) |
+| 6 | **Kuledibi** (zor) | Merdivenin dibinde tembel nöbetçi. Tepede 4 sn aşağıya, 4 sn kuleye bakan nöbetçi. Projektör, fenerli devriye, cesur nöbetçi ve şafak | Merdivenin büyük kısmında çizgili bölgede çömel, son 6 m'yi tepedeki nöbetçi kuleye bakarken çık · projektörün ritmini izle |
+
+---
+
 # v1.1: İnsan modeli, animasyonlar ve kaplamasız şehir
 
 **Bu sürümden sonra sahneleri menüden yeniden kurman gerekir.** Eski sahnelerde hâlâ kapsül gövdeler durur.

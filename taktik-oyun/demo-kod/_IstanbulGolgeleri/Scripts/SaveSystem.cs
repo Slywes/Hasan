@@ -44,6 +44,8 @@ namespace IstanbulGolgeleri
         public float lookTotal;
         public bool tied;
         public bool saw, staggered;
+        public bool buddyMiss, buddySeen;
+        public Vector3 buddyLast;
         public string reviveTarget;
     }
 
@@ -75,12 +77,23 @@ namespace IstanbulGolgeleri
         public bool fAbove, fCharm, fTriple;
         public bool optionalDone;
         public int lampsOut, rollCaught;
+        public float dawnLeft = -1f;
+        public bool dawnArrived;
         public Vector3 reinforcementCenter;
         public List<UnitSave> units = new List<UnitSave>();
         public List<EnemySave> enemies = new List<EnemySave>();
         public List<InteractableSave> interactables = new List<InteractableSave>();
         public List<ClockSave> clocks = new List<ClockSave>();
         public List<Vector4> traps = new List<Vector4>(); // x, y, z, yaw
+        public List<RuntimeEnemySave> runtimeEnemies = new List<RuntimeEnemySave>();
+    }
+
+    [Serializable]
+    public class RuntimeEnemySave
+    {
+        public string id;
+        public int trait;
+        public List<Vector3> route = new List<Vector3>();
     }
 
     [Serializable]
@@ -106,13 +119,20 @@ namespace IstanbulGolgeleri
                 playTime = gm.PlayTime, alarmCount = gm.AlarmCount, takedownCount = gm.TakedownCount,
                 bellRung = gm.BellRung, rollCallTimer = gm.RollCallTimer, rngState = GameRandom.State, scriptStep = gm.ScriptStep,
                 kills = gm.Kills, knockouts = gm.Knockouts, accidents = gm.Accidents, fAbove = gm.FlagOfficerFromAbove, fCharm = gm.FlagCharmTakedown, fTriple = gm.FlagTriple,
-                optionalDone = gm.OptionalDone, lampsOut = gm.LampsOut, rollCaught = gm.RollCallCaught,
+                optionalDone = gm.OptionalDone, lampsOut = gm.LampsOut, rollCaught = gm.RollCallCaught, dawnLeft = gm.DawnLeft, dawnArrived = gm.DawnArrived,
                 reinforcementsSpawned = gm.Reinforcements != null && gm.Reinforcements.Spawned,
                 reinforcementCenter = gm.Reinforcements != null ? gm.Reinforcements.Center : Vector3.zero
             };
             foreach (var p in gm.Players) if (p != null) d.units.Add(p.Capture());
             foreach (var e in gm.Enemies) if (e != null) d.enemies.Add(e.Capture());
             foreach (var c in UnityEngine.Object.FindObjectsByType<AlarmClock>(FindObjectsSortMode.None)) d.clocks.Add(c.Capture());
+            foreach (var kv in EnemyFactory.Tracked)
+            {
+                if (kv.Value == null) continue;
+                var rs = new RuntimeEnemySave { id = kv.Key, trait = (int)kv.Value.trait };
+                foreach (var rp in kv.Value.route) rs.route.Add(rp.position);
+                d.runtimeEnemies.Add(rs);
+            }
             foreach (var t in UnityEngine.Object.FindObjectsByType<TripWire>(FindObjectsSortMode.None)) d.traps.Add(new Vector4(t.transform.position.x, t.transform.position.y, t.transform.position.z, t.transform.eulerAngles.y));
             foreach (var it in UnityEngine.Object.FindObjectsByType<Interactable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (!string.IsNullOrEmpty(it.id) && !(it is AlarmClock)) d.interactables.Add(new InteractableSave { id = it.id, flag = it.StateFlag, value = it.StateValue });
@@ -128,6 +148,7 @@ namespace IstanbulGolgeleri
             gm.ScriptStep = d.scriptStep;
             gm.ApplyStats(d.kills, d.knockouts, d.accidents, d.fAbove, d.fCharm, d.fTriple);
             gm.OptionalDone = d.optionalDone; gm.LampsOut = d.lampsOut; gm.RollCallCaught = d.rollCaught;
+            gm.ApplyDawn(d.dawnLeft, d.dawnArrived);
             if (d.rngState != 0) GameRandom.State = d.rngState;
 
             // Fenerler muhafızlardan önce (feneri yakmaya giden muhafız feneri sahiplenir)
@@ -141,6 +162,20 @@ namespace IstanbulGolgeleri
             {
                 if (d.reinforcementsSpawned && !gm.Reinforcements.Spawned) gm.Reinforcements.Spawn(d.reinforcementCenter, false);
                 else if (!d.reinforcementsSpawned && gm.Reinforcements.Spawned) gm.Reinforcements.Despawn();
+            }
+
+            // Senaryonun ürettiği muhafızlar: kayıtta olmayanları kaldır, olup da sahnede olmayanları üret
+            var keep = new HashSet<string>();
+            foreach (var r in d.runtimeEnemies) keep.Add(r.id);
+            var drop = new List<string>();
+            foreach (var kv in EnemyFactory.Tracked) if (!keep.Contains(kv.Key)) { if (kv.Value != null) UnityEngine.Object.Destroy(kv.Value.gameObject); drop.Add(kv.Key); }
+            foreach (var id in drop) EnemyFactory.Tracked.Remove(id);
+            foreach (var r in d.runtimeEnemies)
+            {
+                if (EnemyFactory.Tracked.TryGetValue(r.id, out var ex) && ex != null) continue;
+                var route = new List<RoutePoint>();
+                foreach (var p in r.route) route.Add(new RoutePoint { position = p, wait = 2f });
+                EnemyFactory.Create(r.id, r.route.Count > 0 ? r.route[0] : Vector3.zero, (Trait)r.trait, route);
             }
 
             // Önce muhafızlar (taşınan cesetler oyuncuya sonra bağlanır)

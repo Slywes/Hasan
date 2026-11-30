@@ -22,10 +22,12 @@ namespace IstanbulGolgeleri
         public Vector3[] extraPatrolA = new Vector3[0];
         public Vector3[] extraPatrolB = new Vector3[0];
         public Vector3 karakolCenter, limanCenter, plateauCenter;
+        [Header("Şafak devriyeleri (sabah ezanında çıkar)")]
+        public Vector3[] dawnPatrolA = new Vector3[0], dawnPatrolB = new Vector3[0], dawnPatrolC = new Vector3[0], dawnPatrolD = new Vector3[0];
 
         public bool Begun { get; private set; }
         readonly HashSet<int> postersRead = new HashSet<int>();
-        bool carriedOnce, pageReactionDone, extraSpawned, closingStarted, karakolLine, limanLine, plateauLine;
+        bool carriedOnce, pageReactionDone, closingStarted, karakolLine, limanLine, plateauLine;
 
         static readonly Color HaldunC = new Color(0.88f, 0.48f, 0.22f);
         static readonly Color NuriC = new Color(0.75f, 0.68f, 0.5f);
@@ -40,7 +42,8 @@ namespace IstanbulGolgeleri
             var gm = GameManager.Instance;
             gm.objectiveText = ObjBefore;
             gm.optionalText = "Hasan'ın naaşını karakolun arka kapısındaki Nuri Baba'nın el arabasına taşı";
-            Line("Haldun", "(Bu gece karanlık bizim.)", true, 0.6f);
+            Line("Haldun", "(Bu gece karanlık bizim. Ama sabah ezanına kadar.)", true, 0.6f);
+
         }
 
         struct Pending { public float at; public string who; public string text; public bool whisper; }
@@ -98,31 +101,45 @@ namespace IstanbulGolgeleri
                 }
             }
 
-            // Sayfa alındı: subay fark eder, devriyeler artar
+            // Sayfa alındı: subay fark eder, devriyeler artar (kayıttan yüklenince de doğru kalsın diye varlığa bakılır)
             if (gm.HasDocument && !pageReactionDone)
             {
                 pageReactionDone = true;
                 Line("Haldun", "(Fransızca... Okuyamıyorum. Ama bir damga var.)", true, 0.4f);
                 gm.MarkAlerted();
                 gm.Push("Subay kayıp sayfayı fark etti! Devriyeler artıyor.", ToastKind.Warn);
-                SpawnExtraPatrols();
             }
+            if (!gm.HasDocument) pageReactionDone = false;
+            if (gm.HasDocument && gm.FindEnemy("e1") == null) SpawnExtraPatrols();
+            // Şafak: ezan okununca sokağa çıkma yasağı devriyeleri ikiye katlanır
+            if (gm.DawnArrived)
+            {
+                if (!dawnLineDone) { dawnLineDone = true; Line("Haldun", "(Ezan... Şafak söküyor. Sokaklar dolacak, acele etmeliyim.)", true, 0.5f); }
+                if (gm.FindEnemy("d1") == null) SpawnDawnPatrols();
+            }
+        }
+
+        bool dawnLineDone;
+        void SpawnDawnPatrols()
+        {
+            Spawn("d1", dawnPatrolA, Trait.Normal, dawnPatrolA.Length > 0 ? dawnPatrolA[0] : extraPatrolSpawn);
+            Spawn("d2", dawnPatrolB, Trait.Dikkatli, dawnPatrolB.Length > 0 ? dawnPatrolB[0] : extraPatrolSpawn);
+            Spawn("d3", dawnPatrolC, Trait.Normal, dawnPatrolC.Length > 0 ? dawnPatrolC[0] : extraPatrolSpawn);
+            Spawn("d4", dawnPatrolD, Trait.Cesur, dawnPatrolD.Length > 0 ? dawnPatrolD[0] : extraPatrolSpawn);
         }
 
         void SpawnExtraPatrols()
         {
-            if (extraSpawned) return;
-            extraSpawned = true;
-            Spawn("e1", extraPatrolA, Trait.Dikkatli);
-            Spawn("e2", extraPatrolB, Trait.Normal);
+            Spawn("e1", extraPatrolA, Trait.Dikkatli, extraPatrolSpawn);
+            Spawn("e2", extraPatrolB, Trait.Normal, extraPatrolSpawn);
         }
 
-        void Spawn(string id, Vector3[] pts, Trait tr)
+        void Spawn(string id, Vector3[] pts, Trait tr, Vector3 at)
         {
             if (pts == null || pts.Length == 0 || GameManager.Instance.FindEnemy(id) != null) return;
             var route = new List<RoutePoint>();
             foreach (var p in pts) route.Add(new RoutePoint { position = p, wait = 2f, lookYaw = 0f });
-            EnemyFactory.Create(id, extraPatrolSpawn, tr, route);
+            EnemyFactory.Create(id, at, tr, route);
         }
 
         static float Flat(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return Vector3.Distance(a, b); }

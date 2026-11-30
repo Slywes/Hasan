@@ -40,6 +40,8 @@ namespace IstanbulGolgeleri
         public bool rollCaller = false;
         [Tooltip("Sahne başında ceset olarak başlar (Ch1: Çavuş Hasan'ın naaşı). Bulunmuş sayılır, alarm vermez.")]
         public bool startDead = false;
+        [Tooltip("Yoldaş (eş) muhafızın kimliği. Eşini en son gördüğü yerde bulamazsa şüphelenir; sese birlikte gelirler.")]
+        public string buddyId = "";
 
         [Header("Rutin")]
         public List<RoutePoint> route = new List<RoutePoint>();
@@ -92,6 +94,11 @@ namespace IstanbulGolgeleri
         public bool LanternLit => lanternRadius > 0f && !IsDown;
         bool hasQueuedAlarm; Vector3 queuedAlarm;
         bool restoredBeforeStart;
+        Enemy buddy;
+        Vector3 buddyLastSeen;
+        bool buddyEverSeen, buddyMissNoticed;
+        float buddyCheck;
+        public Enemy Buddy { get { if (buddy == null && !string.IsNullOrEmpty(buddyId) && GameManager.Instance != null) buddy = GameManager.Instance.FindEnemy(buddyId); return buddy; } }
         PlayerUnit engagedBy;
         /// <summary>Leyla'yla sohbette: bakışı ona kilitli, yerinden ayrılmaz.</summary>
         public PlayerUnit EngagedBy => engagedBy;
@@ -377,6 +384,33 @@ namespace IstanbulGolgeleri
                     return;
                 }
 
+                // Yoldaş kontrolü: eşini en son gördüğü yere bakıyor ve eşi orada değilse şüphelenir.
+                buddyCheck -= dt;
+                if (buddyCheck <= 0f && Buddy != null && !buddyMissNoticed && reviveTarget == null)
+                {
+                    buddyCheck = 0.4f;
+                    var b = Buddy;
+                    if (!b.IsDown)
+                    {
+                        if (Vision.CanSee(this, b.transform.position, false, false)) { buddyLastSeen = b.transform.position; buddyEverSeen = true; }
+                    }
+                    else if (buddyEverSeen && !b.Hidden && !b.Sunk && Vision.CanSee(this, b.transform.position, false, true))
+                    {
+                        // eşi yerde ve görünüyor: ceset kuralı zaten işler
+                    }
+                    else if (buddyEverSeen && Vision.CanSee(this, buddyLastSeen, false, false))
+                    {
+                        buddyMissNoticed = true;
+                        ReleaseLamp();
+                        Barks.Guard(this, "buddy_missing", true);
+                        gm.Push(DisplayName + " eşinin kaybolduğunu fark etti! Bakmaya gidiyor.", ToastKind.Warn);
+                        gm.MarkAlerted();
+                        StartInvestigate(buddyLastSeen, false, false);
+                        lookTotal = 6f;
+                        return;
+                    }
+                }
+
                 // Sönen fener: nöbetteki muhafız fark eder ve yakmaya gider.
                 if (State == EnemyState.Routine)
                 {
@@ -469,6 +503,15 @@ namespace IstanbulGolgeleri
             float speed = run ? runSpeed : trait == Trait.Tembel ? walkSpeed : walkSpeed * 1.3f;
             GoTo(point, speed);
             if (bark) Barks.Guard(this, "investigate");
+        }
+
+        /// <summary>Eşinin araştırmasına katılır.</summary>
+        public void AssistInvestigate(Vector3 p)
+        {
+            if (IsDown || InCombat) return;
+            ReleaseLamp();
+            StartInvestigate(p, false, false);
+            Barks.Guard(this, "assist");
         }
 
         /// <summary>Yoklamada cevap vermeyen arkadaşının nöbet yerine bakmaya gider.</summary>
@@ -664,6 +707,10 @@ namespace IstanbulGolgeleri
             ReleaseLamp();
             bool run = kind == NoiseKind.Kill || kind == NoiseKind.Crash || kind == NoiseKind.Rifle || trait == Trait.Cesur;
             StartInvestigate(pos, run, true);
+            // İkili araştırma: yakındaki boştaki eşi de gelir (biraz geriden)
+            var bd = Buddy;
+            if (bd != null && !bd.IsDown && bd.State == EnemyState.Routine && !bd.HoldsPost && bd.EngagedBy == null && FlatDistance(bd.transform.position) < 12f)
+                bd.AssistInvestigate(pos + (bd.transform.position - pos).normalized * 1.8f);
         }
 
         /// <summary>Senaryo: nöbet noktasında beklediği süreyi değiştirir (prologda devriyeyi zamanında yola çıkarmak için).</summary>
@@ -854,6 +901,7 @@ namespace IstanbulGolgeleri
                 carriedBy = CarriedBy != null ? CarriedBy.displayName : "", detect = DetectProgress,
                 lastKnown = lastKnown, investigatePoint = investigatePoint, lookTimer = lookTimer, baseYaw = baseYaw, blind = blindTimer,
                 saw = sawAttacker, staggered = staggered, reviveTarget = reviveTarget != null ? reviveTarget.id : "",
+                buddyMiss = buddyMissNoticed, buddySeen = buddyEverSeen, buddyLast = buddyLastSeen,
                 tied = Tied, missed = Missed, relightLamp = relightLamp != null ? relightLamp.id : "", ringTimer = ringTimer, lookTotal = lookTotal
             };
         }
@@ -865,7 +913,7 @@ namespace IstanbulGolgeleri
             engagedBy = null;
             restoredBeforeStart = true;
             State = (EnemyState)s.state;
-            sawAttacker = s.saw; staggered = s.staggered; turnHeadTimer = 0f; headRestore = false;
+            sawAttacker = s.saw; staggered = s.staggered; buddyMissNoticed = s.buddyMiss; buddyEverSeen = s.buddySeen; buddyLastSeen = s.buddyLast; turnHeadTimer = 0f; headRestore = false;
             if (!string.IsNullOrEmpty(s.reviveTarget)) reviveTarget = GameManager.Instance.FindEnemy(s.reviveTarget);
             IsDead = s.dead; IsUnconscious = s.unconscious; Hidden = s.hidden; Sunk = s.sunk; Accident = s.accident;
             Discovered = s.discovered; wakeTimer = s.wakeTimer; DetectProgress = s.detect; Missed = s.missed; Tied = s.tied;

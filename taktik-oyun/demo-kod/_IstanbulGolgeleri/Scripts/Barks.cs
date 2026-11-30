@@ -133,6 +133,10 @@ namespace IstanbulGolgeleri
             ["stagger"] = new[] { "Ah! Göğsüm!", "Vuruldum... ama zırh tuttu!" },
             ["wake_quiet"] = new[] { "Uyuyakalmışım... Kimse görmesin.", "Başım... Neyse, nöbete devam.", "Rüyamda biri beni boğuyordu. Garip." },
             ["charm"] = new[] { "Hanımefendi... Şey... Ben nöbetteyim aslında.", "Kayboldunuz mu? Ben yardım ederim!" },
+            ["buddy_missing"] = new[] { "Ahmet? Neredesin? ...Ahmet!", "Az önce buradaydı. Nereye gitti bu?", "Hey! Cevap ver!" },
+            ["buddy_missing:Tembel"] = new[] { "Yine sigara içmeye gitti herhalde. Bakayım bari." },
+            ["assist"] = new[] { "Bekle, ben de geliyorum.", "Tek gitme, arkandayım." },
+            ["dawn"] = new[] { "Sabah oluyor. Sokaklar dolacak.", "Ezan okunuyor... Devriye değişimi!" },
             ["wake_quiet:Tembel"] = new[] { "Ooh, ne güzel uyumuşum. Kimse fark etmedi herhalde." },
         };
 

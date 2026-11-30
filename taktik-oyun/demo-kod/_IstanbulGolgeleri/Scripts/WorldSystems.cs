@@ -104,7 +104,7 @@ namespace IstanbulGolgeleri
                 {
                     new RoutePoint { position = post, wait = 4f, lookYaw = a * Mathf.Rad2Deg + 90f },
                     new RoutePoint { position = post, wait = 4f, lookYaw = a * Mathf.Rad2Deg - 90f },
-                });
+                }, false);
                 spawned.Add(e);
                 if (respond) e.QueueAlarm(center);
             }
@@ -121,8 +121,12 @@ namespace IstanbulGolgeleri
     /// <summary>Oyun sırasında muhafız üretir (takviye). Harita kurucusundaki muhafızın aynısı.</summary>
     public static class EnemyFactory
     {
-        public static Enemy Create(string id, Vector3 pos, Trait trait, List<RoutePoint> route)
+        /// <summary>Senaryonun oyun sırasında ürettiği muhafızlar (kayda girer). Takviyeleri ReinforcementPoint kendisi yönetir.</summary>
+        public static readonly Dictionary<string, Enemy> Tracked = new Dictionary<string, Enemy>();
+
+        public static Enemy Create(string id, Vector3 pos, Trait trait, List<RoutePoint> route, bool track = true)
         {
+            if (track && Tracked.TryGetValue(id, out var existing) && existing != null) return existing;
             var go = new GameObject("Takviye_" + id);
             go.SetActive(false); // bileşenler ayarlanmadan Awake çalışmasın (manken doğru kalıpla kurulsun)
             go.transform.position = pos;
@@ -139,6 +143,7 @@ namespace IstanbulGolgeleri
             var cone = go.AddComponent<VisionCone>();
             cone.enemy = e;
             go.SetActive(true);
+            if (track) Tracked[id] = e;
             return e;
         }
 

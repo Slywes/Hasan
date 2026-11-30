@@ -111,6 +111,9 @@ namespace IstanbulGolgeleri.EditorTools
 
             // ---------------- Saklanma, siper ----------------
             T.Sacks(w, "Cuval_Iskele", new Vector3(-41.2f, 0f, -28.5f));
+            T.Sacks(w, "Cuval_Iskele_2", new Vector3(-38.6f, 0f, -26.8f));
+            T.Sacks(w, "Cuval_Rihtim_Dogu", new Vector3(-30.5f, 0f, -27.6f));
+            T.Sacks(w, "Cuval_Kapi", new Vector3(-12.6f, 0f, -1.4f));
             T.Sacks(w, "Cuval_Sokak", new Vector3(-28.6f, 0f, -15.6f));
             T.Sacks(w, "Cuval_Guney", new Vector3(-8f, 0f, -28.8f));
             T.Sacks(w, "Cuval_Meydan", new Vector3(-17.2f, 0f, -1.2f));
@@ -133,7 +136,8 @@ namespace IstanbulGolgeleri.EditorTools
             gm.navBoundsCenter = new Vector3(0f, 4f, 8f);
             gm.navBoundsSize = new Vector3(110f, 20f, 92f);
             gm.objectiveText = "Galata'ya gir: Liman İdaresi'ndeki sevk defterinden tutuklananların sayfasını al.";
-            gm.rollCallInterval = 90f; gm.shoutRadius = 15f;
+            gm.rollCallInterval = 75f; gm.shoutRadius = 15f;
+            gm.dawnSeconds = 780f; // 13 dakika: sabah ezanında devriyeler ikiye katlanır
             gm.useBadges = true; gm.badgeSet = "ch1";
             gm.victoryTitle = "Chapter 1 Tamamlandı";
             gm.victoryBody = "\"Galata'nın Gecesi\" · Sırada: Chapter 2 \"Pera'da Bir Gece\"\nR: baştan başla";
@@ -148,24 +152,53 @@ namespace IstanbulGolgeleri.EditorTools
             haldunGo.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
             var haldun = haldunGo.GetComponent<PlayerUnit>(); haldun.strong = true;
 
-            // ---------------- Muhafızlar ----------------
+            // ---------------- Muhafızlar: 6 tasarlanmış karşılaşma (v1.2) ----------------
+            // Her karşılaşma farklı bir aletle çözülen küçük bir bulmaca. Zorluk iskeleden Kuledibi'ne artar.
             var en = new GameObject("Muhafizlar").transform;
-            T.BuildEnemy(en, "k1", false, Trait.Tembel, true, new[] { T.RP(-36.5f, -29f, 5f, 0f), T.RP(-36.5f, -29f, 5f, 20f) });                      // iskele nöbetçisi
+
+            // K1 · İskele ikilisi (kolay, yoldaş kuralını öğretir): sırtı dönük tembel nöbetçi + balık tutan eşi.
+            // Eşi 4 sn denize, 4 sn nöbetçiye bakar: denize bakarken indir ve sakla, yoksa eşi kaybolduğunu fark eder.
+            var k1 = T.BuildEnemy(en, "k1", false, Trait.Tembel, true, new[] { T.RP(-36.5f, -29f, 5f, 0f), T.RP(-36.5f, -29f, 5f, 15f) });
+            var k1b = T.BuildEnemy(en, "k1b", false, Trait.Normal, true, new[] { T.RP(-32.8f, -30.4f, 4f, 180f), T.RP(-32.8f, -30.4f, 4f, 275f) });
+            k1.buddyId = "k1b"; k1b.buddyId = "k1";
+
+            // K2 · Fenerin penceresi: fenerli devriye döngüsü + fenerin dibinde sokağa bakan nöbetçi (eşler).
+            // Devriye uzak köşedeyken karanlık pencere açılır. Asma tabela devriyenin yolunun üstünde.
             var k2 = T.BuildEnemy(en, "k2", false, Trait.Normal, false, new[] { T.RP(-37.5f, -28.5f, 2f, 0f), T.RP(-37.5f, -15.5f, 2f, 90f), T.RP(-22f, -15.5f, 2f, 180f), T.RP(-22f, -28.5f, 2f, 270f) });
-            T.GiveLantern(k2);                                                                                                                      // fenerli sokak devriyesi
-            T.BuildEnemy(en, "k3", false, Trait.Merakli, false, new[] { T.RP(-6f, -29f, 2f, 0f), T.RP(-6f, -1.5f, 3f, 180f) });                     // güney-kuzey sokak
-            T.BuildEnemy(en, "k4", false, Trait.Tembel, false, new[] { T.RP(-22.5f, -8.6f, 6f, 0f), T.RP(-22.5f, -8.6f, 6f, 330f) });              // fenerin dibinde tembel
-            T.BuildEnemy(en, "s1", true, Trait.Normal, false, new[] { T.RP(-8f, 7.5f, 4f, 180f), T.RP(-8f, 7.5f, 4f, 210f) });                       // avludaki subay
-            T.BuildEnemy(en, "k5", false, Trait.Dikkatli, true, new[] { T.RP(-4f, 1f, 5f, 180f), T.RP(-4f, 1f, 5f, 160f) });                        // karakol kapısı
-            T.BuildEnemy(en, "k6", false, Trait.Korkak, false, new[] { T.RP(-6f, 4.5f, 2f, 90f), T.RP(4f, 4.5f, 2f, 270f) });                       // avlu devriyesi (çana ilk o koşar)
-            var c1 = T.BuildEnemy(en, "c1", false, Trait.Dikkatli, false, new[] { T.RP(20f, -10f, 3f, 90f), T.RP(30f, -2f, 4f, 0f) });             // nöbetçi çavuş
+            T.GiveLantern(k2);
+            var k4 = T.BuildEnemy(en, "k4", false, Trait.Dikkatli, false, new[] { T.RP(-22.5f, -9f, 5f, 180f), T.RP(-22.5f, -9f, 4f, 200f) });
+            k2.buddyId = "k4"; k4.buddyId = "k2";
+            T.BuildEnemy(en, "k3", false, Trait.Merakli, false, new[] { T.RP(-6f, -29f, 2f, 0f), T.RP(-6f, -1.5f, 3f, 180f) });
+
+            // K3 · Göz göze kapı: karakol kapısının iki yanında birbirine bakan iki nöbetçi (eşler, sese birlikte gelirler).
+            // Çözümler: batı ara sokaktan sundurma merdivenine dolaş · meydandaki çuvaldan naraya çekip birini pusuya düşür, ötekini eşini aramaya gelince al · çifte (gürültülü).
+            var k5a = T.BuildEnemy(en, "k5a", false, Trait.Normal, false, new[] { T.RP(-6.2f, 0.6f, 6f, 90f), T.RP(-6.2f, 0.6f, 6f, 120f) });
+            var k5b = T.BuildEnemy(en, "k5b", false, Trait.Dikkatli, false, new[] { T.RP(-1.8f, 0.6f, 6f, 270f), T.RP(-1.8f, 0.6f, 6f, 240f) });
+            k5a.buddyId = "k5b"; k5b.buddyId = "k5a";
+
+            // K4 · Avlu üçgeni: subay + avlu devriyesi + binanın kapısında avluya bakan nöbetçi (devriyeyle eş).
+            // Subaya sundurma damından atla (devriye doğu uçtayken) · yığını devriyenin üstüne devir · eşi onu aramaya gelince al.
+            T.BuildEnemy(en, "s1", true, Trait.Normal, false, new[] { T.RP(-8f, 7.5f, 4f, 180f), T.RP(-8f, 7.5f, 4f, 205f) });
+            var k6 = T.BuildEnemy(en, "k6", false, Trait.Korkak, false, new[] { T.RP(-6f, 4.5f, 2f, 90f), T.RP(4f, 4.5f, 2f, 270f) });
+            var k6b = T.BuildEnemy(en, "k6b", false, Trait.Normal, true, new[] { T.RP(-4f, 10.6f, 5f, 180f), T.RP(-4f, 10.6f, 5f, 165f) });
+            k6.buddyId = "k6b"; k6b.buddyId = "k6";
+
+            // K5 · Liman yoklaması: çavuş içeride dolaşır ve 75 sn'de bir sayım yapar. İki iç nöbetçi birbirini gözler.
+            // Önce çavuşu indirirsen yoklama biter ama onu iki nöbetçi de görebilir: sıra seçimi bulmacası.
+            var c1 = T.BuildEnemy(en, "c1", false, Trait.Dikkatli, false, new[] { T.RP(20f, -12f, 3f, 90f), T.RP(31f, -2f, 4f, 0f), T.RP(31f, -12f, 3f, 270f) });
             c1.rollCaller = true; c1.typeName = "Nöbetçi çavuş";
-            T.BuildEnemy(en, "k7", false, Trait.Normal, true, new[] { T.RP(14.8f, -5f, 5f, 270f), T.RP(14.8f, -5f, 5f, 250f) });                    // Liman kapısı
-            T.BuildEnemy(en, "k8", false, Trait.Merakli, false, new[] { T.RP(31f, -12f, 2f, 0f), T.RP(31f, 1f, 2f, 180f) });                         // Liman içi
-            T.BuildEnemy(en, "k9", false, Trait.Normal, true, new[] { T.RP(30f, 12.6f, 5f, 0f), T.RP(30f, 12.6f, 5f, 15f) });                       // merdiven dibi (yukarı bakar)
+            var k8a = T.BuildEnemy(en, "k8a", false, Trait.Normal, true, new[] { T.RP(22.5f, -10.5f, 5f, 0f), T.RP(22.5f, -10.5f, 5f, 20f) });
+            var k8b = T.BuildEnemy(en, "k8b", false, Trait.Merakli, true, new[] { T.RP(22.5f, -0.6f, 5f, 180f), T.RP(22.5f, -0.6f, 5f, 160f) });
+            k8a.buddyId = "k8b"; k8b.buddyId = "k8a";
+            T.BuildEnemy(en, "k7", false, Trait.Normal, true, new[] { T.RP(14.8f, -5f, 5f, 270f), T.RP(14.8f, -5f, 5f, 250f) });
+
+            // K6 · Kuledibi: merdivenin dibinde sırtı dönük nöbetçi, tepede bir aşağıya bir kuleye bakan nöbetçi
+            // (4 sn'lik pencerede son 6 m'yi çömelerek çık), projektör, fenerli devriye, sığınak yolunda cesur nöbetçi.
+            T.BuildEnemy(en, "k9", false, Trait.Tembel, true, new[] { T.RP(30f, 12.6f, 5f, 0f), T.RP(30f, 12.6f, 5f, 15f) });
+            T.BuildEnemy(en, "k9b", false, Trait.Normal, true, new[] { RPy(30f, 4f, 30.6f, 4f, 180f), RPy(30f, 4f, 30.6f, 4f, 90f) });
             var k10 = T.BuildEnemy(en, "k10", false, Trait.Normal, false, new[] { RPy(19f, 4f, 33.5f, 2f, 90f), RPy(41f, 4f, 33.5f, 2f, 0f), RPy(41f, 4f, 47.5f, 2f, 270f), RPy(22f, 4f, 47.5f, 2f, 180f) });
-            T.GiveLantern(k10);                                                                                                                     // kule çevresi fenerli devriye
-            T.BuildEnemy(en, "k11", false, Trait.Cesur, true, new[] { RPy(17f, 4f, 40f, 5f, 90f), RPy(17f, 4f, 40f, 5f, 120f) });                    // sığınak yolundaki nöbetçi
+            T.GiveLantern(k10);
+            T.BuildEnemy(en, "k11", false, Trait.Cesur, true, new[] { RPy(17f, 4f, 40f, 5f, 90f), RPy(17f, 4f, 40f, 5f, 120f) });
             var hasan = T.BuildEnemy(en, "hasan", false, Trait.Normal, false, new[] { T.RP(-6f, 9.5f, 1f, 90f) });
             hasan.startDead = true; hasan.typeName = "Çavuş Hasan";
             var hm = hasan.model != null ? hasan.model.GetComponent<Mannequin>() : null;
@@ -207,6 +240,10 @@ namespace IstanbulGolgeleri.EditorTools
             dir.extraPatrolSpawn = new Vector3(15f, 0f, -3f);
             dir.extraPatrolA = new[] { new Vector3(12f, 0f, 8f), new Vector3(26f, 0f, 8f) };
             dir.extraPatrolB = new[] { new Vector3(-2f, 0f, -1f), new Vector3(14f, 0f, -1f) };
+            dir.dawnPatrolA = new[] { new Vector3(-37.5f, 0f, -22f), new Vector3(-6f, 0f, -22f) };
+            dir.dawnPatrolB = new[] { new Vector3(-22f, 0f, -1f), new Vector3(10f, 0f, -1f) };
+            dir.dawnPatrolC = new[] { new Vector3(12f, 0f, 9f), new Vector3(40f, 0f, 9f) };
+            dir.dawnPatrolD = new[] { new Vector3(20f, 4f, 30.5f), new Vector3(44f, 4f, 30.5f) };
             dir.karakolCenter = new Vector3(-4f, 0f, 8f); dir.limanCenter = new Vector3(25f, 0f, -5f); dir.plateauCenter = new Vector3(30f, 4f, 40f);
 
             var intro = sg.AddComponent<IntroSequence>();

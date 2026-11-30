@@ -168,11 +168,13 @@ namespace IstanbulGolgeleri
         {
             string saveInfo = gm.LastSaveRealtime < 0f ? "Kayıt yok · F5" : "Son kayıt " + FormatAgo(Time.realtimeSinceStartup - gm.LastSaveRealtime);
             string line = saveInfo + "   ·   F1 yardım";
+            if (gm.dawnSeconds > 0f) line = (gm.DawnArrived ? "ŞAFAK SÖKTÜ · devriyeler arttı" : "Şafağa " + FormatTime(Mathf.Max(0f, gm.DawnLeft < 0f ? gm.dawnSeconds : gm.DawnLeft))) + "   ·   " + line;
             Vector2 sz = txtSmall.CalcSize(new GUIContent(line));
             topBarRect = new Rect(W * 0.5f - sz.x * 0.5f - 10f, 8f, sz.x + 20f, 18f);
             GUI.DrawTexture(topBarRect, panelSoft);
             var st = new GUIStyle(txtSmall) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
             if (gm.LastSaveRealtime < 0f || Time.realtimeSinceStartup - gm.LastSaveRealtime > 120f) st.normal.textColor = new Color(1f, 0.75f, 0.45f);
+            if (gm.dawnSeconds > 0f && (gm.DawnArrived || gm.DawnLeft < 120f && gm.DawnLeft >= 0f)) st.normal.textColor = new Color(1f, 0.5f, 0.42f);
             GUI.Label(topBarRect, line, st);
 
             float y = 30f;
@@ -566,6 +568,7 @@ namespace IstanbulGolgeleri
             string head = e.DisplayName + (e.elite ? "" : " · " + Traits.Name(e.trait));
             string body = e.elite ? "Naraya, saate ve taşa kanmaz. Kanca dışında yakın dövüş işlemez: önce sersemlet ya da kör et. Kılığı 6 m'den tanır. Yoklamayı o yapar."
                                   : (e.stationary ? "Sabit nöbetçi: yem seslerine gitmez. " : "") + Traits.Description(e.trait);
+            if (e.Buddy != null && !e.IsDown) body += " EŞLİ: eşi (" + e.Buddy.DisplayName + ") kaybolursa fark eder, sese birlikte gelirler.";
             var bs = new GUIStyle(txtSmall) { fontSize = 11 };
             var ss = new GUIStyle(txtSmall) { fontSize = 11, normal = { textColor = Gold } };
             float bh = bs.CalcHeight(new GUIContent(body), 236f), sh = ss.CalcHeight(new GUIContent(e.StateLabel), 236f);
