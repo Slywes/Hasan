@@ -35,6 +35,8 @@ namespace IstanbulGolgeleri.EditorTools
         {
             if (!InVarliklar) return;
             var mi = (ModelImporter)assetImporter;
+            // eşyalar (fıçı, sandık...) yol ağına engel olarak pişer: ağ verisi okunabilir olmalı (yoksa oyun sürümünde NavMesh bozulur)
+            if (assetPath.Contains("/Varliklar/Esyalar/")) mi.isReadable = true;
             if (IsCharacter || IsAnimation)
             {
                 mi.animationType = ModelImporterAnimationType.Human;

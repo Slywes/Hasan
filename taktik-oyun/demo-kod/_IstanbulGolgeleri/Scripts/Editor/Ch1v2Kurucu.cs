@@ -123,6 +123,7 @@ namespace IstanbulGolgeleri.EditorTools
                 }
 
                 // ---- eşyalar, ışıklar
+                ReadableProps();
                 var props = new GameObject("Esyalar").transform;
                 var plist = (List<object>)place["props"];
                 for (int i = 0; i < plist.Count; i++)
@@ -746,6 +747,24 @@ namespace IstanbulGolgeleri.EditorTools
                 ring[i].openLabel = "Lağıma in → " + names[next.transform];
                 ring[i].openMessage = "Haldun dökme kapağı kaldırdı. Lağım şebekesi: " + route + ". Açık kapaktan herkes inebilir; çıktığın kapak içeriden itilir.";
             }
+        }
+
+        /// <summary>
+        /// Daha önce indirilmiş eşya modellerini okunabilir yap (Read/Write). Yol ağı (NavMesh) çalışma anında pişerken
+        /// eşyaların ağını okur; okunamayan ağ editörde uyarı basar, oyun sürümünde engel olmaz. Yalnız kapalı olanlar yeniden içe aktarılır.
+        /// </summary>
+        static void ReadableProps()
+        {
+            if (!AssetDatabase.IsValidFolder(Esya)) return;
+            var fix = new List<ModelImporter>();
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { Esya }))
+                if (AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid)) is ModelImporter mi && !mi.isReadable) fix.Add(mi);
+            if (fix.Count == 0) return;
+            EditorUtility.DisplayProgressBar("Ch1 v2", "Eşya modelleri okunabilir yapılıyor (" + fix.Count + ")", 0.6f);
+            AssetDatabase.StartAssetEditing();
+            try { foreach (var mi in fix) { mi.isReadable = true; mi.SaveAndReimport(); } }
+            finally { AssetDatabase.StopAssetEditing(); }
+            Debug.Log("[Ch1v2] " + fix.Count + " eşya modeli okunabilir yapıldı (NavMesh için).");
         }
 
         static void PlaceProp(Transform parent, string a, float x, float y, float z, float rot, float sc)
