@@ -86,6 +86,29 @@ def atis():
     return s
 
 
+def uzak_atis():
+    """8 m ötedeki tabanca: daha az kırpılma, daha çok oda yankısı, kısık tiz."""
+    s = atis()
+    s = alcak(s, 5000) * 0.75
+    return yanki(s, 1.4, 1.2, 2200)
+
+
+def dusme():
+    """Vücut betona düşer: diz, kalça, sırt (üç gümbürtü) + kıyafet hışırtısı; tabanca betona çarpıp kayar."""
+    n = int(2.0 * SR); s = np.zeros(n)
+    for t0, g in ((0.42, 0.9), (0.62, 1.4), (0.80, 1.0), (0.95, 0.4)):
+        m = int(0.25 * SR); tt = np.arange(m) / SR
+        gum = alcak(gurultu(m), 260) * zarf(m, 0.002, 0.05) * 3 + np.sin(2 * np.pi * 55 * tt) * zarf(m, 0.003, 0.07)
+        ekle(s, t0, gum * g)
+    ekle(s, 0.35, bant(gurultu(int(0.6 * SR)), 600, 4000) * np.hanning(int(0.6 * SR)) * 0.25)
+    for t0, g in ((0.55, 1.0), (0.68, 0.5), (0.74, 0.3)):
+        m = int(0.12 * SR); tt = np.arange(m) / SR
+        tak = (bant(gurultu(m), 1500, 9000) * zarf(m, 0.0005, 0.01) + np.sin(2 * np.pi * 2300 * tt) * zarf(m, 0.0005, 0.03) * 0.4)
+        ekle(s, t0, tak * g * 0.9)
+    ekle(s, 0.78, bant(gurultu(int(0.35 * SR)), 2000, 8000) * zarf(int(0.35 * SR), 0.01, 0.12) * 0.15)   # kayma
+    return yanki(s, 0.9, 0.4)
+
+
 def kovan(gecikme):
     n = int(0.9 * SR); tt = np.arange(n) / SR; s = np.zeros(n)
     for k in range(rng.integers(2, 4)):
@@ -161,6 +184,10 @@ def main():
         elif tur == "ates":
             ekle(iz, zt, atis(), 1.0); atis_zamanlari.append(zt)
             ekle(iz, zt + rng.uniform(0.45, 0.6), kovan(0), 0.8)
+        elif tur == "supheli_ates":
+            ekle(iz, zt, uzak_atis(), 0.9); atis_zamanlari.append(zt)
+        elif tur == "vurus":
+            ekle(iz, zt, dusme(), 0.9)
         elif tur == "sarjor_tam":
             L = float(p[2]) if len(p) > 2 else 2.6
             ekle(iz, zt, sarjor_tam(L))
@@ -179,7 +206,7 @@ def main():
     iz += nefes * (0.02 + 0.05 * hizlanma)
 
     # telsiz
-    for zt, s in ((5.2, 2.2), (14.8, 1.6), (31.0, 2.4), (42.5, 1.8)):
+    for zt, s in ((5.2, 2.2), (14.8, 1.6), (29.5, 2.6), (35.8, 2.2)):
         ekle(iz, zt, telsiz(s), 0.55)
 
     # göğüs kamerası mikrofonu: bant sınırı, aşırı yükte kırpma, sıkıştırma

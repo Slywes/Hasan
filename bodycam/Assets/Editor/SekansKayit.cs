@@ -32,23 +32,25 @@ public static class SekansKayit
         new A(18.3f,  0.30f,  0.0f, 10.00f,  90f,   4f),   // atölye kapısı
         new A(19.6f,  1.40f,  0.0f, 10.00f,  90f,   5f),
         new A(20.6f,  2.00f,  0.0f, 10.00f,  72f,   6f),
-        new A(22.0f,  2.00f,  0.0f, 10.00f,  28f,   7f),   // sola tara
-        new A(23.3f,  2.00f,  0.0f, 10.00f, 122f,   6f),   // sağa tara
-        new A(24.4f,  2.00f,  0.0f, 10.00f,  54f,   2f),   // depo kapısında hareket
-        new A(29.8f,  2.00f,  0.0f, 10.00f,  50f,   3f),   // ateş + şarjör
-        new A(30.4f,  2.00f,  0.0f, 10.15f,  25f,   4f),
-        new A(32.8f,  2.00f,  0.0f, 14.20f,   2f,   5f),
-        new A(33.7f,  2.40f,  0.0f, 14.90f,  70f,   5f),
-        new A(38.4f,  9.80f,  0.0f, 14.90f,  84f,   4f),
-        new A(39.3f, 10.40f,  0.0f, 15.30f,  22f,   4f),
-        new A(40.4f, 10.50f,  0.0f, 16.50f,   0f,   5f),   // depo
-        new A(41.6f, 10.50f,  0.0f, 16.90f, -38f,   6f),
-        new A(43.1f, 10.50f,  0.0f, 16.90f,  38f,   5f),
-        new A(44.6f, 10.50f,  0.0f, 16.95f,   2f,   2f),
-        new A(46.0f, 10.50f,  0.0f, 16.95f,   0f,   2f),
+        new A(22.0f,  2.00f,  0.0f, 10.00f,  14f,   7f),   // sola tara
+        new A(23.3f,  2.00f,  0.0f, 10.00f, 122f,   6f),   // sağa tara (fener şüpheliyi yalar)
+        new A(24.1f,  2.00f,  0.0f, 10.00f,  84f,   1f),   // geri döner: şüpheli fenerde
+        new A(24.6f,  2.00f,  0.0f, 10.00f,  80.3f, -5.5f),// nişan
+        new A(25.6f,  2.00f,  0.0f, 10.00f,  80.3f, -4.5f),
+        new A(26.6f,  2.00f,  0.0f, 10.00f,  80.8f,  2.5f),// yerdeki şüpheliye
+        new A(28.6f,  2.00f,  0.0f, 10.00f,  81.0f,  4.0f),// şarjör
+        new A(29.2f,  2.30f,  0.0f, 10.40f,  72f,   6f),
+        new A(30.2f,  3.20f,  0.0f, 10.60f,  86f,   6f),
+        new A(31.2f,  4.20f,  0.0f, 10.60f,  84f,   8f),
+        new A(34.0f,  7.70f,  0.0f, 10.50f,  76f,  14f),
+        new A(35.2f,  9.20f,  0.0f, 10.25f,  44f,  30f),   // şüphelinin başında
+        new A(37.6f,  9.25f,  0.0f, 10.25f,  36f,  34f),
+        new A(39.0f,  9.25f,  0.0f, 10.25f,  42f,  31f),
     };
-    static readonly float[] ATESLER = { 24.9f, 25.25f, 25.62f };
-    const float SARJOR = 26.3f;
+    static readonly float[] ATESLER = { 24.75f, 25.05f, 25.4f };
+    const float SARJOR = 26.6f;
+    static readonly Vector3 SUPHELI = new Vector3(9.6f, 0f, 11.3f);
+    const float SUPHELI_BELIR = 21.95f, SUPHELI_NISAN = 24.0f, SUPHELI_ATES = 24.62f;
 
     static float Hermite(float t, int i, System.Func<A, float> f)
     {
@@ -82,6 +84,14 @@ public static class SekansKayit
         AtolyeKurucu.Kur(); HaritaHazir.Kur();
         var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
         var h = HazirSilahKur.Kur(oyuncu);
+        SupheliKur.GoruntuAyari();
+        float supYon = Mathf.Atan2(2.0f - SUPHELI.x, 10.0f - SUPHELI.z) * Mathf.Rad2Deg;
+        var sup = SupheliKur.Kur(SUPHELI, supYon, kam.transform);
+        sup.gameObject.SetActive(false); if (sup.tabanca) sup.tabanca.gameObject.SetActive(false);
+        var supIsik = new GameObject("SupheliNamluIsigi").AddComponent<Light>(); supIsik.gameObject.AddComponent<HDAdditionalLightData>();
+        supIsik.type = LightType.Point; supIsik.lightUnit = LightUnit.Lumen; supIsik.intensity = 3500; supIsik.color = new Color(1f, 0.72f, 0.4f); supIsik.range = 8; supIsik.enabled = false;
+        var supAlev = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(supAlev.GetComponent<Collider>());
+        supAlev.GetComponent<Renderer>().sharedMaterial = h.alevMalzeme; supAlev.transform.localScale = Vector3.one * 0.35f; supAlev.SetActive(false);
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
         var hacim = Object.FindFirstObjectByType<Volume>();
         if (hacim.sharedProfile.TryGet<Exposure>(out var poz)) poz.adaptationMode.Override(AdaptationMode.Fixed);
@@ -99,11 +109,12 @@ public static class SekansKayit
         string dizin = Path.GetFullPath("Logs/sekans"); Directory.CreateDirectory(dizin);
         foreach (var f in Directory.GetFiles(dizin)) File.Delete(f);
         var olaylar = new StringBuilder();
-        float t = 0; h.olay = o => olaylar.AppendLine(o == "sarjor_tam" ? $"{t:F3} {o} {h.KlipUzunlugu("Reload_full"):F3}" : $"{t:F3} {o}");
+        float t = 0; sup.olay = o => olaylar.AppendLine($"{t:F3} {o}");
+        h.olay = o => olaylar.AppendLine(o == "sarjor_tam" ? $"{t:F3} {o} {h.KlipUzunlugu("Reload_full"):F3}" : $"{t:F3} {o}");
         int atesNo = 0; bool sarjorYapildi = false; float oncekiFaz = 0;
         Rota(0, out var oncekiP, out var oncekiYaw, out var oncekiEgim);
         int N = Mathf.CeilToInt(son * FPS);
-        int[] onizKare = { 30, 130, 230, 300, 420, 470, 545, 600, 660, 760, 880, 1010 };
+        int[] onizKare = { 527, 560, 578, 591, 594, 600, 612, 630, 653, 768, 864, 924 };
         var sure = System.Diagnostics.Stopwatch.StartNew();
         for (int f = 0; f <= N; f++)
         {
@@ -120,7 +131,38 @@ public static class SekansKayit
             if (atesBas) atesNo++;
             bool sarjorBas = !sarjorYapildi && t >= SARJOR; if (sarjorBas) { sarjorYapildi = true; olaylar.AppendLine($"{t:F3} sarjor_uzunluk {h.KlipUzunlugu("Reload_full"):F3}"); }
             var fare = new Vector2(Mathf.DeltaAngle(oncekiYaw, yaw), -(egim - oncekiEgim)) / 0.08f;
+            // şüpheli: sol taramada (görüş dışında) belirir, fener bulunca tabancayı kaldırır, bir el ateş eder
+            if (!sup.gameObject.activeSelf && t >= SUPHELI_BELIR) { sup.gameObject.SetActive(true); if (sup.tabanca) sup.tabanca.gameObject.SetActive(true); }
+            if (sup.gameObject.activeSelf)
+            {
+                sup.nisan = Mathf.Clamp01((t - SUPHELI_NISAN) / 0.55f);
+                sup.Adim(dt);
+            }
+            bool supAtes = !sup.vuruldu && t >= SUPHELI_ATES && t - dt < SUPHELI_ATES;
+            supIsik.enabled = supAtes; supAlev.SetActive(supAtes);
+            if (supAtes && sup.tabanca)
+            {
+                var uc = sup.tabanca.position + (kam.transform.position - sup.tabanca.position).normalized * 0.22f;
+                supIsik.transform.position = uc; supAlev.transform.position = uc;
+                supAlev.transform.rotation = Quaternion.LookRotation(uc - kam.transform.position) * Quaternion.Euler(0, 0, Random.Range(0, 360f));
+                olaylar.AppendLine($"{t:F3} supheli_ates");
+            }
+            Physics.SyncTransforms();
+            bool onceVurulmus = sup.vuruldu;
             h.Adim(dt, fare, atesBas, sarjorBas);
+            if (atesBas && !onceVurulmus && !sup.vuruldu && sup.gameObject.activeSelf)
+            {   // göğüs kamerası namluyla aynı hizada değil; ilk mermi göğse isabet eder
+                var gogus = sup.Kafa.position + Vector3.down * 0.42f;
+                sup.Vur(gogus, (gogus - kam.transform.position).normalized);
+            }
+            if (sup.gameObject.activeSelf)
+            {
+                var yuz = sup.Kafa.position + Vector3.up * 0.06f;
+                bool gorunur = !Physics.Linecast(kam.transform.position, yuz, out var engel) || engel.collider.transform.IsChildOf(sup.transform) || (sup.tabanca && engel.collider.transform.IsChildOf(sup.tabanca));
+                BodycamSansur.Ayarla(0, kam, yuz, 0.16f, gorunur);
+                if (onizleme && System.Array.IndexOf(onizKare, f) >= 0) Debug.Log($"SANSUR f={f} gorunur={gorunur} engel={(engel.collider ? engel.collider.name : "-")} v={Shader.GetGlobalVector("_BodycamSansur0")} aktif={hacim.sharedProfile.Has<BodycamSansur>()}");
+            }
+            else BodycamSansur.Ayarla(0, kam, Vector3.zero, 0, false);
             foreach (var fl in floresan) fl.Ilerlet(dt);
             ay.Ilerlet(dt);
             Physics.Simulate(dt);

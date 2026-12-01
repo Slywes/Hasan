@@ -165,7 +165,7 @@ public class HazirSilah : MonoBehaviour
         tepmeAciHiz += new Vector3(-85f, Random.Range(-20f, 20f), Random.Range(-25f, 25f));
         if (govdeKontrol) govdeKontrol.Sars(0.9f);
         var uc = NamluUcu(out var ileri);
-        namluIsik.transform.position = uc; namluIsik.enabled = true; namluIsik.intensity = 14000;
+        namluIsik.transform.position = uc; namluIsik.enabled = true; namluIsik.intensity = 6000;
         alev.position = uc + ileri * 0.03f; alev.rotation = Quaternion.LookRotation(-ileri) * Quaternion.Euler(0, 0, Random.Range(0, 360f)); alevR.enabled = true;
         alevSure = 0.035f;
         if (kovanOrnegi)

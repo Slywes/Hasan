@@ -18,13 +18,13 @@ MonoBehaviour:
     m_Value: 1
   bloklanma:
     m_OverrideState: 1
-    m_Value: 0.35
+    m_Value: 0.28
   keskinlik:
     m_OverrideState: 1
-    m_Value: 0.55
+    m_Value: 0.38
   parazit:
     m_OverrideState: 1
-    m_Value: 0.35
+    m_Value: 0.1
   renkKaymasi:
     m_OverrideState: 1
     m_Value: 0.5
@@ -249,6 +249,7 @@ MonoBehaviour:
   - {fileID: 7047663873726378365}
   - {fileID: 1442897762677048363}
   - {fileID: -8824864546869151747}
+  - {fileID: 0}
 --- !u!114 &1029539187160216007
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -406,13 +407,13 @@ MonoBehaviour:
   active: 1
   type:
     m_OverrideState: 1
-    m_Value: 5
+    m_Value: 1
   intensity:
     m_OverrideState: 1
-    m_Value: 0.55
+    m_Value: 0.16
   response:
     m_OverrideState: 1
-    m_Value: 0.75
+    m_Value: 0.85
   texture:
     m_OverrideState: 1
     m_Value: {fileID: 0}
@@ -437,7 +438,7 @@ MonoBehaviour:
     m_Value: 0
   intensity:
     m_OverrideState: 1
-    m_Value: 0.22
+    m_Value: 0.12
   scatter:
     m_OverrideState: 1
     m_Value: 0.72
@@ -489,7 +490,7 @@ MonoBehaviour:
     m_Value: 0
   compensation:
     m_OverrideState: 1
-    m_Value: 0.3
+    m_Value: -0.45
   limitMin:
     m_OverrideState: 1
     m_Value: -2

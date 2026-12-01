@@ -233,7 +233,7 @@ public static class AtolyeKurucu
         // floresanlar: 2 sıra x 3; çoğu kapalı (baskın: elektrik kesildi), biri titriyor, biri yanık
         float[] fx = { 3.2f, 7.8f }; float[] fz = { 6.6f, 10.0f, 13.4f };
         int n = 0;
-        foreach (var x in fx) foreach (var z in fz) { FloresanKur(new Vector3(x, 0, z), 90, n == 4, n == 1, HA); n++; }
+        foreach (var x in fx) foreach (var z in fz) { FloresanKur(new Vector3(x, 0, z), 90, n == 5, n == 1, HA); n++; }
         // sokak lambası: pencerelerden turuncu sodyum ışığı + parmaklık gölgesi
         Kutu("Sokak_Parlama", new Vector3(22f, -6f, 0f), new Vector3(22.2f, 8f, 22f), M["sokak"]);
         foreach (float z in new[] { 6.0f, 10.0f, 14.0f })
