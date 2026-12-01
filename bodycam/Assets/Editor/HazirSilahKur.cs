@@ -18,8 +18,8 @@ public static class HazirSilahKur
         m.SetTexture("_NormalMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{K}/Dokular/{nor}")); m.SetFloat("_NormalScale", 1.2f);
         m.SetTexture("_MaskMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{K}/Dokular/{mask}"));
         bool silahMi = ad.Contains("Silah");
-        m.SetFloat("_MetallicRemapMax", silahMi ? 0.35f : 0f); m.SetFloat("_SmoothnessRemapMax", silahMi ? 0.62f : 0.85f); m.SetFloat("_AORemapMax", 1f);
-        m.SetColor("_BaseColor", Color.white);
+        m.SetFloat("_MetallicRemapMax", silahMi ? 0.35f : 0f); m.SetFloat("_SmoothnessRemapMax", silahMi ? 0.62f : 0.42f); m.SetFloat("_AORemapMax", 1f);
+        m.SetColor("_BaseColor", silahMi ? Color.white : new Color(0.16f, 0.16f, 0.17f));   // Bodycam: siyah taktik eldiven ve koyu kol
         HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
     }
 
@@ -81,6 +81,7 @@ public static class HazirSilahKur
 
         var h = g.AddComponent<HazirSilah>(); h.anim = anim; h.govdeKontrol = oyuncu.GetComponent<BodycamKontrol>();
         h.silahParcalari = silahR.ToArray(); h.temelKonum = g.transform.localPosition; h.temelDonus = g.transform.localRotation;
+        { var gm = Kutu(silahR).center; var yerel = g.transform.InverseTransformPoint(gm); h.pivot = Vector3.Scale(g.transform.localScale, yerel); }
         h.kovanOrnegi = GameObject.Find("KovanSablon");
         h.alevMalzeme = AssetDatabase.LoadAssetAtPath<Material>("Assets/Bodycam/Malzemeler/M_NamluAlevi.mat");
         h.mermiIziMalzeme = AssetDatabase.LoadAssetAtPath<Material>("Assets/Bodycam/Malzemeler/M_MermiIzi.mat");

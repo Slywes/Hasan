@@ -9,7 +9,10 @@ public class Supheli : MonoBehaviour
     public Transform hedef;                     // polisin göğüs kamerası
     public Transform tabanca;
     [Range(0, 1)] public float nisan;           // 0: kol aşağıda, 1: tabanca polise doğrultulmuş
-    public bool vuruldu;
+    public bool vuruldu;                        // isabet aldı (ateşi keser)
+    bool ragdoll; float irkilme = -1, yerdeSure; bool golYapildi;
+    readonly List<(Vector3 n, Vector3 y, float g)> bekleyenDarbe = new List<(Vector3, Vector3, float)>();
+    Vector3 irkilmeYon;
     public System.Action<string> olay;
 
     Transform kafa, sagUst, sagOn, sagEl, solUst, solOn, gogus;
@@ -49,8 +52,27 @@ public class Supheli : MonoBehaviour
     public void Adim(float dt)
     {
         Hazirla();
-        if (vuruldu) return;
+        if (ragdoll)
+        {
+            yerdeSure += dt;
+            if (!golYapildi && yerdeSure > 1.4f && BodycamEfekt.Ornek) { golYapildi = true; BodycamEfekt.Ornek.KanGolu(gogus.position, 0.95f); }
+            return;
+        }
         t += dt;
+        if (irkilme >= 0)
+        {
+            // vurulma irkilmesi: gövde darbe yönünde geriye savrulur, baş sarsılır, kol düşer; 0,18 sn sonra bedeni fizik devralır
+            irkilme += dt; nisan = Mathf.Max(0, nisan - dt * 6f);
+            if (bekleme) bekleme.SampleAnimation(gameObject, t % bekleme.length);
+            float k = Mathf.Sin(Mathf.Clamp01(irkilme / 0.18f) * Mathf.PI * 0.5f);
+            var eksen = Vector3.Cross(Vector3.up, irkilmeYon).normalized;
+            gogus.rotation = Quaternion.AngleAxis(22f * k, eksen) * gogus.rotation;
+            kafa.rotation = Quaternion.AngleAxis(30f * k, eksen) * kafa.rotation;
+            sagUst.rotation = Quaternion.AngleAxis(-35f * k, eksen) * sagUst.rotation;
+            TabancaYerlestir();
+            if (irkilme >= 0.18f) RagdollBaslat();
+            return;
+        }
         if (bekleme) bekleme.SampleAnimation(gameObject, t % bekleme.length);
         if (hedef != null && nisan > 0.001f)
         {
@@ -66,16 +88,26 @@ public class Supheli : MonoBehaviour
             Vector3 destek = (sagEl.position - solUst.position).normalized;
             Hizala(solUst, solOn, Vector3.Slerp(destek, hedefYon, 0.4f), w * 0.85f);
             Hizala(solOn, Kemik2(solOn), (sagEl.position - solOn.position).normalized, w * 0.85f);
+            if (tepmeT >= 0)
+            {   // kendi atışının tepmesi: önkol ve bilek yukarı sıçrar
+                tepmeT += dt; float k = Mathf.Exp(-tepmeT * 10f) * Mathf.Min(1f, tepmeT * 60f);
+                var eksen = Vector3.Cross(hedefYon, Vector3.up).normalized;
+                sagOn.rotation = Quaternion.AngleAxis(-22f * k, eksen) * sagOn.rotation;
+                gogus.rotation = Quaternion.AngleAxis(-5f * k, eksen) * gogus.rotation;
+            }
         }
         TabancaYerlestir();
     }
+
+    float tepmeT = -1;
+    public void AtesTepme() { tepmeT = 0; }
 
     Transform solEl;
     Transform Kemik2(Transform on) { if (solEl == null) solEl = Kemik("Bip01 L Hand"); return solEl; }
 
     void TabancaYerlestir()
     {
-        if (!tabanca || vuruldu) return;
+        if (!tabanca || ragdoll) return;
         Vector3 kol = (sagEl.position - sagOn.position).normalized;
         Vector3 yukari = Vector3.Cross(kol, Vector3.Cross(Vector3.up, kol)).normalized;
         if (yukari.sqrMagnitude < 0.01f) yukari = Vector3.up;
@@ -89,11 +121,28 @@ public class Supheli : MonoBehaviour
     public void Vur(Vector3 nokta, Vector3 yon)
     {
         Hazirla();
-        bool ilk = !vuruldu;
-        if (ilk)
+        if (BodycamEfekt.Ornek) BodycamEfekt.Ornek.Kan(nokta, yon);
+        if (!vuruldu) { vuruldu = true; irkilme = 0; irkilmeYon = yon; olay?.Invoke("vurus"); }
+        bekleyenDarbe.Add((nokta, yon, ragdoll ? 18f : 30f));
+        if (ragdoll) DarbeleriUygula();
+    }
+
+    void DarbeleriUygula()
+    {
+        foreach (var (nokta, yon, g) in bekleyenDarbe)
         {
-            vuruldu = true;
-            foreach (var r in govdeler) { r.isKinematic = false; r.linearVelocity = Vector3.zero; r.angularVelocity = Vector3.zero; }
+            Rigidbody en = null; float d = float.MaxValue;
+            foreach (var r in govdeler) { float e = (r.worldCenterOfMass - nokta).sqrMagnitude; if (e < d) { d = e; en = r; } }
+            if (en) en.AddForceAtPosition(yon * g, nokta, ForceMode.Impulse);
+        }
+        bekleyenDarbe.Clear();
+    }
+
+    void RagdollBaslat()
+    {
+        ragdoll = true; var yon = irkilmeYon;
+        {
+            foreach (var r in govdeler) { r.isKinematic = false; r.linearVelocity = yon * 0.8f; r.angularVelocity = Vector3.zero; }
             if (tabanca)
             {
                 tabanca.SetParent(null, true);
@@ -101,11 +150,8 @@ public class Supheli : MonoBehaviour
                 if (!tabanca.GetComponentInChildren<Collider>()) tabanca.gameObject.AddComponent<BoxCollider>();
                 rb.linearVelocity = yon * 1.5f + Vector3.up * 1.2f + Random.insideUnitSphere * 0.6f; rb.angularVelocity = Random.insideUnitSphere * 8f;
             }
-            olay?.Invoke("vurus");
         }
-        Rigidbody en = null; float d = float.MaxValue;
-        foreach (var r in govdeler) { float e = (r.worldCenterOfMass - nokta).sqrMagnitude; if (e < d) { d = e; en = r; } }
-        if (en) en.AddForceAtPosition(yon * (ilk ? 32f : 18f), nokta, ForceMode.Impulse);
+        DarbeleriUygula();
     }
 
     // ---------- ragdoll kurulum (editörden çağrılır) ----------

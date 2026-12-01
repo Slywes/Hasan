@@ -34,23 +34,32 @@ public static class SekansKayit
         new A(20.6f,  2.00f,  0.0f, 10.00f,  72f,   6f),
         new A(22.0f,  2.00f,  0.0f, 10.00f,  14f,   7f),   // sola tara
         new A(23.3f,  2.00f,  0.0f, 10.00f, 122f,   6f),   // sağa tara (fener şüpheliyi yalar)
-        new A(24.1f,  2.00f,  0.0f, 10.00f,  84f,   1f),   // geri döner: şüpheli fenerde
-        new A(24.6f,  2.00f,  0.0f, 10.00f,  80.3f, -5.5f),// nişan
-        new A(25.6f,  2.00f,  0.0f, 10.00f,  80.3f, -4.5f),
-        new A(26.6f,  2.00f,  0.0f, 10.00f,  80.8f,  2.5f),// yerdeki şüpheliye
-        new A(28.6f,  2.00f,  0.0f, 10.00f,  81.0f,  4.0f),// şarjör
-        new A(29.2f,  2.30f,  0.0f, 10.40f,  72f,   6f),
-        new A(30.2f,  3.20f,  0.0f, 10.60f,  86f,   6f),
-        new A(31.2f,  4.20f,  0.0f, 10.60f,  84f,   8f),
-        new A(34.0f,  7.70f,  0.0f, 10.50f,  76f,  14f),
-        new A(35.2f,  9.20f,  0.0f, 10.25f,  44f,  30f),   // şüphelinin başında
-        new A(37.6f,  9.25f,  0.0f, 10.25f,  36f,  34f),
-        new A(39.0f,  9.25f,  0.0f, 10.25f,  42f,  31f),
+        new A(24.1f,  2.00f,  0.0f, 10.00f,  81f,   0f),   // geri döner: şüpheli fenerde
+        new A(24.6f,  2.00f,  0.0f, 10.00f,  77.7f, -7f),  // nişan
+        new A(25.6f,  2.00f,  0.0f, 10.00f,  77.7f, -6f),
+        new A(26.6f,  2.00f,  0.0f, 10.00f,  79f,    6f),  // yerdeki şüpheliye
+        new A(28.6f,  2.00f,  0.0f, 10.00f,  78f,    9f),  // şarjör
+        new A(29.2f,  2.30f,  0.0f, 10.40f,  70f,    9f),
+        new A(30.2f,  3.30f,  0.0f, 10.60f,  76f,   11f),
+        new A(31.4f,  4.60f,  0.0f, 10.60f,  72f,   18f),
+        new A(32.6f,  5.40f,  0.0f, 10.70f,  86f,   32f),  // şüphelinin başında
+        new A(35.0f,  5.45f,  0.0f, 10.70f,  80f,   36f),
+        new A(37.0f,  5.45f,  0.0f, 10.70f,  93f,   33f),
+        new A(38.0f,  5.45f,  0.0f, 10.70f,  88f,   31f),
     };
     static readonly float[] ATESLER = { 24.75f, 25.05f, 25.4f };
     const float SARJOR = 26.6f;
-    static readonly Vector3 SUPHELI = new Vector3(9.6f, 0f, 11.3f);
+    static readonly Vector3 SUPHELI = new Vector3(6.6f, 0f, 11.0f);
     const float SUPHELI_BELIR = 21.95f, SUPHELI_NISAN = 24.0f, SUPHELI_ATES = 24.62f;
+
+    // polisin silah duruşu: 0 alçak tutuş, 1 nişan
+    static readonly (float t, float n)[] DURUS = { (0f, 0.15f), (8f, 0.2f), (17f, 0.35f), (19f, 0.5f), (23.8f, 0.55f), (24.3f, 1f), (26.4f, 1f), (26.7f, 0.6f), (28.4f, 0.75f), (29.2f, 0.55f), (32.0f, 0.95f), (38f, 0.95f) };
+    static float Durus(float t)
+    {
+        for (int i = 0; i < DURUS.Length - 1; i++)
+            if (t <= DURUS[i + 1].t) return Mathf.Lerp(DURUS[i].n, DURUS[i + 1].n, Mathf.SmoothStep(0, 1, (t - DURUS[i].t) / (DURUS[i + 1].t - DURUS[i].t)));
+        return DURUS[DURUS.Length - 1].n;
+    }
 
     static float Hermite(float t, int i, System.Func<A, float> f)
     {
@@ -75,10 +84,11 @@ public static class SekansKayit
         yaw = Hermite(t, i, a => a.yaw); egim = Hermite(t, i, a => a.egim);
     }
 
-    public static void Kaydet() { Calistir(false); }
-    public static void Onizle() { Calistir(true); }
+    public static void Kaydet() { Calistir(false, 0, int.MaxValue, "Logs/sekans"); }
+    public static void KaydetTest() { Calistir(false, 500, 760, "Logs/sekans_test"); }
+    public static void Onizle() { Calistir(true, 0, int.MaxValue, null); }
 
-    static void Calistir(bool onizleme)
+    static void Calistir(bool onizleme, int ilkKare, int sonKare, string dizinAd)
     {
         ShaderUtil.allowAsyncCompilation = false;
         AtolyeKurucu.Kur(); HaritaHazir.Kur();
@@ -88,13 +98,15 @@ public static class SekansKayit
         float supYon = Mathf.Atan2(2.0f - SUPHELI.x, 10.0f - SUPHELI.z) * Mathf.Rad2Deg;
         var sup = SupheliKur.Kur(SUPHELI, supYon, kam.transform);
         sup.gameObject.SetActive(false); if (sup.tabanca) sup.tabanca.gameObject.SetActive(false);
+        var efekt = EfektKur.Kur();
         var supIsik = new GameObject("SupheliNamluIsigi").AddComponent<Light>(); supIsik.gameObject.AddComponent<HDAdditionalLightData>();
-        supIsik.type = LightType.Point; supIsik.lightUnit = LightUnit.Lumen; supIsik.intensity = 3500; supIsik.color = new Color(1f, 0.72f, 0.4f); supIsik.range = 8; supIsik.enabled = false;
+        supIsik.type = LightType.Point; supIsik.lightUnit = LightUnit.Lumen; supIsik.intensity = 700; supIsik.color = new Color(1f, 0.72f, 0.4f); supIsik.range = 5; supIsik.enabled = false;
         var supAlev = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(supAlev.GetComponent<Collider>());
-        supAlev.GetComponent<Renderer>().sharedMaterial = h.alevMalzeme; supAlev.transform.localScale = Vector3.one * 0.35f; supAlev.SetActive(false);
+        supAlev.GetComponent<Renderer>().sharedMaterial = h.alevMalzeme; supAlev.transform.localScale = Vector3.one * 0.22f; supAlev.SetActive(false);
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
         var hacim = Object.FindFirstObjectByType<Volume>();
-        if (hacim.sharedProfile.TryGet<Exposure>(out var poz)) poz.adaptationMode.Override(AdaptationMode.Fixed);
+        hacim.sharedProfile.TryGet<Exposure>(out var poz);
+        float ev = 2.5f;                                 // kendi otomatik pozlamamız (EV100, büyük = karanlık)
         var ay = oyuncu.GetComponent<BodycamArayuz>(); ay.enabled = false; ay.enabled = true;
         var kk = oyuncu.GetComponent<BodycamKontrol>(); kk.kamera = kam.transform;
         oyuncu.GetComponent<CharacterController>().enabled = false;
@@ -106,15 +118,16 @@ public static class SekansKayit
 
         const int FPS = 24; float dt = 1f / FPS;
         float son = ROTA[ROTA.Length - 1].t;
-        string dizin = Path.GetFullPath("Logs/sekans"); Directory.CreateDirectory(dizin);
-        foreach (var f in Directory.GetFiles(dizin)) File.Delete(f);
+        string dizin = Path.GetFullPath(dizinAd ?? "Logs/sekans_oniz");
+        if (!onizleme) { Directory.CreateDirectory(dizin); foreach (var f in Directory.GetFiles(dizin)) File.Delete(f); }
+        const int ISINMA = 30;                           // ilk kareden önce pozlamanın oturması için çizilip atılan kareler
         var olaylar = new StringBuilder();
         float t = 0; sup.olay = o => olaylar.AppendLine($"{t:F3} {o}");
         h.olay = o => olaylar.AppendLine(o == "sarjor_tam" ? $"{t:F3} {o} {h.KlipUzunlugu("Reload_full"):F3}" : $"{t:F3} {o}");
         int atesNo = 0; bool sarjorYapildi = false; float oncekiFaz = 0;
         Rota(0, out var oncekiP, out var oncekiYaw, out var oncekiEgim);
-        int N = Mathf.CeilToInt(son * FPS);
-        int[] onizKare = { 527, 560, 578, 591, 594, 600, 612, 630, 653, 768, 864, 924 };
+        int N = Mathf.Min(Mathf.CeilToInt(son * FPS), sonKare);
+        int[] onizKare = { 300, 470, 585, 590, 591, 594, 596, 600, 606, 640, 690, 800 };
         var sure = System.Diagnostics.Stopwatch.StartNew();
         for (int f = 0; f <= N; f++)
         {
@@ -142,6 +155,11 @@ public static class SekansKayit
             supIsik.enabled = supAtes; supAlev.SetActive(supAtes);
             if (supAtes && sup.tabanca)
             {
+                sup.AtesTepme();
+                // şüphelinin mermisi polisin yanındaki tezgâha saplanır (görüş içinde toz + parça)
+                var hedefNokta = new Vector3(3.05f, 0.80f, 9.85f);
+                if (Physics.Raycast(sup.tabanca.position, (hedefNokta - sup.tabanca.position).normalized, out var sh, 10f)) efekt.Vurus(sh.point, sh.normal);
+                efekt.Duman(sup.tabanca.position, (kam.transform.position - sup.tabanca.position).normalized);
                 var uc = sup.tabanca.position + (kam.transform.position - sup.tabanca.position).normalized * 0.22f;
                 supIsik.transform.position = uc; supAlev.transform.position = uc;
                 supAlev.transform.rotation = Quaternion.LookRotation(uc - kam.transform.position) * Quaternion.Euler(0, 0, Random.Range(0, 360f));
@@ -149,6 +167,7 @@ public static class SekansKayit
             }
             Physics.SyncTransforms();
             bool onceVurulmus = sup.vuruldu;
+            h.nisan = Durus(t);
             h.Adim(dt, fare, atesBas, sarjorBas);
             if (atesBas && !onceVurulmus && !sup.vuruldu && sup.gameObject.activeSelf)
             {   // göğüs kamerası namluyla aynı hizada değil; ilk mermi göğse isabet eder
@@ -165,13 +184,26 @@ public static class SekansKayit
             else BodycamSansur.Ayarla(0, kam, Vector3.zero, 0, false);
             foreach (var fl in floresan) fl.Ilerlet(dt);
             ay.Ilerlet(dt);
+            efekt.Adim(dt, kam);
             Physics.Simulate(dt);
             oncekiP = p; oncekiYaw = yaw; oncekiEgim = egim;
-            if (onizleme && System.Array.IndexOf(onizKare, f) < 0) continue;
-            HaritaHazir.CekRT(kam, onizleme ? Path.GetFullPath($"Logs/sekans_oniz_{f:0000}.png") : $"{dizin}/k{f:0000}.jpg", 1280, 720, f == 0 || onizleme ? 10 : 1);
+            bool cizilecek = onizleme ? System.Array.IndexOf(onizKare, f) >= 0 : f >= ilkKare - ISINMA;
+            if (!cizilecek) continue;
+            bool kaydet = onizleme || f >= ilkKare;
+            poz.fixedExposure.Override(ev);
+            bool flas = atesBas || supAtes;
+            string yol = !kaydet ? null : onizleme ? Path.GetFullPath($"Logs/sekans_oniz_{f:0000}.png") : $"{dizin}/k{f:0000}.jpg";
+            float L = HaritaHazir.CekRT(kam, yol, 1280, 720, onizleme ? 6 : (f == ilkKare - ISINMA ? 6 : 1));
+            // pozlama denetleyicisi: ekran ortalaması hedefe; parlağa hızlı, karanlığa yavaş uyum; namlu alevi karelerini yok say
+            if (!flas && L > 1e-4f)
+            {
+                float hata = Mathf.Log(L / 0.11f, 2f);
+                float hiz2 = (!kaydet || onizleme) ? 0.65f : 1f - Mathf.Exp(-dt * (hata > 0 ? 2.6f : 1.2f));
+                ev = Mathf.Clamp(ev + hata * hiz2, -4f, 12f);
+            }
             if (f % 48 == 0) Debug.Log($"GORUNTU kare {f}/{N}  {sure.Elapsed.TotalSeconds:F0}s");
         }
-        File.WriteAllText(Path.GetFullPath("Logs/sekans_olaylar.txt"), olaylar.ToString());
+        File.WriteAllText(Path.GetFullPath(dizinAd == "Logs/sekans_test" ? "Logs/sekans_test_olaylar.txt" : "Logs/sekans_olaylar.txt"), olaylar.ToString());
         Debug.Log($"TAMAM sekans {N + 1} kare, {son:F1} s");
     }
 }

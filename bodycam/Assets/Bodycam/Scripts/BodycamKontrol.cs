@@ -88,9 +88,9 @@ public class BodycamKontrol : MonoBehaviour
         Vector3 bob = new Vector3(c * yanSallanti, -Mathf.Abs(s) * dikeySallanti * 2f + dikeySallanti, 0) * (hareket + kosuEk * 1.4f);
         Vector3 konum = gogusKonumu + bob + new Vector3(0, nefes - comelOran * 0.45f, 0) + sarsinti * 0.02f;
         kamera.localPosition = konum;
-        float roll = c * yuvarlanma * (hareket + kosuEk * 1.8f) + nx * 1.2f + sarsinti.x * 3f;
-        float pitch = egim + gogusEgimi + Mathf.Abs(s) * 0.8f * hareket + ny * 1.0f - sarsinti.y * 4f;
-        float yaw = nx * 0.8f + sarsinti.z * 2f + bakisYaw;
+        float roll = c * yuvarlanma * (hareket + kosuEk * 1.8f) + nx * 1.2f + sarsinti.x * 6f;
+        float pitch = egim + gogusEgimi + Mathf.Abs(s) * 0.8f * hareket + ny * 1.0f - sarsinti.y * 8f;
+        float yaw = nx * 0.8f + sarsinti.z * 4f + bakisYaw;
         kamera.localRotation = Quaternion.Euler(pitch, yaw, roll);
     }
 }

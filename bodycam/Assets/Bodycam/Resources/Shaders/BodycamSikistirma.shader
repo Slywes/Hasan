@@ -41,6 +41,19 @@ Shader "Hidden/Bodycam/Sikistirma"
         return lerp(c, float3(0.93, 0.93, 0.90), a * 0.88);
     }
 
+    // balıkgözü lensin görüntü çemberi: köşeler kararır, kenarda turuncu-kahve yansıma halkası (Bodycam'deki gibi)
+    float3 Halka(float3 c, float2 uv)
+    {
+        float2 p = (uv - 0.5) * float2(_ScreenSize.x / _ScreenSize.y, 1.0);
+        float r = length(p);
+        const float R = 0.985;                                   // köşe uzaklığı ~1,02: sadece köşeler kesilir
+        float icerde = smoothstep(R + 0.004, R - 0.05, r);
+        float halka = exp(-pow((r - (R - 0.045)) / 0.05, 2.0));
+        float l = Luminance(c);
+        float3 renk = float3(1.0, 0.48, 0.16);
+        return c * icerde + renk * halka * (0.03 + 0.28 * saturate(l * 1.5)) * icerde;
+    }
+
     float3 Ornek(float2 uv) { return SAMPLE_TEXTURE2D_X(_MainTex, s_linear_clamp_sampler, ClampAndScaleUVForBilinearPostProcessTexture(saturate(uv))).rgb; }
     float Hash(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
     float3 ToYCoCg(float3 c) { return float3(dot(c, float3(0.25, 0.5, 0.25)), dot(c, float3(0.5, 0, -0.5)), dot(c, float3(-0.25, 0.5, -0.25))); }
@@ -51,7 +64,7 @@ Shader "Hidden/Bodycam/Sikistirma"
         UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
         float2 uv = input.texcoord;
         float2 px = 1.0 / _ScreenSize.xy;
-        float3 c0 = Damga(Ornek(uv), uv);
+        float3 c0 = Ornek(uv);
 
         // kamera aşırı keskinleştirmesi (bulanık maske, 1,5 piksel)
         float3 bl = (Ornek(uv + float2(px.x * 1.5, 0)) + Ornek(uv - float2(px.x * 1.5, 0)) + Ornek(uv + float2(0, px.y * 1.5)) + Ornek(uv - float2(0, px.y * 1.5))) * 0.25;
@@ -79,9 +92,12 @@ Shader "Hidden/Bodycam/Sikistirma"
         c *= 1.0 + 0.012 * _Parazit * sin(uv.y * _ScreenSize.y * 0.5 + _Time.y * 40.0);
 
         // bantlaşma (düşük bit derinliği)
-        c = floor(c * 64.0 + Hash(uv * 911.0)) / 64.0;
+        c = lerp(c, floor(c * 96.0 + 0.5) / 96.0, _Blok);
 
-        return float4(lerp(c0, max(c, 0), _Yogunluk), 1);
+        c = lerp(c0, max(c, 0), _Yogunluk);
+        c = Halka(c, uv);
+        c = Damga(c, uv);                       // kamera yazılımının damgası en üstte, sıkıştırmadan etkilenmez
+        return float4(c, 1);
     }
     ENDHLSL
 

@@ -18,16 +18,16 @@ MonoBehaviour:
     m_Value: 1
   bloklanma:
     m_OverrideState: 1
-    m_Value: 0.28
+    m_Value: 0.12
   keskinlik:
     m_OverrideState: 1
-    m_Value: 0.38
+    m_Value: 0.2
   parazit:
     m_OverrideState: 1
-    m_Value: 0.1
+    m_Value: 0.035
   renkKaymasi:
     m_OverrideState: 1
-    m_Value: 0.5
+    m_Value: 0.3
 --- !u!114 &-8293460350617523500
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -46,7 +46,7 @@ MonoBehaviour:
     m_Value: 1
   intensity:
     m_OverrideState: 1
-    m_Value: 0.55
+    m_Value: 0.22
   maximumVelocity:
     m_OverrideState: 1
     m_Value: 200
@@ -98,16 +98,16 @@ MonoBehaviour:
     m_Value: {x: 0.5, y: 0.5}
   intensity:
     m_OverrideState: 1
-    m_Value: 0.38
+    m_Value: 0.16
   smoothness:
     m_OverrideState: 1
-    m_Value: 0.55
+    m_Value: 0.4
   roundness:
     m_OverrideState: 1
     m_Value: 1
   rounded:
     m_OverrideState: 1
-    m_Value: 0
+    m_Value: 1
   mask:
     m_OverrideState: 1
     m_Value: {fileID: 0}
@@ -129,7 +129,7 @@ MonoBehaviour:
   active: 1
   intensity:
     m_OverrideState: 1
-    m_Value: 0.42
+    m_Value: 0.5
   xMultiplier:
     m_OverrideState: 1
     m_Value: 1
@@ -141,7 +141,7 @@ MonoBehaviour:
     m_Value: {x: 0.5, y: 0.5}
   scale:
     m_OverrideState: 1
-    m_Value: 0.88
+    m_Value: 0.92
 --- !u!114 &-340866257400783041
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -163,7 +163,7 @@ MonoBehaviour:
     m_Value: {fileID: 0}
   intensity:
     m_OverrideState: 1
-    m_Value: 0.45
+    m_Value: 0.22
   m_MaxSamples:
     m_OverrideState: 1
     m_Value: 6
@@ -312,7 +312,7 @@ MonoBehaviour:
     m_Value: 0
   contrast:
     m_OverrideState: 1
-    m_Value: 14
+    m_Value: 18
   colorFilter:
     m_OverrideState: 1
     m_Value: {r: 1, g: 1, b: 1, a: 1}
@@ -321,7 +321,7 @@ MonoBehaviour:
     m_Value: 0
   saturation:
     m_OverrideState: 1
-    m_Value: -28
+    m_Value: -18
 --- !u!114 &3503877496562010714
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -407,13 +407,13 @@ MonoBehaviour:
   active: 1
   type:
     m_OverrideState: 1
-    m_Value: 1
+    m_Value: 0
   intensity:
     m_OverrideState: 1
-    m_Value: 0.16
+    m_Value: 0.05
   response:
     m_OverrideState: 1
-    m_Value: 0.85
+    m_Value: 0.95
   texture:
     m_OverrideState: 1
     m_Value: {fileID: 0}
@@ -438,10 +438,10 @@ MonoBehaviour:
     m_Value: 0
   intensity:
     m_OverrideState: 1
-    m_Value: 0.12
+    m_Value: 0.14
   scatter:
     m_OverrideState: 1
-    m_Value: 0.72
+    m_Value: 0.65
   tint:
     m_OverrideState: 1
     m_Value: {r: 1, g: 1, b: 1, a: 1}
@@ -478,7 +478,7 @@ MonoBehaviour:
   active: 1
   mode:
     m_OverrideState: 1
-    m_Value: 1
+    m_Value: 0
   meteringMode:
     m_OverrideState: 1
     m_Value: 2
@@ -487,7 +487,7 @@ MonoBehaviour:
     m_Value: 1
   fixedExposure:
     m_OverrideState: 1
-    m_Value: 0
+    m_Value: 3
   compensation:
     m_OverrideState: 1
     m_Value: -0.45

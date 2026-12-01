@@ -157,6 +157,53 @@ def telsiz(sure):
     return s
 
 
+# ---------------- seslendirme (Piper TTS, bkz. Ses/KAYNAKLAR.md) ----------------
+import os
+SES_DIZIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Ses")
+
+
+def replik(ad, hiz=1.0):
+    from scipy.io import wavfile
+    sr, x = wavfile.read(os.path.join(SES_DIZIN, ad + ".wav"))
+    x = x.astype(np.float64) / 32768.0
+    if x.ndim > 1: x = x.mean(1)
+    i = np.where(np.abs(x) > 0.02)[0]
+    if len(i): x = x[max(0, i[0] - 200): i[-1] + 2000]          # baş/son sessizliği kırp
+    up, down = int(SR / hiz), sr                                  # hız < 1: daha kalın ve yavaş (başka konuşmacı)
+    from math import gcd
+    g = gcd(up, down)
+    return signal.resample_poly(x, up // g, down // g)
+
+
+def bagir(ad):
+    """Polisin kendi sesi, göğüs mikrofonuna çok yakın: yüksek, kırpılan, yakın plan."""
+    x = replik(ad, 1.04)
+    x = bant(x, 140, 7000) * 5.0
+    x = np.tanh(x) * 0.8
+    return yanki(x, 0.7, 0.25)
+
+
+def konus(ad):
+    """Polis omuz telsizine konuşuyor: normal seviye, yakın."""
+    x = replik(ad, 1.0)
+    x = bant(x, 120, 7500) * 2.2
+    return np.tanh(x) * 0.6
+
+
+def merkez(ad):
+    """Merkezin cevabı telsizden: dar bant, bozulma, cızırtı, açılış/kapanış sinyali."""
+    x = replik(ad, 0.9)
+    x = bant(x, 450, 2800, 3) * 4
+    x = np.tanh(x) * 0.35 + bant(gurultu(len(x)), 500, 3500) * 0.03
+    bip = np.sin(2 * np.pi * 1750 * np.arange(int(0.08 * SR)) / SR) * 0.12
+    kap = bant(gurultu(int(0.12 * SR)), 300, 4000) * 0.25
+    return np.concatenate([bip, np.zeros(int(0.05 * SR)), x, kap])
+
+
+REPLIKLER = [(1.2, "konus", "telsiz_giris"), (23.35, "bagir", "bagir_polis"), (27.0, "konus", "telsiz_ates"),
+             (32.2, "bagir", "bagir_kipirdama"), (34.3, "konus", "telsiz_ambulans"), (37.8, "merkez", "merkez_cevap")]
+
+
 # ---------------- miks ----------------
 def main():
     olay_dosya, sure, cikis = sys.argv[1], float(sys.argv[2]), sys.argv[3]
@@ -205,9 +252,13 @@ def main():
     nefes = bant(gurultu(N), 300, 2500) * (np.clip(np.sin(faz), 0, 1) ** 2 * 0.6 + np.clip(-np.sin(faz), 0, 1) ** 3 * 0.35)
     iz += nefes * (0.02 + 0.05 * hizlanma)
 
-    # telsiz
-    for zt, s in ((5.2, 2.2), (14.8, 1.6), (29.5, 2.6), (35.8, 2.2)):
-        ekle(iz, zt, telsiz(s), 0.55)
+    # telsiz arka plan konuşmaları (anlaşılmaz) + replikler
+    for zt, s in ((5.6, 2.0), (14.8, 1.6)):
+        ekle(iz, zt, telsiz(s), 0.5)
+    for zt, tur, ad in REPLIKLER:
+        if zt < sure:
+            ses = {"bagir": bagir, "konus": konus, "merkez": merkez}[tur](ad)
+            ekle(iz, zt, ses, {"bagir": 0.9, "konus": 0.55, "merkez": 0.9}[tur])
 
     # göğüs kamerası mikrofonu: bant sınırı, aşırı yükte kırpma, sıkıştırma
     iz = bant(iz, 110, 9500, 3)

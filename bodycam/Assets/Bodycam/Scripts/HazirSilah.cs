@@ -16,8 +16,13 @@ public class HazirSilah : MonoBehaviour
     public Material alevMalzeme, mermiIziMalzeme;
     public int sarjorKapasite = 15, mermi = 15;
     public float atisAraligi = 0.16f;
+    public Vector3 pivot;                       // dönüşlerin merkezi: silahın kabzası (üst nesne uzayında)
     public Vector3 temelKonum; public Quaternion temelDonus = Quaternion.identity;
     public bool elle;
+    [Range(0, 1)] public float nisan = 0.3f;    // 0: alçak tutuş (namlu aşağı, sağ alt), 1: nişan (kollar uzanır, silah ortaya)
+    float nisanYumusak = 0.3f;
+    Quaternion oncekiKam; bool kamIlk = true;
+    Vector3 atalet, ataletHiz;                  // dönüşte silah bakışın gerisinde kalır (derece)
     public System.Action<string> olay;             // "ates", "kovan", "sarjor_tam", "sarjor_kolay" (ses için)
 
     string cBekle, cYuru, cAtes, cKolay, cTam;
@@ -54,7 +59,7 @@ public class HazirSilah : MonoBehaviour
         }
         namluIsik = new GameObject("NamluIsigi").AddComponent<Light>(); namluIsik.transform.SetParent(transform, false);
         namluIsik.gameObject.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>();
-        namluIsik.type = LightType.Point; namluIsik.lightUnit = LightUnit.Lumen; namluIsik.color = new Color(1f, 0.7f, 0.38f); namluIsik.range = 9; namluIsik.enabled = false;
+        namluIsik.type = LightType.Point; namluIsik.lightUnit = LightUnit.Lumen; namluIsik.color = new Color(1f, 0.7f, 0.38f); namluIsik.range = 4; namluIsik.enabled = false;
         var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Yok(q.GetComponent<Collider>()); alev = q.transform; alev.SetParent(transform, false);
         alev.localScale = Vector3.one * 0.09f; alevR = q.GetComponent<Renderer>(); alevR.sharedMaterial = alevMalzeme; alevR.enabled = false;
         alevR.shadowCastingMode = ShadowCastingMode.Off;
@@ -104,8 +109,19 @@ public class HazirSilah : MonoBehaviour
         if (elle) ElleAnim(dt, hiz);
         else if (cYuru != null) { anim.Blend(cYuru, hiz, 0.25f); anim.Blend(cBekle, 1 - hiz, 0.25f); }
         salinimHiz += (new Vector3(-fare.x, -fare.y, 0) * 0.02f - salinim * 140f - salinimHiz * 16f) * dt; salinim += salinimHiz * dt;
-        tepmeHiz += (-tepme * 260f - tepmeHiz * 22f) * dt; tepme += tepmeHiz * dt;
-        tepmeAciHiz += (-tepmeAci * 220f - tepmeAciHiz * 18f) * dt; tepmeAci += tepmeAciHiz * dt;
+        tepmeHiz += (-tepme * 400f - tepmeHiz * 22f) * dt; tepme += tepmeHiz * dt;
+        tepmeAciHiz += (-tepmeAci * 400f - tepmeAciHiz * 22f) * dt; tepmeAci += tepmeAciHiz * dt;
+        // atalet: kameranın açısal hızına karşı yay (derece)
+        var kamT = Camera.main ? Camera.main.transform : transform.parent;
+        if (kamT)
+        {
+            if (kamIlk) { oncekiKam = kamT.rotation; kamIlk = false; }
+            var fark = Quaternion.Inverse(oncekiKam) * kamT.rotation; oncekiKam = kamT.rotation;
+            var e = fark.eulerAngles; Vector3 hizAci = new Vector3(Mathf.DeltaAngle(0, e.x), Mathf.DeltaAngle(0, e.y), 0) / Mathf.Max(dt, 1e-4f);
+            Vector3 hedefAtalet = Vector3.ClampMagnitude(new Vector3(-hizAci.x * 0.045f, -hizAci.y * 0.05f, -hizAci.y * 0.03f), 9f);
+            ataletHiz += ((hedefAtalet - atalet) * 140f - ataletHiz * 15f) * dt; atalet += ataletHiz * dt;
+        }
+        nisanYumusak = Mathf.MoveTowards(nisanYumusak, nisan, dt * 3.2f);
         Uygula();
     }
 
@@ -145,9 +161,19 @@ public class HazirSilah : MonoBehaviour
     public void Uygula()
     {
         float faz = govdeKontrol ? govdeKontrol.AdimFazi : 0, hz = govdeKontrol ? govdeKontrol.Hareket : 0;
-        Vector3 bob = new Vector3(Mathf.Cos(faz * 0.5f) * 0.010f, -Mathf.Abs(Mathf.Sin(faz)) * 0.008f, 0) * hz;
-        transform.localPosition = temelKonum + bob + salinim * 0.5f + new Vector3(0, tepme.y * 0.03f, tepme.z * 0.05f);
-        transform.localRotation = temelDonus * Quaternion.Euler(tepmeAci.x * 0.06f + salinim.y * 200f, tepmeAci.y * 0.05f - salinim.x * 250f, tepmeAci.z * 0.05f);
+        float n = Mathf.SmoothStep(0, 1, nisanYumusak), al = 1 - n;
+        // adım: kollar gövdeyle birlikte sallanır (nişandayken daha az)
+        float bobG = hz * (1f - 0.55f * n);
+        Vector3 bob = new Vector3(Mathf.Cos(faz * 0.5f) * 0.016f, -Mathf.Abs(Mathf.Sin(faz)) * 0.014f + 0.006f, 0) * bobG;
+        Vector3 bobAci = new Vector3(Mathf.Abs(Mathf.Sin(faz)) * 1.6f, Mathf.Cos(faz * 0.5f) * 1.2f, Mathf.Cos(faz * 0.5f) * 2.4f) * bobG;
+        // alçak tutuş ↔ nişan
+        Vector3 durusKonum = Vector3.Lerp(new Vector3(0.02f, -0.035f, -0.02f), new Vector3(-0.025f, 0.03f, 0.085f), n);
+        Vector3 durusAci = Vector3.Lerp(new Vector3(16f, -8f, -6f), new Vector3(-1f, 0f, 0f), n);
+        Vector3 ataletKonum = new Vector3(atalet.y * 0.0016f, -atalet.x * 0.0012f, 0);
+        var don = temelDonus * Quaternion.Euler(durusAci + bobAci + atalet + tepmeAci + new Vector3(salinim.y * 200f, -salinim.x * 250f, 0));
+        transform.localRotation = don;
+        // dönüşler kabza etrafında: kabzanın yeri yalnız öteleme ile değişir
+        transform.localPosition = temelKonum + durusKonum + bob + ataletKonum + salinim * 0.5f + new Vector3(0, tepme.y, tepme.z) + temelDonus * pivot - don * pivot;
     }
 
     void Oynat(string c)
@@ -161,13 +187,14 @@ public class HazirSilah : MonoBehaviour
     {
         ates = atisAraligi; mermi--;
         Oynat(cAtes); olay?.Invoke("ates");
-        tepmeHiz += new Vector3(Random.Range(-0.1f, 0.1f), 0.3f, -1.4f);
-        tepmeAciHiz += new Vector3(-85f, Random.Range(-20f, 20f), Random.Range(-25f, 25f));
-        if (govdeKontrol) govdeKontrol.Sars(0.9f);
+        tepmeHiz += new Vector3(Random.Range(-0.08f, 0.08f), 0.35f, -1.3f);                 // ~3,5 cm geri, ~1 cm yukarı
+        tepmeAciHiz += new Vector3(-Random.Range(210f, 250f), Random.Range(-18f, 18f), Random.Range(-28f, 28f));   // ~7° namlu kalkışı
+        if (govdeKontrol) govdeKontrol.Sars(4.5f);
         var uc = NamluUcu(out var ileri);
-        namluIsik.transform.position = uc; namluIsik.enabled = true; namluIsik.intensity = 6000;
+        namluIsik.transform.position = uc; namluIsik.enabled = true; namluIsik.intensity = 800;
         alev.position = uc + ileri * 0.03f; alev.rotation = Quaternion.LookRotation(-ileri) * Quaternion.Euler(0, 0, Random.Range(0, 360f)); alevR.enabled = true;
         alevSure = 0.035f;
+        if (BodycamEfekt.Ornek) BodycamEfekt.Ornek.Duman(uc + ileri * 0.02f, ileri);
         if (kovanOrnegi)
         {
             var kam = Camera.main.transform;
@@ -184,6 +211,8 @@ public class HazirSilah : MonoBehaviour
             var iz = GameObject.CreatePrimitive(PrimitiveType.Quad); Yok(iz.GetComponent<Collider>());
             iz.transform.position = hit.point + hit.normal * 0.002f; iz.transform.rotation = Quaternion.LookRotation(-hit.normal);
             iz.transform.localScale = Vector3.one * 0.03f; iz.GetComponent<Renderer>().sharedMaterial = mermiIziMalzeme;
+            bool canli = hit.collider.GetComponentInParent<Supheli>() != null;
+            if (canli) Yok(iz); else if (BodycamEfekt.Ornek) BodycamEfekt.Ornek.Vurus(hit.point, hit.normal);
             hit.collider.SendMessageUpwards("Vurul", hit, SendMessageOptions.DontRequireReceiver);
         }
     }

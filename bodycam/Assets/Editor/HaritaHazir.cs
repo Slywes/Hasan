@@ -324,7 +324,7 @@ public static class HaritaHazir
     }
 
     static RenderTexture rtOnbellek;
-    public static void CekRT(Camera kam, string dosya, int w, int hgt, int tekrar)
+    public static float CekRT(Camera kam, string dosya, int w, int hgt, int tekrar)
     {
         if (rtOnbellek == null || rtOnbellek.width != w) { if (rtOnbellek) Object.DestroyImmediate(rtOnbellek); rtOnbellek = new RenderTexture(w, hgt, 24, RenderTextureFormat.ARGB32); }
         kam.targetTexture = rtOnbellek;
@@ -332,8 +332,18 @@ public static class HaritaHazir
         RenderTexture.active = rtOnbellek;
         var tex = new Texture2D(w, hgt, TextureFormat.RGB24, false);
         tex.ReadPixels(new Rect(0, 0, w, hgt), 0, 0); tex.Apply();
-        File.WriteAllBytes(dosya, dosya.EndsWith(".jpg") ? tex.EncodeToJPG(92) : tex.EncodeToPNG());
+        if (dosya != null) File.WriteAllBytes(dosya, dosya.EndsWith(".jpg") ? tex.EncodeToJPG(92) : tex.EncodeToPNG());
+        // merkez ağırlıklı ortalama parlaklık (doğrusal)
+        var px = tex.GetPixels32(); double top = 0, agr = 0;
+        for (int y = hgt / 8; y < hgt * 7 / 8; y += 6) for (int x = w / 8; x < w * 7 / 8; x += 6)
+        {
+            var c = px[y * w + x]; float l = (0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b) / 255f; l = l * l * 0.9f + l * 0.1f;   // ~sRGB → doğrusal
+            float dx = (x - w * 0.5f) / w, dy = (y - hgt * 0.5f) / hgt, a = 1f - Mathf.Clamp01((dx * dx + dy * dy) * 3f);
+            top += l * a; agr += a;
+        }
         Object.DestroyImmediate(tex);
         kam.targetTexture = null; RenderTexture.active = null;
+        return (float)(top / System.Math.Max(agr, 1e-6));
     }
+
 }

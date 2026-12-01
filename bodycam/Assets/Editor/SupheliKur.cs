@@ -81,14 +81,20 @@ public static class SupheliKur
     public static void GoruntuAyari()
     {
         var p = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Bodycam/Settings/BodycamProfil.asset");
-        if (p.TryGet<FilmGrain>(out var fg)) { fg.type.Override(FilmGrainLookup.Thin2); fg.intensity.Override(0.16f); fg.response.Override(0.85f); }
-        if (p.TryGet<BodycamSikistirma>(out var bs)) { bs.parazit.Override(0.10f); bs.keskinlik.Override(0.38f); bs.bloklanma.Override(0.28f); }
-        if (p.TryGet<Exposure>(out var poz)) { poz.compensation.Override(-0.45f); }
-        if (p.TryGet<Bloom>(out var bl)) { bl.intensity.Override(0.12f); }
+        // gren neredeyse yok (Bodycam'de yalnız çok karanlıkta sensör gürültüsü var)
+        if (p.TryGet<FilmGrain>(out var fg)) { fg.type.Override(FilmGrainLookup.Thin1); fg.intensity.Override(0.05f); fg.response.Override(0.95f); }
+        if (p.TryGet<BodycamSikistirma>(out var bs)) { bs.parazit.Override(0.035f); bs.keskinlik.Override(0.2f); bs.bloklanma.Override(0.12f); bs.renkKaymasi.Override(0.3f); }
+        // pozlama: kendi denetleyicimiz (SekansKayit) sabit EV'yi kare kare yumuşakça ayarlar; namlu alevi pozlamayı bozmaz
+        if (p.TryGet<Exposure>(out var poz)) { poz.mode.Override(ExposureMode.Fixed); poz.fixedExposure.Override(3f); }
+        if (p.TryGet<Bloom>(out var bl)) { bl.intensity.Override(0.14f); bl.scatter.Override(0.65f); }
+        if (p.TryGet<Vignette>(out var vg)) { vg.intensity.Override(0.16f); vg.smoothness.Override(0.4f); vg.rounded.Override(true); }
+        if (p.TryGet<MotionBlur>(out var mb)) { mb.intensity.Override(0.22f); }
+        if (p.TryGet<ChromaticAberration>(out var ca)) { ca.intensity.Override(0.22f); }
+        if (p.TryGet<LensDistortion>(out var ld)) { ld.intensity.Override(0.5f); ld.scale.Override(0.92f); }
+        if (p.TryGet<ColorAdjustments>(out var ra)) { ra.contrast.Override(18f); ra.saturation.Override(-18f); }
         if (!p.TryGet<BodycamSansur>(out var sn)) sn = p.Add<BodycamSansur>(true);
         sn.yogunluk.Override(1f);
         EditorUtility.SetDirty(p); AssetDatabase.SaveAssets();
-        // fener: daha yumuşak ve sönük
         var fener = GameObject.Find("Fener");
         if (fener) { var l = fener.GetComponent<Light>(); l.intensity = 330f; l.innerSpotAngle = 30f; }
     }
