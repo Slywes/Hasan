@@ -109,12 +109,12 @@ zline = np.where(y > 0.012, 1.700 + 0.02 * np.clip((ax - 0.04) / 0.03, 0, 1), zl
 mask_s = sig(z - zline, 0.0022)
 ear = (ax > 0.064) & (y > -0.006) & (y < 0.046) & (z < 1.757)
 mask_s *= ~ear
-mask_s *= sig(-(y + 0.098), 0.002)                                # yüzün önüne taşmasın
-P, N = sample(mask_s, 140000)
+mask_s *= sig(y + 0.098, 0.002)                                   # yüzün önüne taşmasın
+P, N = sample(mask_s, 170000)
 comb = np.zeros_like(P); comb[:, 1] = 0.6; comb[:, 2] = -0.5; comb[:, 0] = np.sign(P[:, 0]) * 0.35
 comb[P[:, 1] < -0.04] = (0, -0.2, -0.3)                  # ön saçlar hafif öne-aşağı
 L = 0.0065 * (0.8 + 0.4 * rng.random(len(P)))
-pts = grow(P, N, comb, L, 0.35, 4, curl=0.0, jitter=0.35)
+pts = grow(P, N, comb, L, 0.28, 4, curl=0.0, jitter=0.35)
 make("Sac", pts, 0.000045, 0.000018, mat_s)
 
 # ---------- kaşlar ----------
@@ -129,26 +129,45 @@ comb = np.stack([np.sign(P[:, 0]) * (0.2 + 0.9 * pbx), np.zeros(len(P)), 0.9 * (
 L = (0.0065 + 0.003 * rng.random(len(P))) * (1.0 - 0.3 * pbx)
 make("Kas", grow(P, N, comb, L, 0.18, 4, curl=-0.15, jitter=0.25), 0.00005, 0.00002, mat_k)
 
-# ---------- kirpikler (üst kapak kenarı) ----------
+# ---------- kirpikler: göz açıklığı önden ızgara ışınlarıyla ölçülür ----------
+# Her x sütununda göz küresinin cilde göre önde (görünür) olduğu z aralığı → üst/alt kapak kenarı.
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+bvh = BVHTree.FromObject(head, bpy.context.evaluated_depsgraph_get())
 lash_pts = []
-for s in (1, -1):
-    eye = bpy.data.objects.get("Goz_" + ("L" if s > 0 else "R"))
-    c = np.array(eye.location); R = 0.0125
-    for upper, count, length in ((True, 130, 0.0110), (False, 70, 0.0055)):
-        th = np.linspace(0.12, math.pi - 0.12, count) if upper else np.linspace(math.pi + 0.25, 2 * math.pi - 0.25, count)
-        for t_ in th + rng.normal(0, 0.01, count):
-            # kapak kenarı: göz küresi yüzeyinde, açıklık konturuna yakın (genişlik 14 mm, yükseklik 5 mm)
-            ex = 0.0145 * math.cos(t_); ez = (0.0050 if upper else 0.0042) * math.sin(t_)
-            root = c + np.array([s * ex, 0, ez]); dx2 = ex * ex + ez * ez
-            root[1] = c[1] - math.sqrt(max((R + 0.0026) ** 2 - dx2, 0))
-            out_n = unit(root - c)
-            up = np.array([0, 0, 1.0 if upper else -1.0])
-            Lr = length * (0.55 + 0.45 * math.sin(t_ if upper else t_ - math.pi)) * (0.85 + 0.3 * rng.random())
-            seg = []; p = root.copy(); d = unit(out_n * 0.8 + up * 0.25)
-            for k_ in range(6):
-                seg.append(p.copy()); d = unit(d + up * 0.22); p = p + d * (Lr / 5)
-            lash_pts.append(seg)
-make("Kirpik", np.array(lash_pts), 0.000065, 0.000015, mat_k)
+for s_ in (1, -1):
+    eye = bpy.data.objects.get("Goz_" + ("L" if s_ > 0 else "R")); c = np.array(eye.location); R = 0.0125
+    edges = []
+    for xo in np.arange(-0.0165, 0.0166, 0.0004):
+        vis = []
+        for zo in np.arange(-0.010, 0.0101, 0.00015):
+            x_, z_ = c[0] + xo, c[2] + zo
+            if xo * xo + zo * zo >= R * R: continue
+            ye = c[1] - math.sqrt(R * R - xo * xo - zo * zo)
+            h = bvh.ray_cast(Vector((x_, -0.5, z_)), Vector((0, 1, 0)))
+            if h[0] is None or h[0].y > ye: vis.append(zo)
+        if vis: edges.append((xo, max(vis), min(vis)))
+    if not edges: continue
+    xs_ = np.array([e[0] for e in edges]); w = xs_.max() - xs_.min()
+    print("göz", s_, "açıklık genişliği mm", round(w * 1000, 1), "yüksekliği mm", round(max(e[1] - e[2] for e in edges) * 1000, 1))
+    for (xo, zt, zb) in edges:
+        u = (xo - xs_.min()) / max(w, 1e-6)                          # 0..1 iç→dış (ya da dış→iç)
+        mid = math.sin(u * math.pi)
+        for upper, zo, length, n_ in ((True, zt, 0.0105, 3), (False, zb, 0.0050, 2)):
+            for k_ in range(n_):
+                xj = xo + rng.uniform(-0.0002, 0.0002)
+                zr = c[2] + zo + (0.00035 if upper else -0.00030)
+                h = bvh.ray_cast(Vector((c[0] + xj, -0.5, zr)), Vector((0, 1, 0)))
+                if h[0] is None: continue
+                root = np.array(h[0]) + np.array([0, -0.0002, 0])
+                up = np.array([0, 0, 1.0 if upper else -1.0]); side = np.array([np.sign(xo) * 0.15, 0, 0])
+                Lr = length * (0.35 + 0.65 * mid) * (0.85 + 0.3 * rng.random())
+                d = unit(np.array([0, -1.0, 0]) * 0.75 + up * 0.25 + side)
+                seg = []; p = root.copy()
+                for _ in range(6):
+                    seg.append(p.copy()); d = unit(d + up * 0.30); p = p + d * (Lr / 5)
+                lash_pts.append(seg)
+make("Kirpik", np.array(lash_pts), 0.000060, 0.000014, mat_k)
 
 # ---------- sakal (3 günlük) ----------
 mavi = attr("mavi")

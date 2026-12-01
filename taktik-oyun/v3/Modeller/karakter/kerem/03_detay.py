@@ -61,12 +61,9 @@ def offset(pts, dz, dx_scale=1.0):
         q = p.copy(); q[2] += dz; q[0] = ecL.x + (q[0] - ecL.x) * dx_scale
         s = H.snap(q[0], q[2]); out.append(s)
     return out
+# (kapak fırçaları kaldırıldı: kontur yarım ölçülüyor, iç yarıda kapakçık oluşturuyordu)
 # kapak kenarı rulosu (kenarın hemen dışında kabarık bant), üst kapak kıvrımı (oluk) ve üstündeki deri katlantısı,
 # alt kapak kenar rulosu + alt kapak çizgisi
-H.stroke(offset(up, +0.0014), 0.00040, 0.0009, taper=True, normal_gate=None)
-H.stroke(offset(lo, -0.0012), 0.00025, 0.0009, taper=True, normal_gate=None)
-H.stroke(offset(up, +0.0060, 1.08), -0.00040, 0.00070, taper=True, normal_gate=None, profile="crease")
-H.stroke(offset(lo, -0.0045, 1.05), -0.00035, 0.0007, taper=True, normal_gate=None, profile="crease")
 # iç köşe: gözyaşı kesesi (caruncula) çukuru
 inner = min(opn, key=lambda p: abs(p[0]))
 
