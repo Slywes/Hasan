@@ -1,11 +1,17 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
 
 // Şüpheli: bekleme animasyonu (Rocketbox, Legacy klip) + sağ kolla nişan (iki kemikli yönelim) + vurulunca ragdoll.
 // Ragdoll gövdeleri kemiklerin üzerinde, vurulana kadar kinematik (animasyonu izler).
 public class Supheli : MonoBehaviour
 {
-    public AnimationClip bekleme;
+    public AnimationClip bekleme;               // eski (Legacy) yedek
+    public AnimationClip[] klipler;             // Quaternius UAL (humanoid, CC0)
+    PlayableGraph graf; AnimationMixerPlayable karisim; AnimationClipPlayable[] oynaticilar;
+    float[] agirlik, hedefAg; float gecisHizi = 4f; bool grafVar;
+    public string SuankiDurum { get; private set; } = "";
     public Transform hedef;                     // polisin göğüs kamerası
     public Transform tabanca;
     [Range(0, 1)] public float nisan;           // 0: kol aşağıda, 1: tabanca polise doğrultulmuş
@@ -43,6 +49,49 @@ public class Supheli : MonoBehaviour
         }
     }
 
+    void GrafKur()
+    {
+        if (grafVar || klipler == null || klipler.Length == 0) return;
+        var an = GetComponent<Animator>(); if (an == null) return;
+        graf = PlayableGraph.Create("Supheli"); graf.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+        var cikis = AnimationPlayableOutput.Create(graf, "cikis", an);
+        karisim = AnimationMixerPlayable.Create(graf, klipler.Length);
+        oynaticilar = new AnimationClipPlayable[klipler.Length]; agirlik = new float[klipler.Length]; hedefAg = new float[klipler.Length];
+        for (int i = 0; i < klipler.Length; i++)
+        {
+            var c = AnimationClipPlayable.Create(graf, klipler[i]); c.SetApplyFootIK(true); oynaticilar[i] = c;
+            graf.Connect(c, 0, karisim, i);
+        }
+        cikis.SetSourcePlayable(karisim); graf.Play(); grafVar = true;
+    }
+
+    int Indeks(string ad) { for (int i = 0; i < klipler.Length; i++) if (klipler[i] && klipler[i].name == ad) return i; Debug.LogError("HATA klip yok " + ad); return -1; }
+
+    /// <summary>Animasyon durumuna geç (yumuşak geçiş). bastan: klibi başa sar.</summary>
+    public void Durum(string ad, float gecis = 0.25f, bool bastan = true, bool aniden = false)
+    {
+        GrafKur(); if (!grafVar) return;
+        int k = Indeks(ad); if (k < 0) return;
+        for (int i = 0; i < hedefAg.Length; i++) hedefAg[i] = i == k ? 1 : 0;
+        gecisHizi = 1f / Mathf.Max(0.02f, gecis);
+        if (bastan) oynaticilar[k].SetTime(0);
+        if (aniden) for (int i = 0; i < agirlik.Length; i++) agirlik[i] = hedefAg[i];
+        SuankiDurum = ad;
+    }
+
+    public void KlipHizi(string ad, float h) { GrafKur(); if (!grafVar) return; int k = Indeks(ad); if (k >= 0) oynaticilar[k].SetSpeed(h); }
+
+    void AnimIlerlet(float dt)
+    {
+        if (!grafVar) { if (bekleme) bekleme.SampleAnimation(gameObject, t % bekleme.length); return; }
+        float top = 0;
+        for (int i = 0; i < agirlik.Length; i++) { agirlik[i] = Mathf.MoveTowards(agirlik[i], hedefAg[i], dt * gecisHizi); top += agirlik[i]; }
+        for (int i = 0; i < agirlik.Length; i++) karisim.SetInputWeight(i, top > 0 ? agirlik[i] / top : 0);
+        graf.Evaluate(dt);
+    }
+
+    void OnDestroy() { if (grafVar) graf.Destroy(); }
+
     static void Hizala(Transform a, Transform b, Vector3 hedefYon, float w)
     {
         var q = Quaternion.FromToRotation(b.position - a.position, hedefYon);
@@ -59,6 +108,19 @@ public class Supheli : MonoBehaviour
             return;
         }
         t += dt;
+        if (irkilme >= 0 && grafVar)
+        {
+            // vurulma: Hit_Chest klibi + hafif yordamsal savrulma; 0,22 sn sonra beden fiziğe geçer
+            irkilme += dt;
+            AnimIlerlet(dt);
+            float k = Mathf.Sin(Mathf.Clamp01(irkilme / 0.22f) * Mathf.PI * 0.5f);
+            var eksen = Vector3.Cross(Vector3.up, irkilmeYon).normalized;
+            gogus.rotation = Quaternion.AngleAxis(12f * k, eksen) * gogus.rotation;
+            kafa.rotation = Quaternion.AngleAxis(18f * k, eksen) * kafa.rotation;
+            TabancaYerlestir();
+            if (irkilme >= 0.22f) { RagdollBaslat(); if (grafVar) { graf.Destroy(); grafVar = false; } }
+            return;
+        }
         if (irkilme >= 0)
         {
             // vurulma irkilmesi: gövde darbe yönünde geriye savrulur, baş sarsılır, kol düşer; 0,18 sn sonra bedeni fizik devralır
@@ -73,7 +135,7 @@ public class Supheli : MonoBehaviour
             if (irkilme >= 0.18f) RagdollBaslat();
             return;
         }
-        if (bekleme) bekleme.SampleAnimation(gameObject, t % bekleme.length);
+        AnimIlerlet(dt);
         if (hedef != null && nisan > 0.001f)
         {
             float w = Mathf.SmoothStep(0, 1, nisan);
@@ -122,7 +184,7 @@ public class Supheli : MonoBehaviour
     {
         Hazirla();
         if (BodycamEfekt.Ornek) BodycamEfekt.Ornek.Kan(nokta, yon);
-        if (!vuruldu) { vuruldu = true; irkilme = 0; irkilmeYon = yon; olay?.Invoke("vurus"); }
+        if (!vuruldu) { vuruldu = true; irkilme = 0; irkilmeYon = yon; olay?.Invoke("vurus"); nisan = 0; if (grafVar) Durum("Hit_Chest", 0.06f); }
         bekleyenDarbe.Add((nokta, yon, ragdoll ? 18f : 30f));
         if (ragdoll) DarbeleriUygula();
     }

@@ -35,23 +35,24 @@ public static class SekansKayit
         new A(22.0f,  2.00f,  0.0f, 10.00f,  14f,   7f),   // sola tara
         new A(23.3f,  2.00f,  0.0f, 10.00f, 122f,   6f),   // sağa tara (fener şüpheliyi yalar)
         new A(24.1f,  2.00f,  0.0f, 10.00f,  81f,   0f),   // geri döner: şüpheli fenerde
-        new A(24.6f,  2.00f,  0.0f, 10.00f,  77.7f, -7f),  // nişan
-        new A(25.6f,  2.00f,  0.0f, 10.00f,  77.7f, -6f),
+        new A(24.6f,  2.00f,  0.0f, 10.00f,  77.3f, -7.5f), // nişan
+        new A(25.6f,  2.00f,  0.0f, 10.00f,  77.3f, -6.5f),
         new A(26.6f,  2.00f,  0.0f, 10.00f,  79f,    6f),  // yerdeki şüpheliye
         new A(28.6f,  2.00f,  0.0f, 10.00f,  78f,    9f),  // şarjör
         new A(29.2f,  2.30f,  0.0f, 10.40f,  70f,    9f),
         new A(30.2f,  3.30f,  0.0f, 10.60f,  76f,   11f),
-        new A(31.4f,  4.60f,  0.0f, 10.60f,  72f,   18f),
-        new A(32.6f,  5.40f,  0.0f, 10.70f,  86f,   32f),  // şüphelinin başında
-        new A(35.0f,  5.45f,  0.0f, 10.70f,  80f,   36f),
-        new A(37.0f,  5.45f,  0.0f, 10.70f,  93f,   33f),
-        new A(38.0f,  5.45f,  0.0f, 10.70f,  88f,   31f),
-        new A(40.0f,  5.45f,  0.0f, 10.70f,  84f,   30f),
+        new A(31.4f,  4.10f,  0.0f, 10.60f,  74f,   18f),
+        new A(32.6f,  4.75f,  0.0f, 10.65f,  84f,   32f),  // şüphelinin başında
+        new A(35.0f,  4.85f,  0.0f, 10.65f,  76f,   54f),   // dik aşağı: yerdeki şüpheli ve kendi ayakları
+        new A(37.0f,  4.85f,  0.0f, 10.65f,  91f,   38f),
+        new A(38.0f,  4.85f,  0.0f, 10.65f,  86f,   31f),
+        new A(40.0f,  4.85f,  0.0f, 10.65f,  82f,   30f),
     };
     static readonly float[] ATESLER = { 24.75f, 25.05f, 25.4f };
     const float SARJOR = 26.6f;
-    static readonly Vector3 SUPHELI = new Vector3(6.6f, 0f, 11.0f);
-    const float SUPHELI_BELIR = 21.95f, SUPHELI_NISAN = 24.0f, SUPHELI_ATES = 24.62f;
+    static readonly Vector3 SUPHELI = new Vector3(6.0f, 0f, 10.9f);
+    static readonly Vector3 SUPHELI_BAS = new Vector3(8.4f, 0f, 9.3f);
+    const float SUPHELI_BELIR = 21.95f, SUPHELI_DUR = 23.5f, SUPHELI_NISAN = 23.95f, SUPHELI_ATES = 24.62f;
 
     // polisin silah duruşu: 0 alçak tutuş, 1 nişan
     static readonly (float t, float n)[] DURUS = { (0f, 0.15f), (8f, 0.2f), (17f, 0.35f), (19f, 0.5f), (23.8f, 0.55f), (24.3f, 1f), (26.4f, 1f), (26.7f, 0.6f), (28.4f, 0.75f), (29.2f, 0.55f), (32.0f, 0.95f), (40f, 0.95f) };
@@ -100,6 +101,9 @@ public static class SekansKayit
         var sup = SupheliKur.Kur(SUPHELI, supYon, kam.transform);
         sup.gameObject.SetActive(false); if (sup.tabanca) sup.tabanca.gameObject.SetActive(false);
         var efekt = EfektKur.Kur();
+        IsikSekmesi.LambaSekmeleri();
+        var polisGovde = SupheliKur.PolisGovdeKur(oyuncu);
+        var sekmeler = kam.gameObject.AddComponent<IsikSekmesi>(); sekmeler.fener = GameObject.Find("Fener").GetComponent<Light>();
         var supIsik = new GameObject("SupheliNamluIsigi").AddComponent<Light>(); supIsik.gameObject.AddComponent<HDAdditionalLightData>();
         supIsik.type = LightType.Point; supIsik.lightUnit = LightUnit.Lumen; supIsik.intensity = 220; supIsik.color = new Color(1f, 0.72f, 0.4f); supIsik.range = 5; supIsik.enabled = false;
         var supAlev = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(supAlev.GetComponent<Collider>());
@@ -128,7 +132,7 @@ public static class SekansKayit
         int atesNo = 0; bool sarjorYapildi = false; float oncekiFaz = 0;
         Rota(0, out var oncekiP, out var oncekiYaw, out var oncekiEgim);
         int N = Mathf.Min(Mathf.CeilToInt(son * FPS), sonKare);
-        int[] onizKare = { 300, 470, 585, 590, 591, 594, 596, 600, 606, 640, 690, 800 };
+        int[] onizKare = { 300, 830, 840, 850 };
         var sure = System.Diagnostics.Stopwatch.StartNew();
         for (int f = 0; f <= N; f++)
         {
@@ -138,6 +142,7 @@ public static class SekansKayit
             kk.Egim = egim;
             float hiz = new Vector2(p.x - oncekiP.x, p.z - oncekiP.z).magnitude / dt;
             kk.KameraGuncelle(dt, hiz, false);
+            polisGovde.Adim(dt, hiz);
             // adım sesi: adım fazı her π'de bir ayak yere basar
             if (Mathf.Floor(kk.AdimFazi / Mathf.PI) > Mathf.Floor(oncekiFaz / Mathf.PI)) olaylar.AppendLine($"{t:F3} adim {(p.y < -0.05f ? "merdiven" : (p.z < 0.0f || (p.x < 1.0f && p.z < 14f) ? "karo" : "beton"))} {hiz:F2}");
             oncekiFaz = kk.AdimFazi;
@@ -146,17 +151,36 @@ public static class SekansKayit
             bool sarjorBas = !sarjorYapildi && t >= SARJOR; if (sarjorBas) { sarjorYapildi = true; olaylar.AppendLine($"{t:F3} sarjor_uzunluk {h.KlipUzunlugu("Reload_full"):F3}"); }
             var fare = new Vector2(Mathf.DeltaAngle(oncekiYaw, yaw), -(egim - oncekiEgim)) / 0.08f;
             // şüpheli: sol taramada (görüş dışında) belirir, fener bulunca tabancayı kaldırır, bir el ateş eder
-            if (!sup.gameObject.activeSelf && t >= SUPHELI_BELIR) { sup.gameObject.SetActive(true); if (sup.tabanca) sup.tabanca.gameObject.SetActive(true); }
-            if (sup.gameObject.activeSelf)
+            // şüpheli: sol taramada (görüş dışında) belirir, kolonların arasından yürür; "Polis!" bağırışıyla durur, döner, nişan alır, ateş eder
+            if (!sup.gameObject.activeSelf && t >= SUPHELI_BELIR)
             {
-                sup.nisan = Mathf.Clamp01((t - SUPHELI_NISAN) / 0.55f);
-                sup.Adim(dt);
+                sup.gameObject.SetActive(true); if (sup.tabanca) sup.tabanca.gameObject.SetActive(true);
+                sup.Durum("Walk_Loop", 0.02f, true, true); sup.KlipHizi("Walk_Loop", 1.25f);
             }
+            if (sup.gameObject.activeSelf && !sup.vuruldu)
+            {
+                Vector3 yolYon = SUPHELI - SUPHELI_BAS; float yolYaw = Mathf.Atan2(yolYon.x, yolYon.z) * Mathf.Rad2Deg;
+                var polis = kam.transform.position; float polisYaw = Mathf.Atan2(polis.x - SUPHELI.x, polis.z - SUPHELI.z) * Mathf.Rad2Deg;
+                if (t < SUPHELI_DUR)
+                {
+                    float u = Mathf.Clamp01((t - SUPHELI_BELIR) / (SUPHELI_DUR - SUPHELI_BELIR)); u = 1f - (1f - u) * (1f - u) * 0.6f - 0.4f * (1f - u);
+                    sup.transform.SetPositionAndRotation(Vector3.Lerp(SUPHELI_BAS, SUPHELI, u), Quaternion.Euler(0, yolYaw, 0));
+                }
+                else
+                {
+                    if (sup.SuankiDurum == "Walk_Loop") sup.Durum("Pistol_Idle_Loop", 0.3f);
+                    if (t >= SUPHELI_NISAN && sup.SuankiDurum == "Pistol_Idle_Loop") sup.Durum("Pistol_Aim_Neutral", 0.3f);
+                    float d = Mathf.SmoothStep(0, 1, (t - SUPHELI_DUR) / 0.55f);
+                    sup.transform.SetPositionAndRotation(SUPHELI, Quaternion.Euler(0, Mathf.LerpAngle(yolYaw, polisYaw, d), 0));
+                }
+                sup.nisan = 0.6f * Mathf.Clamp01((t - SUPHELI_NISAN) / 0.4f);
+            }
+            if (sup.gameObject.activeSelf) sup.Adim(dt);
             bool supAtes = !sup.vuruldu && t >= SUPHELI_ATES && t - dt < SUPHELI_ATES;
             supIsik.enabled = supAtes; supAlev.SetActive(supAtes);
             if (supAtes && sup.tabanca)
             {
-                sup.AtesTepme();
+                sup.AtesTepme(); sup.Durum("Pistol_Shoot", 0.05f);
                 // şüphelinin mermisi polisin yanındaki tezgâha saplanır (görüş içinde toz + parça)
                 var hedefNokta = new Vector3(3.05f, 0.80f, 9.85f);
                 if (Physics.Raycast(sup.tabanca.position, (hedefNokta - sup.tabanca.position).normalized, out var sh, 10f)) efekt.Vurus(sh.point, sh.normal);
@@ -186,8 +210,17 @@ public static class SekansKayit
             foreach (var fl in floresan) fl.Ilerlet(dt);
             ay.Ilerlet(dt);
             efekt.Adim(dt, kam);
+            sekmeler.Guncelle();
             Physics.Simulate(dt);
             oncekiP = p; oncekiYaw = yaw; oncekiEgim = egim;
+            if (onizleme && f == 840)
+            {   // hata ayıklama: polisin bedenini yandan çek
+                var dk = new GameObject("DebugKam").AddComponent<Camera>(); dk.gameObject.AddComponent<HDAdditionalCameraData>();
+                dk.transform.position = oyuncu.transform.position + oyuncu.transform.right * 1.8f + Vector3.up * 1.1f + oyuncu.transform.forward * 0.6f;
+                dk.transform.LookAt(oyuncu.transform.position + Vector3.up * 0.8f); dk.fieldOfView = 60;
+                HaritaHazir.CekRT(dk, Path.GetFullPath("Logs/debug_govde.png"), 960, 540, 6); Object.DestroyImmediate(dk.gameObject);
+                var ay2 = polisGovde.GetComponentsInChildren<Transform>(); foreach (var tt in ay2) if (tt.name.Contains("Foot") || tt.name == "Bip01 Pelvis") Debug.Log($"GOVDE {tt.name} {tt.position} kam={kam.transform.position}");
+            }
             bool cizilecek = onizleme ? System.Array.IndexOf(onizKare, f) >= 0 : f >= ilkKare - ISINMA;
             if (!cizilecek) continue;
             bool kaydet = onizleme || f >= ilkKare;

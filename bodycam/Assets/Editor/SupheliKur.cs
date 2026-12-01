@@ -9,20 +9,21 @@ public static class SupheliKur
 {
     const string K = "Assets/Bodycam/Hazir/Rocketbox";
 
-    static Material Mat(string ad, string doku, bool kesik)
+    static Material Mat(string ad, string doku, bool kesik, string kl = "Male_Adult_07", Color? ton = null)
     {
-        string yol = $"{K}/Male_Adult_07/{ad}.mat";
+        string yol = $"{K}/{kl}/{ad}.mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
         if (m == null) { m = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(m, yol); }
-        m.SetTexture("_BaseColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{K}/Male_Adult_07/Textures/{doku}"));
-        m.SetColor("_BaseColor", Color.white); m.SetFloat("_Metallic", 0); m.SetFloat("_Smoothness", kesik ? 0.3f : 0.22f);
+        m.SetTexture("_BaseColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{K}/{kl}/Textures/{doku}"));
+        m.SetColor("_BaseColor", ton ?? Color.white); m.SetFloat("_Metallic", 0); m.SetFloat("_Smoothness", kesik ? 0.3f : 0.22f);
         if (kesik) { m.SetFloat("_AlphaCutoffEnable", 1); m.SetFloat("_AlphaCutoff", 0.45f); m.SetFloat("_DoubleSidedEnable", 1); }
         HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
     }
 
     static void Hazirla()
     {
-        foreach (var yol in new[] { $"{K}/Male_Adult_07/Male_Adult_07.fbx", $"{K}/m_idle_neutral_01.fbx" })
+        AnimasyonKur.Hazirla();
+        foreach (var yol in new[] { $"{K}/m_idle_neutral_01.fbx" })
         {
             var mi = (ModelImporter)AssetImporter.GetAtPath(yol);
             if (mi.animationType != ModelImporterAnimationType.Legacy || mi.materialImportMode != ModelImporterMaterialImportMode.None)
@@ -53,10 +54,16 @@ public static class SupheliKur
             r.shadowCastingMode = ShadowCastingMode.On;
         }
         var anim = g.GetComponent<Animation>(); if (anim) Object.DestroyImmediate(anim);
+        var an = g.GetComponent<Animator>() ?? g.AddComponent<Animator>();
+        if (an.avatar == null) foreach (var o in AssetDatabase.LoadAllAssetsAtPath(AnimasyonKur.SUP)) if (o is Avatar av) an.avatar = av;
+        an.applyRootMotion = false; an.cullingMode = AnimatorCullingMode.AlwaysAnimate; an.runtimeAnimatorController = null;
         var klip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{K}/m_idle_neutral_01.fbx");
         if (klip == null) foreach (var o in AssetDatabase.LoadAllAssetsAtPath($"{K}/m_idle_neutral_01.fbx")) if (o is AnimationClip c && !c.name.StartsWith("__")) { klip = c; break; }
         Supheli.RagdollKur(g);
         var s = g.AddComponent<Supheli>(); s.bekleme = klip; s.hedef = hedef;
+        var adlar = new[] { "Walk_Loop", "Pistol_Idle_Loop", "Pistol_Aim_Neutral", "Pistol_Shoot", "Hit_Chest", "Idle_Loop", "Jog_Fwd_Loop" };
+        s.klipler = System.Array.ConvertAll(adlar, AnimasyonKur.Klip);
+        foreach (var (k, ad) in System.Linq.Enumerable.Zip(s.klipler, adlar, (k, ad) => (k, ad))) if (k == null) Debug.LogError("HATA UAL klibi yok " + ad);
         // elindeki tabanca: bizim modellediğimiz tabanca (koyu polimer + metal)
         var tfbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Bodycam/Modeller/Tabanca.fbx");
         if (tfbx)
@@ -75,6 +82,26 @@ public static class SupheliKur
         }
         Debug.Log($"SUPHELI kuruldu klip={(klip ? klip.name : "yok")} govde={g.GetComponentsInChildren<Rigidbody>().Length}");
         return s;
+    }
+
+    /// <summary>Polisin aşağı bakınca görünen bacakları (Rocketbox Male_Adult_08, koyu lacivert pantolon).</summary>
+    public static PolisGovde PolisGovdeKur(GameObject oyuncu)
+    {
+        string yol = $"{K}/Male_Adult_08/Male_Adult_08.fbx";
+        AnimasyonKur.Humanoid(yol, false);
+        var govde = Mat("M_Polis_Govde", "m014_body_color.png", false, "Male_Adult_08", new Color(0.22f, 0.24f, 0.31f));
+        var g = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(yol)); g.name = "PolisGovde";
+        foreach (var r in g.GetComponentsInChildren<SkinnedMeshRenderer>())
+        {
+            var mats = r.sharedMaterials; for (int i = 0; i < mats.Length; i++) mats[i] = govde; r.sharedMaterials = mats;
+            r.updateWhenOffscreen = true; r.forceMatrixRecalculationPerRender = true; r.shadowCastingMode = ShadowCastingMode.On;
+        }
+        var an = g.GetComponent<Animator>() ?? g.AddComponent<Animator>();
+        if (an.avatar == null) foreach (var o in AssetDatabase.LoadAllAssetsAtPath(yol)) if (o is Avatar av) an.avatar = av;
+        an.applyRootMotion = false; an.cullingMode = AnimatorCullingMode.AlwaysAnimate; an.runtimeAnimatorController = null;
+        var p = g.AddComponent<PolisGovde>(); p.kontrol = oyuncu.GetComponent<BodycamKontrol>();
+        p.bekleme = AnimasyonKur.Klip("Pistol_Idle_Loop"); p.yuru = AnimasyonKur.Klip("Walk_Loop");
+        return p;
     }
 
     /// <summary>Gren/parazit ve parlaklık ayarı (profil varlığında kalıcı).</summary>

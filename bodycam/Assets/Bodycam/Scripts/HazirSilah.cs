@@ -167,8 +167,8 @@ public class HazirSilah : MonoBehaviour
         Vector3 bob = new Vector3(Mathf.Cos(faz * 0.5f) * 0.016f, -Mathf.Abs(Mathf.Sin(faz)) * 0.014f + 0.006f, 0) * bobG;
         Vector3 bobAci = new Vector3(Mathf.Abs(Mathf.Sin(faz)) * 1.6f, Mathf.Cos(faz * 0.5f) * 1.2f, Mathf.Cos(faz * 0.5f) * 2.4f) * bobG;
         // alçak tutuş ↔ nişan
-        Vector3 durusKonum = Vector3.Lerp(new Vector3(0.02f, -0.035f, -0.02f), new Vector3(-0.025f, 0.03f, 0.085f), n);
-        Vector3 durusAci = Vector3.Lerp(new Vector3(16f, -8f, -6f), new Vector3(-1f, 0f, 0f), n);
+        Vector3 durusKonum = Vector3.Lerp(new Vector3(0.02f, -0.035f, -0.02f), new Vector3(-0.022f, -0.022f, 0.085f), n);
+        Vector3 durusAci = Vector3.Lerp(new Vector3(16f, -8f, -6f), new Vector3(-2.5f, 0f, 0f), n);
         Vector3 ataletKonum = new Vector3(atalet.y * 0.0016f, -atalet.x * 0.0012f, 0);
         var don = temelDonus * Quaternion.Euler(durusAci + bobAci + atalet + tepmeAci + new Vector3(salinim.y * 200f, -salinim.x * 250f, 0));
         transform.localRotation = don;

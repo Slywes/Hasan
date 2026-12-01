@@ -260,6 +260,16 @@ def main():
             ses = {"bagir": bagir, "konus": konus, "merkez": merkez}[tur](ad)
             ekle(iz, zt, ses, {"bagir": 0.9, "konus": 0.55, "merkez": 0.9}[tur])
 
+    # yakın atış sonrası: mikrofon/kulak 1,5 sn boğulur (tizler kesilir), ince çınlama sönerek kalır
+    polis_atis = [float(l.split()[0]) for l in open(olay_dosya) if len(l.split()) > 1 and l.split()[1] == "ates"]
+    if polis_atis:
+        a0 = polis_atis[0]
+        bogul = np.clip((t - a0) / 0.05, 0, 1) * np.exp(-np.clip(t - a0, 0, None) / 1.6)
+        bogul = np.clip(bogul, 0, 0.85)
+        iz = iz * (1 - bogul) + alcak(iz, 900) * bogul
+        cin = np.sin(2 * np.pi * 3850 * t) * 0.025 * np.clip((t - a0) / 0.1, 0, 1) * np.exp(-np.clip(t - a0, 0, None) / 2.4) * (t > a0)
+        iz += cin
+
     # göğüs kamerası mikrofonu: bant sınırı, aşırı yükte kırpma, sıkıştırma
     iz = bant(iz, 110, 9500, 3)
     iz = np.tanh(iz * 1.8) / np.tanh(1.8)

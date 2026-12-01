@@ -15,10 +15,10 @@ public static class HazirSilahKur
         var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
         if (m == null) { m = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(m, yol); }
         m.SetTexture("_BaseColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{K}/Dokular/{renk}"));
-        m.SetTexture("_NormalMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{K}/Dokular/{nor}")); m.SetFloat("_NormalScale", 1.2f);
+        m.SetTexture("_NormalMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{K}/Dokular/{nor}")); m.SetFloat("_NormalScale", ad.Contains("Silah") ? 1.2f : 0.7f);
         m.SetTexture("_MaskMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{K}/Dokular/{mask}"));
         bool silahMi = ad.Contains("Silah");
-        m.SetFloat("_MetallicRemapMax", silahMi ? 0.35f : 0f); m.SetFloat("_SmoothnessRemapMax", silahMi ? 0.62f : 0.42f); m.SetFloat("_AORemapMax", 1f);
+        m.SetFloat("_MetallicRemapMax", silahMi ? 0.35f : 0f); m.SetFloat("_SmoothnessRemapMax", silahMi ? 0.62f : 0.22f); m.SetFloat("_AORemapMax", 1f);
         m.SetColor("_BaseColor", silahMi ? Color.white : new Color(0.16f, 0.16f, 0.17f));   // Bodycam: siyah taktik eldiven ve koyu kol
         HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
     }
