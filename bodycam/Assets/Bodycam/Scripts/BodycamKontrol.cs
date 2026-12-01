@@ -61,9 +61,15 @@ public class BodycamKontrol : MonoBehaviour
         if (yon.sqrMagnitude > 1) yon.Normalize();
         if (cc.isGrounded) dikeyHiz = -1f; else dikeyHiz -= yercekimi * dt;
         cc.Move((yon * hiz + Vector3.up * dikeyHiz) * dt);
+        KameraGuncelle(dt, new Vector3(cc.velocity.x, 0, cc.velocity.z).magnitude, comel);
+    }
 
+    public float Egim { get => egim; set => egim = value; }
+
+    /// <summary>Göğüs kamerasını hıza göre salla (oyun içinde Update'ten, senaryo kaydında dışarıdan çağrılır).</summary>
+    public void KameraGuncelle(float dt, float yatayHiz, bool comel, float bakisYaw = 0)
+    {
         // adım ritmi
-        float yatayHiz = new Vector3(cc.velocity.x, 0, cc.velocity.z).magnitude;
         adimFazi += yatayHiz / adimBoyu * Mathf.PI * dt;
         float hareket = Mathf.Clamp01(yatayHiz / yuruyus); Hareket = hareket;
         float kosuEk = Mathf.Clamp01((yatayHiz - yuruyus) / (kosu - yuruyus));
@@ -84,7 +90,7 @@ public class BodycamKontrol : MonoBehaviour
         kamera.localPosition = konum;
         float roll = c * yuvarlanma * (hareket + kosuEk * 1.8f) + nx * 1.2f + sarsinti.x * 3f;
         float pitch = egim + gogusEgimi + Mathf.Abs(s) * 0.8f * hareket + ny * 1.0f - sarsinti.y * 4f;
-        float yaw = nx * 0.8f + sarsinti.z * 2f;
+        float yaw = nx * 0.8f + sarsinti.z * 2f + bakisYaw;
         kamera.localRotation = Quaternion.Euler(pitch, yaw, roll);
     }
 }

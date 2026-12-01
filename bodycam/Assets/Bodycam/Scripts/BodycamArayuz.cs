@@ -45,11 +45,14 @@ public class BodycamArayuz : MonoBehaviour
         Guncelle();
     }
 
+    public void Ilerlet(float dt) { gecenSure += dt; Guncelle(); }
+
     void Guncelle()
     {
         int s = Mathf.FloorToInt(gecenSure);
-        if (s == sonSaniye && doku != null) return;
-        sonSaniye = s;
+        int anahtar = s * 2 + ((gecenSure % 1.2f) < 0.8f ? 1 : 0);
+        if (anahtar == sonSaniye && doku != null) return;
+        sonSaniye = anahtar;
         var an = new System.DateTime(yil, ay, gun, saat, dakika, saniye).AddSeconds(s);
         bool yanip = (gecenSure % 1.2f) < 0.8f;
         string[] satir = { an.ToString("yyyy-MM-dd") + " T" + an.ToString("HH:mm:ss") + " +0300", birim, (yanip ? "* " : "  ") + "KAYIT" };

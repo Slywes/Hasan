@@ -251,7 +251,7 @@ public static class AtolyeKurucu
         Esya("Kapi", new Vector3(10.51f, 0f, 16.1f), 0); Esya("KapiKanadi", new Vector3(10.11f, 0f, 16.1f), -100);
         for (int i = 0; i < 4; i++) Esya("Raf", new Vector3(7.6f, 0f, 16.8f + i * 1.05f), 90);
         for (int i = 0; i < 7; i++) Esya("Koli", new Vector3(12.2f - (i % 3) * 0.55f, (i / 3) * 0.3f, 19.3f), Random.Range(-15f, 15f));
-        Isik("Depo_Ampul", LightType.Point, new Vector3(10f, 2.6f, 18f), Vector3.zero, 300, 2700, 7);
+        Isik("Depo_Ampul", LightType.Point, new Vector3(10f, 2.6f, 18f), Vector3.zero, 650, 2700, 8);
 
         // --- oyuncu + hacim ---
         var oyuncu = new GameObject("Oyuncu"); oyuncu.transform.position = new Vector3(-0.6f, -3.2f, -6.0f);
@@ -260,9 +260,9 @@ public static class AtolyeKurucu
         var kam = kamGo.AddComponent<Camera>(); kam.fieldOfView = 82f; kam.nearClipPlane = 0.05f;
         var hd = kamGo.AddComponent<HDAdditionalCameraData>(); hd.antialiasing = HDAdditionalCameraData.AntialiasingMode.SubpixelMorphologicalAntiAliasing; hd.stopNaNs = true;
         kamGo.AddComponent<AudioListener>();
-        var fener = Isik("Fener", LightType.Spot, Vector3.zero, Vector3.zero, 650, 6000, 25);
-        fener.transform.SetParent(kamGo.transform, false); fener.transform.localPosition = new Vector3(0.06f, -0.05f, 0.25f); fener.transform.localRotation = Quaternion.identity;
-        fener.spotAngle = 55f; fener.innerSpotAngle = 18f; fener.GetComponent<HDAdditionalLightData>().volumetricDimmer = 0.12f;
+        var fener = Isik("Fener", LightType.Spot, Vector3.zero, Vector3.zero, 520, 6000, 25);
+        fener.transform.SetParent(kamGo.transform, false); fener.transform.localPosition = new Vector3(0.07f, -0.10f, 0.52f); fener.transform.localRotation = Quaternion.identity;
+        fener.spotAngle = 60f; fener.innerSpotAngle = 26f; fener.GetComponent<HDAdditionalLightData>().volumetricDimmer = 0.12f;
         var kontrol = oyuncu.AddComponent<BodycamKontrol>(); kontrol.kamera = kamGo.transform;
         kamGo.transform.localPosition = kontrol.gogusKonumu; kamGo.transform.localRotation = Quaternion.Euler(kontrol.gogusEgimi, 0, 0);
         oyuncu.AddComponent<BodycamArayuz>();

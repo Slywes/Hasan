@@ -24,6 +24,8 @@ cat > "$KATMAN/VkLayer_igpu.json" <<J
 J
 export VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json GALLIVM_PERF=no_aos_sampling LP_PERF=no_rast_linear
 export VK_LAYER_PATH="$KATMAN" VK_INSTANCE_LAYERS=VK_LAYER_CLAUDE_igpu VK_LOADER_LAYERS_ENABLE=VK_LAYER_CLAUDE_igpu
+# lavapipe her doku/arabellek için ayrı mmap açıyor; 65530 sınırı büyük sahnelerde aşılıyor
+[ "$(cat /proc/sys/vm/max_map_count)" -lt 1000000 ] && sysctl -qw vm.max_map_count=1048576 2>/dev/null
 METOT="$1"; shift
 LOG="${UNITY_LOG:-$KOK/Logs/son_calisma.log}"
 xvfb-run -a -s "-screen 0 1920x1080x24" "$UNITY" -batchmode -quit -projectPath "$KOK" -executeMethod "$METOT" -force-vulkan -logFile "$LOG" "$@"

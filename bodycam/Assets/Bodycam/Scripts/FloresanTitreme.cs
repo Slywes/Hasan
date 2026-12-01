@@ -7,11 +7,16 @@ public class FloresanTitreme : MonoBehaviour
     public float bozukluk = 0.6f;
     float temelYogunluk, sonraki, durumSure; bool yanik = true;
 
-    void Start() { if (isik) temelYogunluk = isik.intensity; sonraki = Random.Range(0.5f, 3f); }
+    bool hazir;
+    void Start() { Hazirla(); }
+    void Hazirla() { if (hazir) return; hazir = true; if (isik) temelYogunluk = isik.intensity; sonraki = Random.Range(0.5f, 3f); }
 
-    void Update()
+    void Update() { Ilerlet(Time.deltaTime); }
+
+    public void Ilerlet(float dt)
     {
-        sonraki -= Time.deltaTime;
+        Hazirla();
+        sonraki -= dt;
         if (sonraki <= 0)
         {
             yanik = !yanik || Random.value > bozukluk;

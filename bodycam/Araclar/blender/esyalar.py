@@ -101,6 +101,28 @@ def DikisMasasi():
     return p.bitir()
 
 @esya
+def Tezgah():
+    """Makinesiz sanayi dikiş tezgâhı (üstüne taranmış JUKI makinesi oturur)."""
+    p = Parca("Tezgah")
+    H = 0.75
+    p.kutu((1.20, 0.55, 0.035), (0, 0, H), "M_AhsapKoyu", 0.004)
+    for x in (-0.55, 0.55):
+        for y in (-0.22, 0.22):
+            p.kutu((0.035, 0.035, H - 0.02), (x, y, (H - 0.02) / 2), "M_MetalBoyali", 0.003)
+        p.kutu((0.035, 0.44, 0.03), (x, 0, 0.12), "M_MetalBoyali", 0.003)
+    p.kutu((1.10, 0.03, 0.03), (0, 0.22, 0.12), "M_MetalBoyali", 0.003)
+    p.kutu((0.40, 0.45, 0.10), (-0.32, 0, H - 0.08), "M_AhsapKoyu", 0.004)
+    p.kutu((0.08, 0.015, 0.015), (-0.32, -0.23, H - 0.08), "M_Metal", 0.003)
+    p.kutu((0.22, 0.16, 0.16), (0.35, -0.02, H - 0.13), "M_MetalBoyali", 0.01)          # motor
+    p.kutu((0.30, 0.22, 0.03), (0.2, -0.05, 0.04), "M_MetalBoyali", 0.005, don=(0.25, 0, 0))
+    p.boru((0.25, -0.03, 0.08), (0.33, -0.02, H - 0.2), 0.004, "M_Metal")
+    p.boru((0.30, 0.20, H), (0.30, 0.20, H + 0.55), 0.006, "M_Metal")
+    p.boru((0.22, 0.20, H + 0.55), (0.38, 0.20, H + 0.55), 0.005, "M_Metal")
+    for x in (0.25, 0.34):
+        p.silindir(0.028, 0.07, (x, 0.20, H + 0.05), "M_KumasGri", seg=16)
+    return p.bitir()
+
+@esya
 def Tabure():
     p = Parca("Tabure")
     p.silindir(0.17, 0.04, (0, 0, 0.60), "M_AhsapKoyu", seg=32)
