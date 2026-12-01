@@ -46,6 +46,7 @@ public static class SekansKayit
         new A(35.0f,  5.45f,  0.0f, 10.70f,  80f,   36f),
         new A(37.0f,  5.45f,  0.0f, 10.70f,  93f,   33f),
         new A(38.0f,  5.45f,  0.0f, 10.70f,  88f,   31f),
+        new A(40.0f,  5.45f,  0.0f, 10.70f,  84f,   30f),
     };
     static readonly float[] ATESLER = { 24.75f, 25.05f, 25.4f };
     const float SARJOR = 26.6f;
@@ -53,7 +54,7 @@ public static class SekansKayit
     const float SUPHELI_BELIR = 21.95f, SUPHELI_NISAN = 24.0f, SUPHELI_ATES = 24.62f;
 
     // polisin silah duruşu: 0 alçak tutuş, 1 nişan
-    static readonly (float t, float n)[] DURUS = { (0f, 0.15f), (8f, 0.2f), (17f, 0.35f), (19f, 0.5f), (23.8f, 0.55f), (24.3f, 1f), (26.4f, 1f), (26.7f, 0.6f), (28.4f, 0.75f), (29.2f, 0.55f), (32.0f, 0.95f), (38f, 0.95f) };
+    static readonly (float t, float n)[] DURUS = { (0f, 0.15f), (8f, 0.2f), (17f, 0.35f), (19f, 0.5f), (23.8f, 0.55f), (24.3f, 1f), (26.4f, 1f), (26.7f, 0.6f), (28.4f, 0.75f), (29.2f, 0.55f), (32.0f, 0.95f), (40f, 0.95f) };
     static float Durus(float t)
     {
         for (int i = 0; i < DURUS.Length - 1; i++)
@@ -100,7 +101,7 @@ public static class SekansKayit
         sup.gameObject.SetActive(false); if (sup.tabanca) sup.tabanca.gameObject.SetActive(false);
         var efekt = EfektKur.Kur();
         var supIsik = new GameObject("SupheliNamluIsigi").AddComponent<Light>(); supIsik.gameObject.AddComponent<HDAdditionalLightData>();
-        supIsik.type = LightType.Point; supIsik.lightUnit = LightUnit.Lumen; supIsik.intensity = 700; supIsik.color = new Color(1f, 0.72f, 0.4f); supIsik.range = 5; supIsik.enabled = false;
+        supIsik.type = LightType.Point; supIsik.lightUnit = LightUnit.Lumen; supIsik.intensity = 220; supIsik.color = new Color(1f, 0.72f, 0.4f); supIsik.range = 5; supIsik.enabled = false;
         var supAlev = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(supAlev.GetComponent<Collider>());
         supAlev.GetComponent<Renderer>().sharedMaterial = h.alevMalzeme; supAlev.transform.localScale = Vector3.one * 0.22f; supAlev.SetActive(false);
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());

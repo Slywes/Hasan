@@ -191,7 +191,7 @@ public class HazirSilah : MonoBehaviour
         tepmeAciHiz += new Vector3(-Random.Range(210f, 250f), Random.Range(-18f, 18f), Random.Range(-28f, 28f));   // ~7° namlu kalkışı
         if (govdeKontrol) govdeKontrol.Sars(4.5f);
         var uc = NamluUcu(out var ileri);
-        namluIsik.transform.position = uc; namluIsik.enabled = true; namluIsik.intensity = 800;
+        namluIsik.transform.position = uc; namluIsik.enabled = true; namluIsik.intensity = 260;
         alev.position = uc + ileri * 0.03f; alev.rotation = Quaternion.LookRotation(-ileri) * Quaternion.Euler(0, 0, Random.Range(0, 360f)); alevR.enabled = true;
         alevSure = 0.035f;
         if (BodycamEfekt.Ornek) BodycamEfekt.Ornek.Duman(uc + ileri * 0.02f, ileri);
