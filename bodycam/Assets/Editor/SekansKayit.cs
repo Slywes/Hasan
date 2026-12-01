@@ -29,7 +29,9 @@ public static class SekansKayit
         new A(14.6f, -0.10f,  0.0f,  6.50f,   2f,   2f),
         new A(16.5f, -0.10f,  0.0f,  9.00f,  12f,   3f),
         new A(17.5f, -0.10f,  0.0f,  9.95f,  62f,   4f),
-        new A(18.3f,  0.30f,  0.0f, 10.00f,  90f,   4f),   // atölye kapısı
+        new A(18.0f,  0.12f,  0.0f, 10.00f,  88f,   5f),   // kapalı atölye kapısı
+        new A(18.35f, 0.20f,  0.0f, 10.00f,  90f,   4f),   // omuzla itilir
+        new A(19.0f,  0.75f,  0.0f, 10.00f,  90f,   5f),
         new A(19.6f,  1.40f,  0.0f, 10.00f,  90f,   5f),
         new A(20.6f,  2.00f,  0.0f, 10.00f,  72f,   6f),
         new A(22.0f,  2.00f,  0.0f, 10.00f,  14f,   7f),   // sola tara
@@ -38,11 +40,14 @@ public static class SekansKayit
         new A(24.6f,  2.00f,  0.0f, 10.00f,  77.3f, -7.5f), // nişan
         new A(25.6f,  2.00f,  0.0f, 10.00f,  77.3f, -6.5f),
         new A(26.6f,  2.00f,  0.0f, 10.00f,  79f,    6f),  // yerdeki şüpheliye
-        new A(28.6f,  2.00f,  0.0f, 10.00f,  78f,    9f),  // şarjör
-        new A(29.2f,  2.30f,  0.0f, 10.40f,  70f,    9f),
-        new A(30.2f,  3.30f,  0.0f, 10.60f,  76f,   11f),
-        new A(31.4f,  4.10f,  0.0f, 10.60f,  74f,   18f),
-        new A(32.6f,  4.75f,  0.0f, 10.65f,  84f,   32f),  // şüphelinin başında
+        new A(27.2f,  2.00f,  0.0f, 10.00f,  80f,    3f),  // askılıkların arasından biri fırlıyor
+        new A(28.3f,  2.00f,  0.0f, 10.00f,  69f,    0f),  // kaçanı gözle takip
+        new A(29.2f,  2.00f,  0.0f, 10.00f,  60f,    1f),
+        new A(29.9f,  2.00f,  0.0f, 10.00f,  75f,    8f),  // tekrar yerdekine
+        new A(30.5f,  2.30f,  0.0f, 10.40f,  70f,    9f),
+        new A(31.2f,  3.30f,  0.0f, 10.60f,  76f,   11f),
+        new A(31.9f,  4.10f,  0.0f, 10.60f,  74f,   18f),
+        new A(32.8f,  4.75f,  0.0f, 10.65f,  84f,   32f),  // şüphelinin başında
         new A(35.0f,  4.85f,  0.0f, 10.65f,  76f,   54f),   // dik aşağı: yerdeki şüpheli ve kendi ayakları
         new A(37.0f,  4.85f,  0.0f, 10.65f,  91f,   38f),
         new A(38.0f,  4.85f,  0.0f, 10.65f,  86f,   31f),
@@ -52,10 +57,13 @@ public static class SekansKayit
     const float SARJOR = 26.6f;
     static readonly Vector3 SUPHELI = new Vector3(6.0f, 0f, 10.9f);
     static readonly Vector3 SUPHELI_BAS = new Vector3(8.4f, 0f, 9.3f);
+    // kaçan ikinci şüpheli: kumaş yığınının arkasında çömelmiş, şarjör değişirken depo kapısına koşar
+    static readonly Vector3[] KACAN = { new Vector3(12.4f, 0f, 10.1f), new Vector3(10.0f, 0f, 11.6f), new Vector3(9.9f, 0f, 15.0f), new Vector3(10.5f, 0f, 17.4f) };
+    const float KACAN_KALK = 26.75f, KACAN_KOS = 27.05f, KACAN_HIZ = 3.4f, KAPI_AC = 18.05f;
     const float SUPHELI_BELIR = 21.95f, SUPHELI_DUR = 23.5f, SUPHELI_NISAN = 23.95f, SUPHELI_ATES = 24.62f;
 
     // polisin silah duruşu: 0 alçak tutuş, 1 nişan
-    static readonly (float t, float n)[] DURUS = { (0f, 0.15f), (8f, 0.2f), (17f, 0.35f), (19f, 0.5f), (23.8f, 0.55f), (24.3f, 1f), (26.4f, 1f), (26.7f, 0.6f), (28.4f, 0.75f), (29.2f, 0.55f), (32.0f, 0.95f), (40f, 0.95f) };
+    static readonly (float t, float n)[] DURUS = { (0f, 0.15f), (8f, 0.2f), (17f, 0.35f), (19f, 0.5f), (23.8f, 0.55f), (24.3f, 1f), (26.4f, 1f), (26.7f, 0.6f), (28.4f, 0.8f), (29.9f, 0.8f), (30.5f, 0.55f), (32.0f, 0.95f), (40f, 0.95f) };
     static float Durus(float t)
     {
         for (int i = 0; i < DURUS.Length - 1; i++)
@@ -103,6 +111,15 @@ public static class SekansKayit
         var efekt = EfektKur.Kur();
         IsikSekmesi.LambaSekmeleri();
         var polisGovde = SupheliKur.PolisGovdeKur(oyuncu);
+        var kacan = SupheliKur.Kur(KACAN[0], Mathf.Atan2(KACAN[1].x - KACAN[0].x, KACAN[1].z - KACAN[0].z) * Mathf.Rad2Deg, kam.transform, "Male_Adult_05", "m009", false);
+        kacan.Durum("Crouch_Idle_Loop", 0.02f, true, true);
+        float kacanYol = 0; float kacanAdim = 0;
+        // atölye kapısının kanadı: başta kapalı
+        Transform kapi = null; float kapiEn = 9;
+        foreach (var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            if (tr.name.StartsWith("KapiKanadi")) { float d = Vector3.Distance(tr.position, new Vector3(1.1f, 0f, 10.42f)); if (d < kapiEn) { kapiEn = d; kapi = tr; } }
+        if (kapi) kapi.rotation = Quaternion.Euler(0, 270, 0);
+        bool kapiAcildi = false;
         var sekmeler = kam.gameObject.AddComponent<IsikSekmesi>(); sekmeler.fener = GameObject.Find("Fener").GetComponent<Light>();
         var supIsik = new GameObject("SupheliNamluIsigi").AddComponent<Light>(); supIsik.gameObject.AddComponent<HDAdditionalLightData>();
         supIsik.type = LightType.Point; supIsik.lightUnit = LightUnit.Lumen; supIsik.intensity = 220; supIsik.color = new Color(1f, 0.72f, 0.4f); supIsik.range = 5; supIsik.enabled = false;
@@ -132,7 +149,7 @@ public static class SekansKayit
         int atesNo = 0; bool sarjorYapildi = false; float oncekiFaz = 0;
         Rota(0, out var oncekiP, out var oncekiYaw, out var oncekiEgim);
         int N = Mathf.Min(Mathf.CeilToInt(son * FPS), sonKare);
-        int[] onizKare = { 300, 830, 840, 850 };
+        int[] onizKare = { 520, 640, 650, 658, 666, 674, 682, 690, 698, 706, 714, 860 };
         var sure = System.Diagnostics.Stopwatch.StartNew();
         for (int f = 0; f <= N; f++)
         {
@@ -176,6 +193,34 @@ public static class SekansKayit
                 sup.nisan = 0.6f * Mathf.Clamp01((t - SUPHELI_NISAN) / 0.4f);
             }
             if (sup.gameObject.activeSelf) sup.Adim(dt);
+            // kapı: omuzla itilince yaylanarak açılır
+            if (kapi && t >= KAPI_AC)
+            {
+                if (!kapiAcildi) { kapiAcildi = true; kk.Sars(0.8f); olaylar.AppendLine($"{t:F3} kapi"); }
+                float u = (t - KAPI_AC) / 0.9f, ac = 1f - Mathf.Exp(-u * 4f) * Mathf.Cos(u * 5f);
+                kapi.rotation = Quaternion.Euler(0, 270 - 98f * Mathf.Clamp(ac, 0, 1.06f), 0);
+            }
+            // kaçan şüpheli: kalkar, koşar, depo kapısından çıkar
+            if (kacan.gameObject.activeSelf)
+            {
+                if (t >= KACAN_KALK && kacan.SuankiDurum == "Crouch_Idle_Loop") kacan.Durum("Jog_Fwd_Loop", 0.3f);
+                if (t >= KACAN_KOS && kacan.SuankiDurum == "Jog_Fwd_Loop") { kacan.Durum("Sprint_Loop", 0.25f); }
+                if (t >= KACAN_KALK)
+                {
+                    float hz = t < KACAN_KOS ? 1.4f : KACAN_HIZ;
+                    kacanYol += hz * dt; float kalan = kacanYol; int seg = 0;
+                    while (seg < KACAN.Length - 1 && kalan > Vector3.Distance(KACAN[seg], KACAN[seg + 1])) { kalan -= Vector3.Distance(KACAN[seg], KACAN[seg + 1]); seg++; }
+                    if (seg >= KACAN.Length - 1) { kacan.gameObject.SetActive(false); }
+                    else
+                    {
+                        var yon = (KACAN[seg + 1] - KACAN[seg]).normalized;
+                        var hedefRot = Quaternion.LookRotation(yon);
+                        kacan.transform.SetPositionAndRotation(KACAN[seg] + yon * kalan, Quaternion.Slerp(kacan.transform.rotation, hedefRot, 1f - Mathf.Exp(-dt * 10f)));
+                        kacanAdim += hz * dt; if (kacanAdim > 0.75f) { kacanAdim = 0; olaylar.AppendLine($"{t:F3} uzak_adim {Vector3.Distance(kacan.transform.position, kam.transform.position):F1}"); }
+                    }
+                }
+                if (kacan.gameObject.activeSelf) kacan.Adim(dt);
+            }
             bool supAtes = !sup.vuruldu && t >= SUPHELI_ATES && t - dt < SUPHELI_ATES;
             supIsik.enabled = supAtes; supAlev.SetActive(supAtes);
             if (supAtes && sup.tabanca)
@@ -204,23 +249,21 @@ public static class SekansKayit
                 var yuz = sup.Kafa.position + Vector3.up * 0.06f;
                 bool gorunur = !Physics.Linecast(kam.transform.position, yuz, out var engel) || engel.collider.transform.IsChildOf(sup.transform) || (sup.tabanca && engel.collider.transform.IsChildOf(sup.tabanca));
                 BodycamSansur.Ayarla(0, kam, yuz, 0.16f, gorunur);
-                if (onizleme && System.Array.IndexOf(onizKare, f) >= 0) Debug.Log($"SANSUR f={f} gorunur={gorunur} engel={(engel.collider ? engel.collider.name : "-")} v={Shader.GetGlobalVector("_BodycamSansur0")} aktif={hacim.sharedProfile.Has<BodycamSansur>()}");
             }
             else BodycamSansur.Ayarla(0, kam, Vector3.zero, 0, false);
+            if (kacan.gameObject.activeSelf)
+            {
+                var yuz2 = kacan.Kafa.position + Vector3.up * 0.06f;
+                bool g2 = !Physics.Linecast(kam.transform.position, yuz2, out var e2) || e2.collider.transform.IsChildOf(kacan.transform);
+                BodycamSansur.Ayarla(1, kam, yuz2, 0.16f, g2);
+            }
+            else BodycamSansur.Ayarla(1, kam, Vector3.zero, 0, false);
             foreach (var fl in floresan) fl.Ilerlet(dt);
             ay.Ilerlet(dt);
             efekt.Adim(dt, kam);
             sekmeler.Guncelle();
             Physics.Simulate(dt);
             oncekiP = p; oncekiYaw = yaw; oncekiEgim = egim;
-            if (onizleme && f == 840)
-            {   // hata ayıklama: polisin bedenini yandan çek
-                var dk = new GameObject("DebugKam").AddComponent<Camera>(); dk.gameObject.AddComponent<HDAdditionalCameraData>();
-                dk.transform.position = oyuncu.transform.position + oyuncu.transform.right * 1.8f + Vector3.up * 1.1f + oyuncu.transform.forward * 0.6f;
-                dk.transform.LookAt(oyuncu.transform.position + Vector3.up * 0.8f); dk.fieldOfView = 60;
-                HaritaHazir.CekRT(dk, Path.GetFullPath("Logs/debug_govde.png"), 960, 540, 6); Object.DestroyImmediate(dk.gameObject);
-                var ay2 = polisGovde.GetComponentsInChildren<Transform>(); foreach (var tt in ay2) if (tt.name.Contains("Foot") || tt.name == "Bip01 Pelvis") Debug.Log($"GOVDE {tt.name} {tt.position} kam={kam.transform.position}");
-            }
             bool cizilecek = onizleme ? System.Array.IndexOf(onizKare, f) >= 0 : f >= ilkKare - ISINMA;
             if (!cizilecek) continue;
             bool kaydet = onizleme || f >= ilkKare;

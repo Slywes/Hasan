@@ -14,7 +14,7 @@ public static class AnimasyonKur
         bool degisti = false;
         if (mi.animationType != ModelImporterAnimationType.Human) { mi.animationType = ModelImporterAnimationType.Human; mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; degisti = true; }
         if (mi.materialImportMode != ModelImporterMaterialImportMode.None) { mi.materialImportMode = ModelImporterMaterialImportMode.None; degisti = true; }
-        if (animasyon && mi.importAnimation)
+        if (animasyon && mi.importAnimation && (mi.clipAnimations.Length == 0 || mi.clipAnimations[0].keepOriginalOrientation))
         {
             var kl = mi.defaultClipAnimations;
             foreach (var k in kl)
@@ -22,7 +22,7 @@ public static class AnimasyonKur
                 k.name = k.name.Replace("Rig|Rig|", "").Replace("Rig|", "");
                 k.loopTime = k.name.EndsWith("_Loop");
                 k.lockRootRotation = true; k.lockRootHeightY = true; k.lockRootPositionXZ = true;
-                k.keepOriginalOrientation = true; k.keepOriginalPositionY = true; k.keepOriginalPositionXZ = true;
+                k.keepOriginalOrientation = false;   // kök dönüşü gövde yönelimine göre (yürüme/koşu kliplerinde ileri = karakterin önü) k.keepOriginalPositionY = true; k.keepOriginalPositionXZ = true;
             }
             mi.clipAnimations = kl; degisti = true;
         }

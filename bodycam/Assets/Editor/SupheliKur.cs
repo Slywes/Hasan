@@ -33,13 +33,17 @@ public static class SupheliKur
         if (op != null && !op.alphaIsTransparency) { op.alphaIsTransparency = true; op.SaveAndReimport(); }
     }
 
-    public static Supheli Kur(Vector3 konum, float yon, Transform hedef)
+    public static Supheli Kur(Vector3 konum, float yon, Transform hedef, string model = "Male_Adult_07", string onek = "m013", bool silahli = true)
     {
         Hazirla();
-        Material govde = Mat("M_Supheli_Govde", "m013_body_color.png", false), bas = Mat("M_Supheli_Bas", "m013_head_color.png", false),
-                 sac = Mat("M_Supheli_Opaklik", "m013_opacity_color.png", true);
-        var fbx = AssetDatabase.LoadAssetAtPath<GameObject>($"{K}/Male_Adult_07/Male_Adult_07.fbx");
-        var g = (GameObject)PrefabUtility.InstantiatePrefab(fbx); g.name = "Supheli";
+        string fbxYol = $"{K}/{model}/{model}.fbx";
+        if (model != "Male_Adult_07") AnimasyonKur.Humanoid(fbxYol, false);
+        var op = (TextureImporter)AssetImporter.GetAtPath($"{K}/{model}/Textures/{onek}_opacity_color.png");
+        if (op != null && !op.alphaIsTransparency) { op.alphaIsTransparency = true; op.SaveAndReimport(); }
+        Material govde = Mat($"M_{model}_Govde", $"{onek}_body_color.png", false, model), bas = Mat($"M_{model}_Bas", $"{onek}_head_color.png", false, model),
+                 sac = Mat($"M_{model}_Opaklik", $"{onek}_opacity_color.png", true, model);
+        var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(fbxYol);
+        var g = (GameObject)PrefabUtility.InstantiatePrefab(fbx); g.name = silahli ? "Supheli" : "Supheli2";
         g.transform.SetPositionAndRotation(konum, Quaternion.Euler(0, yon, 0));
         foreach (var r in g.GetComponentsInChildren<SkinnedMeshRenderer>())
         {
@@ -55,18 +59,18 @@ public static class SupheliKur
         }
         var anim = g.GetComponent<Animation>(); if (anim) Object.DestroyImmediate(anim);
         var an = g.GetComponent<Animator>() ?? g.AddComponent<Animator>();
-        if (an.avatar == null) foreach (var o in AssetDatabase.LoadAllAssetsAtPath(AnimasyonKur.SUP)) if (o is Avatar av) an.avatar = av;
+        if (an.avatar == null) foreach (var o in AssetDatabase.LoadAllAssetsAtPath(fbxYol)) if (o is Avatar av) an.avatar = av;
         an.applyRootMotion = false; an.cullingMode = AnimatorCullingMode.AlwaysAnimate; an.runtimeAnimatorController = null;
         var klip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{K}/m_idle_neutral_01.fbx");
         if (klip == null) foreach (var o in AssetDatabase.LoadAllAssetsAtPath($"{K}/m_idle_neutral_01.fbx")) if (o is AnimationClip c && !c.name.StartsWith("__")) { klip = c; break; }
         Supheli.RagdollKur(g);
         var s = g.AddComponent<Supheli>(); s.bekleme = klip; s.hedef = hedef;
-        var adlar = new[] { "Walk_Loop", "Pistol_Idle_Loop", "Pistol_Aim_Neutral", "Pistol_Shoot", "Hit_Chest", "Idle_Loop", "Jog_Fwd_Loop" };
+        var adlar = new[] { "Walk_Loop", "Pistol_Idle_Loop", "Pistol_Aim_Neutral", "Pistol_Shoot", "Hit_Chest", "Idle_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Crouch_Idle_Loop" };
         s.klipler = System.Array.ConvertAll(adlar, AnimasyonKur.Klip);
         foreach (var (k, ad) in System.Linq.Enumerable.Zip(s.klipler, adlar, (k, ad) => (k, ad))) if (k == null) Debug.LogError("HATA UAL klibi yok " + ad);
         // elindeki tabanca: bizim modellediğimiz tabanca (koyu polimer + metal)
         var tfbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Bodycam/Modeller/Tabanca.fbx");
-        if (tfbx)
+        if (tfbx && silahli)
         {
             var t = (GameObject)PrefabUtility.InstantiatePrefab(tfbx); t.name = "SupheliTabanca";
             var metal = AssetDatabase.LoadAssetAtPath<Material>("Assets/Bodycam/Malzemeler/M_SilahMetal.mat");

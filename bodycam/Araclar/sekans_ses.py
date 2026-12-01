@@ -109,6 +109,19 @@ def dusme():
     return yanki(s, 0.9, 0.4)
 
 
+def kapi_sesi():
+    """Eski ahşap kapı: menteşe gıcırtısı (perdesi kayan rezonans) + kasaya çarpma."""
+    n = int(1.4 * SR); t = np.arange(n) / SR
+    perde = 380 + 260 * np.sin(np.pi * np.clip(t / 0.9, 0, 1)) + 40 * np.sin(2 * np.pi * 7 * t)
+    gicir = signal.sawtooth(2 * np.pi * np.cumsum(perde) / SR, 0.3) * np.clip(t / 0.05, 0, 1) * np.clip((0.95 - t) / 0.2, 0, 1)
+    gicir = bant(gicir, 500, 3500) * 0.18 * (1 + 0.5 * np.sin(2 * np.pi * 23 * t))
+    itme = alcak(gurultu(int(0.2 * SR)), 300) * zarf(int(0.2 * SR), 0.003, 0.05) * 1.4
+    s = gicir.copy(); s[:len(itme)] += itme
+    carp = (alcak(gurultu(int(0.3 * SR)), 500) * zarf(int(0.3 * SR), 0.002, 0.06) * 1.2)
+    i = int(0.92 * SR); s[i:i + len(carp)] += carp[: n - i]
+    return yanki(s, 1.0, 0.5)
+
+
 def kovan(gecikme):
     n = int(0.9 * SR); tt = np.arange(n) / SR; s = np.zeros(n)
     for k in range(rng.integers(2, 4)):
@@ -200,7 +213,7 @@ def merkez(ad):
     return np.concatenate([bip, np.zeros(int(0.05 * SR)), x, kap])
 
 
-REPLIKLER = [(1.2, "konus", "telsiz_giris"), (23.35, "bagir", "bagir_polis"), (27.0, "konus", "telsiz_ates"),
+REPLIKLER = [(1.2, "konus", "telsiz_giris"), (23.35, "bagir", "bagir_polis"), (26.95, "bagir", "bagir_dur"), (28.7, "konus", "telsiz_ates"),
              (32.2, "bagir", "bagir_kipirdama"), (34.3, "konus", "telsiz_ambulans"), (37.8, "merkez", "merkez_cevap")]
 
 
@@ -233,6 +246,12 @@ def main():
             ekle(iz, zt + rng.uniform(0.45, 0.6), kovan(0), 0.8)
         elif tur == "supheli_ates":
             ekle(iz, zt, uzak_atis(), 0.9); atis_zamanlari.append(zt)
+        elif tur == "kapi":
+            ekle(iz, zt, kapi_sesi(), 0.8)
+        elif tur == "uzak_adim":
+            mes = float(p[2]) if len(p) > 2 else 8.0
+            a = adim("beton", 2.2); a = yanki(alcak(a, 2500), 0.8, 0.8)
+            ekle(iz, zt, a, 1.6 / max(mes, 1.5))
         elif tur == "vurus":
             ekle(iz, zt, dusme(), 0.9)
         elif tur == "sarjor_tam":
