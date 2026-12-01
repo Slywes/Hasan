@@ -11,9 +11,9 @@ else: bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 if args.blend and args.clay:
     km = bpy.data.materials.new("Kil"); kb = next(n for n in km.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    kb.inputs["Base Color"].default_value = (0.42, 0.40, 0.38, 1); kb.inputs["Roughness"].default_value = 0.6
+    kb.inputs["Base Color"].default_value = (0.36, 0.34, 0.32, 1); kb.inputs["Roughness"].default_value = 0.6
     for o in sc.objects:
-        if o.type == "MESH" and not o.name.startswith(("Kornea", "Goz")):
+        if o.type == "MESH" and not o.name.startswith(("Kornea", "Goz")) and not (o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith("Kil_Detay")):
             o.data.materials.clear(); o.data.materials.append(km)
             for p in o.data.polygons: p.use_smooth = True
             if args.subd: m = o.modifiers.new("SubD", "SUBSURF"); m.levels = m.render_levels = args.subd
@@ -46,7 +46,7 @@ if _os.environ.get("ISIK") == "portre":       # Rembrandt: ana ışık 45° yan 
         L = bpy.data.lights.new(name, "AREA"); L.energy = energy; L.size = size
         o = bpy.data.objects.new(name, L); sc.collection.objects.link(o); o.location = loc
         o.rotation_euler = (Vector((0, -0.05, _hz)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-    light2("Ana", (-0.9, -0.9, _hz + 0.9), 120, 0.6); light2("Dolgu", (1.2, -1.0, _hz), 12, 1.5); light2("Kenar", (0.7, 0.9, _hz + 0.5), 80, 0.4)
+    light2("Ana", (-0.9, -0.9, _hz + 0.9), 85, 0.5); light2("Dolgu", (1.2, -1.0, _hz), 12, 1.5); light2("Kenar", (0.7, 0.9, _hz + 0.5), 80, 0.4)
     bg.inputs[1].default_value = 0.15
 else:
   light("Ana", (-2.0, -3.0, 3.0), 500, 2.0);   light("Dolgu", (3.0, -2.0, 1.5), 120, 3.0); light("Arka", (0.5, 3.0, 2.8), 400, 1.5)
@@ -58,7 +58,7 @@ def shot(name, az, el, target, dist, lens):
     cam.rotation_euler = (t - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.render.filepath = os.path.join(args.out, name + ".png"); bpy.ops.render.render(write_still=True)
 V = {"on": (0, 2, (0, 0, 0.93), 4.6, 50), "yan": (90, 2, (0, 0, 0.93), 4.6, 50), "ucdort": (35, 8, (0, 0, 0.93), 4.6, 50),
-     "yuz": (30, 3, (0, -0.02, 1.70), 1.0, 85), "yuz_on": (0, 0, (0, -0.02, 1.70), 1.0, 85), "yuz_yan": (90, 0, (0, -0.02, 1.70), 1.0, 85)}
+     "yuz": (30, 3, (0, -0.02, 1.70), 1.0, 85), "yuz_on": (0, 0, (0, -0.02, 1.70), 1.0, 85), "yuz_yan": (90, 0, (0, -0.02, 1.70), 1.0, 85), "yakin": (28, 4, (0, -0.03, 1.70), 0.55, 85), "yakin_on": (0, 2, (0, -0.03, 1.70), 0.55, 85)}
 import os as _o
 HZ = float(_o.environ.get("BAS_Z", "1.70"))
 for k in args.views.split(","):
