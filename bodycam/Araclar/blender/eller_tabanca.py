@@ -196,15 +196,19 @@ def cerceve(ax, fw):
     z = ax.normalized(); x = (fw - fw.dot(z) * z).normalized(); y = z.cross(x)
     return Matrix((x, y, z)).transposed()
 hedef_ax = GRIP_AX.normalized(); hedef_fw = Vector((1, 0, 0)) - Vector((1, 0, 0)).dot(hedef_ax) * hedef_ax
-Fh = cerceve(axR, fwR); Fg = cerceve(hedef_ax, hedef_fw)
+Fh = cerceve(axR, fwR)
+# kollar V şeklinde birleşsin: sağ elin ileri yönü sola (+Y), sol elinki sağa (-Y) 22° döner (kabza ekseni etrafında)
+FgR = cerceve(hedef_ax, Matrix.Rotation(math.radians(-22), 3, hedef_ax) @ hedef_fw)
+FgL = cerceve(hedef_ax, Matrix.Rotation(math.radians(-6), 3, hedef_ax) @ hedef_fw)
+Fg = FgR
 Rot = (Fg @ Fh.inverted()).to_4x4()
 T = Matrix.Translation(GRIP_C) @ Rot @ Matrix.Translation(-cR)
 elR.matrix_world = T @ elR.matrix_world
 # sol el: aynı kabza eksenine hizala, sağ parmakların önüne (–Y tarafı? avuç sağ elin parmaklarına bakar) ve biraz aşağı
 cL, axL, fwL = KAV["L"]
 FhL = cerceve(axL, fwL)
-RotL = (Fg @ FhL.inverted()).to_4x4()
-sol_konum = GRIP_C + Vector((0.008, 0.038, -0.006))
+RotL = (FgL @ FhL.inverted()).to_4x4()
+sol_konum = GRIP_C + Vector((0.004, 0.032, -0.010))
 TL = Matrix.Translation(sol_konum) @ RotL @ Matrix.Translation(-(cL + nL * 0.012))
 elL.matrix_world = TL @ elL.matrix_world
 for o in (elR, elL):

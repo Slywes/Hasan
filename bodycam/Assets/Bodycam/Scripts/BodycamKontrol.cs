@@ -18,6 +18,8 @@ public class BodycamKontrol : MonoBehaviour
     public float adimBoyu = 0.72f, dikeySallanti = 0.028f, yanSallanti = 0.022f, yuvarlanma = 1.6f;
 
     public Transform kamera;
+    public float AdimFazi => adimFazi;
+    public float Hareket { get; private set; }
     CharacterController cc;
     float egim, dikeyHiz, adimFazi, comelOran;
     Vector3 sarsinti, sarsintiHiz;
@@ -63,7 +65,7 @@ public class BodycamKontrol : MonoBehaviour
         // adım ritmi
         float yatayHiz = new Vector3(cc.velocity.x, 0, cc.velocity.z).magnitude;
         adimFazi += yatayHiz / adimBoyu * Mathf.PI * dt;
-        float hareket = Mathf.Clamp01(yatayHiz / yuruyus);
+        float hareket = Mathf.Clamp01(yatayHiz / yuruyus); Hareket = hareket;
         float kosuEk = Mathf.Clamp01((yatayHiz - yuruyus) / (kosu - yuruyus));
         comelOran = Mathf.MoveTowards(comelOran, comel ? 1 : 0, dt * 3f);
 

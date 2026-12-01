@@ -266,12 +266,96 @@ public static class AtolyeKurucu
         var kontrol = oyuncu.AddComponent<BodycamKontrol>(); kontrol.kamera = kamGo.transform;
         kamGo.transform.localPosition = kontrol.gogusKonumu; kamGo.transform.localRotation = Quaternion.Euler(kontrol.gogusEgimi, 0, 0);
         oyuncu.AddComponent<BodycamArayuz>();
+        GorusModeliKur(oyuncu, kamGo.transform, kontrol);
         var profil = AssetDatabase.LoadAssetAtPath<VolumeProfile>($"{KOK}/Settings/BodycamProfil.asset");
         var hacim = new GameObject("BodycamHacim").AddComponent<Volume>(); hacim.isGlobal = true; hacim.sharedProfile = profil;
 
         Directory.CreateDirectory($"{KOK}/Scenes");
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), $"{KOK}/Scenes/Atolye.unity");
         Debug.Log("TAMAM atölye kuruldu");
+    }
+
+    // ---------------- görüş modeli (eller + tabanca) ----------------
+    static Texture2D Yildiz(string ad, int boy, bool delik)
+    {
+        string yol = $"{KOK}/Dokular/_uretilen_{ad}.png";
+        var tx = new Texture2D(boy, boy, TextureFormat.RGBA32, false);
+        var rnd = new System.Random(7);
+        float[] kol = new float[9]; for (int i = 0; i < kol.Length; i++) kol[i] = 0.55f + 0.45f * (float)rnd.NextDouble();
+        for (int y = 0; y < boy; y++) for (int x = 0; x < boy; x++)
+        {
+            float u = (x + 0.5f) / boy * 2 - 1, v = (y + 0.5f) / boy * 2 - 1, r = Mathf.Sqrt(u * u + v * v), a = Mathf.Atan2(v, u);
+            float al;
+            if (delik) al = Mathf.Clamp01((0.55f - r) * 6f) * (0.7f + 0.3f * Mathf.PerlinNoise(x * 0.3f, y * 0.3f));
+            else { float k = kol[(int)((a + Mathf.PI) / (2 * Mathf.PI) * kol.Length) % kol.Length]; al = Mathf.Clamp01(1 - r / k) * Mathf.Pow(Mathf.Abs(Mathf.Cos(a * 4.5f)), 0.6f) + Mathf.Clamp01(1 - r * 3.2f); al = Mathf.Clamp01(al); }
+            tx.SetPixel(x, y, delik ? new Color(0.03f, 0.028f, 0.025f, al) : new Color(1f, 0.85f + 0.15f * (1 - r), 0.6f + 0.4f * (1 - r), al));
+        }
+        tx.Apply(); File.WriteAllBytes(yol, tx.EncodeToPNG()); AssetDatabase.ImportAsset(yol);
+        var imp = (TextureImporter)AssetImporter.GetAtPath(yol); imp.alphaIsTransparency = true; imp.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(yol);
+    }
+
+    static void GorusModeliKur(GameObject oyuncu, Transform kam, BodycamKontrol kontrol)
+    {
+        M["M_SilahMetal"] = Malzemeler.Esya("M_SilahMetal", "metal_plate", 0.25f, new Color(0.11f, 0.11f, 0.12f), 1f, 0.1f);
+        M["M_SilahPolimer"] = Malzemeler.Esya("M_SilahPolimer", "concrete_floor_worn_001", 0.06f, new Color(0.07f, 0.07f, 0.075f), 0f, 0.05f);
+        M["M_Eldiven"] = Malzemeler.Esya("M_Eldiven", "denim_fabric", 0.08f, new Color(0.10f, 0.10f, 0.11f), 0f, 0.1f);
+        M["M_CeketKolu"] = Malzemeler.Esya("M_CeketKolu", "denim_fabric", 0.12f, new Color(0.20f, 0.23f, 0.27f), 0f, 0.05f);
+        M["M_Pirinc"] = Malzemeler.Esya("M_Pirinc", "metal_plate", 0.1f, new Color(0.85f, 0.62f, 0.32f), 1f, 0f);
+        var gm = new GameObject("GorusModeli").transform; gm.SetParent(kam, false);
+        var dz = new GameObject("Duzeltme").transform; dz.SetParent(gm, false);
+        foreach (var ad in new[] { "Tabanca", "Eller" })
+        {
+            var fbx = AssetDatabase.LoadAssetAtPath<GameObject>($"{KOK}/Modeller/{ad}.fbx");
+            var g = (GameObject)PrefabUtility.InstantiatePrefab(fbx); g.transform.SetParent(dz, false);
+            foreach (var r in g.GetComponentsInChildren<Renderer>())
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) { string n = mats[i] != null ? mats[i].name.Split(' ')[0] : ""; if (M.TryGetValue(n, out var y)) mats[i] = y; }
+                r.sharedMaterials = mats; r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+        }
+        // kovan şablonu (gizli)
+        var kfbx = AssetDatabase.LoadAssetAtPath<GameObject>($"{KOK}/Modeller/Kovan.fbx");
+        var kovan = (GameObject)PrefabUtility.InstantiatePrefab(kfbx); kovan.name = "KovanSablon"; kovan.SetActive(false);
+        foreach (var r in kovan.GetComponentsInChildren<Renderer>()) r.sharedMaterial = M["M_Pirinc"];
+        kovan.AddComponent<CapsuleCollider>().radius = 0.005f;
+        var s = oyuncu.AddComponent<SilahKontrol>(); s.govdeKontrol = kontrol; s.kovanOrnegi = kovan;
+        s.Kur(dz);
+        var alevM = new Material(Shader.Find("HDRP/Unlit")); alevM.name = "M_NamluAlevi";
+        var yt = Yildiz("alev", 128, false);
+        alevM.SetTexture("_UnlitColorMap", yt); alevM.SetColor("_UnlitColor", Color.white);
+        alevM.SetFloat("_AlphaCutoffEnable", 1f); alevM.SetFloat("_AlphaCutoff", 0.25f);
+        alevM.SetTexture("_EmissiveColorMap", yt); alevM.SetColor("_EmissiveColor", new Color(1f, 0.75f, 0.45f) * 4000f);
+        HDMaterial.ValidateMaterial(alevM); AssetDatabase.CreateAsset(alevM, $"{KOK}/Malzemeler/M_NamluAlevi.mat"); s.AlevMalzemesi(alevM);
+        var izM = new Material(Shader.Find("HDRP/Lit")); izM.name = "M_MermiIzi";
+        izM.SetTexture("_BaseColorMap", Yildiz("iz", 64, true)); izM.SetFloat("_AlphaCutoffEnable", 1f); izM.SetFloat("_AlphaCutoff", 0.3f);
+        HDMaterial.ValidateMaterial(izM); AssetDatabase.CreateAsset(izM, $"{KOK}/Malzemeler/M_MermiIzi.mat"); s.mermiIziMalzeme = izM;
+    }
+
+    public static void SilahGoruntule()
+    {
+        Kur();
+        var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
+        var hacim = Object.FindFirstObjectByType<Volume>();
+        if (hacim.sharedProfile.TryGet<Exposure>(out var poz)) poz.adaptationMode.Override(AdaptationMode.Fixed);
+        var ay = oyuncu.GetComponent<BodycamArayuz>(); ay.enabled = false; ay.enabled = true;
+        var s = oyuncu.GetComponent<SilahKontrol>();
+        void An(string ad, SilahKontrol.Durum d, float t, float tepme = 0, float aci = 0, bool bos = false, bool kilit = false)
+        {
+            s.TestSifirla(); if (tepme > 0) s.TestTepme(tepme, aci);
+            s.Poz(d, t, kilit, bos);
+            Cek(oyuncu, kam, new Vector3(-0.15f, 0f, 1.2f), 4, 4, ad, false);
+        }
+        An("silah_1_bekleme", SilahKontrol.Durum.Bosta, 0);
+        An("silah_2_ates_alev", SilahKontrol.Durum.Ates, 0.015f, 0.6f, 40f);
+        An("silah_3_surgu_geride", SilahKontrol.Durum.Ates, 0.03f, 1.0f, 70f);
+        An("silah_4_sarjor_dusuyor", SilahKontrol.Durum.Sarjor, 0.40f, 0, 0, true);
+        An("silah_5_sol_el_kemerde", SilahKontrol.Durum.Sarjor, 0.85f, 0, 0, true);
+        An("silah_6_sarjor_giriyor", SilahKontrol.Durum.Sarjor, 1.25f, 0, 0, true);
+        An("silah_7_surgu_cekiliyor", SilahKontrol.Durum.Sarjor, 1.64f, 0, 0, true);
+        An("silah_8_bos_kilitli", SilahKontrol.Durum.Bosta, 0, 0, 0, false, true);
+        Debug.Log("TAMAM silah görüntüleri");
     }
 
     public static void KurVeGoruntule()
@@ -290,7 +374,7 @@ public static class AtolyeKurucu
         Debug.Log("TAMAM atölye görüntüleri");
     }
 
-    static void Cek(GameObject oyuncu, Camera kam, Vector3 konum, float yon, float egim, string ad)
+    static void Cek(GameObject oyuncu, Camera kam, Vector3 konum, float yon, float egim, string ad, bool _ = true)
     {
         oyuncu.transform.position = konum; oyuncu.transform.rotation = Quaternion.Euler(0, yon, 0);
         var k = oyuncu.GetComponent<BodycamKontrol>();
