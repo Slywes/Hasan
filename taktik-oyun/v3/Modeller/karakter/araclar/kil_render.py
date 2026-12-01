@@ -3,12 +3,26 @@ blender -b -P kil_render.py -- --obj x.obj --out klasor [--samples 24] [--res 90
 import bpy, sys, math, argparse, os
 from mathutils import Vector
 a = argparse.ArgumentParser(); a.add_argument("--obj"); a.add_argument("--out"); a.add_argument("--samples", type=int, default=24); a.add_argument("--res", type=int, default=900)
-a.add_argument("--blend", default=None)
+a.add_argument("--blend", default=None); a.add_argument("--clay", action="store_true"); a.add_argument("--subd", type=int, default=0); a.add_argument("--views", default="on,yan,ucdort,yuz,yuz_on")
 args = a.parse_args(sys.argv[sys.argv.index("--") + 1:])
 os.makedirs(args.out, exist_ok=True)
 if args.blend: bpy.ops.wm.open_mainfile(filepath=args.blend)
 else: bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
+if args.blend and args.clay:
+    km = bpy.data.materials.new("Kil"); kb = next(n for n in km.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    kb.inputs["Base Color"].default_value = (0.42, 0.40, 0.38, 1); kb.inputs["Roughness"].default_value = 0.6
+    for o in sc.objects:
+        if o.type == "MESH":
+            o.data.materials.clear(); o.data.materials.append(km)
+            for p in o.data.polygons: p.use_smooth = True
+            if args.subd: m = o.modifiers.new("SubD", "SUBSURF"); m.levels = m.render_levels = args.subd
+import numpy as _np
+_dg = bpy.context.evaluated_depsgraph_get(); _zs = []
+for o in sc.objects:
+    if o.type == "MESH":
+        e = o.evaluated_get(_dg); m = e.to_mesh(); c = _np.empty(len(m.vertices) * 3); m.vertices.foreach_get("co", c); c = c.reshape(-1, 3) @ _np.array(o.matrix_world)[:3, :3].T + _np.array(o.matrix_world)[:3, 3]
+        print("OLCU", o.name, "z", round(c[:, 2].min(), 3), round(c[:, 2].max(), 3), "x", round(c[:, 0].min(), 3), round(c[:, 0].max(), 3), "y", round(c[:, 1].min(), 3), round(c[:, 1].max(), 3)); e.to_mesh_clear()
 if args.obj:
     bpy.ops.wm.obj_import(filepath=args.obj, forward_axis='Y', up_axis='Z')
     for o in bpy.context.selected_objects:
@@ -25,7 +39,7 @@ def light(name, loc, energy, size):
     L = bpy.data.lights.new(name, "AREA"); L.energy = energy; L.size = size
     o = bpy.data.objects.new(name, L); sc.collection.objects.link(o); o.location = loc
     o.rotation_euler = (Vector((0, 0, 1.2)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-light("Ana", (-2.0, -3.0, 3.0), 900, 2.0); light("Dolgu", (3.0, -2.0, 1.5), 250, 3.0); light("Arka", (0.5, 3.0, 2.8), 600, 1.5)
+light("Ana", (-2.0, -3.0, 3.0), 500, 2.0); light("Dolgu", (3.0, -2.0, 1.5), 120, 3.0); light("Arka", (0.5, 3.0, 2.8), 400, 1.5)
 cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")); sc.collection.objects.link(cam); sc.camera = cam
 def shot(name, az, el, target, dist, lens):
     cam.data.lens = lens
@@ -33,9 +47,12 @@ def shot(name, az, el, target, dist, lens):
     cam.location = t + Vector((math.sin(azr) * math.cos(elr), -math.cos(azr) * math.cos(elr), math.sin(elr))) * dist
     cam.rotation_euler = (t - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.render.filepath = os.path.join(args.out, name + ".png"); bpy.ops.render.render(write_still=True)
-shot("on", 0, 2, (0, 0, 0.93), 6.2, 50)
-shot("yan", 90, 2, (0, 0, 0.93), 6.2, 50)
-shot("ucdort", 35, 8, (0, 0, 0.93), 6.2, 50)
-shot("yuz", 25, 3, (0, -0.02, 1.70), 1.1, 85)
-shot("yuz_on", 0, 0, (0, -0.02, 1.70), 1.1, 85)
+V = {"on": (0, 2, (0, 0, 0.93), 4.6, 50), "yan": (90, 2, (0, 0, 0.93), 4.6, 50), "ucdort": (35, 8, (0, 0, 0.93), 4.6, 50),
+     "yuz": (30, 3, (0, -0.02, 1.70), 1.0, 85), "yuz_on": (0, 0, (0, -0.02, 1.70), 1.0, 85), "yuz_yan": (90, 0, (0, -0.02, 1.70), 1.0, 85)}
+import os as _o
+HZ = float(_o.environ.get("BAS_Z", "1.70"))
+for k in args.views.split(","):
+    az, el, tg, d, ln = V[k]
+    if k.startswith("yuz"): tg = (tg[0], tg[1], HZ)
+    shot(k, az, el, tg, d, ln)
 print("TAMAM")
