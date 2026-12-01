@@ -3,3 +3,15 @@
 - endustriyel_paket: "Industrial Asset Pack" by vmatthew, CC BY 4.0, https://sketchfab.com/3d-models/0edba07309ef4ff98e5bb4d0b858952c
 - askili_kiyafetler: "Hangers Pack tank top tshirt men long sleeve t-s" by kopofx, CC BY 4.0, https://sketchfab.com/3d-models/e7a03de4e430450697f06884e40b927c
 - askilik: "Wardrobe Rack" by Khoa Nguyen, CC BY 4.0, https://sketchfab.com/3d-models/6cf5500314b34485b88e72d9a53b4855
+- eski_ahsap_kapi: "Wood Door Old 3D Scan" by grafi, CC BY 4.0, https://sketchfab.com/3d-models/f66689cc6b884820beae3eb37b2b016c
+- eski_kagit_koliler: "Old Paper & Cardboard Boxes" by TooManyDemons, CC BY 4.0, https://sketchfab.com/3d-models/72a4804f8a4d4de18e59abb60b81c54f
+- cop_yigini_tarama: "Trash / Garbage 002 3D Scan" by Alben Tan, CC BY 4.0, https://sketchfab.com/3d-models/bf25a01bf66b4e2bbf2772397a67c588
+- eski_yatak: "Old Mattress" by Quentin.Fontanel, CC BY 4.0, https://sketchfab.com/3d-models/f8bca903fda348568e18adc33884103d
+- eski_kanepe: "Old Couch v2" by alitural, CC BY 4.0, https://sketchfab.com/3d-models/74720069b90d4334ab6517d9c67c8077
+- eski_deri_ofis_koltugu: "Worn Leather Office Chair" by FordVFX, CC BY 4.0, https://sketchfab.com/3d-models/003b00c7cdd348888296b85c40275a50
+- masa_vantilatoru: "Retro-style Desk Fan" by futaba@blender, CC BY 4.0, https://sketchfab.com/3d-models/79bb384f2ed545a5ae8c2b9cfa06cd8f
+- eski_sigorta_kutusu: "Freebie - Game Art: Vintage Fuse Box" by Alex Filip, CC BY 4.0, https://sketchfab.com/3d-models/4109ae3e180d4ed8b3427fe6a97d58b6
+- pasli_yangin_tupu: "Fire Extinguisher Old Rusty 3D Scan" by grafi, CC BY 4.0, https://sketchfab.com/3d-models/70a4fdec06c64372ba3a96ae49257ce1
+- cop_poselleri: "Trash bags" by Bohdan Lvov, CC BY 4.0, https://sketchfab.com/3d-models/cd134204748b4e28a9e3494638cc595f
+- beton_moloz: "Set of 4 Concrete rubble chunks" by matousekfoto, CC BY 4.0, https://sketchfab.com/3d-models/0d654a6e33624665ad20c5191f5d9d95
+- insaat_paleti_tarama: "Construction Pallet - Photoscan (Optimized)" by Coozy, CC BY 4.0, https://sketchfab.com/3d-models/ee1dc525a33d499bbad75c4e110050cd
