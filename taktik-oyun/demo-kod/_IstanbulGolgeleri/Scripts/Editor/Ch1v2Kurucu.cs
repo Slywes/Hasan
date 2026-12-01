@@ -99,7 +99,7 @@ namespace IstanbulGolgeleri.EditorTools
 
                 if (AssetDatabase.IsValidFolder(Out)) AssetDatabase.DeleteAsset(Out);
                 AssetDatabase.CreateFolder(Dir, "Uretilen"); AssetDatabase.CreateFolder(Out, "Malzemeler");
-                T.EnsureFolder(T.Root, "Scenes");
+                T.EnsureFolder(T.Root, "Scenes"); T.EnsureFolder(T.Root, "Materials");     // T.Mat (lağım ağzı, küfe, çıkış işareti) buraya yazar
 
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 Lighting();

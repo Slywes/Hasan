@@ -658,11 +658,12 @@ namespace IstanbulGolgeleri.EditorTools
         internal static Material Mat(string key, Color color)
         {
             Material m;
-            if (mats.TryGetValue(key, out m)) return m;
+            if (mats.TryGetValue(key, out m) && m != null) return m;     // silinmiş varlık önbellekte kalmasın
             string path = Root + "/Materials/" + key + ".mat";
             m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null)
             {
+                EnsureFolder(Root, "Materials");                            // klasör yoksa CreateAsset başarısız olur
                 Shader s = Shader.Find("Universal Render Pipeline/Lit");
                 if (s == null) s = Shader.Find("Standard");
                 m = new Material(s);
