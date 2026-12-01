@@ -81,7 +81,7 @@ def eye_material():
     side = N(nt, "ShaderNodeMapRange"); side.inputs["From Min"].default_value = RI * 1.3; side.inputs["From Max"].default_value = R * 0.95
     L(r.outputs["Value"], side.inputs["Value"])
     vm = N(nt, "ShaderNodeMath", operation="MULTIPLY"); L(vr.outputs["Color"], vm.inputs[0]); L(side.outputs["Result"], vm.inputs[1])
-    scl = N(nt, "ShaderNodeMix", data_type="RGBA"); I(scl, "A").default_value = (0.78, 0.74, 0.68, 1); I(scl, "B").default_value = (0.55, 0.12, 0.08, 1)
+    scl = N(nt, "ShaderNodeMix", data_type="RGBA"); I(scl, "A").default_value = (0.60, 0.53, 0.46, 1); I(scl, "B").default_value = (0.55, 0.12, 0.08, 1)
     L(vm.outputs[0], I(scl, "Factor"))
     # iris maskesi (yarıçap < RI ve önde)
     im = N(nt, "ShaderNodeMath", operation="LESS_THAN"); im.inputs[1].default_value = RI * 1.02; L(r.outputs["Value"], im.inputs[0])

@@ -60,16 +60,16 @@ nt = m.node_tree; nt.nodes.clear(); L = nt.links.new
 out = N(nt, "ShaderNodeOutputMaterial"); bs = N(nt, "ShaderNodeBsdfPrincipled")
 attr = {k: N(nt, "ShaderNodeAttribute", attribute_name=k).outputs["Fac"] for k in ("kizil", "sari", "mavi", "morkahve", "dudak", "gozenek")}
 tc = N(nt, "ShaderNodeTexCoord")
-base = N(nt, "ShaderNodeRGB"); base.outputs[0].default_value = (0.36, 0.20, 0.135, 1)        # açık buğday ten (doğrusal)
+base = N(nt, "ShaderNodeRGB"); base.outputs[0].default_value = (0.27, 0.135, 0.080, 1)        # açık buğday ten (doğrusal)
 # düşük frekanslı lekelenme (iki ölçek) ve çok ince kılcal damar
 blot = N(nt, "ShaderNodeTexNoise"); blot.inputs["Scale"].default_value = 60.0; blot.inputs["Detail"].default_value = 4.0; L(tc.outputs["Object"], blot.inputs["Vector"])
 blot2 = N(nt, "ShaderNodeTexNoise"); blot2.inputs["Scale"].default_value = 260.0; blot2.inputs["Detail"].default_value = 2.0; L(tc.outputs["Object"], blot2.inputs["Vector"])
 c = base.outputs[0]
-c = mixc(nt, L, c, (0.30, 0.215, 0.12, 1), attr["sari"], fac_scale=0.6)                     # alın: sarımsı
-c = mixc(nt, L, c, (0.42, 0.13, 0.10, 1), attr["kizil"], fac_scale=0.55)                    # kızarıklık
-c = mixc(nt, L, c, (0.20, 0.155, 0.13, 1), attr["mavi"], fac_scale=0.55)                    # sakal gölgesi (mavimsi gri)
-c = mixc(nt, L, c, (0.22, 0.12, 0.11, 1), attr["morkahve"], fac_scale=0.55)                 # göz çukuru
-c = mixc(nt, L, c, (0.40, 0.11, 0.10, 1), attr["dudak"], fac_scale=0.85)                    # dudak
+c = mixc(nt, L, c, (0.27, 0.17, 0.08, 1), attr["sari"], fac_scale=0.7)                     # alın: sarımsı
+c = mixc(nt, L, c, (0.33, 0.075, 0.055, 1), attr["kizil"], fac_scale=0.75)                    # kızarıklık
+c = mixc(nt, L, c, (0.105, 0.085, 0.080, 1), attr["mavi"], fac_scale=0.70)                    # sakal gölgesi (mavimsi gri)
+c = mixc(nt, L, c, (0.14, 0.065, 0.060, 1), attr["morkahve"], fac_scale=0.65)                 # göz çukuru
+c = mixc(nt, L, c, (0.24, 0.075, 0.060, 1), attr["dudak"], fac_scale=0.85)                    # dudak
 bl = N(nt, "ShaderNodeMapRange"); bl.inputs["From Min"].default_value = 0.35; bl.inputs["From Max"].default_value = 0.7; L(blot.outputs["Fac"], bl.inputs["Value"])
 c = mixc(nt, L, c, (0.40, 0.17, 0.12, 1), bl.outputs["Result"], fac_scale=0.18)             # kırmızımsı lekeler
 bl2 = N(nt, "ShaderNodeMapRange"); bl2.inputs["From Min"].default_value = 0.55; bl2.inputs["From Max"].default_value = 0.8; L(blot2.outputs["Fac"], bl2.inputs["Value"])
@@ -89,17 +89,17 @@ L(O(cm, "Result"), bs.inputs["Base Color"])
 rough = N(nt, "ShaderNodeMath", operation="MULTIPLY_ADD"); rough.inputs[1].default_value = -0.14; rough.inputs[2].default_value = 0.50
 oil = N(nt, "ShaderNodeMath", operation="MAXIMUM"); L(attr["sari"], oil.inputs[0]); L(attr["kizil"], oil.inputs[1])
 L(oil.outputs[0], rough.inputs[0])
-rl = N(nt, "ShaderNodeMix", data_type="FLOAT"); L(attr["dudak"], I(rl, "Factor")); L(rough.outputs[0], I(rl, "A")); I(rl, "B").default_value = 0.38
+rl = N(nt, "ShaderNodeMix", data_type="FLOAT"); L(attr["dudak"], I(rl, "Factor")); L(rough.outputs[0], I(rl, "A")); I(rl, "B").default_value = 0.50
 rg = N(nt, "ShaderNodeMath", operation="MULTIPLY_ADD"); rg.inputs[1].default_value = -0.12   # oluk dibi (h<0) → daha pürüzlü
 L(h, rg.inputs[0]); L(O(rl, "Result"), rg.inputs[2])
 L(rg.outputs[0], bs.inputs["Roughness"])
 bs.inputs["Subsurface Weight"].default_value = 1.0
 bs.subsurface_method = "RANDOM_WALK_SKIN" if "RANDOM_WALK_SKIN" in [e.identifier for e in bs.bl_rna.properties["subsurface_method"].enum_items] else "RANDOM_WALK"
-bs.inputs["Subsurface Radius"].default_value = (1.0, 0.37, 0.19); bs.inputs["Subsurface Scale"].default_value = 0.0035
+bs.inputs["Subsurface Radius"].default_value = (1.0, 0.37, 0.19); bs.inputs["Subsurface Scale"].default_value = 0.0025
 if "Subsurface Anisotropy" in bs.inputs: bs.inputs["Subsurface Anisotropy"].default_value = 0.8
 bs.inputs["IOR"].default_value = 1.4
 bs.inputs["Coat Weight"].default_value = 0.08; bs.inputs["Coat Roughness"].default_value = 0.35
-b = cilt.bump(nt, L, 0.75, 0.00016); L(b.outputs["Normal"], bs.inputs["Normal"])
+b = cilt.bump(nt, L, 1.0, 0.00018); L(b.outputs["Normal"], bs.inputs["Normal"])
 L(bs.outputs[0], out.inputs[0])
 for o in (head, body):
     o.data.materials.clear(); o.data.materials.append(m)
