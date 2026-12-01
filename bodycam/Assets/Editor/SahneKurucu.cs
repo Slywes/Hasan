@@ -74,16 +74,19 @@ public static class SahneKurucu
         ShaderUtil.allowAsyncCompilation = false;
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         var kok = new GameObject("Mekan").transform;
-        var beton = Mat("Beton", new Color(0.42f, 0.41f, 0.39f), 0.85f);
-        var siva = Mat("Siva", new Color(0.55f, 0.53f, 0.49f), 0.9f);
-        var tavan = Mat("Tavan", new Color(0.6f, 0.6f, 0.58f), 0.9f);
-        var tahta = Mat("Tahta", new Color(0.32f, 0.22f, 0.14f), 0.7f);
-        var metal = Mat("Metal", new Color(0.25f, 0.26f, 0.27f), 0.45f);
+        Malzemeler.DokuAyarla(); AssetDatabase.Refresh();
+        var beton = Malzemeler.Al("concrete_floor_worn_001", 0.45f);
+        var siva = Malzemeler.Al("concrete_wall_006", 0.40f);
+        var tavan = Malzemeler.Al("ceiling_interior", 0.5f);
+        var tahta = Malzemeler.Al("old_planks_02", 0.8f);
+        var metal = Malzemeler.Al("green_metal_rust", 0.9f);
+        var hasar = Malzemeler.Al("damaged_plaster", 0.35f);
+        var karo = Malzemeler.Al("dirty_tiles", 0.8f);
         // koridor: 2,2 m genişlik, 12 m uzunluk, 2,8 m yükseklik (z ekseni boyunca)
         float W = 2.2f, H = 2.8f, L = 12f;
-        Kutu("Zemin_Koridor", new Vector3(0, -0.05f, L / 2), new Vector3(W, 0.1f, L), beton, kok);
+        Kutu("Zemin_Koridor", new Vector3(0, -0.05f, L / 2), new Vector3(W, 0.1f, L), karo, kok);
         Kutu("Tavan_Koridor", new Vector3(0, H + 0.05f, L / 2), new Vector3(W, 0.1f, L), tavan, kok);
-        Kutu("Duvar_Sol", new Vector3(-W / 2 - 0.1f, H / 2, L / 2), new Vector3(0.2f, H, L), siva, kok);
+        Kutu("Duvar_Sol", new Vector3(-W / 2 - 0.1f, H / 2, L / 2), new Vector3(0.2f, H, L), hasar, kok);
         Kutu("Duvar_Sag_A", new Vector3(W / 2 + 0.1f, H / 2, 3.0f), new Vector3(0.2f, H, 6f), siva, kok);
         Kutu("Duvar_Sag_B", new Vector3(W / 2 + 0.1f, H / 2, 9.4f), new Vector3(0.2f, H, 5.2f), siva, kok);
         Kutu("Kapi_Ust", new Vector3(W / 2 + 0.1f, 2.45f, 6.4f), new Vector3(0.2f, 0.7f, 0.8f), siva, kok);
