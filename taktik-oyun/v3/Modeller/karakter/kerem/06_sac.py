@@ -59,8 +59,8 @@ def grow(P, N, comb, length, lift, segs, curl=0.0, jitter=0.25):
     for s in range(1, segs + 1):
         # uca doğru tarama yönüne yatar (+ kıvrım: normale doğru büküm)
         bend = s / segs
-        dd = unit(d * (1 - 0.5 * bend) + t * 0.5 * bend + N * curl * bend)
-        pts[:, s] = pts[:, s - 1] + dd * L[:, None]
+        dd = unit(d * (1 - 0.35 * bend) + t * 0.35 * bend + N * curl * bend)
+        pts[:, s] = pts[:, s - 1] + dd * L[:, None] + N * (0.04 * L)[:, None]   # kavisli kafada deriye gömülmesin
     return pts
 
 
@@ -96,26 +96,26 @@ def hair_mat(name, melanin, red, rough, coat=0.0):
 
 x, y, z = co[:, 0], co[:, 1], co[:, 2]; ax = np.abs(x)
 def g(cx, cz, sx, sz): return np.exp(-0.5 * (((ax - cx) / sx) ** 2 + ((z - cz) / sz) ** 2))
-mat_s = hair_mat("Kil_Sac", 0.92, 0.25, 0.30, 0.05)
+mat_s = hair_mat("Kil_Sac", 0.96, 0.20, 0.28, 0.0)
 mat_k = hair_mat("Kil_Kas", 0.90, 0.25, 0.32)
 mat_b = hair_mat("Kil_Sakal", 0.99, 0.15, 0.40)
 
 # ---------- saç: scalp grubu, alın çizgisi yumuşak ----------
 sig = lambda v, w: 1.0 / (1.0 + np.exp(-v / w))
-z_front = 1.802 + 0.010 * (ax / 0.05) ** 2                       # alın saç çizgisi (şakakta hafif geri)
-t = np.clip((y + 0.060) / 0.050, 0, 1)                            # önden yana geçiş
+z_front = 1.790 + 0.008 * (ax / 0.05) ** 2                       # alın saç çizgisi (şakakta hafif geri)
+t = np.clip((y + 0.045) / 0.035, 0, 1)                            # önden yana geçiş
 zline = (1 - t) * z_front + t * 1.738                             # favori / şakak
 zline = np.where(y > 0.012, 1.700 + 0.02 * np.clip((ax - 0.04) / 0.03, 0, 1), zline)   # ense
 mask_s = sig(z - zline, 0.0022)
 ear = (ax > 0.064) & (y > -0.006) & (y < 0.046) & (z < 1.757)
 mask_s *= ~ear
 mask_s *= sig(y + 0.098, 0.002)                                   # yüzün önüne taşmasın
-P, N = sample(mask_s, 170000)
+P, N = sample(mask_s, 160000)
 comb = np.zeros_like(P); comb[:, 1] = 0.6; comb[:, 2] = -0.5; comb[:, 0] = np.sign(P[:, 0]) * 0.35
-comb[P[:, 1] < -0.04] = (0, -0.2, -0.3)                  # ön saçlar hafif öne-aşağı
-L = 0.0065 * (0.8 + 0.4 * rng.random(len(P)))
-pts = grow(P, N, comb, L, 0.28, 4, curl=0.0, jitter=0.35)
-make("Sac", pts, 0.000045, 0.000018, mat_s)
+comb[:, 1] = 0.85; comb[:, 2] = -0.25                    # hepsi geriye taranmış (kısa asker tıraşı), ayrım çizgisi yok
+L = 0.0085 * (0.75 + 0.5 * rng.random(len(P)))
+pts = grow(P, N, comb, L, 0.45, 4, curl=0.0, jitter=0.45)
+make("Sac", pts, 0.000036, 0.000014, mat_s)
 
 # ---------- kaşlar ----------
 EZ = 1.731
