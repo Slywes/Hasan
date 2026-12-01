@@ -1,0 +1,5 @@
+- juki_dikis_makinesi: "Antique JUKI Sewing Machine - Scaniverse" by 𝕣𝕠𝕔𝕜𝕟𝕣𝕠𝕕𝕖𝕟𝕥, CC BY 4.0, https://sketchfab.com/3d-models/cc676a9424264d99ae77b4d13ae82713
+- palet: "Wooden Box - Pallet. Game Asset" by SergeyLubivui, CC BY 4.0, https://sketchfab.com/3d-models/2a4411c6956f4adeb7877f03436bb742
+- endustriyel_paket: "Industrial Asset Pack" by vmatthew, CC BY 4.0, https://sketchfab.com/3d-models/0edba07309ef4ff98e5bb4d0b858952c
+- askili_kiyafetler: "Hangers Pack tank top tshirt men long sleeve t-s" by kopofx, CC BY 4.0, https://sketchfab.com/3d-models/e7a03de4e430450697f06884e40b927c
+- askilik: "Wardrobe Rack" by Khoa Nguyen, CC BY 4.0, https://sketchfab.com/3d-models/6cf5500314b34485b88e72d9a53b4855
