@@ -44,6 +44,22 @@ for rel, w in targets.items():
     if os.path.exists(p): TargetService.load_target(body, p, weight=w); loaded.append(rel)
     else: missing.append(rel)
 print("hedef yüklendi", len(loaded), "eksik", missing)
+# boyu 1,84 m'ye ölçekle (yardımcı geometri hariç, yalnız "body" grubu)
+import numpy as np
+gi = body.vertex_groups["body"].index
+idx = np.array([v.index for v in body.data.vertices if any(g.group == gi for g in v.groups)])
+bpy.context.view_layer.update()
+_e = body.evaluated_get(bpy.context.evaluated_depsgraph_get()); _m = _e.to_mesh()   # MASK modifier'ı köşe sırasını bozar → anahtar karışımından oku
+kb = body.data.shape_keys.key_blocks; base = np.empty(len(body.data.vertices) * 3); kb[0].data.foreach_get("co", base); base = base.reshape(-1, 3)
+mix = base.copy()
+for b_ in kb[1:]:
+    t = np.empty_like(base.ravel()); b_.data.foreach_get("co", t); mix += (t.reshape(-1, 3) - base) * b_.value
+_e.to_mesh_clear()
+zs = mix[idx, 2]
+k = 1.84 / (max(zs) - min(zs)); body.scale = (k, k, k)
+with bpy.context.temp_override(object=body, active_object=body, selected_objects=[body], selected_editable_objects=[body]):
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+print("ölçek", round(k, 4))
 bpy.context.view_layer.update()
 dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg)
 import numpy as np

@@ -13,7 +13,7 @@ if args.blend and args.clay:
     km = bpy.data.materials.new("Kil"); kb = next(n for n in km.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     kb.inputs["Base Color"].default_value = (0.42, 0.40, 0.38, 1); kb.inputs["Roughness"].default_value = 0.6
     for o in sc.objects:
-        if o.type == "MESH":
+        if o.type == "MESH" and not o.name.startswith(("Kornea", "Goz")):
             o.data.materials.clear(); o.data.materials.append(km)
             for p in o.data.polygons: p.use_smooth = True
             if args.subd: m = o.modifiers.new("SubD", "SUBSURF"); m.levels = m.render_levels = args.subd
@@ -39,7 +39,17 @@ def light(name, loc, energy, size):
     L = bpy.data.lights.new(name, "AREA"); L.energy = energy; L.size = size
     o = bpy.data.objects.new(name, L); sc.collection.objects.link(o); o.location = loc
     o.rotation_euler = (Vector((0, 0, 1.2)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-light("Ana", (-2.0, -3.0, 3.0), 500, 2.0); light("Dolgu", (3.0, -2.0, 1.5), 120, 3.0); light("Arka", (0.5, 3.0, 2.8), 400, 1.5)
+import os as _os
+if _os.environ.get("ISIK") == "portre":       # Rembrandt: ana ışık 45° yan + 40° yukarı, zayıf dolgu, arkadan kenar
+    _hz = float(_os.environ.get("BAS_Z", "1.70"))
+    def light2(name, loc, energy, size):
+        L = bpy.data.lights.new(name, "AREA"); L.energy = energy; L.size = size
+        o = bpy.data.objects.new(name, L); sc.collection.objects.link(o); o.location = loc
+        o.rotation_euler = (Vector((0, -0.05, _hz)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    light2("Ana", (-0.9, -0.9, _hz + 0.9), 120, 0.6); light2("Dolgu", (1.2, -1.0, _hz), 12, 1.5); light2("Kenar", (0.7, 0.9, _hz + 0.5), 80, 0.4)
+    bg.inputs[1].default_value = 0.15
+else:
+  light("Ana", (-2.0, -3.0, 3.0), 500, 2.0);   light("Dolgu", (3.0, -2.0, 1.5), 120, 3.0); light("Arka", (0.5, 3.0, 2.8), 400, 1.5)
 cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")); sc.collection.objects.link(cam); sc.camera = cam
 def shot(name, az, el, target, dist, lens):
     cam.data.lens = lens
