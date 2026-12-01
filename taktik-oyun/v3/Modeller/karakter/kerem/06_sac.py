@@ -98,7 +98,7 @@ x, y, z = co[:, 0], co[:, 1], co[:, 2]; ax = np.abs(x)
 def g(cx, cz, sx, sz): return np.exp(-0.5 * (((ax - cx) / sx) ** 2 + ((z - cz) / sz) ** 2))
 mat_s = hair_mat("Kil_Sac", 0.92, 0.25, 0.30, 0.05)
 mat_k = hair_mat("Kil_Kas", 0.90, 0.25, 0.32)
-mat_b = hair_mat("Kil_Sakal", 0.85, 0.30, 0.35)
+mat_b = hair_mat("Kil_Sakal", 0.97, 0.20, 0.25)
 
 # ---------- saç: scalp grubu, alın çizgisi yumuşak ----------
 sig = lambda v, w: 1.0 / (1.0 + np.exp(-v / w))
@@ -134,13 +134,13 @@ lash_pts = []
 for s in (1, -1):
     eye = bpy.data.objects.get("Goz_" + ("L" if s > 0 else "R"))
     c = np.array(eye.location); R = 0.0125
-    for upper, count, length in ((True, 110, 0.0092), (False, 60, 0.0048)):
+    for upper, count, length in ((True, 130, 0.0110), (False, 70, 0.0055)):
         th = np.linspace(0.12, math.pi - 0.12, count) if upper else np.linspace(math.pi + 0.25, 2 * math.pi - 0.25, count)
         for t_ in th + rng.normal(0, 0.01, count):
             # kapak kenarı: göz küresi yüzeyinde, açıklık konturuna yakın (genişlik 14 mm, yükseklik 5 mm)
             ex = 0.0145 * math.cos(t_); ez = (0.0050 if upper else 0.0042) * math.sin(t_)
             root = c + np.array([s * ex, 0, ez]); dx2 = ex * ex + ez * ez
-            root[1] = c[1] - math.sqrt(max((R + 0.0014) ** 2 - dx2, 0))
+            root[1] = c[1] - math.sqrt(max((R + 0.0026) ** 2 - dx2, 0))
             out_n = unit(root - c)
             up = np.array([0, 0, 1.0 if upper else -1.0])
             Lr = length * (0.55 + 0.45 * math.sin(t_ if upper else t_ - math.pi)) * (0.85 + 0.3 * rng.random())
@@ -148,14 +148,14 @@ for s in (1, -1):
             for k_ in range(6):
                 seg.append(p.copy()); d = unit(d + up * 0.22); p = p + d * (Lr / 5)
             lash_pts.append(seg)
-make("Kirpik", np.array(lash_pts), 0.000045, 0.000012, mat_k)
+make("Kirpik", np.array(lash_pts), 0.000065, 0.000015, mat_k)
 
 # ---------- sakal (3 günlük) ----------
 mavi = attr("mavi")
 P, N = sample(np.clip(mavi * 1.2, 0, 1), 26000)
 comb = np.zeros_like(P); comb[:, 2] = -1.0; comb[:, 0] = np.sign(P[:, 0]) * 0.15
 L = 0.0012 + 0.0008 * rng.random(len(P))
-make("Sakal", grow(P, N, comb, L, 0.55, 2, jitter=0.5), 0.00005, 0.00003, mat_b)
+make("Sakal", grow(P, N, comb, L, 0.55, 2, jitter=0.5), 0.000038, 0.000022, mat_b)
 
 # göz akı: kırık beyaz (fazla beyazdı)
 m = bpy.data.materials.get("Goz_Kure")
