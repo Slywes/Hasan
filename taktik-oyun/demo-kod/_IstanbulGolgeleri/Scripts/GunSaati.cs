@@ -151,6 +151,7 @@ namespace IstanbulGolgeleri
     public class YasakBolge : MonoBehaviour
     {
         public string ad = "Yasak bölge";
+        [Tooltip("Gündüz hamal (küfeli Haldun) burada serbestçe dolaşabilir: liman bölgesi")] public bool hamalSerbest;
         public List<Vector2> cokgen = new List<Vector2>();
         public static readonly List<YasakBolge> Hepsi = new List<YasakBolge>();
         void OnEnable() { Hepsi.Add(this); }
@@ -165,6 +166,12 @@ namespace IstanbulGolgeleri
                 if ((a.y > p.z) != (b.y > p.z) && p.x < (b.x - a.x) * (p.z - a.y) / (b.y - a.y + 1e-6f) + a.x) inside = !inside;
             }
             return inside;
+        }
+
+        public static YasakBolge Bul(Vector3 p)
+        {
+            foreach (var z in Hepsi) if (z.Icinde(p)) return z;
+            return null;
         }
 
         public static bool HerhangiIcinde(Vector3 p)
@@ -198,6 +205,12 @@ namespace IstanbulGolgeleri
             if (gs == null || p.Carrying.Count > 0 || p.SuspiciousNow) return false;
             if (Kalabalikta(p) && !(elite && dist < 4f)) return true;
             if (gs.Yasak) return false;
+            if (p.Hamal)          // küfeli hamal: sivil bölgede ve kontrol noktasında görülmez (subay 6 m'den tanır)
+            {
+                var z = YasakBolge.Bul(p.transform.position);
+                if (z == null) return true;
+                return z.hamalSerbest && !(elite && dist < 6f);
+            }
             return !YasakBolge.HerhangiIcinde(p.transform.position);
         }
     }

@@ -101,6 +101,8 @@ namespace IstanbulGolgeleri
                 steps[v] = Make("adim" + v, 0.09f, (t, i) => { lp += (Noise() - lp) * k; return lp * Mathf.Exp(-t * 55f) * 1.6f; });
             }
             Add("step", steps);
+            // tramvay zili: iki vuruşlu pirinç çan (çın çın), metalik kısmi tonlar
+            Add("zil", Make("zil", 1.1f, (t, i) => { float s = 0f; foreach (float t0 in new[] { 0f, 0.26f }) { float u = t - t0; if (u < 0f) continue; float e = Mathf.Exp(-u * 5f); s += (Mathf.Sin(2f * Mathf.PI * 1320f * u) * 0.5f + Mathf.Sin(2f * Mathf.PI * 2970f * u) * 0.25f + Mathf.Sin(2f * Mathf.PI * 4410f * u) * 0.12f) * e; } return s * 0.8f; }));
             // güvercin kanadı: hızlı, sönen kanat çırpışı (gürültü darbeleri)
             { float lp = 0f; Add("kanat", Make("kanat", 1.4f, (t, i) => { lp += (Noise() - lp) * 0.3f; float f = Mathf.Pow(Mathf.Abs(Mathf.Sin(2f * Mathf.PI * 8.5f * t * (1f + t * 0.4f))), 5f); return lp * f * 1.8f * Mathf.Exp(-t * 1.5f); })); }
             { float lp = 0f; Add("thud", Make("darbe", 0.25f, (t, i) => { lp += (Noise() - lp) * 0.08f; return (Mathf.Sin(2f * Mathf.PI * 70f * t) * 0.9f + lp * 0.8f) * Mathf.Exp(-t * 18f); })); }

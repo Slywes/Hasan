@@ -171,12 +171,21 @@ namespace IstanbulGolgeleri.EditorTools
                         var a = vgo.AddComponent<Arac>();
                         foreach (List<object> p in (List<object>)v["yol"]) a.yol.Add(new Vector3(F(p[0]), F(p[1]), F(p[2])));
                         a.hiz = F(v["hiz"]); a.dongu = S(v["kip"]) == "dongu"; a.t0 = F(v["t0"]); a.salinim = F(v["salinim"]);
-                        a.ciftYon = vgo.name.Contains("Tramvay"); a.bekleme = vgo.name.Contains("Tramvay") ? 8f : vgo.name.Contains("Vapur") ? 0f : 4f;
+                        a.ciftYon = vgo.name.Contains("Tramvay"); if (a.ciftYon) a.zil = "zil"; a.bekleme = vgo.name.Contains("Tramvay") ? 8f : vgo.name.Contains("Vapur") ? 0f : 4f;
                         if (vgo.name.Contains("Vapur")) Smoke(vgo.transform, new Vector3(-1f, 11.6f, 0f), 2.4f);
                     }
                 vehicles.Clear();
                 var gulls = new GameObject("Martilar"); gulls.transform.position = new Vector3(0f, 0f, -46f);
                 gulls.AddComponent<MartiSurusu>();
+                // hamal küfeleri (Haldun): rıhtımdaki yük yığınlarının önünde
+                if (place.TryGetValue("kufeler", out var kfv) && kfv is List<object> kfl)
+                    for (int ki = 0; ki < kfl.Count; ki++)
+                    {
+                        var kp = (List<object>)kfl[ki];
+                        var kgo = T.Box(world, "Hamal_Kufesi_" + ki, new Vector3(F(kp[0]), F(kp[1]) + 0.3f, F(kp[2])), new Vector3(0.55f, 0.6f, 0.34f), "Kufe", new Color(0.45f, 0.32f, 0.18f));
+                        UnityEngine.Object.DestroyImmediate(kgo.GetComponent<Collider>()); kgo.isStatic = false;
+                        var hk = kgo.AddComponent<HamalKufesi>(); hk.id = "v2_kufe_" + ki;
+                    }
                 // güvercin sürüleri: teras damlar ve meydanlar (yaklaşınca havalanır, muhafızlar bakar)
                 if (place.TryGetValue("guvercinler", out var gvv) && gvv is List<object> gl)
                     foreach (List<object> g in gl)
@@ -349,6 +358,7 @@ namespace IstanbulGolgeleri.EditorTools
             {
                 var go = new GameObject("Yasak_" + S(z["ad"])); go.transform.SetParent(root, false);
                 var yb = go.AddComponent<YasakBolge>(); yb.ad = S(z["ad"]);
+                yb.hamalSerbest = yb.ad.StartsWith("Kontrol");     // hamal küfesiyle gündüz kontrol noktasından geçilir (idare binasına hamal girmez)
                 var lr = go.AddComponent<LineRenderer>(); lr.loop = true; lr.widthMultiplier = 0.14f; lr.sharedMaterial = lineMat;
                 lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 var poly = (List<object>)z["cokgen"]; var ptsL = new List<Vector3>();

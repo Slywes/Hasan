@@ -16,6 +16,7 @@ namespace IstanbulGolgeleri
         public float salinim;            // su üstünde inip kalkma (m)
         public bool ciftYon;             // tramvay: iki uçlu, geri giderken dönmez
         public float bekleme = 6f;       // uçta bekleme (durak)
+        [Tooltip("Durağa varınca ve kalkarken çalan ses (tramvay: zil)")] public string zil;
 
         float s, total, wait;
         float[] cum;
@@ -31,16 +32,23 @@ namespace IstanbulGolgeleri
             Place(0f);
         }
 
+        void Zil() { if (!string.IsNullOrEmpty(zil) && bekleme > 0f) AudioManager.Instance?.Play(zil, transform.position, 0.8f, 0.03f, 60f); }
+
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
         void Update()
         {
             if (total <= 0f) return;
-            if (wait > 0f) { wait -= Time.deltaTime; Place(0f); return; }
+            if (wait > 0f)
+            {
+                wait -= Time.deltaTime; Place(0f);
+                if (wait <= 0f && !string.IsNullOrEmpty(zil)) AudioManager.Instance?.Play(zil, transform.position, 0.8f, 0.03f, 60f);   // kalkış
+                return;
+            }
             s += dir * hiz * Time.deltaTime;
             if (dongu) s = Mathf.Repeat(s, total);
-            else if (s > total) { s = total; dir = -1; wait = bekleme; }
-            else if (s < 0f) { s = 0f; dir = 1; wait = bekleme; }
+            else if (s > total) { s = total; dir = -1; wait = bekleme; Zil(); }
+            else if (s < 0f) { s = 0f; dir = 1; wait = bekleme; Zil(); }
             Place(Time.deltaTime);
         }
 

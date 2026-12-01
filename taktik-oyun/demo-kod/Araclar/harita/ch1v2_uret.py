@@ -1082,6 +1082,8 @@ GAPS = []        # boş arsalar ve bahçeler (ağaç ve bahçe eşyası için)
 GARDEN_MESH = Mesh("Bahceler")
 SHOPFRONTS = []  # dükkân önleri (eşya kümeleri için)
 ROOF_POSTS = []  # çatı nöbetçileri (x, y, z, bakış)
+KUFE = []        # hamal küfeleri (x, y, z): rıhtımdaki yük yığınları
+ROOF_HIDES = []  # damdaki çamaşır ipleri: saklanak [tür, x, y, z, sx, sy, sz, etiket]
 PIGEONS = []     # güvercin sürüleri (x, y, z): teras damlar ve meydanlar
 DOORS = []       # ayrıntılı binaların kapı önü noktaları (x, z, tür): gece gölgede saklanılır
 FRONTS = []      # bütün ayrıntılı binaların kapı önleri: (x, z, dış yön x, z)
@@ -1561,6 +1563,8 @@ def props():
         put("wooden_crate_02", x, z, rot); put("wooden_crate_02", x + 0.6, z + 0.1, rot + 4)
         put("wooden_crate_02", x + 0.3, z + 0.05, rot - 3, dy=0.46); put("wooden_military_crate", x - 0.9, z + 0.9, rot + 90)
     def cargo(x, z, rot=0):
+        kx, kz = (x - 1.1, z + 1.4) if RAW[0] else T(x - 1.1, z + 1.4)      # hamal küfesi: yığının önünde
+        KUFE.append([round(kx, 2), round(H(kx, kz), 2), round(kz, 2)])
         crates(x, z, rot); put("wooden_crate_02", x + 0.3, z + 0.05, rot + 8, dy=0.92)
         barrels(x + 2.0, z - 0.4, 3); sacks(x - 2.6, z - 0.6, 4)
     def lamp_post(x, z, y=None):
@@ -1688,6 +1692,7 @@ def props():
     for (x, z, k) in DOORS:
         if X0 < x < X1 and ZP0 < z < ZP1 and not _on_street(x, z, -0.6):
             hide.append(["Concealment", round(x, 2), round(H(x, z) + 0.5, 2), round(z, 2), 1.2, 1.0, 1.2, "Kapı oyuğu (gece)", True])
+    hide += ROOF_HIDES
     # askerî sandık yığınları: ceset içine saklanır
     for pr in P:
         if pr[0] == "wooden_military_crate" and X0 < pr[1] < X1 and ZP0 < pr[3] < ZP1:
@@ -2113,6 +2118,75 @@ def _bx(m, x0, y0, z0, x1, y1, z1, mat):
     m.box(min(x0, x1), min(y0, y1), min(z0, z1), max(x0, x1), max(y0, y1), max(z0, z1), mat)
 
 
+def _ray_poly(o, d, P):
+    """Işının (o + t·d) dışbükey çokgene ilk giriş uzaklığı; yoksa None."""
+    best = None
+    for k in range(len(P)):
+        a, b = P[k], P[(k + 1) % len(P)]
+        ex, ez = b[0] - a[0], b[1] - a[1]
+        den = d[0] * ez - d[1] * ex
+        if abs(den) < 1e-9: continue
+        t = ((a[0] - o[0]) * ez - (a[1] - o[1]) * ex) / den
+        u = ((a[0] - o[0]) * d[1] - (a[1] - o[1]) * d[0]) / den
+        if t > 0 and 0 <= u <= 1 and (best is None or t < best[0]):
+            el = math.hypot(ex, ez) or 1.0
+            best = (t, abs(d[0] * ez - d[1] * ex) / el)      # ikinci değer: ışın duvara ne kadar dik (1 = tam dik)
+    return best
+
+
+def street_laundry(meshes):
+    """Sokağı aşan çamaşır ipleri: sokak boyunca iki yana bakıp en yakın iki bina duvarını bulur (4–11 m), ikinci kat hizasında
+    sarkan ip, üstünde çarşaf ve gömlekler. Yalnız iki yanı da en az iki katlı olan yerlerde."""
+    rnd = random.Random(1920)
+    m = Mesh("Camasir_Ipleri", collide=False)
+    cloth = ["Tente", "Tente2", "Tente3", "Cuval", "SivaBeyaz", "AhsapMaviK", "SivaKrem"]
+    blds = []
+    for q in meshes:
+        meta = getattr(q, "roofmeta", None); fr = getattr(q, "frame", None)
+        if not meta or not fr: continue
+        bx0, bz0, bx1, bz1 = meta["base"]; ox, oz, a = fr
+        blds.append(([L2W(ox, oz, a, x, z) for (x, z) in ((bx0, bz0), (bx1, bz0), (bx1, bz1), (bx0, bz1))], meta["y0"], meta["y"] - meta["y0"]))
+    n = 0
+    for name, (wd, _, _, _) in STREETS.items():
+        S = street_samples(name); last = None
+        for i in range(2, len(S) - 2):
+            px, pz = S[i]
+            if not (X0 < px < X1 and ZP0 < pz < ZP1): continue
+            if last is not None and math.hypot(px - last[0], pz - last[1]) < 6.0: continue
+            tx, tz = tangent(S, i); nx, nz = -tz, tx
+            hits = []
+            for sgn in (1, -1):
+                d = (nx * sgn, nz * sgn); best = None
+                for bi, (P, y0, hgt) in enumerate(blds):
+                    r_ = _ray_poly((px, pz), d, P)
+                    if r_ is not None and r_[0] < 9.0 and (best is None or r_[0] < best[0]): best = (r_[0], y0, hgt, r_[1], bi)
+                hits.append(best)
+            if None in hits: continue
+            (ta, ya0, ha, ca, ia), (tb, yb0, hb, cb, ib) = hits
+            if ca < 0.85 or cb < 0.85 or ia == ib: continue          # iki ayrı binanın cephesine dik gelmeli (köşeye çapraz değil)
+            if ha < 5.0 or hb < 5.0 or not 4.0 < ta + tb < 14.0 or rnd.random() < 0.15: continue
+            last = (px, pz); n += 1
+            for k in range(rnd.choice([1, 1, 2])):
+                top = min(ya0 + ha, yb0 + hb) - 1.0
+                h = max(H(px, pz) + 4.2, min(top, H(px, pz) + rnd.uniform(4.6, 6.2) + k * 1.2))
+                sh = rnd.uniform(-1.2, 1.2) + k * 0.9
+                A = (px + nx * (ta - 0.05) + tx * sh, h + rnd.uniform(-0.2, 0.2), pz + nz * (ta - 0.05) + tz * sh)
+                B = (px - nx * (tb - 0.05) + tx * sh, h + rnd.uniform(-0.2, 0.2), pz - nz * (tb - 0.05) + tz * sh)
+                dd = ta + tb; sag = 0.25 + dd * 0.05
+                at = lambda tt: (A[0] + (B[0] - A[0]) * tt, A[1] + (B[1] - A[1]) * tt - sag * 4 * tt * (1 - tt), A[2] + (B[2] - A[2]) * tt)
+                for s_ in range(8):
+                    p0, p1 = at(s_ / 8), at((s_ + 1) / 8)
+                    m.quad((p0[0], p0[1] - 0.015, p0[2]), (p1[0], p1[1] - 0.015, p1[2]), (p1[0], p1[1] + 0.015, p1[2]), (p0[0], p0[1] + 0.015, p0[2]), "Demir", (tx, 0, tz))
+                t = 0.08
+                while t < 0.9:
+                    cw = rnd.uniform(0.35, 0.85) / dd; ch = rnd.uniform(0.45, 1.1)
+                    q0, q1 = at(t), at(min(0.95, t + cw))
+                    m.card([(q0[0], q0[1] - ch, q0[2]), (q1[0], q1[1] - ch, q1[2]), (q1[0], q1[1], q1[2]), (q0[0], q0[1], q0[2])], rnd.choice(cloth), (tx, 0.05, tz))
+                    t += cw + rnd.uniform(0.02, 0.09)
+    if m.v: meshes.append(m)
+    print("sokak çamaşır ipi:", n)
+
+
 def _vine_cards(rnd, gy, ytop):
     """Duvar sarmaşığı: dipte geniş ve gür, yukarı doğru daralan, üst üste binen yaprak kümesi kartları (yatay konum, dikey aralık, duvardan uzaklık)."""
     out = []; y = gy - 0.05
@@ -2139,10 +2213,22 @@ def rooftops(meshes):
         if not all(X0 - 3 < q[0] < X1 + 3 and ZP0 - 3 < q[1] < ZP1 + 3 for q in P): continue
         roofs.append({"meta": meta, "fr": fr, "P": P, "y": meta["y"] + 0.05, "n": 0})
     climbs = []
-    for k, r in enumerate(roofs):        # teras damlarda güvercin (çatı nöbetçisinin damında değil)
-        if r["meta"]["name"] != "Liman_Idaresi_S0" and k % 2 == 0:
-            cx = sum(q[0] for q in r["P"]) / 4; cz = sum(q[1] for q in r["P"]) / 4
-            PIGEONS.append([round(cx, 2), round(r["y"], 2), round(cz, 2)])
+    for k, r in enumerate(roofs):
+        ox, oz, a = r["fr"]
+        # güvercinlik varsa sürü onun önünde, yoksa her iki damdan birinin ortasında (çatı nöbetçisinin damı hariç)
+        if r["meta"]["name"] != "Liman_Idaresi_S0":
+            if r["meta"].get("loft"):
+                lx, lz, ly = r["meta"]["loft"]; wx, wz = L2W(ox, oz, a, lx, lz)
+                PIGEONS.append([round(wx, 2), round(ly + 0.05, 2), round(wz, 2)])
+            elif k % 2 == 0:
+                cx = sum(q[0] for q in r["P"]) / 4; cz = sum(q[1] for q in r["P"]) / 4
+                PIGEONS.append([round(cx, 2), round(r["y"], 2), round(cz, 2)])
+        # çamaşır ipleri: altında çömelen görünmez (asılı çarşaflar)
+        for (xa, xb, zz, ly) in r["meta"].get("laundry", []):
+            A_ = L2W(ox, oz, a, xa, zz); B_ = L2W(ox, oz, a, xb, zz)
+            cx, cz = (A_[0] + B_[0]) / 2, (A_[1] + B_[1]) / 2
+            sx, sz = abs(A_[0] - B_[0]) + 1.0, abs(A_[1] - B_[1]) + 1.0
+            ROOF_HIDES.append(["Concealment", round(cx, 2), round(ly + 0.5, 2), round(cz, 2), round(min(sx, 6.0), 2), 1.0, round(min(sz, 6.0), 2), "Çamaşırların arası"])
     for r in roofs:
         if r["meta"]["name"] == "Liman_Idaresi_S0":
             ox, oz, a = r["fr"]; rx0, rz0, rx1, rz1 = r["meta"]["roof"]
@@ -2291,11 +2377,13 @@ def main():
     greenery(meshes)
     araclar = vehicles(meshes)
     tirmanma = rooftops(meshes)
+    street_laundry(meshes)
     yer = props(); yer["araclar"] = araclar; yer["tirmanma"] = tirmanma
     # meydanlarda da güvercin: çeşme başı, mescit önü, kahvehane önü
     for (x, z) in [T(-28, 2.5), T(-14, -38)]:
         PIGEONS.append([round(x, 2), round(H(x, z), 2), round(z, 2)])
     yer["guvercinler"] = PIGEONS
+    yer["kufeler"] = KUFE
     with open(os.path.join(OUT, "ch1v2_yerlesim.json"), "w") as f:
         json.dump(yer, f, separators=(",", ":"))
     # çakışma raporu: taban çokgenleri (bina, kanat, bahçe) birbirine 5 cm'den fazla girmesin

@@ -29,7 +29,8 @@ def make(meshes, Mesh, name, x0, z0, x1, z1, kind, floors, y0=0.0, front="S", ma
     if front == "N": rz1 += ext
     if front == "W": rx0 -= ext
     if front == "E": rx1 += ext
-    m.roofmeta = {"type": B.rooftype, "y": y0 + B.H, "y0": y0, "base": (x0, z0, x1, z1), "roof": (rx0, rz0, rx1, rz1), "name": name}
+    m.roofmeta = {"type": B.rooftype, "y": y0 + B.H, "y0": y0, "base": (x0, z0, x1, z1), "roof": (rx0, rz0, rx1, rz1), "name": name,
+                  "laundry": B.laundry, "loft": B.loft}
     meshes.append(m)
     return m
 
@@ -58,6 +59,7 @@ class _Builder:
                                     weights={"osmanli": [6, 2, 2, 0, 0, 0], "han": [4, 0, 0, 0, 3, 3], "levanten": [3, 1, 2, 0, 4, 0],
                                              "dukkan": [2, 3, 1, 4, 1, 0], "kucuk": [3, 3, 2, 1, 1, 0]}[k])[0]
         self.roof_info = None
+        self.laundry = []; self.loft = None
         self.ground = {"osmanli": "Tas", "han": "Tas", "levanten": "Tas", "dukkan": self.wall, "kucuk": self.wall}[k]
         self.overhang = 0.55 if k == "osmanli" else 0.0
         self.tent = rnd.choice(["Tente", "Tente2", "Tente3"])
@@ -662,6 +664,7 @@ class _Builder:
         if r.random() < 0.7:                                       # çamaşır ipleri
             for k in range(r.choice([1, 2])):
                 zz = z0 + (z1 - z0) * r.uniform(0.2, 0.8); xa, xb = x0 + 0.3, x1 - 0.3
+                self.laundry.append((xa, xb, zz, y))         # çatı yolu: çamaşırların arası saklanak
                 for xx in (xa, xb): m.box(xx - 0.04, y, zz - 0.04, xx + 0.04, y + 1.9, zz + 0.04, "Ahsap")
                 m.box(xa, y + 1.85, zz - 0.01, xb, y + 1.87, zz + 0.01, "Demir")
                 x = xa + 0.3
@@ -681,6 +684,7 @@ class _Builder:
                 for dz in (-0.4, 0.4): m.box(cx + dx - 0.05, y, cz + dz - 0.05, cx + dx + 0.05, y + 0.5, cz + dz + 0.05, "Demir")
         if r.random() < 0.35:                                      # güvercinlik
             cx, cz = x1 - 1.2, z0 + 1.0
+            self.loft = (cx, cz + 1.4, y)                      # güvercinliğin önü: sürü burada yem yer
             m.box(cx - 0.8, y + 0.6, cz - 0.6, cx + 0.8, y + 1.6, cz + 0.6, "AhsapGriK")
             for dx in (-0.7, 0.7): m.box(cx + dx - 0.05, y, cz - 0.05, cx + dx + 0.05, y + 0.6, cz + 0.05, "Ahsap")
             m.poly([(cx - 0.95, y + 1.6, cz - 0.75), (cx - 0.95, y + 1.9, cz + 0.75), (cx + 0.95, y + 1.9, cz + 0.75), (cx + 0.95, y + 1.6, cz - 0.75)], "Tahta", (0, 1, -0.2))

@@ -1,3 +1,13 @@
+# v2.0 (9. adım): Çamaşır ipleri, hamal küfesi, tramvay zili
+
+**v2 · 4) Chapter 1: Güneş Batmadan** ile sahneyi yeniden kur (harita verisi yenilendi).
+
+- **Sokağı aşan çamaşır ipleri:** karşılıklı iki binanın cepheleri arasında ikinci kat hizasında sarkan ipler, üstünde çarşaf ve gömlekler (7 yerde). Görsel: `docs/konsept/ch1-v2-camasir-ipi.png`.
+- **Damda çamaşırların arası:** teras damlardaki çamaşır iplerinin altı saklanak (10 yer): asılı çarşafların arasında çömelen görünmez. Güvercinler artık damdaki güvercinliğin önünde yem yer.
+- **Yeni yetenek, Hamal küfesi (Haldun):** rıhtımdaki dört yük yığınının önünde küfe var. Haldun sırtlayınca gündüz hamal sanılır: sivil bölgede ve **kontrol noktasında** muhafızlar dönüp bakmaz. Liman İdaresi avlusu, karakol ve kule yine yasak; subay 6 m'den tanır. Koşmak, çömelmek, ceset taşımak ya da yetenek kullanmak küfeyi düşürür. Bir yük yığınına tıklayınca bırakır. Akşam ezanından sonra işe yaramaz.
+- **Tramvay zili:** tramvay durağa varınca ve kalkarken çın çın çalar.
+- Haldun görev başında küfeden söz eder.
+
 # v2.0 (8. adım): Şehrin sesi, güvercinler, Bahşiş
 
 Önce **v2 · 1) Varlıkları İndir** penceresinde yeni "Ortam sesleri" grubunu indir (dalga, çan, iki taş plak; 9 MB), sonra **v2 · 4) Chapter 1: Güneş Batmadan** ile sahneyi yeniden kur.

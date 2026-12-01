@@ -135,6 +135,35 @@ namespace IstanbulGolgeleri
         public bool Disguised { get; private set; }
         /// <summary>Kılıktayken şüpheli davranış: koşmak, çömelmek, ceset taşımak, saldırmak.</summary>
         public bool SuspiciousNow => Running || Crouched || Carrying.Count > 0 || (InAction && pendingStands);
+
+        // ---------------- v2.0 hamal küfesi (Haldun) ----------------
+        /// <summary>Sırtında küfe: gündüz liman bölgesinde hamal sanılır. Şüpheli bir şey yapınca küfe düşer.</summary>
+        public bool Hamal { get; private set; }
+        GameObject kufeGorsel; float hamalHizTaban;
+        public void SetHamal(bool on, string neden = null)
+        {
+            if (on == Hamal) return;
+            Hamal = on;
+            if (on)
+            {
+                hamalHizTaban = walkSpeed; walkSpeed *= 0.8f;
+                if (kufeGorsel == null)
+                {
+                    kufeGorsel = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(kufeGorsel.GetComponent<Collider>());
+                    kufeGorsel.name = "Kufe"; kufeGorsel.transform.SetParent(transform, false);
+                    kufeGorsel.transform.localPosition = new Vector3(0f, 1.32f, -0.3f); kufeGorsel.transform.localScale = new Vector3(0.55f, 0.6f, 0.34f);
+                    var r = kufeGorsel.GetComponent<Renderer>(); var c = new Color(0.45f, 0.32f, 0.18f);
+                    r.material.color = c; if (r.material.HasProperty("_BaseColor")) r.material.SetColor("_BaseColor", c);
+                }
+                kufeGorsel.SetActive(true);
+            }
+            else
+            {
+                if (hamalHizTaban > 0f) walkSpeed = hamalHizTaban;
+                if (kufeGorsel != null) kufeGorsel.SetActive(false);
+                if (!string.IsNullOrEmpty(neden)) GameManager.Instance?.Push(neden, ToastKind.Warn);
+            }
+        }
         /// <summary>Hilmi'nin çalar saat ayarı (S'ye tekrar basınca 3 / 5 / 8 sn).</summary>
         public float clockDelay = 5f;
         Color[] origColors;
@@ -233,6 +262,7 @@ namespace IstanbulGolgeleri
             if (i < 0 || i >= abilities.Count) return "Yetenek yok";
             var a = abilities[i];
             if (IsDead) return "Düştü";
+            if (Hamal) return "Önce küfeyi indir (bir yük yığınına tıkla)";
             if (cooldowns[i] > 0f) return a.name + " hazır değil (" + Mathf.CeilToInt(cooldowns[i]) + " sn)";
             if (a.ammo >= 0 && ammo[i] <= 0) return a.name + ": mermi kalmadı";
             if (Carrying.Count > 0 && a.kind != AbilityKind.Shout) return "Ceset taşırken kullanılamaz";
@@ -475,6 +505,7 @@ namespace IstanbulGolgeleri
         // ---------------- Güncelleme ----------------
         void Update()
         {
+            if (Hamal && SuspiciousNow) SetHamal(false, displayName + " küfeyi yere attı: artık hamal sanılmaz.");
             float dt = Time.deltaTime;
             if (IsDead || dt <= 0f) return;
             for (int i = 0; i < cooldowns.Length; i++) if (cooldowns[i] > 0f) cooldowns[i] -= dt;
@@ -633,7 +664,7 @@ namespace IstanbulGolgeleri
                     Stop();
                     if (t == null || t.IsDown || CanUse(i, t, Vector3.zero, null) != null) { CurrentOrder = default; return; }
                     var sv = Sivil.BahsisAlabilir(transform.position, 4f, t);
-                    ActionPose = "talk"; BeginAction(a.useTime, true, sv.transform.position, () =>
+                    ActionPose = "talk"; BeginAction(a.useTime, false, sv.transform.position, () =>
                     {
                         if (t.IsDown || sv == null || !sv.Bahsis(t, a.radius > 0f ? a.radius : 10f)) return;
                         UseAmmo(i);
