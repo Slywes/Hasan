@@ -34,8 +34,8 @@ targets = {
     "torso/torso-vshape-incr": 0.40, "torso/torso-muscle-pectoral-incr": 0.35, "torso/torso-muscle-dorsi-incr": 0.40,
     "torso/measure-shoulder-dist-incr": 0.35,
 }
-eyes = {"eyes/l-eye-bag-incr": 0.25, "eyes/r-eye-bag-incr": 0.25, "eyes/l-eye-height2-decr": 0.20, "eyes/r-eye-height2-decr": 0.20,
-        "eyes/l-eye-eyefold-down": 0.20, "eyes/r-eye-eyefold-down": 0.20, "mouth/mouth-scale-horiz-incr": 0.10,
+eyes = {"eyes/l-eye-bag-incr": 0.15, "eyes/r-eye-bag-incr": 0.15, "eyes/l-eye-height1-incr": 0.35, "eyes/r-eye-height1-incr": 0.35,
+        "eyes/l-eye-height2-incr": 0.30, "eyes/r-eye-height2-incr": 0.30, "eyes/l-eye-eyefold-up": 0.15, "eyes/r-eye-eyefold-up": 0.15, "mouth/mouth-scale-horiz-incr": 0.10,
         "mouth/mouth-lowerlip-volume-incr": 0.15, "mouth/mouth-upperlip-volume-decr": 0.10}
 targets.update(eyes)
 loaded, missing = [], []

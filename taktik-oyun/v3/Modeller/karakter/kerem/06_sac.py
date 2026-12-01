@@ -98,7 +98,7 @@ x, y, z = co[:, 0], co[:, 1], co[:, 2]; ax = np.abs(x)
 def g(cx, cz, sx, sz): return np.exp(-0.5 * (((ax - cx) / sx) ** 2 + ((z - cz) / sz) ** 2))
 mat_s = hair_mat("Kil_Sac", 0.92, 0.25, 0.30, 0.05)
 mat_k = hair_mat("Kil_Kas", 0.90, 0.25, 0.32)
-mat_b = hair_mat("Kil_Sakal", 0.97, 0.20, 0.25)
+mat_b = hair_mat("Kil_Sakal", 0.99, 0.15, 0.40)
 
 # ---------- saç: scalp grubu, alın çizgisi yumuşak ----------
 sig = lambda v, w: 1.0 / (1.0 + np.exp(-v / w))
@@ -153,7 +153,7 @@ for s_ in (1, -1):
     for (xo, zt, zb) in edges:
         u = (xo - xs_.min()) / max(w, 1e-6)                          # 0..1 iç→dış (ya da dış→iç)
         mid = math.sin(u * math.pi)
-        for upper, zo, length, n_ in ((True, zt, 0.0105, 3), (False, zb, 0.0050, 2)):
+        for upper, zo, length, n_ in ((True, zt, 0.0082, 2), (False, zb, 0.0034, 1)):
             for k_ in range(n_):
                 xj = xo + rng.uniform(-0.0002, 0.0002)
                 zr = c[2] + zo + (0.00035 if upper else -0.00030)
@@ -162,12 +162,12 @@ for s_ in (1, -1):
                 root = np.array(h[0]) + np.array([0, -0.0002, 0])
                 up = np.array([0, 0, 1.0 if upper else -1.0]); side = np.array([np.sign(xo) * 0.15, 0, 0])
                 Lr = length * (0.35 + 0.65 * mid) * (0.85 + 0.3 * rng.random())
-                d = unit(np.array([0, -1.0, 0]) * 0.75 + up * 0.25 + side)
+                d = unit(np.array([0, -1.0, 0]) * 0.9 + up * (0.12 if upper else 0.25) + side)
                 seg = []; p = root.copy()
                 for _ in range(6):
-                    seg.append(p.copy()); d = unit(d + up * 0.30); p = p + d * (Lr / 5)
+                    seg.append(p.copy()); d = unit(d + up * (0.17 if upper else 0.05)); p = p + d * (Lr / 5)
                 lash_pts.append(seg)
-make("Kirpik", np.array(lash_pts), 0.000060, 0.000014, mat_k)
+make("Kirpik", np.array(lash_pts), 0.000050, 0.000010, hair_mat("Kil_Kirpik", 0.99, 0.10, 0.35))
 
 # ---------- sakal (3 günlük) ----------
 mavi = attr("mavi")
