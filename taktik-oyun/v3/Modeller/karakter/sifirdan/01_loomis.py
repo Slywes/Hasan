@@ -80,16 +80,14 @@ def neck_base(P):
 
 
 # yüz kütlesi: tek dışbükey blok (alın, kaş, elmacık, üst çene, ağız, çene, çene açısı) — kafatasına gömülü
-FACE_MASS = hull([(0.0, -0.088, 1.800), (0.045, -0.068, 1.800), (0.0, -0.093, 1.746), (0.052, -0.074, 1.746),
+FACE_MASS = hull([(0.0, -0.084, 1.785), (0.040, -0.066, 1.782), (0.0, -0.093, 1.746), (0.052, -0.074, 1.746),
                   (0.064, -0.030, 1.716), (0.050, -0.070, 1.706), (0.036, -0.088, 1.674), (0.0, -0.101, 1.672),
                   (0.030, -0.088, 1.658), (0.0, -0.099, 1.655), (0.016, -0.092, 1.613), (0.0, -0.094, 1.607),
-                  (0.040, -0.062, 1.617), (0.057, -0.004, 1.637), (0.062, 0.012, 1.702), (0.05, 0.03, 1.75), (0.0, 0.03, 1.62)])
+                  (0.040, -0.062, 1.617), (0.057, -0.004, 1.637), (0.062, 0.012, 1.702), (0.04, 0.03, 1.76), (0.0, 0.03, 1.62)])
 # yüz düzlemleri: kütleden kesilen yarım uzaylar / kamalar
 CUTS = [
     hull2([(0.046, -0.100, 1.734), (0.016, -0.106, 1.736), (0.048, -0.098, 1.712), (0.018, -0.104, 1.713),   # göz çukuru
            (0.044, -0.064, 1.731), (0.020, -0.068, 1.732), (0.044, -0.064, 1.713), (0.020, -0.068, 1.714)]),
-    hull2([(0.070, -0.060, 1.688), (0.070, -0.010, 1.692), (0.070, -0.060, 1.640), (0.070, -0.010, 1.645),   # yanak çöküntüsü düzlemi
-           (0.050, -0.058, 1.684), (0.054, -0.010, 1.690), (0.044, -0.056, 1.650), (0.052, -0.010, 1.650)]),
     hull2([(0.080, -0.060, 1.790), (0.080, 0.020, 1.790), (0.080, -0.060, 1.725), (0.080, 0.020, 1.725),     # şakak düzlemi
            (0.062, -0.055, 1.785), (0.066, 0.020, 1.785), (0.060, -0.050, 1.735), (0.066, 0.020, 1.735)]),
     hull([(0.030, -0.120, 1.6445), (0.030, -0.120, 1.6375), (0.0, -0.120, 1.6445), (0.0, -0.120, 1.6375),     # dudak altı oluğu
@@ -119,20 +117,21 @@ def face(P, planes=True):
     if not planes: return d
     for c in CUTS: d = ssub(d, c(P), 0.0015)
     for a_ in ADDS: d = smin(d, a_(P), 0.002)
-    for s in (1, -1):
-        d = smin(d, ellipsoid(P, (s * EYE_C[0], EYE_C[1], EYE_C[2]), (0.0122, 0.0122, 0.0122)), 0.0008)
+    for s in (1, -1):   # videodaki gibi: bu aşamada göz = kapalı kapak kütlesi (oval), çukurun içinde
+        d = smin(d, ellipsoid(P, (s * 0.031, -0.080, EYE + 0.0005), (0.0165, 0.0095, 0.0105)), 0.002)
     slit = hull([(0.023, -0.130, 1.6612), (0.023, -0.130, 1.6602), (0.023, -0.085, 1.6612), (0.023, -0.085, 1.6602)])
     return ssub(d, slit(P), 0.0005)
 
 
 def sdf(P, asama):
     d = smin(cranium(P), neck_base(P), 0.02)
-    return smin(d, face(P, asama == "1b"), 0.006)
+    return smin(d, face(P, asama == "1b"), 0.018)
 
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--asama", default="1b"); ap.add_argument("--voxel", type=float, default=0.0012)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--blur", type=float, default=0.0, help="hacim Gauss yumuşatma sigma (m) — 2. adım")
     a = ap.parse_args(); v = a.voxel
     lo = np.array([-0.23, -0.15, 1.395]); hi = np.array([0.23, 0.14, 1.855])
     n = np.ceil((hi - lo) / v).astype(int) + 1
@@ -142,6 +141,9 @@ def main():
         k1 = min(n[2], k0 + 16)
         X, Y, Z = np.meshgrid(xs, ys, zs[k0:k1], indexing="ij")
         vol[:, :, k0:k1] = sdf(np.stack([X, Y, Z], -1), a.asama)
+    if a.blur > 0:
+        from scipy.ndimage import gaussian_filter
+        vol = gaussian_filter(vol, sigma=a.blur / v)
     verts, faces, _, _ = measure.marching_cubes(vol, 0.0, spacing=(v, v, v)); verts += lo
     out = a.out or "loomis_%s.obj" % a.asama
     with open(out, "w") as f:
