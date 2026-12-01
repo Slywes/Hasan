@@ -30,6 +30,17 @@ namespace IstanbulGolgeleri
             return float.IsNegativeInfinity(best) ? 0f : p.y - best;
         }
 
+        /// <summary>
+        /// Noktayı altındaki yüzeye oturt (ceset, saat, tel tuzağı). Eski düz haritalarda y = 0; v2'de karakterin durduğu yüzey
+        /// (sokak, yokuş, dam): yukarıdan aşağı ışın, ilk katı yüzey.
+        /// </summary>
+        public static Vector3 Yere(Vector3 p)
+        {
+            if (hepsi.Count == 0) return new Vector3(p.x, 0f, p.z);
+            if (Physics.Raycast(p + Vector3.up * 1.0f, Vector3.down, out var hit, 8f, Vision.ObstacleMask, QueryTriggerInteraction.Ignore)) return hit.point;
+            return p;
+        }
+
         /// <summary>Dam, kalas, duvar üstü gibi yüksek bir yerde mi (zeminden 1,5 m'den fazla)?</summary>
         public static bool Yuksekte(Vector3 p) => Yukseklik(p) > 1.5f;
     }

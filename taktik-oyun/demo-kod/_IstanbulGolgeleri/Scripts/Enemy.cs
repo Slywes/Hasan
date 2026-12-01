@@ -113,6 +113,17 @@ namespace IstanbulGolgeleri
             Barks.Guard(this, "charm", true);
         }
 
+        // v2.0 bahşiş: bir sivil lafa tutuyor (bakışı sivilde, yerinden ayrılmaz)
+        Transform oyalayan; float oyalanSure;
+        public bool Oyalaniyor => oyalayan != null;
+        public void Oyalan(Transform sivil, float saniye)
+        {
+            if (IsDown || InCombat) return;
+            ReleaseLamp();
+            oyalayan = sivil; oyalanSure = saniye; DetectProgress = 0f;
+            StopMoving();
+        }
+
         public void Disengage()
         {
             if (engagedBy == null) return;
@@ -164,6 +175,7 @@ namespace IstanbulGolgeleri
                     return "Baygın · " + Mathf.CeilToInt(wakeTimer) + " sn sonra ayılır · T: bağla";
                 }
                 if (engagedBy != null) return "Leyla'yla sohbette · bakışı ona kilitli";
+                if (oyalayan != null) return "Bir sivil lafa tutuyor · bakışı onda";
                 if (IsStaggered) return "Sersem · " + Mathf.CeilToInt(blindTimer) + " sn (herkes indirebilir)";
                 if (IsBlind) return "Kör (kolonya) · " + Mathf.CeilToInt(blindTimer) + " sn";
                 switch (State)
@@ -268,6 +280,19 @@ namespace IstanbulGolgeleri
                     ApplyRotation(dt);
                     return;
                 }
+            }
+
+            // Bahşişle gelen sivil lafa tutuyor: ona bakar, kımıldamaz
+            if (oyalayan != null)
+            {
+                oyalanSure -= dt;
+                Vector3 od = oyalayan.position - transform.position; od.y = 0f;
+                if (oyalanSure <= 0f || InCombat || !oyalayan.gameObject.activeInHierarchy || od.magnitude > 3f)
+                {
+                    oyalayan = null;
+                    if (State == EnemyState.Routine && route.Count > 0) GoTo(route[routeIndex].position, walkSpeed);
+                }
+                else { StopMoving(); SetDesiredYaw(YawTo(oyalayan.position)); ApplyRotation(dt); return; }
             }
 
             // Baş çevirme (taş, para, subay/nöbetçi için nara): devriye durur, bakar, sonra eski yönüne döner.
@@ -852,7 +877,7 @@ namespace IstanbulGolgeleri
         public void DragTo(Vector3 pos, bool intoWater)
         {
             if (!IsDown) return;
-            transform.position = new Vector3(pos.x, 0f, pos.z);
+            transform.position = ZeminYuzeyi.Yere(pos);
             if (intoWater)
             {
                 Sunk = true; Hidden = true; IsDead = true; IsUnconscious = false;
@@ -873,7 +898,7 @@ namespace IstanbulGolgeleri
         public void DropAt(Vector3 pos)
         {
             CarriedBy = null;
-            transform.position = new Vector3(pos.x, 0f, pos.z);
+            transform.position = ZeminYuzeyi.Yere(pos);
             SetLyingPose(true);
             HidingSpot spot = HidingSpot.At(transform.position);
             Hidden = spot != null;
@@ -886,7 +911,11 @@ namespace IstanbulGolgeleri
                 AudioManager.Instance?.Play("splash", transform.position, 0.9f);
                 GameManager.Instance.Push("Ceset suya bırakıldı.", ToastKind.Good);
             }
-            else if (spot != null) GameManager.Instance.Push("Ceset saklandı: " + spot.label, ToastKind.Good);
+            else if (spot != null)
+            {
+                if (spot.kind == HidingKind.Container) AudioManager.Instance?.Play("sandik_kapa", transform.position, 0.7f);
+                GameManager.Instance.Push("Ceset saklandı: " + spot.label, ToastKind.Good);
+            }
         }
 
         public void FollowCarrier(Vector3 pos, Quaternion rot)

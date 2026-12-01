@@ -73,6 +73,7 @@ namespace IstanbulGolgeleri
                 new StoryLine("Leyla", "Biliyorum. Sevk defterleri Fransızca tutuluyor, okuyabilen biri lazım size.", 4f),
                 new StoryLine("Hilmi", "Gündüz gözüyle mi? Askerin burnunun dibinden?", 3f),
                 new StoryLine("Leyla", "Gündüz bu şehir bizim. Kalabalık en iyi kılıktır. Koşmayın, çömelmeyin, kimse dönüp bakmaz.", 4.5f),
+                new StoryLine("Hilmi", "Cebimde üç mecidiye var. Bir sokak çocuğu, bir hamal... Para verdin mi, askeri yarım saat lafa tutarlar.", 4.5f),
                 new StoryLine("Haldun", "Akşam ezanıyla yasak başlıyor. O zamana kadar işimiz bitmiş olmalı. Önce kahvehane.", 4f),
             }, baslangic, 11f, 36f);
         }

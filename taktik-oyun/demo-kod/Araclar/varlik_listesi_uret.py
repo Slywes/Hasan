@@ -111,6 +111,22 @@ def get(url):
         return json.loads(r.read().decode("utf-8"))
 
 
+# Wikimedia Commons ortam sesleri: depoya girmeyenler (sunucu bu ortamdan indirmeye izin vermedi) senin bilgisayarında iner.
+# Resources/Ortam altına düşer, SehirSesleri ve AudioManager adla yükler. Lisanslar: docs/16-ses-kaynaklari.md
+SOUNDS = [
+    ("https://upload.wikimedia.org/wikipedia/commons/a/ad/WWS_Smallwaves.ogg", "dalga.ogg", 870000),
+    ("https://upload.wikimedia.org/wikipedia/commons/a/a3/Bells_ringing_in_Tower_of_P%C5%99ibyslav.ogg", "can.ogg", 1270000),
+    ("https://upload.wikimedia.org/wikipedia/commons/d/d3/Husseyni_Saz_Semayissi_.ogg", "gramofon_1.ogg", 2610000),
+    ("https://upload.wikimedia.org/wikipedia/commons/6/60/Sivastopol_%C3%96n%C3%BCnde_Yatar_Gemiler.ogg", "gramofon_2.ogg", 2710000),
+]
+
+
+def add_sounds(files):
+    files[:] = [f for f in files if f["grp"] != "ses"]
+    for url, name, size in SOUNDS:
+        files.append({"grp": "ses", "url": url, "path": "Resources/Ortam/" + name, "size": size, "zip": False})
+
+
 def textures_only():
     """--yalniz-doku: doku kayıtlarını harita malzemelerine göre yeniler, eksik eşyaları ekler (Rocketbox klonu gerekmez)."""
     with open(OUT, encoding="utf-8") as fp: data = json.load(fp)
@@ -161,6 +177,7 @@ def textures_only():
         files.append({"grp": "esya", "url": f["url"], "path": "Esyalar/%s/%s" % (a, os.path.basename(f["url"])), "size": f.get("size", 0), "zip": False})
         for rel, inc in f.get("include", {}).items():
             files.append({"grp": "esya", "url": inc["url"], "path": "Esyalar/%s/%s" % (a, rel), "size": inc.get("size", 0), "zip": False})
+    add_sounds(files)
     data["files"] = files
     with open(OUT, "w", encoding="utf-8") as fp: json.dump(data, fp, ensure_ascii=False, indent=0)
     print("doku:", sum(1 for f in files if f["grp"] == "doku"), "toplam dosya:", len(files), "≈ %.0f MB" % (sum(f["size"] for f in files) / 1e6))
@@ -212,7 +229,8 @@ def main():
             tx_missing.append(t); continue
         add("doku", dl["downloadLink"], "Dokular/%s/%s_1K-JPG.zip" % (t, t), dl.get("size", 0), True)
 
-    out = {"aciklama": "İstanbul Gölgeleri v2 varlık listesi. Rocketbox (MIT), Poly Haven (CC0), ambientCG (CC0).", "files": files}
+    add_sounds(files)
+    out = {"aciklama": "İstanbul Gölgeleri v2 varlık listesi. Rocketbox (MIT), Poly Haven (CC0), ambientCG (CC0), Wikimedia Commons sesleri.", "files": files}
     with open(OUT, "w", encoding="utf-8") as fp:
         json.dump(out, fp, ensure_ascii=False, indent=0)
     from collections import Counter

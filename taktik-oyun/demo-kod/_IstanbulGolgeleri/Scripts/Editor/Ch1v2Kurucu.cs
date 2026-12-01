@@ -177,6 +177,19 @@ namespace IstanbulGolgeleri.EditorTools
                 vehicles.Clear();
                 var gulls = new GameObject("Martilar"); gulls.transform.position = new Vector3(0f, 0f, -46f);
                 gulls.AddComponent<MartiSurusu>();
+                // güvercin sürüleri: teras damlar ve meydanlar (yaklaşınca havalanır, muhafızlar bakar)
+                if (place.TryGetValue("guvercinler", out var gvv) && gvv is List<object> gl)
+                    foreach (List<object> g in gl)
+                    {
+                        var flock = new GameObject("Guvercinler"); flock.transform.SetParent(gulls.transform.parent, false);
+                        flock.transform.position = new Vector3(F(g[0]), F(g[1]) + 0.06f, F(g[2]));
+                        flock.AddComponent<GuvercinSurusu>();
+                    }
+                // şehrin sesi: dalga, martı, kalabalık, gramofon, nal, vapur düdüğü, ezan ve çan (gerçek kayıtlar)
+                var ses = new GameObject("Sehir_Sesleri").AddComponent<SehirSesleri>();
+                ses.mescit = Nokta(world, "Bina_Mescit", "Ses_Mescit", 8f); ses.kilise = Nokta(world, "Bina_Kilise", "Ses_Kilise", 10f);
+                if (place.TryGetValue("gorev", out var gv) && gv is Dictionary<string, object> gd && gd.TryGetValue("kahvehane", out var kv) && kv is List<object> kl)
+                { var kt = new GameObject("Ses_Kahvehane").transform; kt.SetParent(ses.transform); kt.position = new Vector3(F(kl[0]), F(kl[1]), F(kl[2])); ses.kahvehane = kt; }
 
                 // ---- saklanma yerleri
                 var hides = new GameObject("Saklanma").transform;
@@ -193,6 +206,9 @@ namespace IstanbulGolgeleri.EditorTools
                 var pts = (Dictionary<string, object>)place["noktalar"];
                 var st = (List<object>)pts["baslangic"];
                 Chapter1Builder.BuildTeam(new Vector3(F(st[0]), F(st[1]), F(st[2])), out var haldun, out var leyla, out var hilmi);
+                // v2.0 şehir yeteneği: Hilmi'nin bahşişi (gündüz, sivillerle)
+                hilmi.abilities.Add(new AbilityDef { name = "Bahşiş", kind = AbilityKind.Bahsis, useTime = 1.2f, radius = 10f, ammo = 3,
+                    description = "Gündüz: 4 m içindeki boştaki bir sivile mecidiye verir. Sivil seçtiğin muhafızın yanına gider ve 10 sn lafa tutar: bakışı sivilde, yerinden ayrılmaz. 3 sikke." });
                 BuildGuards((List<object>)place["muhafizlar"]);
                 BuildCivilians((List<object>)place["siviller"]);
 
@@ -623,6 +639,16 @@ namespace IstanbulGolgeleri.EditorTools
             return p;
         }
 
+        /// <summary>Bir bina ağının sınır kutusu ortasında (üstünde) boş nokta: ses kaynağı için.</summary>
+        static Transform Nokta(Transform world, string mesh, string ad, float up)
+        {
+            var go = world.Find(mesh);
+            var r = go != null ? go.GetComponent<Renderer>() : null;
+            if (r == null) return null;
+            var t = new GameObject(ad).transform; t.SetParent(world, false); t.position = r.bounds.center + Vector3.up * up;
+            return t;
+        }
+
         /// <summary>Harita üreticisinin çatı yolları (yerlesim → tirmanma): her biri iki uçlu tırmanma noktası.</summary>
         static void Climbs(Transform world, Dictionary<string, object> place)
         {
@@ -645,14 +671,15 @@ namespace IstanbulGolgeleri.EditorTools
                 switch (tur)
                 {
                     case "sarmasik":
-                        up.climbersOnly = dn.climbersOnly = true;
+                        up.climbersOnly = dn.climbersOnly = true; up.ses = dn.ses = "ip";
                         up.label = "Sarmaşığa tırman (Leyla)"; dn.label = "Sarmaşıktan in (Leyla)";
                         up.useTime = 1.2f + h * 0.12f; dn.useTime = 1f + h * 0.08f; break;
                     case "merdiven":
                         up.label = avlu ? "Merdivenden dama çık" : "Merdivenden çık"; dn.label = avlu ? "Merdivenden avluya in" : "Merdivenden in";
+                        up.ses = dn.ses = "adim_ahsap";
                         up.useTime = 0.8f + h * 0.1f; dn.useTime = 0.7f + h * 0.08f; break;
                     case "kalas":
-                        up.label = dn.label = "Kalastan karşı dama geç"; up.useTime = dn.useTime = 1.5f; break;
+                        up.label = dn.label = "Kalastan karşı dama geç"; up.useTime = dn.useTime = 1.5f; up.ses = dn.ses = "gicirti"; break;
                     default:
                         up.label = dn.label = "Korkuluğu aşıp yan dama geç"; up.useTime = dn.useTime = 0.8f; break;
                 }

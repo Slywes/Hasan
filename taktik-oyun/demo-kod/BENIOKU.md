@@ -1,3 +1,14 @@
+# v2.0 (8. adım): Şehrin sesi, güvercinler, Bahşiş
+
+Önce **v2 · 1) Varlıkları İndir** penceresinde yeni "Ortam sesleri" grubunu indir (dalga, çan, iki taş plak; 9 MB), sonra **v2 · 4) Chapter 1: Güneş Batmadan** ile sahneyi yeniden kur.
+
+- **Gerçek kayıtlar:** taşta adım sesleri, ahşap merdiven, tabanca, suya düşen ceset, sandık kapağı, bozuk para, sarmaşıkta ip ve yaprak, kalas gıcırtısı artık gerçek kayıt (`Resources/Ortam`). Kaynaklar ve lisanslar: `docs/16-ses-kaynaklari.md`.
+- **Şehrin sesi:** rıhtıma yaklaştıkça dalga ve martılar, kalabalığın içinde uğultu (alarmda ve yasakta susar), faytonun nal sesi faytonla dolaşır, vapur arada düdük çalar. Öğle ve ikindi ezanı mescitten, öğle çanı kiliseden gelir; **akşam ezanı yasağı başlatır.**
+- **Kahvehanede gramofon:** 1910'ların kamu malı taş plakları (Hüseyni Saz Semaisi, Sivastopol Önünde Yatar Gemiler) boru hoparlör tınısıyla çalar; yaklaşınca duyulur, yasakta susar.
+- **Güvercinler:** teras damlarda ve meydanlarda yem yiyen sürüler. Ayakta 3,5 m'ye ya da çömelerek 1,6 m'ye yaklaşan olursa, ya da yakında ses çıkarsa kanat çırparak havalanırlar: yakındaki muhafızlar o yöne döner. Yarım dakika sonra geri konarlar.
+- **Yeni yetenek, Bahşiş (Hilmi, B tuşu):** gündüz, 4 m içindeki boştaki bir sivile mecidiye verir; sivil seçtiğin muhafızın yanına gider ve 10 sn lafa tutar (bakışı sivilde, yerinden ayrılmaz). 3 sikke. Yetenek çubuğu beşinci yuvaya (B) genişledi.
+- **Düzeltme:** bırakılan ceset, çalar saat ve tel tuzağı artık bulunduğun yüzeye konur (eskiden y = 0'a gidiyordu, yokuşlu haritada yerin altına giriyordu).
+
 # v2.0 (7. adım): Gölgeler, sandıklar, çatı nöbetçisi
 
 Menüden **v2 · 4) Chapter 1: Güneş Batmadan** ile sahneyi yeniden kur (harita verisi yenilendi).

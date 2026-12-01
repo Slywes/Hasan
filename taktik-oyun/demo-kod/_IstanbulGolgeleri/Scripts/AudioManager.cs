@@ -29,6 +29,7 @@ namespace IstanbulGolgeleri
         {
             Instance = this;
             Build();
+            GercekSesler();
             for (int i = 0; i < 16; i++) { var s = gameObject.AddComponent<AudioSource>(); s.playOnAwake = false; s.spatialBlend = 0f; pool.Add(s); }
             tension = gameObject.AddComponent<AudioSource>();
             tension.clip = Make("gerilim", 2f, (t, i) => Mathf.Sin(2f * Mathf.PI * 220f * t) * 0.5f + Mathf.Sin(2f * Mathf.PI * 331f * t) * 0.3f * (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 6f * t)));
@@ -63,6 +64,33 @@ namespace IstanbulGolgeleri
 
         void Add(string key, params AudioClip[] c) { clips[key] = c; }
 
+        // ---------------- v2.0 gerçek kayıtlar (Resources/Ortam) ----------------
+        // Kaynaklar ve lisanslar: docs/16-ses-kaynaklari.md. Kayıt yoksa sentez kalır.
+        void GercekSesler()
+        {
+            Over("step", "adim_"); Over("adim_ahsap", "adim_ahsap_"); Over("gunshot", "tabanca_"); Over("splash", "su_");
+            Over("pebble", "para_"); Over("ip", "ip_"); Over("sandik_ac", "sandik_ac"); Over("sandik_kapa", "sandik_kapa");
+            Over("bardak", "bardak_"); Over("gicirti", "gicirti"); Over("duduk", "duduk"); Over("can", "can"); Over("ezan", "ezan");
+        }
+
+        void Over(string key, string name)
+        {
+            var list = new List<AudioClip>();
+            var one = Resources.Load<AudioClip>("Ortam/" + name);
+            if (one != null) list.Add(one);
+            for (int i = 1; i <= 24; i++)
+            {
+                var c = Resources.Load<AudioClip>("Ortam/" + name + i);
+                if (c == null) break;
+                list.Add(c);
+            }
+            if (list.Count > 0) clips[key] = list.ToArray();
+        }
+
+        /// <summary>Ortam kaydı (döngüler için): Resources/Ortam/ad. Yoksa null.</summary>
+        public static AudioClip Kayit(string name) => Resources.Load<AudioClip>("Ortam/" + name);
+        public bool Var(string key) => clips.ContainsKey(key);
+
         void Build()
         {
             // ayak sesi: alçak geçiren gürültü patlaması (4 çeşit)
@@ -73,6 +101,8 @@ namespace IstanbulGolgeleri
                 steps[v] = Make("adim" + v, 0.09f, (t, i) => { lp += (Noise() - lp) * k; return lp * Mathf.Exp(-t * 55f) * 1.6f; });
             }
             Add("step", steps);
+            // güvercin kanadı: hızlı, sönen kanat çırpışı (gürültü darbeleri)
+            { float lp = 0f; Add("kanat", Make("kanat", 1.4f, (t, i) => { lp += (Noise() - lp) * 0.3f; float f = Mathf.Pow(Mathf.Abs(Mathf.Sin(2f * Mathf.PI * 8.5f * t * (1f + t * 0.4f))), 5f); return lp * f * 1.8f * Mathf.Exp(-t * 1.5f); })); }
             { float lp = 0f; Add("thud", Make("darbe", 0.25f, (t, i) => { lp += (Noise() - lp) * 0.08f; return (Mathf.Sin(2f * Mathf.PI * 70f * t) * 0.9f + lp * 0.8f) * Mathf.Exp(-t * 18f); })); }
             Add("stab", Make("bicak", 0.18f, (t, i) => (Noise() * 0.6f * Mathf.Exp(-t * 40f)) + Mathf.Sin(2f * Mathf.PI * 1800f * t) * 0.2f * Mathf.Exp(-t * 60f) + Mathf.Sin(2f * Mathf.PI * 90f * t) * 0.6f * Mathf.Exp(-t * 20f)));
             { float lp = 0f; Add("choke", Make("bogusma", 0.6f, (t, i) => { lp += (Noise() - lp) * 0.05f; return lp * 1.4f * (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 9f * t)) * Mathf.Exp(-t * 3f); })); }
@@ -102,7 +132,7 @@ namespace IstanbulGolgeleri
         }
 
         // ---------------- Çalma ----------------
-        Vector3 Listener()
+        public Vector3 Listener()
         {
             var ctrl = FindCtrl();
             if (ctrl != null && ctrl.Selected != null) return ctrl.Selected.transform.position;

@@ -51,7 +51,7 @@ namespace IstanbulGolgeleri
                 var a = u.abilities[o.ability];
                 act = a.useTime;
                 if (a.kind == AbilityKind.MeleeLethal || a.kind == AbilityKind.MeleeKnockout || a.kind == AbilityKind.Charm) reach = a.range;
-                else if (a.kind == AbilityKind.Rifle || a.kind == AbilityKind.Shotgun || a.kind == AbilityKind.Shout) reach = 9999f;
+                else if (a.kind == AbilityKind.Rifle || a.kind == AbilityKind.Shotgun || a.kind == AbilityKind.Shout || a.kind == AbilityKind.Bahsis) reach = 9999f;
                 else reach = a.range;
             }
             else if (o.type == OrderType.Interact && o.interactable != null) { act = o.interactable.UseTimeFor(u); reach = 1.1f; }
@@ -262,6 +262,7 @@ namespace IstanbulGolgeleri
             if (GameInput.Down(GKey.S)) BeginAbility(1);
             if (GameInput.Down(GKey.D)) BeginAbility(2);
             if (GameInput.Down(GKey.F)) BeginAbility(3);
+            if (GameInput.Down(GKey.B)) BeginAbility(4);
             HighlightHeld = GameInput.Held(GKey.H);
             EyeActive = GameInput.Held(GKey.Q);
             if (GameInput.Down(GKey.Backspace) && Planned.Count > 0) { Planned.Clear(); PlannedSecond.Clear(); gm.Push("Bütün planlar silindi.", ToastKind.Info); }
@@ -515,6 +516,7 @@ namespace IstanbulGolgeleri
                     case AbilityKind.Shotgun: rr = def.range; r = def.noise; center = Selected.transform.position; break;
                     case AbilityKind.Trap: rr = def.range; break;
                     case AbilityKind.Charm: if (HoverEnemy != null) DrawCircle(targetRing, HoverEnemy.transform.position, 0.7f); break;
+                    case AbilityKind.Bahsis: r = 4f; center = Selected.transform.position; if (HoverEnemy != null) DrawCircle(targetRing, HoverEnemy.transform.position, 0.7f); break;   // 4 m: bahşiş verilecek sivil
                     case AbilityKind.Rifle: rr = def.range; if (HoverEnemy != null) { r = def.noise; center = Selected.transform.position; } break;
                     case AbilityKind.MeleeLethal:
                     case AbilityKind.MeleeKnockout: if (HoverEnemy != null) { r = def.noise; center = HoverEnemy.transform.position; } break;

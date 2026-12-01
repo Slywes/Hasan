@@ -1,5 +1,5 @@
 {
-"aciklama": "İstanbul Gölgeleri v2 varlık listesi. Rocketbox (MIT), Poly Haven (CC0), ambientCG (CC0).",
+"aciklama": "İstanbul Gölgeleri v2 varlık listesi. Rocketbox (MIT), Poly Haven (CC0), ambientCG (CC0), Wikimedia Commons sesleri.",
 "files": [
 {
 "grp": "karakter:Haldun",
@@ -5495,6 +5495,34 @@
 "path": "Dokular/WoodFloor051/WoodFloor051_1K-JPG.zip",
 "size": 5104319,
 "zip": true
+},
+{
+"grp": "ses",
+"url": "https://upload.wikimedia.org/wikipedia/commons/a/ad/WWS_Smallwaves.ogg",
+"path": "Resources/Ortam/dalga.ogg",
+"size": 870000,
+"zip": false
+},
+{
+"grp": "ses",
+"url": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Bells_ringing_in_Tower_of_P%C5%99ibyslav.ogg",
+"path": "Resources/Ortam/can.ogg",
+"size": 1270000,
+"zip": false
+},
+{
+"grp": "ses",
+"url": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Husseyni_Saz_Semayissi_.ogg",
+"path": "Resources/Ortam/gramofon_1.ogg",
+"size": 2610000,
+"zip": false
+},
+{
+"grp": "ses",
+"url": "https://upload.wikimedia.org/wikipedia/commons/6/60/Sivastopol_%C3%96n%C3%BCnde_Yatar_Gemiler.ogg",
+"path": "Resources/Ortam/gramofon_2.ogg",
+"size": 2710000,
+"zip": false
 }
 ]
 }

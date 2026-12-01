@@ -13,6 +13,7 @@ namespace IstanbulGolgeleri
     {
         public Transform destination;
         public bool climbersOnly = false;
+        [Tooltip("v2.0: kullanınca çalan ses (ip, adim_ahsap, gicirti)")] public string ses;
 
         /// <summary>Karakter bu ucun yüksekliğinde mi? (yerdeyken üst uç, çatıdayken alt uç kullanılamaz)</summary>
         public bool AtThisLevel(PlayerUnit u) => u != null && Mathf.Abs(u.transform.position.y - transform.position.y) < 1.2f;
@@ -22,6 +23,7 @@ namespace IstanbulGolgeleri
         public override void Use(PlayerUnit u)
         {
             if (destination == null) return;
+            if (!string.IsNullOrEmpty(ses)) AudioManager.Instance?.Play(ses, transform.position, 0.7f, 0.08f, 28f);
             u.ClimbTo(destination.position);
         }
 

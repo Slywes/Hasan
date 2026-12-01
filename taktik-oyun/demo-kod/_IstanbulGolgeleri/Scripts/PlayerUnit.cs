@@ -19,7 +19,8 @@ namespace IstanbulGolgeleri
         Sling,         // sapan (Selim): hedefi sersemletir
         Shotgun,       // çifte (Haldun): önündeki koniyi temizler, çok gürültülü
         Charm,         // sohbete tutma (Leyla, kılıkta): muhafızın bakışını kilitler
-        Trap           // tel tuzağı (Hilmi): ilk geçen muhafızı bayıltır
+        Trap,          // tel tuzağı (Hilmi): ilk geçen muhafızı bayıltır
+        Bahsis         // v2.0 bahşiş (Hilmi, gündüz): yanındaki sivil seçilen muhafızı lafa tutar
     }
 
     public enum AbilityTarget { Enemy, Point, Self, Interactable }
@@ -49,6 +50,7 @@ namespace IstanbulGolgeleri
                     case AbilityKind.MeleeKnockout:
                     case AbilityKind.Rifle:
                     case AbilityKind.Charm:
+                    case AbilityKind.Bahsis:
                     case AbilityKind.Sling: return AbilityTarget.Enemy;
                     case AbilityKind.ThrowBlind:
                     case AbilityKind.Shotgun:
@@ -240,6 +242,14 @@ namespace IstanbulGolgeleri
                     if (target == null || target.IsDown) return "Bir muhafız seç";
                     if (target.elite && !a.worksOnElite && !target.IsVulnerable && a.kind != AbilityKind.Rifle && a.kind != AbilityKind.Sling && a.kind != AbilityKind.Charm)
                         return "Subaya işlemez: önce sersemlet (tüfek, sapan) ya da kör et (kolonya). Kanca her zaman işler";
+                    if (a.kind == AbilityKind.Bahsis)
+                    {
+                        if (GunSaati.Instance != null && GunSaati.Instance.Yasak) return "Yasakta sokakta sivil yok";
+                        if (target.InCombat) return "Alarmdayken kimse muhafıza yaklaşmaz";
+                        var sv = Sivil.BahsisAlabilir(transform.position, 4f, target);
+                        if (sv == null) return "Yakında para verecek boşta bir sivil yok (4 m)";
+                        return null;
+                    }
                     if (a.kind == AbilityKind.Charm)
                     {
                         if (!Disguised) return "Önce kılık gerekir: kıyafet sepetinden giyin";
@@ -614,6 +624,22 @@ namespace IstanbulGolgeleri
                         t.Kill(false);
                         GameManager.Instance.TakedownCount++;
                         Barks.Say(this, "shot");
+                    });
+                    break;
+                }
+                case AbilityKind.Bahsis:
+                {
+                    var t = o.target;
+                    Stop();
+                    if (t == null || t.IsDown || CanUse(i, t, Vector3.zero, null) != null) { CurrentOrder = default; return; }
+                    var sv = Sivil.BahsisAlabilir(transform.position, 4f, t);
+                    ActionPose = "talk"; BeginAction(a.useTime, true, sv.transform.position, () =>
+                    {
+                        if (t.IsDown || sv == null || !sv.Bahsis(t, a.radius > 0f ? a.radius : 10f)) return;
+                        UseAmmo(i);
+                        AudioManager.Instance?.Play("pebble", transform.position, 0.5f);
+                        GameManager.Instance.Push(displayName + " bir sivile bahşiş verdi: " + t.DisplayName.ToLowerInvariant() + " birazdan lafa tutulacak.", ToastKind.Good);
+                        Barks.Script(displayName, color, "Şu efendiye yolu sor bakalım, evlat. Uzun uzun anlatsın.", true);
                     });
                     break;
                 }

@@ -52,7 +52,7 @@ namespace IstanbulGolgeleri.EditorTools
         }
 
         static string GroupName(Entry e) => e.grp.StartsWith("karakter:") ? "Karakter · " + e.grp.Substring(9) : e.grp.StartsWith("sivil:") ? "Siviller (Rocketbox, 23 kişi · isteğe bağlı)" :
-            e.grp == "animasyon" ? "Animasyonlar (Rocketbox mocap)" : e.grp == "esya" ? "Eşyalar (Poly Haven)" : e.grp == "gokyuzu" ? "Gökyüzü (Poly Haven HDRI · günün saatleri)" : "Dokular (Poly Haven 2K PBR + ambientCG)";
+            e.grp == "animasyon" ? "Animasyonlar (Rocketbox mocap)" : e.grp == "esya" ? "Eşyalar (Poly Haven)" : e.grp == "gokyuzu" ? "Gökyüzü (Poly Haven HDRI · günün saatleri)" : e.grp == "ses" ? "Ortam sesleri (Wikimedia Commons: dalga, çan, taş plaklar)" : "Dokular (Poly Haven 2K PBR + ambientCG)";
 
         void OnGUI()
         {

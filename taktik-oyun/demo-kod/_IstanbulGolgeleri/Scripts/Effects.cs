@@ -47,7 +47,7 @@ namespace IstanbulGolgeleri
         public static AlarmClock Spawn(Vector3 pos, float seconds, float radius)
         {
             var go = new GameObject("CalarSaat");
-            go.transform.position = new Vector3(pos.x, 0f, pos.z);
+            go.transform.position = ZeminYuzeyi.Yere(pos);
             var c = go.AddComponent<AlarmClock>();
             c.timer = seconds; c.radius = radius; c.id = ""; c.useTime = 0.5f;
             c.label = "Çalar saati geri al (Hilmi)";

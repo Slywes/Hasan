@@ -318,8 +318,8 @@ namespace IstanbulGolgeleri
         // ---------------- Yetenek çubuğu ----------------
         void DrawAbilityBar(GameManager gm, PlayerUnit u, float W, float H)
         {
-            string[] keys = { "A", "S", "D", "F" };
-            int nAb = Mathf.Min(4, u.abilities.Count);
+            string[] keys = { "A", "S", "D", "F", "B" };
+            int nAb = Mathf.Min(5, u.abilities.Count);       // v2.0: beşinci yuva (B) şehir yeteneği için
             float bw = 62f, bh = 50f, gap = 4f; int n = nAb + 4;
             float totalW = n * bw + (n - 1) * gap + 12f + 8f;
             abilityBarRect = new Rect(W * 0.5f - totalW * 0.5f, H - bh - 22f, totalW, bh + 12f);

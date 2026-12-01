@@ -106,6 +106,9 @@ namespace IstanbulGolgeleri
                 case AbilityKind.Charm: // konuşma balonu
                     return Make("sohbet", p => Sub(U(Box(p, new Vector2(32, 36), new Vector2(22, 14), 8f), Tri(p, new Vector2(18, 24), new Vector2(28, 24), new Vector2(14, 10))),
                                                    U(Disc(p, new Vector2(22, 36), 3f), Disc(p, new Vector2(32, 36), 3f), Disc(p, new Vector2(42, 36), 3f))));
+                case AbilityKind.Bahsis: // mecidiye: iki üst üste sikke
+                    return Make("bahsis", p => U(Sub(Disc(p, new Vector2(26, 38), 15f), Disc(p, new Vector2(26, 38), 9f)), Disc(p, new Vector2(26, 38), 5f),
+                                                 Sub(Disc(p, new Vector2(40, 24), 15f), Disc(p, new Vector2(40, 24), 9f)), Disc(p, new Vector2(40, 24), 5f)));
                 case AbilityKind.Trap: // tel tuzağı
                     return Make("tel", p => U(Seg(p, new Vector2(12, 14), new Vector2(12, 46), 5f), Seg(p, new Vector2(52, 14), new Vector2(52, 46), 5f), Tri(p, new Vector2(9, 14), new Vector2(15, 14), new Vector2(12, 7)),
                                               Tri(p, new Vector2(49, 14), new Vector2(55, 14), new Vector2(52, 7)), Seg(p, new Vector2(12, 32), new Vector2(22, 38), 2.5f), Seg(p, new Vector2(22, 38), new Vector2(32, 28), 2.5f),

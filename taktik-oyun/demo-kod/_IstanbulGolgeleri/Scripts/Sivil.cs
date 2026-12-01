@@ -34,6 +34,9 @@ namespace IstanbulGolgeleri
         public bool Panikte { get; private set; }
         Enemy ihbarHedef; Vector3 panikNokta; string panikNeden; float ihbarSure, cesetTimer;
         static float sonIhbarToast = -99f;
+        // bahşiş (Hilmi): muhafıza git, lafa tut, yerine dön
+        Enemy bahsis; int bahsisFaz; float bahsisSure, bahsisBitis; Vector3 donus; Quaternion donusYon;
+        public bool Mesgul => bahsis != null || ihbarHedef != null || eveDonuyor || Panikte || Evde;
 
         InsanGovde h;
         System.Random rnd;
@@ -142,7 +145,8 @@ namespace IstanbulGolgeleri
                 eveAgent.radius = 0.3f; eveAgent.height = 1.75f; eveAgent.angularSpeed = 540f; eveAgent.acceleration = 12f;
                 eveAgent.avoidancePriority = 70; eveAgent.stoppingDistance = 0.4f;
             }
-            if (eveAgent != null && eveAgent.isOnNavMesh) { eveAgent.speed = hizi; eveAgent.SetDestination(hedef); }
+            if (eveAgent != null && !eveAgent.enabled) { eveAgent.enabled = true; eveAgent.Warp(transform.position); }
+            if (eveAgent != null && eveAgent.isOnNavMesh) { eveAgent.speed = hizi; eveAgent.isStopped = false; eveAgent.SetDestination(hedef); }
         }
 
         // ---------------- panik ----------------
@@ -173,6 +177,7 @@ namespace IstanbulGolgeleri
         void Korktu(Vector3 pos, string neden, bool ihbar)
         {
             Panikte = true; panikNokta = pos; panikNeden = neden;
+            bahsis = null;
             standing = false; eventEnd = 0f;
             h.Play("Hareket", 0.15f, 0f, true);
             // ihbarcı: dört sivilden biri, gördüğü şeyi en yakın muhafıza söyler (ateş edilen yerde değil: o zaten duyuldu)
@@ -196,6 +201,70 @@ namespace IstanbulGolgeleri
                 }
             }
             EveDon(3.2f + (float)rnd.NextDouble() * 0.6f);
+        }
+
+        /// <summary>Bahşiş alabilecek en yakın boştaki sivil (Hilmi'den yarıçap içinde, muhafıza 30 m'den yakın).</summary>
+        public static Sivil BahsisAlabilir(Vector3 from, float yaricap, Enemy hedef)
+        {
+            Sivil best = null; float bd = yaricap;
+            foreach (var s in all)
+            {
+                if (s == null || s.h == null || s.Mesgul || !s.isActiveAndEnabled) continue;
+                float d = Vector3.Distance(s.transform.position, from);
+                if (d > bd || (hedef != null && Vector3.Distance(s.transform.position, hedef.transform.position) > 30f)) continue;
+                bd = d; best = s;
+            }
+            return best;
+        }
+
+        /// <summary>Bahşişi al: muhafıza yürü, saniye boyunca lafa tut, sonra yerine dön.</summary>
+        public bool Bahsis(Enemy e, float saniye)
+        {
+            if (e == null || Mesgul || h == null) return false;
+            bahsis = e; bahsisFaz = 0; bahsisSure = saniye; bahsisBitis = Time.time + 40f;
+            donus = transform.position; donusYon = transform.rotation;
+            standing = false;
+            Ajan(1.5f, e.transform.position);
+            if (eveAgent == null || !eveAgent.isOnNavMesh) { bahsis = null; return false; }    // yol ağı yok: gidemez
+            return true;
+        }
+
+        void BahsisUpdate()
+        {
+            var e = bahsis;
+            float sp = eveAgent != null && eveAgent.enabled ? eveAgent.velocity.magnitude : 0f;
+            if (bahsisFaz < 2 && (e == null || e.IsDown || e.InCombat || Time.time > bahsisBitis)) { bahsisFaz = 2; Ajan(1.3f, donus); }
+            switch (bahsisFaz)
+            {
+                case 0:     // muhafıza yürü
+                    if (Time.frameCount % 20 == 0 && eveAgent != null && eveAgent.isOnNavMesh) eveAgent.SetDestination(e.transform.position);
+                    h.Play("Hareket", 0.3f, 0f, true); h.SetSpeed(sp, 0f);
+                    if (Vector3.Distance(e.transform.position, transform.position) < 1.6f)
+                    {
+                        if (eveAgent != null && eveAgent.isOnNavMesh) eveAgent.isStopped = true;
+                        e.Oyalan(transform, bahsisSure);
+                        bahsisFaz = 1; bahsisBitis = Time.time + bahsisSure;
+                    }
+                    break;
+                case 1:     // lafa tut
+                {
+                    Vector3 d = e.transform.position - transform.position; d.y = 0f;
+                    if (d.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), Time.deltaTime * 4f);
+                    h.SetSpeed(0f, 0f); h.Play(h.HasState("Konus") ? "Konus" : "Hareket", 0.3f);
+                    if (Time.time > bahsisBitis) { bahsisFaz = 2; Ajan(1.3f, donus); }
+                    break;
+                }
+                default:    // yerine dön
+                    h.Play("Hareket", 0.3f, 0f, true); h.SetSpeed(sp, 0f);
+                    Vector3 r = donus - transform.position; r.y = 0f;
+                    if (r.magnitude < 0.5f || eveAgent == null || !eveAgent.isOnNavMesh)
+                    {
+                        if (eveAgent != null) eveAgent.enabled = false;
+                        transform.position = donus; transform.rotation = donusYon;
+                        bahsis = null;
+                    }
+                    break;
+            }
         }
 
         /// <summary>Muhafıza koş; yanına varınca anlat (muhafız gidip bakar), sonra evine kaç.</summary>
@@ -264,6 +333,7 @@ namespace IstanbulGolgeleri
         void Update()
         {
             if (h == null) return;
+            if (bahsis != null) { BahsisUpdate(); return; }
             if (ihbarHedef != null) { IhbarUpdate(); return; }
             if (eveDonuyor) { EveDonUpdate(); return; }
             CesetBak();

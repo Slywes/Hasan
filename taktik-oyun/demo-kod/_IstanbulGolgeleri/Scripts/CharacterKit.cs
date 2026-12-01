@@ -155,7 +155,7 @@ namespace IstanbulGolgeleri
         public static TripWire Spawn(Vector3 pos, float yaw)
         {
             var go = new GameObject("TelTuzagi");
-            go.transform.position = new Vector3(pos.x, 0f, pos.z);
+            go.transform.position = ZeminYuzeyi.Yere(pos);
             go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             go.layer = Vision.IgnoreRaycastLayer;
             var tw = go.AddComponent<TripWire>();

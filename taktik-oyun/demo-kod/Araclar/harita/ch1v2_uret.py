@@ -1082,6 +1082,7 @@ GAPS = []        # boş arsalar ve bahçeler (ağaç ve bahçe eşyası için)
 GARDEN_MESH = Mesh("Bahceler")
 SHOPFRONTS = []  # dükkân önleri (eşya kümeleri için)
 ROOF_POSTS = []  # çatı nöbetçileri (x, y, z, bakış)
+PIGEONS = []     # güvercin sürüleri (x, y, z): teras damlar ve meydanlar
 DOORS = []       # ayrıntılı binaların kapı önü noktaları (x, z, tür): gece gölgede saklanılır
 FRONTS = []      # bütün ayrıntılı binaların kapı önleri: (x, z, dış yön x, z)
 
@@ -2138,6 +2139,10 @@ def rooftops(meshes):
         if not all(X0 - 3 < q[0] < X1 + 3 and ZP0 - 3 < q[1] < ZP1 + 3 for q in P): continue
         roofs.append({"meta": meta, "fr": fr, "P": P, "y": meta["y"] + 0.05, "n": 0})
     climbs = []
+    for k, r in enumerate(roofs):        # teras damlarda güvercin (çatı nöbetçisinin damında değil)
+        if r["meta"]["name"] != "Liman_Idaresi_S0" and k % 2 == 0:
+            cx = sum(q[0] for q in r["P"]) / 4; cz = sum(q[1] for q in r["P"]) / 4
+            PIGEONS.append([round(cx, 2), round(r["y"], 2), round(cz, 2)])
     for r in roofs:
         if r["meta"]["name"] == "Liman_Idaresi_S0":
             ox, oz, a = r["fr"]; rx0, rz0, rx1, rz1 = r["meta"]["roof"]
@@ -2287,6 +2292,10 @@ def main():
     araclar = vehicles(meshes)
     tirmanma = rooftops(meshes)
     yer = props(); yer["araclar"] = araclar; yer["tirmanma"] = tirmanma
+    # meydanlarda da güvercin: çeşme başı, mescit önü, kahvehane önü
+    for (x, z) in [T(-28, 2.5), T(-14, -38)]:
+        PIGEONS.append([round(x, 2), round(H(x, z), 2), round(z, 2)])
+    yer["guvercinler"] = PIGEONS
     with open(os.path.join(OUT, "ch1v2_yerlesim.json"), "w") as f:
         json.dump(yer, f, separators=(",", ":"))
     # çakışma raporu: taban çokgenleri (bina, kanat, bahçe) birbirine 5 cm'den fazla girmesin
