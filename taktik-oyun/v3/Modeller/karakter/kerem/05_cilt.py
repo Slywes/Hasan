@@ -25,7 +25,7 @@ sari = np.clip(0.8 * g(0.0, 1.790, 0.040, 0.025) * front, 0, 1)
 # sakal bölgesi: kulak memesinden elmacık altına, burun-dudak kıvrımına inen hattın altı; üst dudak, çene, boyun üstü
 line = 1.700 - 0.020 * smooth(0.065, 0.030, ax) - 0.012 * smooth(0.030, 0.020, ax)
 mavi = smooth(0.003, -0.006, z - line) * smooth(1.575, 1.600, z) * (1 - lip)
-mavi = np.where((ax < 0.016) & (z > 1.668) & (z < 1.681), np.maximum(mavi, 0.9 * (1 - lip)), mavi)   # üst dudak (bıyık yeri)
+mavi = np.maximum(mavi, 0.9 * g(0.0, 1.6735, 0.016, 0.0055) * (1 - lip) * front)                   # üst dudak (bıyık yeri), yumuşak geçiş
 mavi *= np.clip(1.6 - 1.6 * smooth(0.075, 0.085, ax) * (y > -0.03), 0, 1)
 morkahve = np.clip(g(0.030, 1.727, 0.016, 0.010) + 0.6 * g(0.016, 1.733, 0.006, 0.008), 0, 1)
 for name, v in (("kizil", kizil), ("sari", sari), ("mavi", mavi), ("morkahve", morkahve)):
