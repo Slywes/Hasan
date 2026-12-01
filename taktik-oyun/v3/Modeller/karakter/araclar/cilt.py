@@ -36,7 +36,12 @@ def height(nt, L):
     # çapraz tarama: iki ölçek, ikincisi hafif yönlü uzamış
     g1 = groove(mapped(1, 1, 1), 1050.0, 0.045)
     g2 = groove(mapped(1.0, 1.0, 2.2, (0.3, 0.0, 0.6)), 2100.0, 0.06)
-    hatch = mix(g1, g2, 1.0, 0.45)
+    hatch0 = mix(g1, g2, 1.0, 0.45)
+    brk = N(nt, "ShaderNodeTexNoise"); brk.inputs["Scale"].default_value = 700.0; brk.inputs["Detail"].default_value = 2.0
+    L(tc.outputs["Object"], brk.inputs["Vector"])
+    brm = N(nt, "ShaderNodeMapRange"); brm.inputs["From Min"].default_value = 0.45; brm.inputs["From Max"].default_value = 0.65; L(brk.outputs["Fac"], brm.inputs["Value"])
+    hb = N(nt, "ShaderNodeMath", operation="MULTIPLY"); L(hatch0, hb.inputs[0]); L(brm.outputs["Result"], hb.inputs[1])
+    hatch = hb.outputs[0]
     # gözenekler: F1 küçük çukurlar
     vp = N(nt, "ShaderNodeTexVoronoi", feature="F1"); vp.inputs["Scale"].default_value = 1400.0; vp.inputs["Randomness"].default_value = 0.85
     L(tc.outputs["Object"], vp.inputs["Vector"])
@@ -46,7 +51,7 @@ def height(nt, L):
     # yoğunluğa göre tarama ağırlığı (0,55 + 0,45·yoğunluk)
     hw = N(nt, "ShaderNodeMath", operation="MULTIPLY_ADD"); hw.inputs[1].default_value = 0.45; hw.inputs[2].default_value = 0.55; L(att_g.outputs["Fac"], hw.inputs[0])
     hatch_w = N(nt, "ShaderNodeMath", operation="MULTIPLY"); L(hatch, hatch_w.inputs[0]); L(hw.outputs[0], hatch_w.inputs[1])
-    skin = mix(hatch_w.outputs[0], pores.outputs[0], 0.32, 1.0)
+    skin = mix(hatch_w.outputs[0], pores.outputs[0], 0.14, 1.0)
     # dudak çizgileri: X'te sık, Z'de seyrek hücre → dikey oluklar
     lip = groove(mapped(1.0, 0.35, 0.12), 900.0, 0.07)
     sel = N(nt, "ShaderNodeMix", data_type="FLOAT")
@@ -58,7 +63,7 @@ def height(nt, L):
     L(tc.outputs["Object"], nz.inputs["Vector"])
     neg = N(nt, "ShaderNodeMath", operation="MULTIPLY"); neg.inputs[1].default_value = -1.0
     L(next(o for o in sel.outputs if o.name == "Result" and o.enabled), neg.inputs[0])
-    out = N(nt, "ShaderNodeMath", operation="MULTIPLY_ADD"); out.inputs[1].default_value = 0.18
+    out = N(nt, "ShaderNodeMath", operation="MULTIPLY_ADD"); out.inputs[1].default_value = 0.30
     L(nz.outputs["Fac"], out.inputs[0]); L(neg.outputs[0], out.inputs[2])
     return out.outputs[0]
 

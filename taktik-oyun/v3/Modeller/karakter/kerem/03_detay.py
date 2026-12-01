@@ -63,14 +63,13 @@ def offset(pts, dz, dx_scale=1.0):
     return out
 # kapak kenarı rulosu (kenarın hemen dışında kabarık bant), üst kapak kıvrımı (oluk) ve üstündeki deri katlantısı,
 # alt kapak kenar rulosu + alt kapak çizgisi
-H.stroke(offset(up, +0.0016), 0.00075, 0.0011, taper=True, normal_gate=None)
-H.stroke(offset(lo, -0.0013), 0.00055, 0.0010, taper=True, normal_gate=None)
-H.stroke(offset(up, +0.0060, 1.08), -0.00060, 0.00070, taper=True, normal_gate=None, profile="crease")
-H.stroke(offset(up, +0.0080, 1.10), 0.00025, 0.0018, taper=True, normal_gate=None)
+H.stroke(offset(up, +0.0014), 0.00040, 0.0009, taper=True, normal_gate=None)
+H.stroke(offset(lo, -0.0012), 0.00025, 0.0009, taper=True, normal_gate=None)
+H.stroke(offset(up, +0.0060, 1.08), -0.00040, 0.00070, taper=True, normal_gate=None, profile="crease")
 H.stroke(offset(lo, -0.0045, 1.05), -0.00035, 0.0007, taper=True, normal_gate=None, profile="crease")
 # iç köşe: gözyaşı kesesi (caruncula) çukuru
 inner = min(opn, key=lambda p: abs(p[0]))
-H.stroke([H.snap(inner[0] - 0.0012, inner[2])], -0.0006, 0.0012, normal_gate=None)
+
 r0 = H.apply(); print("kapak mm", [round(x * 1000, 2) for x in r0])
 
 # ---------- dudak, burun, ağız köşesi ----------
