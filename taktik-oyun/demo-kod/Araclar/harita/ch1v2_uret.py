@@ -631,6 +631,9 @@ def xform(m, ox, oz, a):
     c, s = math.cos(a), math.sin(a)
     m.v = [(ox + p[0] * c - p[2] * s, p[1], oz + p[0] * s + p[2] * c) for p in m.v]
     m.n = [(q[0] * c - q[2] * s, q[1], q[0] * s + q[2] * c) for q in m.n]
+    if getattr(m, "kit", None):     # kit parçaları: konum döner, Unity yaw'ı (saat yönü) çerçeve açısı kadar azalır
+        dg = math.degrees(a)
+        m.kit = [[p[0], round(ox + p[1] * c - p[3] * s, 3), p[2], round(oz + p[1] * s + p[3] * c, 3), round((p[4] - dg) % 360, 1)] + p[5:] for p in m.kit]
     return m
 
 
@@ -860,7 +863,13 @@ def _pick(pool, recent, rnd):
     return c
 
 
+KIT = True      # v2.1: oynanabilir alandaki binalar Quaternius kit parçalarıyla (kit_bina.py); kubbeli yapılar elle kurulmaya devam eder
+
+
 def K(meshes, name, x0, z0, x1, z1, kind, floors, y0=0.0, front="S", doors="S", mat=None, roof=None, seed=0, lit=0.25, roofm=None, hamam=False):
+    if KIT and not hamam and roof != "kubbe":
+        import kit_bina as KB
+        return KB.make(meshes, Mesh, name, x0, z0, x1, z1, kind, floors, y0=y0, front=front, doors=doors, seed=seed, roof=roof)
     import binalar as BN
     rnd = random.Random(seed or (zlib.crc32(name.encode()) % 99991))
     wall = mat or _pick(WALL_POOLS[kind], _recent_walls, rnd)
@@ -2402,6 +2411,15 @@ def main():
         data["meshes"].append(j)
     with open(os.path.join(OUT, "ch1v2_yapilar.json"), "w") as f:
         json.dump(data, f, separators=(",", ":"))
+    # kit parça yerleşimleri (Unity kurucusu ve önizleme okur): bina adı → [parça, x, y, z, yaw, sx, sy, sz]
+    kit = [{"ad": m.name, "parca": m.kit, "renk": getattr(m, "kit_renk", {})} for m in meshes if getattr(m, "kit", None)]
+    with open(os.path.join(OUT, "ch1v2_kit.json"), "w") as f:
+        json.dump({"surum": 1, "kit": "Kit/Koy", "binalar": kit,
+                   # çeşitleme renkleri (taban dokuyla çarpılır): sıva 7, kiremit 4, ahşap 3
+                   "renkler": {"siva": [[0.93, 0.78, 0.52], [0.9, 0.7, 0.66], [0.97, 0.92, 0.78], [0.78, 0.84, 0.88], [1.0, 0.98, 0.95], [0.86, 0.6, 0.48], [0.8, 0.84, 0.7]],
+                               "kiremit": [[1.0, 1.0, 1.0], [0.85, 0.7, 0.66], [1.05, 0.88, 0.72], [0.72, 0.68, 0.66]],
+                               "ahsap": [[1.0, 1.0, 1.0], [0.72, 0.6, 0.52], [0.55, 0.5, 0.48]]}}, f, separators=(",", ":"))
+    print("kit binası:", len(kit), "· parça:", sum(len(b["parca"]) for b in kit))
     # depoya sıkıştırılmış hali girer (Unity kurucusu .gz okur); ham .json yalnızca önizleme için, git'te yok sayılır
     import gzip
     with open(os.path.join(OUT, "ch1v2_yapilar.json"), "rb") as fi, gzip.open(os.path.join(OUT, "ch1v2_yapilar.json.gz"), "wb", 9) as fo:

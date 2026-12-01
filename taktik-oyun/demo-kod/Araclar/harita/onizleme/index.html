@@ -222,6 +222,35 @@ async function main() {
     o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; if (c.material) c.material.envMapIntensity = PRESET.env; } });
     world.add(o);
   }
+  // v2.1 kit binaları (Quaternius glTF): Unity yerleşimi → three. Unity FBX'i x'te aynalayarak alır; doğru görünüş için
+  // konum (x, y, -z), dönüş 180° − yaw (sahne kökünde, aynalı "world" grubunun dışında)
+  try {
+    const kit = await (await fetch('veri/ch1v2_kit.json')).json();
+    const kproto = {}, kmat = {};
+    THREE.Cache.enabled = true;                       // aynı doku dosyası bir kez indirilir
+    const names = [...new Set(kit.binalar.flatMap(b => b.parca.map(p => p[0])))];
+    for (let i = 0; i < names.length; i += 12)        // az az yükle (bellek)
+      await Promise.all(names.slice(i, i + 12).map(n => new Promise(res => gl.load(`kit/glTF/${n}.gltf`, g => {
+        g.scene.traverse(c => { if (c.isMesh) { const fix = m => (kmat[m.name] ||= m); c.material = Array.isArray(c.material) ? c.material.map(fix) : fix(c.material); } });
+        kproto[n] = g.scene; res(); }, undefined, () => res()))));
+    const kroot = new THREE.Group(); scene.add(kroot);
+    const RC = kit.renkler || {}, tinted = {};
+    const tint = (m, b) => {        // bina rengine göre malzeme çeşitlemesi (sıva, kiremit, ahşap)
+      const key = m.name.startsWith('MI_Plaster') ? 'siva' : m.name.startsWith('MI_RoundTiles') ? 'kiremit' : m.name.startsWith('MI_WoodTrim') ? 'ahsap' : null;
+      if (!key || !RC[key] || b.renk?.[key] == null) return m;
+      const id = m.name + ':' + b.renk[key];
+      if (!tinted[id]) { tinted[id] = m.clone(); tinted[id].color.setRGB(...RC[key][b.renk[key]]); }
+      return tinted[id];
+    };
+    for (const b of kit.binalar) for (const [n, x, y, z, yaw, sx, sy, sz] of b.parca) {
+      if (!kproto[n]) continue;
+      const o = kproto[n].clone(true);
+      o.traverse(c => { if (c.isMesh) c.material = Array.isArray(c.material) ? c.material.map(m => tint(m, b)) : tint(c.material, b); });
+      o.position.set(x, y, -z); o.rotation.y = (180 - yaw) * Math.PI / 180; o.scale.set(sx ?? 1, sy ?? 1, sz ?? 1);
+      o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; if (c.material) c.material.envMapIntensity = PRESET.env; } });
+      kroot.add(o);
+    }
+  } catch (e) { console.log('kit yok', e); }
   // araçlar: yolun t0 noktasında, gidiş yönüne dönük (Unity'de Arac bileşeni yol boyunca sürer)
   for (const v of (yer.araclar || [])) {
     const o = vehicleMeshes[v.ag]; if (!o || v.yol.length < 2) continue;
