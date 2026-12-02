@@ -125,7 +125,8 @@ public static class OyunKur
     /// <summary>Tanıtım videosu: otopilot oyuncu + botlarla maç, kare kare Logs/video (sonra Araclar/video_yap.sh).</summary>
     public static void VideoTest()
     {
-        Kur();
+        if (File.Exists(SAHNE) && File.Exists("Assets/Bodycam/Scenes/Oyun/LightingData.asset")) EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single);   // pişmiş sahne
+        else Kur();
         PlayerPrefs.SetInt("ototest", 1); PlayerPrefs.SetInt("ototest_taraf", 0); PlayerPrefs.SetFloat("ototest_sure", 44f);
         PlayerPrefs.SetInt("videokayit", 1); PlayerPrefs.Save();
         EditorApplication.isPlaying = true;

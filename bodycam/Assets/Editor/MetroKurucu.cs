@@ -338,7 +338,7 @@ public static class MetroKurucu
                 if (Mathf.Abs(x) > AGIZ - 1 && Mathf.Abs(x) < MB + 1 && Mathf.Abs(z) < MG + 1) continue;
                 var f = A.Kutu("Floresan", new Vector3(x - 0.65f, TAVAN - 0.1f, z - 0.07f), new Vector3(x + 0.65f, TAVAN - 0.05f, z + 0.07f), floresan); Object.DestroyImmediate(f.GetComponent<Collider>());
                 bool golgeli = li % 3 == 0;
-                var l = A.Isik("Peron_Lamba", LightType.Spot, new Vector3(x, TAVAN - 0.15f, z), new Vector3(90, 0, 0), 2400, 4300, 11, golgeli);
+                var l = A.Isik("Peron_Lamba", LightType.Spot, new Vector3(x, TAVAN - 0.15f, z), new Vector3(90, 0, 0), 3350, 4000, 12, golgeli);   // T8 36 W floresan: 3350 lm, 4000 K
                 l.spotAngle = 125; l.innerSpotAngle = 60;   // zeminde belirgin ışık havuzları, aralarda gölge
                 var lhd = l.GetComponent<HDAdditionalLightData>(); lhd.shapeRadius = 0.15f;   // tüp boyu: yumuşak gölge kenarı
                 if (golgeli) { lhd.shadowResolution.useOverride = true; lhd.shadowResolution.@override = 512; }
