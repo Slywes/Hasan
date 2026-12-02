@@ -87,6 +87,8 @@ public class HazirSilah : MonoBehaviour
     void Update()
     {
         var m = Mouse.current; var k = Keyboard.current;
+        // oyun: sağ tık nişan; yürürken alçak tutuş
+        if (m != null) nisan = m.rightButton.isPressed ? 1f : (govdeKontrol && govdeKontrol.Hareket > 0.3f ? 0.3f : 0.5f);
         Adim(Time.deltaTime, m != null ? m.delta.ReadValue() : Vector2.zero,
              m != null && m.leftButton.wasPressedThisFrame, k != null && k.rKey.wasPressedThisFrame);
     }

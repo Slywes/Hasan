@@ -14,3 +14,6 @@
 # HaritaHazir.cs her kurulumda yeniden üretir
 Assets/Bodycam/Hazir/_Donusum/
 Assets/Bodycam/Hazir/_Donusum.meta
+
+# oyun derlemeleri
+Build/

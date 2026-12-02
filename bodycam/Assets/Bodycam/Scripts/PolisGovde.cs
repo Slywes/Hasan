@@ -26,6 +26,8 @@ public class PolisGovde : MonoBehaviour
         foreach (var t in GetComponentsInChildren<Transform>()) if (t.name == "Bip01 Spine2") ust = t;
     }
 
+    void Update() { if (Application.isPlaying && kontrol) Adim(Time.deltaTime, kontrol.Hareket * kontrol.yuruyus); }
+
     public void Adim(float dt, float hiz)
     {
         Kur();

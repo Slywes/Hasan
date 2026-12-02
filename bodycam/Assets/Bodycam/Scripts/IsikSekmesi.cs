@@ -20,6 +20,8 @@ public class IsikSekmesi : MonoBehaviour
         return l;
     }
 
+    void Update() { if (Application.isPlaying) Guncelle(); }
+
     public void Guncelle()
     {
         if (fener == null) return;

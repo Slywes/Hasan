@@ -17,6 +17,7 @@ public class BodycamEfekt : MonoBehaviour
     readonly List<(Light l, float omur)> isiklar = new List<(Light, float)>();
 
     void OnEnable() { Ornek = this; }
+    void Update() { if (Application.isPlaying) Adim(Time.deltaTime, Camera.main); }
 
     static void Yok(Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
 
