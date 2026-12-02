@@ -27,7 +27,8 @@ public class OyunMenu : MonoBehaviour
     {
         yazi = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         if (!FindFirstObjectByType<EventSystem>()) { var es = new GameObject("EventSystem"); es.AddComponent<EventSystem>(); es.AddComponent<InputSystemUIInputModule>(); }
-        var v = FindFirstObjectByType<Volume>(); if (v && v.profile.TryGet(out BodycamSikistirma bs)) bodycam = bs;
+        try { var v = FindFirstObjectByType<Volume>(); if (v && v.profile.TryGet(out BodycamSikistirma bs)) bodycam = bs; }
+        catch (System.Exception e) { Debug.LogWarning("Hacim profili okunamadı: " + e.Message); }
         AudioListener.volume = PlayerPrefs.GetFloat("ses", 0.9f);
         if (bodycam != null) bodycam.lens.value = PlayerPrefs.GetFloat("lens", 0.85f);
         QualitySettings.SetQualityLevel(PlayerPrefs.GetInt("kalite", QualitySettings.GetQualityLevel()), true);

@@ -157,12 +157,12 @@ public static class AvluKurucu
         var ti = (TextureImporter)AssetImporter.GetAtPath(hy);
         if (ti.textureShape != TextureImporterShape.TextureCube) { ti.textureShape = TextureImporterShape.TextureCube; ti.generateCubemap = TextureImporterGenerateCubemap.AutoCubemap; ti.SaveAndReimport(); }
         var kup = AssetDatabase.LoadAssetAtPath<Cubemap>(hy);
-        if (!p.TryGet<HDRISky>(out var sky)) sky = p.Add<HDRISky>(true);
+        var sky = IsikGercekci.Bilesen<HDRISky>(p);
         sky.hdriSky.Override(kup); sky.exposure.Override(13.5f); sky.multiplier.Override(1f); sky.rotation.Override(120f);
-        if (!p.TryGet<VisualEnvironment>(out var ve)) ve = p.Add<VisualEnvironment>(true);
+        var ve = IsikGercekci.Bilesen<VisualEnvironment>(p);
         ve.skyType.Override((int)SkyType.HDRI); ve.skyAmbientMode.Override(SkyAmbientMode.Dynamic);
         if (p.TryGet<GradientSky>(out var gs)) gs.active = false;
-        EditorUtility.SetDirty(p);
+        EditorUtility.SetDirty(p); AssetDatabase.SaveAssets();
         IsikGercekci.DisMekan = true;
         var oyuncu = A.OyuncuKur(new Vector3(-29f, 0, 0), 90, PROFIL);
         var fener = GameObject.Find("Fener"); if (fener) fener.GetComponent<Light>().enabled = false;   // gündüz: fener kapalı (F ile açılır)

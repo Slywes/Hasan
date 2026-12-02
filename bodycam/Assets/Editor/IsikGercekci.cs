@@ -11,9 +11,18 @@ using UnityEngine.Rendering.HighDefinition;
 public static class IsikGercekci
 {
     public static bool DisMekan;   // gündüz dış mekân haritası: gökyüzü dolgusu tam, pozlama gün ışığına göre
+    /// <summary>Profile bileşen ekler ve profil dosyasına alt varlık olarak yazar (yoksa derlemede/oyun modunda kaybolur).</summary>
+    public static T Bilesen<T>(VolumeProfile p) where T : VolumeComponent
+    {
+        p.components.RemoveAll(x => x == null);
+        if (!p.TryGet<T>(out var c)) c = p.Add<T>(true);
+        if (AssetDatabase.Contains(p) && !AssetDatabase.Contains(c)) { c.name = typeof(T).Name; c.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy; AssetDatabase.AddObjectToAsset(c, p); }
+        c.active = true; EditorUtility.SetDirty(p); return c;
+    }
+
     public static void Uygula(VolumeProfile p)
     {
-        T Al<T>() where T : VolumeComponent { if (!p.TryGet<T>(out var c)) c = p.Add<T>(true); c.active = true; return c; }
+        T Al<T>() where T : VolumeComponent => Bilesen<T>(p);
 
         var il = Al<IndirectLightingController>();
         il.indirectDiffuseLightingMultiplier.Override(DisMekan ? 1f : 0.18f);   // gece iç mekân: gökyüzü dolgusu yok denecek kadar az

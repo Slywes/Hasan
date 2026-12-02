@@ -124,7 +124,7 @@ public static class SupheliKur
         if (p.TryGet<ChromaticAberration>(out var ca)) { ca.intensity.Override(0.03f); }
         if (p.TryGet<LensDistortion>(out var ld)) { ld.intensity.Override(0f); ld.scale.Override(1f); }   // yerine BodycamSikistirma balıkgözü
         if (p.TryGet<ColorAdjustments>(out var ra)) { ra.contrast.Override(18f); ra.saturation.Override(-18f); }
-        if (!p.TryGet<BodycamSansur>(out var sn)) sn = p.Add<BodycamSansur>(true);
+        var sn = IsikGercekci.Bilesen<BodycamSansur>(p);
         sn.yogunluk.Override(1f);
         EditorUtility.SetDirty(p); AssetDatabase.SaveAssets();
         var fener = GameObject.Find("Fener");
