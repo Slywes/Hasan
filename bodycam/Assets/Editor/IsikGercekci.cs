@@ -46,7 +46,7 @@ public static class IsikGercekci
         fog.anisotropy.Override(0.6f);                          // ışık huzmesi yalnız ışığa bakınca görünür
         fog.enableVolumetricFog.Override(!DisMekan);           // gündüz dış mekânda hacimsel sis pahalı ve görünmez: kapalı
 
-        if (p.TryGet<ColorAdjustments>(out var ra)) { ra.contrast.Override(12f); ra.saturation.Override(-14f); ra.postExposure.Override(0f); }
+        if (p.TryGet<ColorAdjustments>(out var ra)) { ra.contrast.Override(10f); ra.saturation.Override(-6f); ra.postExposure.Override(0f); }
         if (p.TryGet<Bloom>(out var bl)) { bl.intensity.Override(0.05f); bl.threshold.Override(1.6f); }
         if (p.TryGet<Tonemapping>(out var tm)) tm.mode.Override(TonemappingMode.ACES);
         // pozlama: otomatik pozlama karanlık gece sahnesini EV 0'ın altına çekip her şeyi yassı ve "flaşlı" yapıyordu.
@@ -89,6 +89,7 @@ public static class IsikGercekci
             {
                 if (!m || !gorulen.Add(m) || m.shader.name != "HDRP/Lit") continue;
                 string yol = AssetDatabase.GetAssetPath(m);
+                if (!yol.StartsWith("Assets/Bodycam/Malzemeler")) continue;   // Fab/hazır paket malzemeleri orijinal renginde kalsın
                 if (yol.Contains("FPSSilahlar") || yol.Contains("Hazir/Rocketbox") || m.name.Contains("Floresan") || m.name.Contains("Cam") || m.name.Contains("Alev") || m.name.Contains("Iz")) continue;
                 var c = m.GetColor("_BaseColor"); float hedef = m.name.StartsWith("concrete") || m.name.Contains("tiles") || m.name.Contains("wall") || m.name.Contains("plaster") || m.name.Contains("ceiling") ? 0.58f : 0.78f;
                 if (c.r > hedef + 0.01f) { m.SetColor("_BaseColor", new Color(c.r * hedef, c.g * hedef, c.b * hedef, c.a)); EditorUtility.SetDirty(m); }
@@ -104,7 +105,7 @@ public static class IsikGercekci
         AssetDatabase.SaveAssets();
     }
 
-    /// <summary>Apple Silicon için: bütün kalite seviyelerinde sabit %77 çözünürlük + FSR1 büyütme, küçük gölge atlası;
+    /// <summary>Apple Silicon için: bütün kalite seviyelerinde sabit %85 çözünürlük + FSR1 büyütme, küçük gölge atlası;
     /// kamerada dinamik çözünürlük açık. (Mac'te DLSS/FSR2 yok; FSR1 uzamsal olduğu için her platformda çalışır.)</summary>
     public static void PerformansAyari()
     {
@@ -117,7 +118,7 @@ public static class IsikGercekci
             void I(string p, int v) { var x = so.FindProperty("m_RenderPipelineSettings." + p); if (x != null) x.intValue = v; }
             B("dynamicResolutionSettings.enabled", true);
             B("dynamicResolutionSettings.forceResolution", true);
-            F("dynamicResolutionSettings.forcedPercentage", 77f);
+            F("dynamicResolutionSettings.forcedPercentage", 85f);   // %77 görüntüyü yumuşatıp kumlu gösteriyordu
             F("dynamicResolutionSettings.minPercentage", 67f); F("dynamicResolutionSettings.maxPercentage", 100f);
             I("dynamicResolutionSettings.upsampleFilter", (int)DynamicResUpscaleFilter.EdgeAdaptiveScalingUpres);
             I("hdShadowInitParams.punctualLightShadowAtlas.shadowAtlasResolution", 2048);

@@ -199,6 +199,7 @@ public static class MetroKurucu
     public static AvluKurucu.Bilgi Kur()
     {
         ShaderUtil.allowAsyncCompilation = false;
+        FabDonustur.Hepsi();   // HDRP'de çalışmayan paket malzemelerini çevir (çalışanlara dokunmaz)
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         A.M.Clear(); A.MalzemeleriHazirla(); HaritaHazir.kuruldu = false;
         A.kok = new GameObject("Mekan").transform; A.isiklar = new GameObject("Isiklar").transform; A.esyalar = new GameObject("Esyalar").transform;

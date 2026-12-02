@@ -42,7 +42,7 @@ public class OtoTest : MonoBehaviour
             sonrakiLog += 2f;
             var m = TakimMaci.Ornek;
             if (m) Debug.Log($"OTOTEST t={t:F0} fps={1f / Mathf.Max(Time.unscaledDeltaTime, 1e-4f):F1} oh={m.takim0.Count(x => x && x.gameObject.activeInHierarchy && !x.Olu)} sg={m.takim1.Count(x => x && x.gameObject.activeInHierarchy && !x.Olu)} oyuncuOlu={(OyuncuHedef.Ornek && OyuncuHedef.Ornek.Olu)} " +
-                string.Join(" ", Bot.Hepsi.Take(3).Select(b => $"{b.name}:{b.transform.position.x:F1},{b.transform.position.z:F1}")));
+                string.Join(" ", Bot.Hepsi.Take(6).Select(b => $"{b.name}:{b.transform.position.x:F1},{b.transform.position.y:F1},{b.transform.position.z:F1}")));
         }
         if (t >= sure)
         {
@@ -64,7 +64,7 @@ public class OtoTest : MonoBehaviour
         // yukarıdan harita görünümü: botların konumu
         if (!ust)
         {
-            ust = new GameObject("OtoTestUst").AddComponent<Camera>(); ust.enabled = false; ust.orthographic = true; ust.orthographicSize = 28;
+            ust = new GameObject("OtoTestUst").AddComponent<Camera>(); ust.enabled = false; ust.orthographic = true; ust.orthographicSize = 31;
             ust.gameObject.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
             ust.transform.SetPositionAndRotation(new Vector3(0, 60, 0), Quaternion.Euler(90, 0, 0)); ust.farClipPlane = 120;
         }

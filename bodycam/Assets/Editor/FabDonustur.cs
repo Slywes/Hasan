@@ -21,6 +21,15 @@ public static class FabDonustur
     {
         AssetDatabase.Refresh();
         var kl = Mevcut(); if (kl.Length == 0) { Debug.LogError("HATA Fab klasörü yok"); return; }
+        // rapor: hangi paket hangi shader'ı kullanıyor, HDRP'de çalışıyor mu
+        var say = new Dictionary<string, int>();
+        foreach (var guid in AssetDatabase.FindAssets("t:Material", kl))
+        {
+            var yol = AssetDatabase.GUIDToAssetPath(guid); var mm = AssetDatabase.LoadAssetAtPath<Material>(yol); if (!mm) continue;
+            string anahtar = $"{yol.Split('/')[1]} | {(mm.shader ? mm.shader.name : "yok")} | destek={(mm.shader && mm.shader.isSupported)}";
+            say[anahtar] = say.TryGetValue(anahtar, out var v) ? v + 1 : 1;
+        }
+        foreach (var kv in say.OrderBy(k => k.Key)) Debug.Log($"SHADER {kv.Key} x{kv.Value}");
         int n = 0, atla = 0;
         AssetDatabase.StartAssetEditing();
         try
@@ -52,7 +61,16 @@ public static class FabDonustur
     /// <summary>true: çevrildi; false: zaten HDRP ya da çevrilecek şey yok.</summary>
     public static bool Cevir(Material m)
     {
-        if (m.shader && m.shader.name.StartsWith("HDRP/") && m.shader.name != "HDRP/Unlit") return false;
+        // yalnız HDRP'de çalışmayan malzemeler çevrilir: Built-in Standard/Legacy, URP ya da derlenemeyen (pembe) shader.
+        // Paketin kendi HDRP shader'ları ve çalışan Shader Graph'ları olduğu gibi kalır (orijinal görünüm bozulmasın).
+        if (m.shader && m.shader.isSupported && !m.shader.name.Contains("InternalErrorShader"))
+        {
+            string sn = m.shader.name;
+            bool eski = sn == "Standard" || sn.StartsWith("Standard ") || sn.StartsWith("Legacy Shaders/") || sn.StartsWith("Universal Render Pipeline/") || sn.StartsWith("Mobile/")
+                        || sn == "Autodesk Interactive" || sn.StartsWith("Nature/") || sn == "Particles/Standard Surface"
+                        || sn.StartsWith("MM_");   // metro vagon paketinin eski HDRP (2018) shader'ları: derleniyor ama pembe çiziliyor
+            if (!eski) return false;
+        }
         if (m.shader && (m.shader.name.Contains("Skybox") || (m.shader.name.Contains("Particle") && m.shader.name != "Particles/Standard Surface") || m.shader.name.Contains("Sprite") || m.shader.name.Contains("UI/"))) return false;
         var so = new SerializedObject(m);
         var tex = new Dictionary<string, Texture>(); var col = new Dictionary<string, Color>(); var flt = new Dictionary<string, float>();
@@ -67,11 +85,11 @@ public static class FabDonustur
         float F(float v, params string[] a) { foreach (var x in a) if (flt.TryGetValue(x, out var f)) return f; return v; }
         var anahtar = new HashSet<string>(m.shaderKeywords);
 
-        var renk = T("_BaseMap", "_MainTex", "_BaseColorMap", "_Albedo", "_AlbedoMap", "_Diffuse", "_DiffuseMap");
-        var nor = T("_BumpMap", "_NormalMap", "_Normal");
+        var renk = T("_ALB", "_BaseMap", "_MainTex", "_BaseColorMap", "_Albedo", "_AlbedoMap", "_Diffuse", "_DiffuseMap");
+        var nor = T("_NRM", "_BumpMap", "_NormalMap", "_Normal");
         var met = T("_MetallicGlossMap", "_MetallicMap", "_MaskMap", "_MetallicSmoothness");
         var emis = T("_EmissionMap", "_EmissiveColorMap");
-        var c = C(Color.white, "_BaseColor", "_Color");
+        var c = C(Color.white, "_AlbedoColorTint", "_BaseColor", "_Color");
         float metal = F(0f, "_Metallic"), smooth = F(0.35f, "_Smoothness", "_Glossiness"), olcek = F(1f, "_GlossMapScale", "_Smoothness");
         float kesme = F(0.5f, "_Cutoff", "_AlphaCutoff");
         bool kesik = anahtar.Contains("_ALPHATEST_ON") || F(0, "_AlphaClip") > 0.5f || Mathf.Approximately(F(0, "_Mode"), 1f);
@@ -83,7 +101,19 @@ public static class FabDonustur
         m.SetColor("_BaseColor", new Color(c.r, c.g, c.b, c.a));
         if (renk) m.SetTexture("_BaseColorMap", renk);
         if (nor) { NormalYap(nor); m.SetTexture("_NormalMap", nor); m.SetFloat("_NormalScale", F(1f, "_BumpScale")); }
-        if (met)
+        // RMA paketli doku (R pürüzlülük, G metal, B AO): önceden üretilmiş HDRP maske haritası (Araçlar: *_HDRPMASK.png)
+        var rma = T("_RMA");
+        Texture rmaMaske = null;
+        if (rma) { var ry = AssetDatabase.GetAssetPath(rma); rmaMaske = AssetDatabase.LoadAssetAtPath<Texture2D>(System.IO.Path.ChangeExtension(ry, null) + "_HDRPMASK.png"); }
+        if (rmaMaske)
+        {
+            DogrusalYap(rmaMaske); m.SetTexture("_MaskMap", rmaMaske);
+            m.SetFloat("_MetallicRemapMin", 0); m.SetFloat("_MetallicRemapMax", 1);
+            m.SetFloat("_SmoothnessRemapMin", 0); m.SetFloat("_SmoothnessRemapMax", 1);
+            m.SetFloat("_AORemapMin", 0); m.SetFloat("_AORemapMax", 1);
+            met = null;
+        }
+        else if (met)
         {
             DogrusalYap(met);
             m.SetTexture("_MaskMap", met);
@@ -93,6 +123,8 @@ public static class FabDonustur
         }
         else { m.SetFloat("_Metallic", metal); m.SetFloat("_Smoothness", Mathf.Clamp(smooth, 0f, 0.85f)); }
         if (emis && ecol.maxColorComponent > 0.02f) { m.SetTexture("_EmissiveColorMap", emis); m.SetColor("_EmissiveColor", ecol * 4f); m.SetFloat("_UseEmissiveIntensity", 0); }
+        bool cam = m.name.ToLower().Contains("glass") || (m.shader && m.shader.name.Contains("Glass"));
+        if (cam) { saydam = true; m.SetColor("_BaseColor", new Color(c.r * 0.6f, c.g * 0.65f, c.b * 0.65f, 0.12f)); m.SetFloat("_Smoothness", 0.95f); m.SetFloat("_Metallic", 0f); }
         if (kesik) { m.SetFloat("_AlphaCutoffEnable", 1); m.SetFloat("_AlphaCutoff", Mathf.Clamp(kesme, 0.1f, 0.9f)); }
         if (saydam) { m.SetFloat("_SurfaceType", 1); m.SetFloat("_BlendMode", 0); m.SetFloat("_EnableBlendModePreserveSpecularLighting", 1); }
         if (ciftYuz || kesik) m.SetFloat("_DoubleSidedEnable", 1);
