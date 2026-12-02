@@ -117,6 +117,8 @@ public static class HaritaHazir
         string ad = onek + "_" + System.Text.RegularExpressions.Regex.Replace(s.name, "[^A-Za-z0-9_]", "_");
         string yol = $"{DON}/{ad}.mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
+        // önbellekteki malzemenin dokusu kaybolmuşsa (kaynak model değişti) yeniden üret
+        if (m != null && s.HasProperty("baseColorTexture") && s.GetTexture("baseColorTexture") && !m.GetTexture("_BaseColorMap")) { AssetDatabase.DeleteAsset(yol); m = null; }
         if (m == null)
         {
             Texture T(string p) => s.HasProperty(p) ? s.GetTexture(p) : null;

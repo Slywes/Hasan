@@ -120,7 +120,7 @@ public static class SupheliKur
         if (p.TryGet<Exposure>(out var poz)) { poz.mode.Override(ExposureMode.Fixed); poz.fixedExposure.Override(3f); }
         if (p.TryGet<Bloom>(out var bl)) { bl.intensity.Override(0.14f); bl.scatter.Override(0.65f); }
         if (p.TryGet<Vignette>(out var vg)) { vg.intensity.Override(0.10f); vg.smoothness.Override(0.5f); vg.rounded.Override(false); }
-        if (p.TryGet<MotionBlur>(out var mb)) { mb.intensity.Override(0.22f); }
+        if (p.TryGet<MotionBlur>(out var mb)) { mb.intensity.Override(0.08f); }   // izleme kamerası geçişlerinde bulanık leke olmasın
         if (p.TryGet<ChromaticAberration>(out var ca)) { ca.intensity.Override(0.03f); }
         if (p.TryGet<LensDistortion>(out var ld)) { ld.intensity.Override(0f); ld.scale.Override(1f); }   // yerine BodycamSikistirma balıkgözü
         if (p.TryGet<ColorAdjustments>(out var ra)) { ra.contrast.Override(18f); ra.saturation.Override(-18f); }
