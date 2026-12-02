@@ -46,6 +46,7 @@ public class OtoTest : MonoBehaviour
         }
         if (t >= sure)
         {
+            Debug.Log("OTOTEST istatistik: " + string.Join(" | ", Istatistik.K.Values.OrderByDescending(k => k.oldurme).Select(k => $"{k.ad}({k.takim}) {k.oldurme}/{k.olum}/{k.asist}")));
             Debug.Log("OTOTEST bitti"); aktif = false;
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);

@@ -20,6 +20,7 @@ public static class MetroKurucu
     const string VAGON = "Assets/Fab/Prefab/Vagon.prefab";
 
     // ölçüler
+    const float BK_GORUNTU = 3.65f;
     const float PERON = -6f, CUKUR = -7.2f, TAVAN = -1f;       // peron üstü, ray yatağı, salon tavanı
     const float SX = 32f, SZ = 11f;                           // salon yarı boyları
     const float PZ = 5f;                                      // ada peron yarı genişliği
@@ -170,6 +171,30 @@ public static class MetroKurucu
         Object.DestroyImmediate(r.GetComponent<MeshRenderer>()); r.isStatic = true;
     }
 
+    /// <summary>Herhangi yatay yönde merdiven: görünür basamaklar + görünmez rampa.</summary>
+    static void Merdiven2(string ad, Vector3 ust, Vector3 alt, float gen, Material basamak, Material burun)
+    {
+        var yatay = alt - ust; yatay.y = 0; float L = yatay.magnitude; var d = yatay / L;
+        float yuk = ust.y - alt.y; int n = Mathf.Max(2, Mathf.RoundToInt(yuk / 0.175f)); float kos = L / n, dy = yuk / n;
+        var don = Quaternion.LookRotation(d, Vector3.up);
+        for (int i = 0; i < n; i++)
+        {
+            float yt = ust.y - dy * i, y0 = alt.y - 0.3f;
+            var k = GameObject.CreatePrimitive(PrimitiveType.Cube); k.name = $"{ad}_Basamak_{i}"; k.transform.SetParent(A.kok);
+            var mrk = ust + d * (kos * (i + 0.5f)); mrk.y = (yt + y0) / 2;
+            k.transform.SetPositionAndRotation(mrk, don); k.transform.localScale = new Vector3(gen, yt - y0, kos);
+            k.GetComponent<Renderer>().sharedMaterial = basamak; Object.DestroyImmediate(k.GetComponent<Collider>()); k.isStatic = true;
+            var b = GameObject.CreatePrimitive(PrimitiveType.Cube); b.name = $"{ad}_Burun_{i}"; b.transform.SetParent(A.kok);
+            b.transform.SetPositionAndRotation(ust + d * (kos * i + 0.03f) + Vector3.up * (yt - ust.y - 0.004f), don); b.transform.localScale = new Vector3(gen - 0.1f, 0.016f, 0.06f);
+            b.GetComponent<Renderer>().sharedMaterial = burun; Object.DestroyImmediate(b.GetComponent<Collider>()); b.isStatic = true;
+        }
+        var r = GameObject.CreatePrimitive(PrimitiveType.Cube); r.name = ad + "_Rampa"; r.transform.SetParent(A.kok);
+        var u = ust - Vector3.up * 0.05f; var a2 = alt - Vector3.up * 0.05f;
+        r.transform.position = (u + a2) / 2; r.transform.rotation = Quaternion.LookRotation((a2 - u).normalized, Vector3.up);
+        r.transform.localScale = new Vector3(gen, 0.1f, Vector3.Distance(u, a2) + 0.4f);
+        Object.DestroyImmediate(r.GetComponent<MeshRenderer>()); r.isStatic = true;
+    }
+
     static void EgikKutu(string ad, Vector3 bas, Vector3 son, float kalinlik, float genislik, Material m, bool carpis = true)
     {
         var r = GameObject.CreatePrimitive(PrimitiveType.Cube); r.name = ad; r.transform.SetParent(A.kok);
@@ -231,7 +256,7 @@ public static class MetroKurucu
             EgikKutu($"Cukur_Rampa_{sx}_{sz}", new Vector3(x0, CUKUR - 0.05f, (z0 + z1) / 2), new Vector3(x1, PERON - 0.05f, (z0 + z1) / 2), 0.1f, z1 - z0, izgara);
         }
         A.Duvar("Salon_K", 'x', SZ, -SX, SX, CUKUR, TAVAN, karo, 0.3f);
-        A.Duvar("Salon_G", 'x', -SZ, -SX, SX, CUKUR, TAVAN, karo, 0.3f);
+        A.Duvar("Salon_G", 'x', -SZ, -SX, SX, CUKUR, TAVAN, karo, 0.3f, new A.Bosluk(0.95f, 2.65f, CUKUR, CUKUR + 3.1f));   // servis koridoru kapısı
         A.Duvar("Salon_B", 'z', -SX, -SZ, SZ, CUKUR, TAVAN, betonDuvar, 0.3f, new A.Bosluk(PZ + 1.5f, 4.5f, CUKUR, CUKUR + 4.2f), new A.Bosluk(-PZ - 6f, 4.5f, CUKUR, CUKUR + 4.2f));
         A.Duvar("Salon_D", 'z', SX, -SZ, SZ, CUKUR, TAVAN, betonDuvar, 0.3f, new A.Bosluk(PZ + 1.5f, 4.5f, CUKUR, CUKUR + 4.2f), new A.Bosluk(-PZ - 6f, 4.5f, CUKUR, CUKUR + 4.2f));
         foreach (int sx in new[] { -1, 1 })                                                                             // tünel ağızları: karanlık, 6 m sonra kapalı
@@ -255,6 +280,8 @@ public static class MetroKurucu
                 for (float x = -SX + 0.6f; x < SX; x += 1.2f)
                     if (o < 0) { var tr = A.Kutu("Travers", new Vector3(x - 0.12f, CUKUR, zc - 1.25f), new Vector3(x + 0.12f, CUKUR + 0.08f, zc + 1.25f), betonDuvar2); Object.DestroyImmediate(tr.GetComponent<Collider>()); }
             }
+        // peron ortasında güney çukurundan perona basamaklar (servis yolundan gelen perona çıkabilsin)
+        Merdiven2("Cukur_Basamak", new Vector3(-0.5f, PERON, -PZ + 0.02f), new Vector3(-0.5f, CUKUR, -PZ - 2.1f), 2.2f, betonDuvar2, sari);
         // peron kenarı sarı şerit, kolonlar
         foreach (int sz in new[] { -1, 1 })
         {
@@ -350,79 +377,113 @@ public static class MetroKurucu
             var t2 = A.Isik("Tunel_Lamba", LightType.Point, new Vector3(sx * (SX + 3), CUKUR + 3.8f, -PZ - 3.75f), Vector3.zero, 220, 3000, 6, false);
         }
 
-        // ================= YÜZEY: şantiye =================
-        const float GX = 42f, GZ = 26f;
-        var delik = new[] { new Rect(-MB, -MG - 0.1f, MB - AGIZ, 2 * MG + 0.2f), new Rect(AGIZ, -MG - 0.1f, MB - AGIZ, 2 * MG + 0.2f) };
+        // ================= YÜZEY: şantiye (kompakt 68 × 44 m) =================
+        const float GX = 34f, GZ = 22f;
+        // servis kuyusu (üçüncü yol): yüzeyden güney ray çukuruna inen merdiven (x -9 → +1), dipte salona açılan kısa koridor
+        const float KZ0 = -14.4f, KZ1 = -12.6f;
+        var delik = new[] { new Rect(-MB, -MG - 0.1f, MB - AGIZ, 2 * MG + 0.2f), new Rect(AGIZ, -MG - 0.1f, MB - AGIZ, 2 * MG + 0.2f), new Rect(-9f, KZ0, 4.5f, KZ1 - KZ0) };
         DelikliLevha("Zemin", TAVAN, 0f, asfalt, new Rect(-GX - 2, -GZ - 2, 2 * GX + 4, 2 * GZ + 4), delik);
-        A.Kutu("Toprak_Orta", new Vector3(-16, 0, -18), new Vector3(16, 0.015f, 18), camur);
-        A.Kutu("Beton_Bati", new Vector3(-GX, 0, -9), new Vector3(-30, 0.02f, 9), beton);
-        A.Kutu("Beton_Dogu", new Vector3(30, 0, -9), new Vector3(GX, 0.02f, 9), beton);
+        A.Kutu("Toprak_Orta", new Vector3(-13, 0, -21), new Vector3(13, 0.015f, -4), camur);
+        A.Kutu("Toprak_Kuzey", new Vector3(-19, 0, 14), new Vector3(19, 0.015f, 21), camur);
+        A.Kutu("Beton_Bati", new Vector3(-GX, 0, -9), new Vector3(-27, 0.02f, 9), beton);
+        A.Kutu("Beton_Dogu", new Vector3(27, 0, -9), new Vector3(GX, 0.02f, 9), beton);
         A.Duvar("Cevre_K", 'x', GZ + 0.2f, -GX - 0.4f, GX + 0.4f, 0, 4, tugla, 0.4f);
         A.Duvar("Cevre_G", 'x', -GZ - 0.2f, -GX - 0.4f, GX + 0.4f, 0, 4, tugla, 0.4f);
         A.Duvar("Cevre_B", 'z', -GX - 0.2f, -GZ - 0.2f, GZ + 0.2f, 0, 4, tugla, 0.4f);
         A.Duvar("Cevre_D", 'z', GX + 0.2f, -GZ - 0.2f, GZ + 0.2f, 0, 4, tugla, 0.4f);
 
-        // merdiven ağızları: korkuluk (giriş batıdan/doğudan), saçak
+        // merdiven ağızları: korkuluk (giriş batıdan/doğudan), saçak, parlak ağız lambası (oyuncuyu yönlendirir)
         foreach (int sx in new[] { -1, 1 })
         {
             float x0 = sx * MB, x1 = sx * AGIZ;
             foreach (float z in new[] { -MG - 0.15f, MG + 0.15f })
-            {
                 A.Kutu($"Agiz_Duvar_{sx}_{z}", new Vector3(Mathf.Min(x0, x1), 0, z - 0.12f), new Vector3(Mathf.Max(x0, x1), 1.05f, z + 0.12f), betonDuvar);
-            }
             A.Kutu($"Agiz_Son_{sx}", new Vector3(x1 - 0.12f, 0, -MG - 0.27f), new Vector3(x1 + 0.12f, 1.05f, MG + 0.27f), betonDuvar);
             A.Kutu($"Sacak_{sx}", new Vector3(Mathf.Min(x0, x1) - 0.4f, 3.1f, -MG - 0.6f), new Vector3(Mathf.Max(x0, x1) + 0.4f, 3.25f, MG + 0.6f), sac);
             foreach (float xx in new[] { x0, x1 }) foreach (float z in new[] { -MG - 0.4f, MG + 0.4f })
                     A.Kutu($"Sacak_Direk", new Vector3(xx - 0.08f, 1.05f, z - 0.08f), new Vector3(xx + 0.08f, 3.1f, z + 0.08f), koyu);
-            var ml = A.Isik("Agiz_Lamba", LightType.Spot, new Vector3((x0 + x1) / 2, 3.0f, 0), new Vector3(90, 0, 0), 900, 4300, 8, false); ml.spotAngle = 130;
-            FabKoy("Metal_Barrier_2", new Vector3(sx * 29.5f, 0, -4.5f), 90); FabKoy("Metal_Barrier_2", new Vector3(sx * 29.5f, 0, 4.5f), 90);
+            var ml = A.Isik("Agiz_Lamba", LightType.Spot, new Vector3((x0 + x1) / 2, 3.0f, 0), new Vector3(90, 0, 0), 2600, 4000, 9, true); ml.spotAngle = 120;
+            FabKoy("Metal_Barrier_2", new Vector3(sx * 28f, 0, -5f), 90); FabKoy("Metal_Barrier_2", new Vector3(sx * 28f, 0, 5f), 90);
         }
 
-        // orta: konteynerler, borular, paletler (üç koridor: kuzey, orta, güney)
-        FabKoy("SM_FreightContainer_01a", new Vector3(-11f, 0, 7.5f), 0); FabKoy("SM_FreightContainer_01a", new Vector3(-11f, 2.62f, 7.5f), 4);
-        FabKoy("SM_FreightContainer_01a", new Vector3(11f, 0, -7.5f), 180); FabKoy("SM_FreightContainer_01a", new Vector3(11f, 2.62f, -7.5f), 176);
-        FabKoy("SM_FreightContainer_01a", new Vector3(3.5f, 0, 11.5f), 90); FabKoy("SM_FreightContainer_01a", new Vector3(-3.5f, 0, -11.5f), 90);
-        FabKoy("SM_ConcretePipe_01a", new Vector3(-2.5f, 0, 3f), 0); FabKoy("SM_ConcretePipe_02a", new Vector3(2.5f, 0, -3f), 90); FabKoy("SM_ConcretePipe_03a", new Vector3(0f, 0, 0.2f), 30);
-        FabKoy("SM_BrickPaletteStack_01a", new Vector3(-15f, 0, -5f), 10); FabKoy("SM_BrickPaletteStack_01c", new Vector3(15f, 0, 5f), -10);
-        FabKoy("SM_BrickPaletteStack_01b", new Vector3(-6.5f, 0, -4f), 80); FabKoy("SM_BrickPaletteStack_01d", new Vector3(6.5f, 0, 4f), 80);
-        FabKoy("SM_CinderStack_Pallete_01a", new Vector3(-8f, 0, 1f), 0); FabKoy("SM_CinderStack_Pallete_01a", new Vector3(8f, 0, -1f), 0);
-        FabKoy("SM_ConcreteBag_01a", new Vector3(-17.5f, 0, 2.5f), 30); FabKoy("SM_ConcreteBag_03a", new Vector3(17.5f, 0, -2.5f), -30);
-        FabKoy("SM_ConcreteMixer_01a", new Vector3(-15f, 0, 15f), 40); FabKoy("SM_WheelBarrel_01a", new Vector3(-13f, 0, 13.5f), 120);
-        FabKoy("SM_LightGenerator_01a", new Vector3(-18.5f, 0, 9.5f), 90); FabKoy("SM_LightGenerator_01b", new Vector3(18.5f, 0, -9.5f), -90);
-        FabKoy("SM_Portapotty_01a", new Vector3(17.2f, 0, -21f), 0); FabKoy("SM_Portapotty_01b", new Vector3(18.7f, 0, -21f), 0);
-        FabKoy("SM_Dumpster_01a", new Vector3(-17f, 0, -20.5f), 0); FabKoy("SM_PortableWaterTank_01a", new Vector3(13f, 0, 19f), 0);
-        FabKoy("SM_Spool_01a", new Vector3(6f, 0, -19f), 0); FabKoy("SM_Spool_01b", new Vector3(7.5f, 0, -17.5f), 60); FabKoy("SM_CableReel_01a", new Vector3(-9f, 0, -17f), 20);
-        FabKoy("SM_Rebar_01a", new Vector3(-3f, 0, 18.5f), 0); FabKoy("SM_Plywood_01a", new Vector3(1.5f, 0, 18.8f), 0); FabKoy("SM_Tarp_01b", new Vector3(-6f, 0, 20f), 0);
-        FabKoy("SM_HandForklift_01a", new Vector3(9.5f, 0, 9f), 30); FabKoy("SM_Ladder_01a", new Vector3(-9f, 0, 4.6f), 0);
-        FabKoy("SM_Drywall_01a", new Vector3(14f, 0, 13f), 90); FabKoy("SM_Boxes_04a", new Vector3(-14f, 0, -12f), 0); FabKoy("SM_Crate_01b", new Vector3(12.5f, 0, 12.5f), 15);
-        FabKoy("SM_OilBarrel_01a", new Vector3(-12f, 0, -1.2f), 0); FabKoy("SM_OilBarrel_01a", new Vector3(-11.3f, 0, -0.6f), 0); FabKoy("SM_GasCan_01a", new Vector3(-12.6f, 0, -0.4f), 30);
+        // --- orta: yarım kalmış iki katlı beton bina (x -9..9, z 3..13; üst kat 3,4 m) ---
+        const float BK = 3.4f;
+        A.Kutu("Bina_Taban", new Vector3(-9.2f, 0, 2.8f), new Vector3(9.2f, 0.15f, 13.2f), beton);
+        foreach (float x in new[] { -9f, -3f, 3f, 9f }) foreach (float z in new[] { 3f, 8f, 13f })
+                A.Kutu("Bina_Kolon", new Vector3(x - 0.2f, 0.15f, z - 0.2f), new Vector3(x + 0.2f, BK, z + 0.2f), betonDuvar2);
+        DelikliLevha("Bina_UstKat", BK, BK + 0.25f, beton, new Rect(-9.2f, 2.8f, 18.4f, 10.4f), new Rect(1.6f, 2.8f, 7.0f, 1.9f));
+        Merdiven2("Bina_Merdiven", new Vector3(8.6f, BK + 0.25f, 3.75f), new Vector3(2.2f, 0.15f, 3.75f), 1.5f, betonDuvar2, koyu);
+        A.Duvar("Bina_Parapet_K", 'x', 12.95f, -9.2f, 9.2f, BK + 0.25f, BK + 1.25f, betonDuvar, 0.2f, new A.Bosluk(-1.5f, 3f, BK + 0.25f, BK + 0.75f));
+        A.Duvar("Bina_Parapet_B", 'z', -9.05f, 2.8f, 13.2f, BK + 0.25f, BK + 1.25f, betonDuvar, 0.2f, new A.Bosluk(6f, 2.5f, BK + 0.25f, BK + 1.25f));
+        A.Duvar("Bina_Parapet_D", 'z', 9.05f, 4.8f, 13.2f, BK + 0.25f, BK + 1.25f, betonDuvar, 0.2f);
+        A.Duvar("Bina_Tugla_1", 'x', 8f, -9f, -3f, 0.15f, BK, tugla, 0.25f, new A.Bosluk(-7.2f, 1.25f, 0.15f, 2.3f));            // yarım örülmüş tuğla duvarlar
+        A.Duvar("Bina_Tugla_2", 'z', 0f, 8f, 13f, 0.15f, 2.2f, tugla, 0.25f, new A.Bosluk(9.6f, 1.3f, 0.15f, 2.2f));
+        A.Duvar("Bina_Tugla_3", 'x', 13f, 3f, 9f, 0.15f, 1.4f, tugla, 0.25f);
+        FabKoy("SM_BrickPaletteStack_01a", new Vector3(-6f, 0.15f, 5.2f), 10); FabKoy("SM_CinderStack_Pallete_01a", new Vector3(5f, 0.15f, 10f), 0);
+        FabKoy("SM_ConcreteBag_03a", new Vector3(-5.5f, 0.15f, 11f), 20); FabKoy("SM_Ladder_01b", new Vector3(-1f, 0.15f, 12.5f), 0);
+        FabKoy("SM_Plywood_04a", new Vector3(6.5f, BK + 0.25f, 11.5f), 30); FabKoy("SM_Boxes_02a", new Vector3(-6f, BK + 0.25f, 9f), 0); FabKoy("SM_CableReel_01a", new Vector3(-2f, BK + 0.25f, 6f), 40);
+        FabKoy("SM_LightGenerator_01b", new Vector3(-12.5f, 0, 9f), 90);
+        // iskele (kuzey yüzü)
+        foreach (float x in new[] { -8f, -4f, 0f, 4f }) { FabKoy("SM_Structural_Beam_01b", new Vector3(x, 0, 13.9f), 0); }
+        FabKoy("SM_Structural_Beam_01d", new Vector3(-6f, 3.7f, 13.9f), 0); FabKoy("SM_Structural_Beam_01d", new Vector3(2f, 3.7f, 13.9f), 0);
+        var bl = A.Isik("Bina_Lamba", LightType.Spot, new Vector3(0, BK - 0.2f, 8f), new Vector3(90, 0, 0), 1800, 4200, 8, true); bl.spotAngle = 120;
+
+        // --- kuzey: konteyner labirenti + trafo ---
+        FabKoy("SM_FreightContainer_01a", new Vector3(-14f, 0, 16.5f), 0); FabKoy("SM_FreightContainer_01a", new Vector3(-14f, 2.62f, 16.5f), 3);
+        FabKoy("SM_FreightContainer_01a", new Vector3(-5f, 0, 18.5f), 90);
+        FabKoy("SM_FreightContainer_01a", new Vector3(6f, 0, 16.5f), 0);
+        FabKoy("SM_FreightContainer_01a", new Vector3(15f, 0, 18.5f), 90); FabKoy("SM_FreightContainer_01a", new Vector3(15f, 2.62f, 18.5f), 88);
+        FabKoy("SM_Electrical_Substation", new Vector3(-26f, 0, 17.5f), 180, 0);
+        FabKoy("SM_PortableWaterTank_01a", new Vector3(1f, 0, 20.5f), 0); FabKoy("SM_Rebar_01a", new Vector3(10f, 0, 20.5f), 0); FabKoy("SM_Tarp_01b", new Vector3(-9f, 0, 20.5f), 0);
+        FabKoy("SM_asset_04", new Vector3(25f, 0, 17f), -20);
+
+        // --- batı/doğu kanatlar: siperler ---
+        FabKoy("SM_ConcretePipe_02a", new Vector3(-15f, 0, -1f), 90); FabKoy("SM_ConcretePipe_03a", new Vector3(15f, 0, 1f), 30);
+        FabKoy("Concrete_Barrier_2", new Vector3(-17f, 0, 5.5f), 90); FabKoy("Concrete_Barrier_3", new Vector3(17f, 0, -5.5f), 90);
+        FabKoy("SM_BrickPaletteStack_01c", new Vector3(17f, 0, 6f), -10); FabKoy("SM_BrickPaletteStack_01b", new Vector3(-17f, 0, -6f), 80);
+        FabKoy("SM_OilBarrel_01a", new Vector3(-12f, 0, -1.5f), 0); FabKoy("SM_OilBarrel_01a", new Vector3(-11.3f, 0, -0.9f), 0); FabKoy("SM_GasCan_01a", new Vector3(-12.6f, 0, -0.7f), 30);
+        FabKoy("SM_LightGenerator_01a", new Vector3(13f, 0, -2f), -90);
         FabKoy("SM_Trafficbarrier_01a", new Vector3(-22f, 0, -12f), 90); FabKoy("SM_Trafficbarrier_01a", new Vector3(22f, 0, 12f), 90);
-        FabKoy("SM_Roadblock_01a", new Vector3(-24f, 0, 13f), 0); FabKoy("SM_Roadblock_02a", new Vector3(24f, 0, -13f), 0);
-        FabKoy("Concrete_Barrier_2", new Vector3(-20f, 0, 6f), 90); FabKoy("Concrete_Barrier_3", new Vector3(20f, 0, -6f), 90);
-        FabKoy("Concrete_Barrier_1", new Vector3(-4f, 0, -18f), 0); FabKoy("Concrete_Barrier_2", new Vector3(4f, 0, 17f), 0);
-        // kuzeyde trafo binası, güneyde paslı arabalar
-        FabKoy("SM_Electrical_Substation", new Vector3(-26f, 0, 20f), 180, 0);
-        FabKoy("SM_asset_03", new Vector3(-1f, 0, -20.5f), 75); FabKoy("SM_asset_04", new Vector3(26f, 0, 19f), -20); FabKoy("SM_asset_00", new Vector3(27f, 0, -19f), 160);
-        // iskele: kirişlerden çerçeve
-        FabKoy("SM_Structural_Beam_01b", new Vector3(10f, 0, 16f), 0); FabKoy("SM_Structural_Beam_01b", new Vector3(14f, 0, 16f), 0);
-        FabKoy("SM_Structural_Beam_01d", new Vector3(12f, 3.7f, 16f), 0);
-        // çevre: şantiye çiti iç tarafta, sokak lambaları, sarmaşık
-        Dizi("SM_construction_fence_01a", new Vector3(-16f, 0, 23.5f), new Vector3(8f, 0, 23.5f), 0);
-        Dizi("SM_construction_fence_01a", new Vector3(-8f, 0, -23.5f), new Vector3(14f, 0, -23.5f), 0);
-        foreach (var x in new[] { -34f, -12f, 12f, 34f }) { FabKoy("Street_Light_A_01", new Vector3(x, 0, 25.2f), 180); FabKoy("Street_Light_A_01", new Vector3(x, 0, -25.2f), 0); }
-        FabKoy("SM_ivy_03", new Vector3(-36f, 0, 25.6f), 0); FabKoy("SM_ivy_05", new Vector3(30f, 0, -25.6f), 180); FabKoy("SM_ivy_01", new Vector3(41.6f, 0, 10f), -90);
-        // doğma bölgeleri: takım sandıkları, projektör
+        FabKoy("SM_Roadblock_01a", new Vector3(-23f, 0, 11f), 0); FabKoy("SM_Roadblock_02a", new Vector3(23f, 0, -11f), 0);
+
+        // --- güney: servis kuyusu ağzı, kazı alanı, konteyner, şantiye tuvaletleri ---
+        A.Duvar("Kuyu_Agiz_K", 'x', KZ1 + 0.12f, -9.2f, -4.3f, 0, 1.05f, betonDuvar, 0.24f);
+        A.Duvar("Kuyu_Agiz_G", 'x', KZ0 - 0.12f, -9.2f, -4.3f, 0, 1.05f, betonDuvar, 0.24f);
+        A.Kutu("Kuyu_Agiz_Son", new Vector3(-4.42f, 0, KZ0 - 0.24f), new Vector3(-4.18f, 1.05f, KZ1 + 0.24f), betonDuvar);
+        var kl = A.Isik("Kuyu_Lamba", LightType.Spot, new Vector3(-7f, 3.2f, (KZ0 + KZ1) / 2), new Vector3(90, 0, 0), 2200, 4000, 10, true); kl.spotAngle = 110;
+        FabKoy("SM_LightGenerator_01b", new Vector3(-11.5f, 0, -16f), 0); FabKoy("SM_ConstructionPylons_01a", new Vector3(-10f, 0, -12f), 0); FabKoy("SM_ConstructionPylons_01b", new Vector3(-10.2f, 0, -15f), 20);
+        FabKoy("SM_FreightContainer_01a", new Vector3(7f, 0, -16f), 90); FabKoy("SM_FreightContainer_01a", new Vector3(12f, 0, -8.5f), 180);
+        FabKoy("SM_Dumpster_01a", new Vector3(-16f, 0, -19.5f), 0); FabKoy("SM_Portapotty_01a", new Vector3(17.2f, 0, -20.5f), 0); FabKoy("SM_Portapotty_01b", new Vector3(18.7f, 0, -20.5f), 0);
+        FabKoy("SM_ConcreteMixer_01a", new Vector3(1f, 0, -19f), 40); FabKoy("SM_WheelBarrel_01a", new Vector3(3f, 0, -18f), 120); FabKoy("SM_Spool_01b", new Vector3(-1.5f, 0, -8f), 60);
+        FabKoy("SM_ConcretePipe_01a", new Vector3(3f, 0, -6f), 0); FabKoy("SM_CinderStack_Pallete_01a", new Vector3(-4f, 0, -6.5f), 0);
+        FabKoy("SM_asset_03", new Vector3(24f, 0, -17f), 160); FabKoy("Concrete_Barrier_1", new Vector3(-2f, 0, -12f), 90);
+
+        // --- çevre: şantiye çiti, sokak lambaları, sarmaşık ---
+        Dizi("SM_construction_fence_01a", new Vector3(-12f, 0, 21.4f), new Vector3(12f, 0, 21.4f), 0);
+        foreach (var x in new[] { -24f, 0f, 24f }) { FabKoy("Street_Light_A_01", new Vector3(x, 0, GZ - 0.8f), 180); FabKoy("Street_Light_A_01", new Vector3(x, 0, -GZ + 0.8f), 0); }
+        FabKoy("SM_ivy_03", new Vector3(-30f, 0, GZ - 0.4f), 0); FabKoy("SM_ivy_05", new Vector3(28f, 0, -GZ + 0.4f), 180); FabKoy("SM_ivy_01", new Vector3(GX - 0.4f, 0, 10f), -90);
+        // doğma bölgeleri (doğma kümeleri): takım sandıkları, projektör
         foreach (int sx in new[] { -1, 1 })
         {
-            FabKoy("VV_MilitaryCrate", new Vector3(sx * 38.5f, 0, 9f), 0); FabKoy("VV_Weapon_Supply_Crate", new Vector3(sx * 38.8f, 0, -9f), 90);
-            FabKoy("VV_ammo_crate", new Vector3(sx * 36.5f, 0, -10.5f), 20); FabKoy("VV_Medical_Crate", new Vector3(sx * 36.8f, 0, 10.8f), 0);
-            FabKoy("SM_Light_Stand_02a", new Vector3(sx * 40.5f, 0, 0f), sx > 0 ? -90 : 90);
-            FabKoy("SM_ConstructionPylons_01c", new Vector3(sx * 32f, 0, -6.5f), 0); FabKoy("SM_ConstructionPylons_01c", new Vector3(sx * 32f, 0, 6.5f), 0);
+            FabKoy("VV_MilitaryCrate", new Vector3(sx * 31.5f, 0, 8.5f), 0); FabKoy("VV_Weapon_Supply_Crate", new Vector3(sx * 31.8f, 0, -8.5f), 90);
+            FabKoy("VV_ammo_crate", new Vector3(sx * 29.5f, 0, -10f), 20); FabKoy("VV_Medical_Crate", new Vector3(sx * 29.8f, 0, 10.2f), 0);
+            FabKoy("SM_Light_Stand_02a", new Vector3(sx * 33f, 0, 0f), sx > 0 ? -90 : 90);
         }
-        // duvar dışı arka plan binaları (önceki haritadaki gerçek modeller)
-        HaritaHazir.Koy("sovyet_apartman", new Vector3(-8f, 0, 52f), 180, 40f, 'x', A.esyalar); HaritaHazir.Koy("sovyet_apartman", new Vector3(70f, 0, 4f), -90, 40f, 'x', A.esyalar);
-        HaritaHazir.Koy("endustri_bina", new Vector3(-58f, 0, 0f), 90, 22f, 'x', A.esyalar); HaritaHazir.Koy("depo_bina", new Vector3(10f, 0, -44f), 0, 30f, 'x', A.esyalar);
+        // duvar dışı arka plan binaları
+        HaritaHazir.Koy("sovyet_apartman", new Vector3(-8f, 0, 44f), 180, 40f, 'x', A.esyalar); HaritaHazir.Koy("sovyet_apartman", new Vector3(58f, 0, 4f), -90, 40f, 'x', A.esyalar);
+        HaritaHazir.Koy("endustri_bina", new Vector3(-50f, 0, 0f), 90, 22f, 'x', A.esyalar); HaritaHazir.Koy("depo_bina", new Vector3(10f, 0, -38f), 0, 30f, 'x', A.esyalar);
 
+        // ================= servis kuyusu (yeraltı kısmı) =================
+        Merdiven2("Servis_Merdiven", new Vector3(-9f, 0f, (KZ0 + KZ1) / 2), new Vector3(1f, CUKUR, (KZ0 + KZ1) / 2), KZ1 - KZ0 - 0.2f, betonDuvar2, koyu);
+        A.Kutu("Servis_Dip", new Vector3(0.8f, CUKUR - 0.4f, KZ0), new Vector3(3.6f, CUKUR, -SZ), beton);
+        A.Duvar("Servis_G", 'x', KZ0 - 0.15f, -9.4f, 3.75f, CUKUR - 0.4f, 0f, betonDuvar2, 0.3f);
+        A.Duvar("Servis_K", 'x', KZ1 + 0.15f, -9.4f, 0.8f, CUKUR - 0.4f, TAVAN, betonDuvar2, 0.3f);
+        A.Kutu("Servis_Bas", new Vector3(-9.6f, CUKUR - 0.4f, KZ0 - 0.3f), new Vector3(-9.2f, 0f, KZ1 + 0.3f), betonDuvar2);
+        A.Kutu("Servis_Son", new Vector3(3.6f, CUKUR - 0.4f, KZ0 - 0.3f), new Vector3(3.9f, TAVAN, -SZ), betonDuvar2);
+        A.Kutu("Servis_Koridor_B", new Vector3(0.65f, CUKUR - 0.4f, KZ1), new Vector3(0.95f, TAVAN, -SZ), betonDuvar2);
+        A.Kutu("Servis_Tavan", new Vector3(-4.5f, TAVAN - 0.05f, KZ0 - 0.3f), new Vector3(3.9f, TAVAN, -SZ), tavan);
+        var sl = A.Isik("Servis_Lamba", LightType.Point, new Vector3(2.2f, CUKUR + 2.6f, -12.6f), Vector3.zero, 700, 3600, 6, false);
+        var sl2 = A.Isik("Servis_Lamba", LightType.Point, new Vector3(-3.5f, -3.4f, (KZ0 + KZ1) / 2), Vector3.zero, 500, 3600, 6, false);
         // ================= güneş + gökyüzü =================
         var gunes = new GameObject("Gunes").AddComponent<Light>(); gunes.gameObject.AddComponent<HDAdditionalLightData>(); gunes.transform.SetParent(A.isiklar);
         gunes.type = LightType.Directional; gunes.lightUnit = LightUnit.Lux; gunes.intensity = 90000f; gunes.useColorTemperature = true; gunes.colorTemperature = 5600; gunes.color = Color.white;
@@ -440,7 +501,7 @@ public static class MetroKurucu
         if (p.TryGet<GradientSky>(out var gs)) gs.active = false;
         EditorUtility.SetDirty(p); AssetDatabase.SaveAssets();
         IsikGercekci.DisMekan = true;
-        var oyuncu = A.OyuncuKur(new Vector3(-37f, 0, 0), 90, PROFIL);
+        var oyuncu = A.OyuncuKur(new Vector3(-30f, 0, 0), 90, PROFIL);
         oyuncu.AddComponent<OyuncuItici>();
         var engel = oyuncu.AddComponent<UnityEngine.AI.NavMeshObstacle>(); engel.shape = UnityEngine.AI.NavMeshObstacleShape.Capsule; engel.radius = 0.35f; engel.height = 1.8f; engel.center = new Vector3(0, 0.9f, 0); engel.carving = false;
         var fener = GameObject.Find("Fener"); if (fener) fener.GetComponent<Light>().enabled = false;
@@ -450,20 +511,21 @@ public static class MetroKurucu
 
         var bilgi = new AvluKurucu.Bilgi
         {
-            sinir = new Bounds(new Vector3(0, -3, 0), new Vector3(2 * GX + 14, 22, 2 * GZ + 4)),
-            dog0 = new[] { new Vector3(-37f, 0, -4f), new Vector3(-37f, 0, 4f), new Vector3(-39f, 0, -1.5f), new Vector3(-39f, 0, 1.5f), new Vector3(-36f, 0, 0f) },
-            dog1 = new[] { new Vector3(37f, 0, -4f), new Vector3(37f, 0, 4f), new Vector3(39f, 0, -1.5f), new Vector3(39f, 0, 1.5f), new Vector3(36f, 0, 0f) },
+            sinir = new Bounds(new Vector3(0, -3, 0), new Vector3(2 * SX + 16, 22, 2 * GZ + 4)),
+            dog0 = new[] { new Vector3(-30.5f, 0, -3.5f), new Vector3(-30.5f, 0, 3.5f), new Vector3(-32.5f, 0, -1.5f), new Vector3(-32.5f, 0, 1.5f), new Vector3(-29.5f, 0, 0f) },
+            dog1 = new[] { new Vector3(30.5f, 0, -3.5f), new Vector3(30.5f, 0, 3.5f), new Vector3(32.5f, 0, -1.5f), new Vector3(32.5f, 0, 1.5f), new Vector3(29.5f, 0, 0f) },
             yon0 = 90, yon1 = -90,
         };
         Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
         Vector3[] Ayna(Vector3[] r) => r.Select(v => new Vector3(-v.x, v.y, v.z)).ToArray();
-        var kuzey = new[] { V(-34, 0, 9), V(-20, 0, 14), V(-6, 0, 15.5f), V(8, 0, 14.5f), V(22, 0, 9), V(34, 0, 4) };
-        var orta = new[] { V(-30, 0, -5), V(-18, 0, -3), V(-6, 0, 0), V(6, 0, 0.5f), V(18, 0, 3), V(34, 0, 0) };
-        var guney = new[] { V(-34, 0, -9), V(-20, 0, -15), V(-6, 0, -15.5f), V(8, 0, -14), V(22, 0, -9), V(34, 0, -4) };
-        var alt = new[] { V(-29, 0, 0), V(-14, PERON, 2.0f), V(-2, PERON, 2.6f), V(10, PERON, 2.4f), V(15, PERON, 0f), V(29, 0, 0) };
-        var alt2 = new[] { V(-29, 0, 0), V(-14, PERON, -4.2f), V(0, PERON, -4.2f), V(14, PERON, -4.2f), V(15, PERON, 0f), V(29, 0, 0) };
-        bilgi.rota0 = new[] { kuzey, alt, guney, alt2, orta };
-        bilgi.rota1 = new[] { Ayna(kuzey), Ayna(alt), Ayna(guney), Ayna(alt2), Ayna(orta) };
+        var kuzey = new[] { V(-29, 0, 8), V(-18, 0, 12), V(-9, 0, 15.2f), V(0, 0, 15.2f), V(9, 0, 15.2f), V(19, 0, 11), V(29, 0, 7) };
+        var orta = new[] { V(-29, 0, -5), V(-13, 0, 6), V(-6, 0, 6), V(3, 0, 9.5f), V(12, 0, 6), V(29, 0, -4) };
+        var guney = new[] { V(-29, 0, -8), V(-14, 0, -10), V(-4, 0, -9.5f), V(5, 0, -10), V(15, 0, -14), V(29, 0, -8) };
+        var alt = new[] { V(-28, 0, 0), V(-14, PERON, 2.0f), V(-2, PERON, 2.6f), V(10, PERON, 2.4f), V(15, PERON, 0f), V(28, 0, 0) };
+        var servis = new[] { V(-29, 0, -8), V(-11, 0, (KZ0 + KZ1) / 2), V(2.2f, CUKUR, -12.4f), V(1f, CUKUR, -8f), V(-0.5f, PERON, -3.5f), V(15, PERON, 0f), V(28, 0, 0) };
+        bilgi.rota0 = new[] { kuzey, alt, guney, servis, orta };
+        var servis1 = new[] { V(29, 0, -8), V(12, 0, -12.5f), V(-11, 0, (KZ0 + KZ1) / 2), V(2.2f, CUKUR, -12.4f), V(1f, CUKUR, -8f), V(-0.5f, PERON, -3.5f), V(-15, PERON, 0f), V(-28, 0, 0) };   // kuyu yalnız batıda
+        bilgi.rota1 = new[] { Ayna(kuzey), Ayna(alt), Ayna(guney), servis1, Ayna(orta) };
         // teşhis: HDRP'de çalışmayan (pembe) malzemeler
         foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             foreach (var m in r.sharedMaterials)
@@ -592,13 +654,13 @@ public static class MetroKurucu
         YeraltiHacmi();   // genel ayarlar yapıldıktan sonra (ilk bulunan hacim genel hacim olsun)
         var gv = System.Array.Find(Object.FindObjectsByType<Volume>(FindObjectsSortMode.None), x => x.isGlobal);
         gv.sharedProfile.TryGet<Exposure>(out var poz); poz.mode.Override(ExposureMode.Automatic); poz.adaptationMode.Override(AdaptationMode.Fixed);
-        HaritaHazir.Cek(oyuncu, kam, new Vector3(-37f, 0, 0), 90, 3, "metro_1");
-        HaritaHazir.Cek(oyuncu, kam, new Vector3(-18f, 0, 12f), 110, 3, "metro_2");
-        HaritaHazir.Cek(oyuncu, kam, new Vector3(-28f, 0, 0), 90, 18, "metro_3");
-        HaritaHazir.Cek(oyuncu, kam, new Vector3(-15f, PERON, 0), 90, 3, "metro_4");
-        HaritaHazir.Cek(oyuncu, kam, new Vector3(-10f, PERON, 4f), 60, 3, "metro_5");
-        HaritaHazir.Cek(oyuncu, kam, new Vector3(-27f, CUKUR, -7.5f), 90, 3, "metro_6");
-        HaritaHazir.Cek(oyuncu, kam, new Vector3(10f, 0, -17f), -60, 3, "metro_7");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-30f, 0, 0), 90, 3, "metro_1");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-14f, 0, 4f), 60, 2, "metro_2");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-6f, BK_GORUNTU, 11f), 140, 6, "metro_3");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-12f, 0, -13.5f), 90, 25, "metro_4");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(2.2f, CUKUR, -12.2f), 0, 3, "metro_5");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-10f, PERON, 3f), 70, 3, "metro_6");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-20f, 0, 15.5f), 90, 3, "metro_7");
         HaritaHazir.Cek(oyuncu, kam, new Vector3(5f, PERON, -1f), -100, 3, "metro_8");
         Debug.Log("TAMAM metro görüntü");
     }
