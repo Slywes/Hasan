@@ -29,7 +29,7 @@ MonoBehaviour:
       m_CustomPostProcessTypesAsString: []
     m_AfterPostProcessCustomPostProcesses:
       m_InjectionPoint: 2
-      m_CustomPostProcessTypesAsString: 
+      m_CustomPostProcessTypesAsString:
       - BodycamSikistirma, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
   beforeTransparentCustomPostProcesses: []
   beforePostProcessCustomPostProcesses:
@@ -203,7 +203,28 @@ MonoBehaviour:
       - rid: 6907809380887167006
       - rid: 6907809380887167007
     m_RuntimeSettings:
-      m_List: []
+      m_List:
+      - rid: 8556427327610290176
+      - rid: 8556427327610290180
+      - rid: 6907809380887166979
+      - rid: 6907809380887166981
+      - rid: 6907809380887166982
+      - rid: 6907809380887166983
+      - rid: 6907809380887166984
+      - rid: 6907809380887166986
+      - rid: 6907809380887166988
+      - rid: 6907809380887166989
+      - rid: 6907809380887166990
+      - rid: 6907809380887166994
+      - rid: 6907809380887166995
+      - rid: 6907809380887166997
+      - rid: 6907809380887166998
+      - rid: 6907809380887166999
+      - rid: 6907809380887167000
+      - rid: 6907809380887167003
+      - rid: 6907809380887167005
+      - rid: 6907809380887167006
+      - rid: 6907809380887167007
   renderingLayerNames:
   - Light Layer default
   - Light Layer 1
@@ -308,8 +329,9 @@ MonoBehaviour:
           m_CustomPostProcessTypesAsString: []
         m_AfterPostProcessCustomPostProcesses:
           m_InjectionPoint: 2
-          m_CustomPostProcessTypesAsString: 
-          - BodycamSikistirma, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+          m_CustomPostProcessTypesAsString:
+          - BodycamSikistirma, Assembly-CSharp, Version=0.0.0.0, Culture=neutral,
+            PublicKeyToken=null
     - rid: 6907809380887166984
       type: {class: RenderingPathFrameSettings, ns: UnityEngine.Rendering.HighDefinition, asm: Unity.RenderPipelines.HighDefinition.Runtime}
       data:
