@@ -25,14 +25,7 @@ public static class OyunKur
         var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
         var h = HazirSilahKur.Kur(oyuncu);
         var yon = SilahKur.HepsiniKur(oyuncu, h);   // 1 tüfek, 2 tabanca, 3 pompalı, 4 AK, 5 bıçak
-        // lazer nişangâh (L): pozlamadan bağımsız parlak kırmızı (HDRP/Unlit, ışıma pozlama ağırlığı 0)
-        string lm = "Assets/Bodycam/Malzemeler/M_Lazer.mat";
-        var lazerM = AssetDatabase.LoadAssetAtPath<Material>(lm);
-        if (lazerM == null) { lazerM = new Material(Shader.Find("HDRP/Unlit")); AssetDatabase.CreateAsset(lazerM, lm); }
-        lazerM.SetColor("_UnlitColor", new Color(0.9f, 0.05f, 0.03f)); lazerM.SetColor("_EmissiveColor", new Color(1f, 0.04f, 0.02f) * 2.2f);
-        lazerM.SetFloat("_EmissiveExposureWeight", 0f); lazerM.SetFloat("_UseEmissiveIntensity", 0f);
-        UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(lazerM); EditorUtility.SetDirty(lazerM);
-        var lz = oyuncu.AddComponent<Lazer>(); lz.yonetici = yon; lz.malzeme = lazerM;
+        // lazer kaldırıldı (kullanıcı isteği)
         SupheliKur.GoruntuAyari();
         // oyunda gerçek zamanlı otomatik pozlama (yavaş uyum: namlu alevi görüntüyü karartmaz)
         var hacim = Object.FindFirstObjectByType<Volume>();
@@ -62,7 +55,7 @@ public static class OyunKur
         // gerçek kayıtlar (Freesound CC0) — bkz. Ses/Gercek/KAYNAKLAR.md
         ses.atis = SS("tabanca9mm_0", "tabanca_0"); ses.adimBeton = SS("adim_bot_0", "adim_bot_1", "adim_bot_2", "adim_bot_3", "adim_bot_4", "adim_bot_5");
         ses.adimKaro = SS("adim_yol_0", "adim_yol_1", "adim_yol_2", "adim_yol_3", "adim_yol_4", "adim_yol_5"); ses.adimMerdiven = SS("adim_bot_1", "adim_bot_3", "adim_bot_5");
-        ses.uzakAtis = S("uzak_atis_0"); ses.kovan = S("kovan"); ses.sarjor = S("sarjor"); ses.kapi = S("kapi_gicirti"); ses.dusme = S("dusme"); ses.isabet = S("isabet_et");
+        ses.fisek = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Fab/Ses/Tabanca/Reload/Type_7/Pistol_Reload_Type_7_Insert_Mag.wav"); ses.uzakAtis = S("uzak_atis_0"); ses.kovan = S("kovan"); ses.sarjor = S("sarjor"); ses.kapi = S("kapi_gicirti"); ses.dusme = S("dusme"); ses.isabet = S("isabet_et");
         ses.ortam = S("ortam_dongu");
         // Fab sesleri: şantiye ortamı (yüzey), metro uğultusu (yeraltı), botlu ayak sesleri (beton / toprak / metal)
         AudioClip F(string y) => AssetDatabase.LoadAssetAtPath<AudioClip>(y);

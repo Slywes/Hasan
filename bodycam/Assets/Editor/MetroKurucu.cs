@@ -88,7 +88,7 @@ public static class MetroKurucu
         foreach (var t in g.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
         foreach (var r in g.GetComponentsInChildren<Renderer>(true)) if (r.gameObject.layer == SilahKur.GORUS_KATMANI) r.gameObject.layer = 0;
         foreach (var r in g.GetComponentsInChildren<Renderer>(true)) foreach (var m in r.sharedMaterials) if (m && m.shader && !m.shader.name.StartsWith("HDRP")) FabDonustur.Cevir(m);   // gözden kaçan eski malzeme (pembe görünmesin)
-        if (yol.Contains("NY_Subway")) IsimaKis(g, 0.2f);   // ekranlar pozlamayı bozacak kadar parlak
+        if (yol.Contains("NY_Subway")) IsimaKis(g, ad.Contains("Information") ? 0.015f : 0.2f);   // bilgi panosu ekranları göz alıcı renk blokları yapıyordu   // ekranlar pozlamayı bozacak kadar parlak
         Debug.Log($"FAB {ad} boyut={Sinir(g).size} merkez={Sinir(g).center}");
         return g;
     }
@@ -106,7 +106,14 @@ public static class MetroKurucu
                 var m = ms[i]; if (!m || !m.HasProperty("_EmissiveColor") || m.GetColor("_EmissiveColor").maxColorComponent < 0.001f) continue;
                 string yol = $"Assets/Fab/Prefab/Kisik/{m.name}_k{Mathf.RoundToInt(oran * 100)}.mat";
                 var k = AssetDatabase.LoadAssetAtPath<Material>(yol);
-                if (!k) { k = new Material(m); k.SetColor("_EmissiveColor", m.GetColor("_EmissiveColor") * oran); AssetDatabase.CreateAsset(k, yol); }
+                if (!k)
+                {
+                    k = new Material(m);
+                    if (oran <= 0.02f) { k.SetColor("_EmissiveColor", Color.black); k.SetColor("_EmissiveColorLDR", Color.black); k.SetTexture("_EmissiveColorMap", null); k.SetFloat("_EmissiveIntensity", 0f); }
+                    else { k.SetColor("_EmissiveColor", m.GetColor("_EmissiveColor") * oran); if (k.HasProperty("_EmissiveIntensity")) k.SetFloat("_EmissiveIntensity", k.GetFloat("_EmissiveIntensity") * oran); }
+                    UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(k);
+                    AssetDatabase.CreateAsset(k, yol);
+                }
                 ms[i] = k; degisti = true;
             }
             if (degisti) r.sharedMaterials = ms;
@@ -270,7 +277,7 @@ public static class MetroKurucu
             // turnike hattı ve bilet otomatı
             FabKoy("P_HDRP_RSG_Subway_Turnstile_Separate_01", new Vector3(sx * 12.5f, PERON, -2.6f), 90);
             FabKoy("P_HDRP_RSG_Subway_Ticket_Vending_01", new Vector3(sx * 12.5f, PERON, 3.9f), sx > 0 ? 180 : 0);
-            FabKoy("P_HDRP_RSG_Subway_Information_Stand_01", new Vector3(sx * 7.5f, PERON, 0.3f), 90);
+            FabKoy("SM_Crate_01c", new Vector3(sx * 7.5f, PERON, 0.3f), 90);   // bilgi panosu kaldırıldı (ekranı renkli blok yapıyordu)
             FabKoy(sx > 0 ? "P_HDRP_RSG_Subway_Vending_Machine_Snacks" : "P_HDRP_RSG_Subway_Vending_Machine_Water", new Vector3(sx * 3.2f, PERON, -3.3f), 0);
             FabKoy("P_HDRP_RSG_Subway_Help_Point_01", new Vector3(sx * 20f, PERON, -4.5f), 0);
             FabKoy("P_HDRP_RSG_Subway_Charging_01", new Vector3(sx * 20f, PERON, 4.5f), 180);

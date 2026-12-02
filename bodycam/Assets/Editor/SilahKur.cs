@@ -57,7 +57,7 @@ public static class SilahKur
         string d = $"{K}/{t.klasor}/Dokular", yol = $"{K}/{t.klasor}/M_{t.ad}_{ad}.mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
         if (m == null) { m = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(m, yol); }
-        var renk = Doku($"{d}/{ad}_renk.png", false, true); var nor = Doku($"{d}/{ad}_normal.png", true, false); var mask = Doku($"{d}/{ad}_maske.png", false, false);
+        var renk = Doku(File.Exists($"{d}/{ad}_birlik_renk.png") ? $"{d}/{ad}_birlik_renk.png" : $"{d}/{ad}_renk.png", false, true); var nor = Doku($"{d}/{ad}_normal.png", true, false); var mask = Doku($"{d}/{ad}_maske.png", false, false);
         if (renk) m.SetTexture("_BaseColorMap", renk); if (nor) { m.SetTexture("_NormalMap", nor); m.SetFloat("_NormalScale", 1f); }
         if (mask) { m.SetTexture("_MaskMap", mask); m.SetFloat("_MetallicRemapMax", kol ? 0f : 0.9f); m.SetFloat("_SmoothnessRemapMax", kol ? 0.5f : 0.8f); m.SetFloat("_AORemapMax", 1f); }
         else { m.SetFloat("_Metallic", 0); m.SetFloat("_Smoothness", 0.3f); }
@@ -172,13 +172,124 @@ public static class SilahKur
         return h;
     }
 
+    /// <summary>Holografik nişangâhın camı paketin "Scope" malzemesine gömülü (gri plaka gibi görünüyordu).
+    /// Camın üçgenleri: dokuda koyu (cam bölgesi) ve namlu eksenine dik düz yüzler → ayrı alt ağ + saydam cam malzemesi;
+    /// cam merkezine kırmızı halka-nokta nişangâh (pozlamadan bağımsız ışıyan).</summary>
+    static void NisangahCami(HazirSilah h)
+    {
+        var smr = h.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r => r.sharedMaterials.Any(m => m && m.name.Contains("Scope")));
+        if (!smr) { Debug.LogWarning("NISANGAH scope ağı yok"); return; }
+        var kaynak = smr.sharedMesh; int si = System.Array.FindIndex(smr.sharedMaterials, m => m && m.name.Contains("Scope"));
+        var doku = smr.sharedMaterials[si].GetTexture("_BaseColorMap") as Texture2D;
+        string dy = doku ? AssetDatabase.GetAssetPath(doku) : null;
+        Texture2D okunur = null;
+        if (dy != null) { okunur = new Texture2D(2, 2); okunur.LoadImage(File.ReadAllBytes(dy)); }
+        var v = kaynak.vertices; var uv = kaynak.uv; var tri = kaynak.GetTriangles(si);
+        // eksen: koyu ve düz üçgenlerin normallerinin en çok toplandığı eksen
+        var aday = new List<int>(); var eksenAlan = new float[3];
+        for (int i = 0; i < tri.Length; i += 3)
+        {
+            Vector3 a = v[tri[i]], b = v[tri[i + 1]], c = v[tri[i + 2]]; var n = Vector3.Cross(b - a, c - a); float alan = n.magnitude * 0.5f; if (alan <= 0) continue; n /= alan * 2;
+            Vector2 u = (uv[tri[i]] + uv[tri[i + 1]] + uv[tri[i + 2]]) / 3f;
+            float parlak = okunur ? okunur.GetPixelBilinear(u.x, u.y).grayscale : 0;
+            if (parlak > 0.16f) continue;
+            int ax = Mathf.Abs(n.x) > Mathf.Abs(n.y) ? (Mathf.Abs(n.x) > Mathf.Abs(n.z) ? 0 : 2) : (Mathf.Abs(n.y) > Mathf.Abs(n.z) ? 1 : 2);
+            if (Mathf.Abs(n[ax]) < 0.95f) continue;
+            eksenAlan[ax] += alan; aday.Add(i);
+        }
+        // eksen = namlu ekseni (silah ağının en uzun kenarı): cam namluya diktir
+        var sb = kaynak.bounds.size; int eks = sb.x > sb.y ? (sb.x > sb.z ? 0 : 2) : (sb.y > sb.z ? 1 : 2);
+        var cam = new HashSet<int>();
+        foreach (var i in aday) { Vector3 a = v[tri[i]], b = v[tri[i + 1]], c = v[tri[i + 2]]; var n = Vector3.Cross(b - a, c - a).normalized; if (Mathf.Abs(n[eks]) > 0.95f) cam.Add(i); }
+        if (cam.Count == 0) { Debug.LogWarning("NISANGAH cam üçgeni bulunamadı"); return; }
+        var kalan = new List<int>(); var camT = new List<int>(); Vector3 merkez = Vector3.zero; int sayi = 0;
+        for (int i = 0; i < tri.Length; i += 3)
+        {
+            if (cam.Contains(i)) { camT.Add(tri[i]); camT.Add(tri[i + 1]); camT.Add(tri[i + 2]); merkez += v[tri[i]] + v[tri[i + 1]] + v[tri[i + 2]]; sayi += 3; }
+            else { kalan.Add(tri[i]); kalan.Add(tri[i + 1]); kalan.Add(tri[i + 2]); }
+        }
+        merkez /= Mathf.Max(1, sayi);
+        string my = AssetDatabase.GetAssetPath(kaynak); my = Path.Combine(Path.GetDirectoryName(my), Path.GetFileNameWithoutExtension(my) + "_cam.asset").Replace("\\", "/");
+        var yeni = Object.Instantiate(kaynak); yeni.name = kaynak.name + "_cam";
+        yeni.subMeshCount = kaynak.subMeshCount + 1;
+        for (int k = 0; k < kaynak.subMeshCount; k++) yeni.SetTriangles(k == si ? kalan.ToArray() : kaynak.GetTriangles(k), k);
+        yeni.SetTriangles(camT.ToArray(), kaynak.subMeshCount);
+        AssetDatabase.DeleteAsset(my); AssetDatabase.CreateAsset(yeni, my);
+        string cy = "Assets/Bodycam/Malzemeler/M_NisangahCam.mat";
+        var cm = AssetDatabase.LoadAssetAtPath<Material>(cy); if (!cm) { cm = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(cm, cy); }
+        cm.SetFloat("_SurfaceType", 1); cm.SetFloat("_BlendMode", 0); cm.SetColor("_BaseColor", new Color(0.55f, 0.7f, 0.75f, 0.10f));
+        cm.SetFloat("_Metallic", 0f); cm.SetFloat("_Smoothness", 0.96f); cm.SetFloat("_EnableBlendModePreserveSpecularLighting", 1); cm.SetFloat("_DoubleSidedEnable", 1);
+        HDMaterial.ValidateMaterial(cm); EditorUtility.SetDirty(cm);
+        smr.sharedMesh = yeni; var ms = smr.sharedMaterials.ToList(); ms.Add(cm); smr.sharedMaterials = ms.ToArray();
+        // nişangâh işareti: cam merkezinde, cama paralel küçük ışıyan dörtgen (65 MOA halka + 1 MOA nokta)
+        int en = 0; float enW = -1; var bw = kaynak.boneWeights;
+        var agirlik = new Dictionary<int, float>();
+        foreach (var i in camT) { var w = bw[i]; agirlik[w.boneIndex0] = (agirlik.TryGetValue(w.boneIndex0, out var x) ? x : 0) + w.weight0; }
+        foreach (var kv in agirlik) if (kv.Value > enW) { enW = kv.Value; en = kv.Key; }
+        var kemik = smr.bones[en]; var bp = kaynak.bindposes[en];
+        var isaret = GameObject.CreatePrimitive(PrimitiveType.Quad); isaret.name = "NisangahIsareti"; Object.DestroyImmediate(isaret.GetComponent<Collider>());
+        isaret.transform.SetParent(kemik, false);
+        var normal = Vector3.zero; normal[eks] = 1;
+        isaret.transform.localPosition = bp.MultiplyPoint(merkez); isaret.transform.localRotation = Quaternion.LookRotation(bp.MultiplyVector(normal).normalized);
+        // boyut: camın genişliğinin ~%45'i
+        var camB = new Bounds(v[camT[0]], Vector3.zero); foreach (var i in camT) camB.Encapsulate(v[i]);
+        float camBoy = Mathf.Max(camB.size[(eks + 1) % 3], camB.size[(eks + 2) % 3]);
+        isaret.transform.localScale = Vector3.one * bp.MultiplyVector(Vector3.one * camBoy * 0.45f).magnitude / 1.732f;
+        string ty = "Assets/Bodycam/Dokular/_uretilen_nisangah.png";
+        if (!File.Exists(ty))
+        {
+            var t = new Texture2D(256, 256, TextureFormat.RGBA32, false); var px = new Color32[256 * 256];
+            for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++)
+            {
+                float dx = x - 127.5f, dy2 = y - 127.5f, r = Mathf.Sqrt(dx * dx + dy2 * dy2);
+                float halka = Mathf.Clamp01(1f - Mathf.Abs(r - 100f) / 3.2f), nokta = Mathf.Clamp01(1f - r / 4.5f);
+                float yan = (Mathf.Abs(dy2) < 2.2f && Mathf.Abs(Mathf.Abs(dx) - 112f) < 10f) || (Mathf.Abs(dx) < 2.2f && Mathf.Abs(Mathf.Abs(dy2) - 112f) < 10f) ? 1f : 0f;
+                float a = Mathf.Max(halka, nokta, yan);
+                px[y * 256 + x] = new Color32(255, 30, 20, (byte)(a * 255));
+            }
+            t.SetPixels32(px); t.Apply(); File.WriteAllBytes(ty, t.EncodeToPNG()); AssetDatabase.ImportAsset(ty);
+            if (AssetImporter.GetAtPath(ty) is TextureImporter ti) { ti.alphaIsTransparency = true; ti.mipmapEnabled = true; ti.textureCompression = TextureImporterCompression.Uncompressed; ti.SaveAndReimport(); }
+        }
+        string iy = "Assets/Bodycam/Malzemeler/M_NisangahIsaret.mat";
+        var im = AssetDatabase.LoadAssetAtPath<Material>(iy); if (!im) { im = new Material(Shader.Find("HDRP/Unlit")); AssetDatabase.CreateAsset(im, iy); }
+        var tx = AssetDatabase.LoadAssetAtPath<Texture2D>(ty);
+        im.SetFloat("_SurfaceType", 1); im.SetFloat("_BlendMode", 1); im.SetTexture("_UnlitColorMap", tx); im.SetColor("_UnlitColor", new Color(1f, 0.25f, 0.2f, 1f));
+        im.SetTexture("_EmissiveColorMap", tx); im.SetColor("_EmissiveColor", new Color(1f, 0.12f, 0.08f) * 1.6f); im.SetFloat("_EmissiveExposureWeight", 0f); im.SetFloat("_UseEmissiveIntensity", 0f); im.SetFloat("_DoubleSidedEnable", 1);
+        HDMaterial.ValidateMaterial(im); EditorUtility.SetDirty(im);
+        var ir = isaret.GetComponent<Renderer>(); ir.sharedMaterial = im; ir.shadowCastingMode = ShadowCastingMode.Off; ir.receiveShadows = false;
+        isaret.layer = GORUS_KATMANI;
+        // nişan pozu: kırmızı işaret ekranın tam ortasına, gözden ~17 cm (holografik nişangâh göz mesafesi)
+        var kamT = h.transform.parent;
+        var bekle = HazirSilah.Klip(h.anim, h.kBekle);
+        for (int it = 0; it < 3; it++)
+        {
+            if (bekle != null) h.anim.GetClip(bekle).SampleAnimation(h.anim.gameObject, 0f);
+            h.NisanAyarla(1f); h.Uygula();
+            var pk = kamT.InverseTransformPoint(isaret.transform.position);
+            h.nisanKonum += new Vector3(-pk.x, -pk.y, Mathf.Clamp(0.17f - pk.z, -0.12f, 0.12f));
+            Debug.Log($"NISANGAH hizalama {it}: isaret kamerada={pk} nisanKonum={h.nisanKonum}");
+        }
+        h.NisanAyarla(0f); h.Uygula();
+        Debug.Log($"NISANGAH cam üçgeni={cam.Count} eksen={eks} kemik={kemik.name} boy={camBoy:F3}");
+    }
+
     public const int GORUS_KATMANI = 6;   // ortam gölgesi (SSAO) ve temas gölgesi bu katmanı karartmaz
     static void Katman(GameObject g) { foreach (var t in g.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = GORUS_KATMANI; }
 
     /// <summary>Oyuncuya tüm silahları kurar: 1 tüfek, 2 tabanca, 3 pompalı, 4 AK, 5 bıçak; SilahYonetici ekler.</summary>
     public static SilahYonetici HepsiniKur(GameObject oyuncu, HazirSilah tabanca)
     {
-        var liste = new List<HazirSilah> { Kur(oyuncu, TUFEK), tabanca, Kur(oyuncu, POMPALI), Kur(oyuncu, AK), BicakKur(oyuncu) };
+        var liste = new List<HazirSilah> { Kur(oyuncu, TUFEK), tabanca, Kur(oyuncu, POMPALI), Kur(oyuncu, AK), KarambitKur.Var ? KarambitKur.Kur(oyuncu) : BicakKur(oyuncu) };
+        foreach (var s in liste) if (s && s.ad == "Tufek") NisangahCami(s);
+        // mekanik sesler (Fab "Modern Weapon Pistol SFX" paketinin şarjör/sürgü kayıtları; silah başına farklı tür)
+        AudioClip R(int tur, string parca) => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Fab/Ses/Tabanca/Reload/Type_{tur}/Pistol_Reload_Type_{tur}_{parca}.wav");
+        foreach (var s in liste)
+        {
+            if (!s || s.yakin) continue;
+            int tur = s.ad == "Tabanca" ? 1 : s.ad == "Tufek" ? 4 : s.ad == "AK74" ? 6 : 8;
+            s.sesSurgu = R(tur, "Slide_2") ?? R(tur, "Slide_1");
+            if (!s.tekTekDoldur) { s.sesCikar = R(tur, "Eject_Mag"); s.sesTak = R(tur, "Insert_Mag"); }   // pompalı fişekleri tek tek: "fisek" olayı
+        }
         tabanca.atisSesleri = new[] { "02_Pistol_Type2", "05_Pistol_Type5", "12_Pistol_Type12", "14_Pistol_Type14", "16_Pistol_Type16" }
             .Select(s => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Fab/Ses/Tabanca/Fire/{s}_Fire.wav")).Where(c => c).ToArray();
         if (tabanca.atisSesleri.Length == 0)   // Fab paketi yoksa eski kayıtlar
@@ -194,10 +305,11 @@ public static class SilahKur
     public static void Goruntule() => Goruntule(false);
     public static void GoruntuleHam() => Goruntule(true);
     public static void GoruntuleAvlu() => Goruntule(false, true);
-    static void Goruntule(bool ham, bool avlu = false)
+    public static void GoruntuleMetro() => Goruntule(false, false, true);
+    static void Goruntule(bool ham, bool avlu = false, bool metro = false)
     {
         ShaderUtil.allowAsyncCompilation = false;
-        if (avlu) AvluKurucu.Kur(); else AtolyeKurucu.Kur();
+        if (metro) MetroKurucu.Kur(); else if (avlu) AvluKurucu.Kur(); else AtolyeKurucu.Kur();
         var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
         var tab = HazirSilahKur.Kur(oyuncu);
         var y = HepsiniKur(oyuncu, tab);
@@ -213,7 +325,7 @@ public static class SilahKur
                 foreach (var kg in h.GetComponentsInChildren<KolGizle>()) kg.Uygula();
                 if (!ham) { h.NisanAyarla(etiket == "ates" ? 1f : 0f); h.Uygula(); }
                 foreach (var smr in h.GetComponentsInChildren<SkinnedMeshRenderer>()) smr.forceMatrixRecalculationPerRender = true;
-                HaritaHazir.Cek(oyuncu, kam, avlu ? new Vector3(-24f, 0f, 2f) : new Vector3(2.0f, 0f, 10f), avlu ? 100 : 70, 4, $"silah_{h.ad}_{etiket}");
+                HaritaHazir.Cek(oyuncu, kam, metro ? new Vector3(-10f, -6f, 1f) : avlu ? new Vector3(-24f, 0f, 2f) : new Vector3(2.0f, 0f, 10f), metro ? 75 : avlu ? 100 : 70, 4, $"silah_{h.ad}_{etiket}");
             }
         }
         Debug.Log("TAMAM silah görüntüleri");

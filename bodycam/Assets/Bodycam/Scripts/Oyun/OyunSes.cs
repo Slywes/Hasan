@@ -68,8 +68,11 @@ public class OyunSes : MonoBehaviour
         if (!c) return;
         VideoKayit.Olay("3B", c, ses, 1f, p);
         var go = new GameObject("Ses3B"); go.transform.position = p;
-        var a = go.AddComponent<AudioSource>(); a.clip = c; a.spatialBlend = 1; a.volume = ses; a.minDistance = 2f; a.maxDistance = 40f; a.Play();
-        Destroy(go, c.length + 0.1f);
+        var a = go.AddComponent<AudioSource>(); a.clip = c; a.spatialBlend = 1; a.volume = ses; a.minDistance = 2f; a.maxDistance = 60f;
+        var dinleyici = Camera.main ? Camera.main.transform.position : transform.position;
+        float gecikme = Vector3.Distance(p, dinleyici) / 343f;   // ses hızı: uzak atış önce görülür, sonra duyulur
+        a.PlayDelayed(gecikme);
+        Destroy(go, c.length + gecikme + 0.1f);
     }
     static AudioClip Rastgele(AudioClip[] d) => d != null && d.Length > 0 ? d[UnityEngine.Random.Range(0, d.Length)] : null;
 
@@ -96,8 +99,20 @@ public class OyunSes : MonoBehaviour
         else if (o == "bicak_et") Cal(bicakSaplama ? bicakSaplama : isabet, 0.9f);
         else if (o == "bicak_duvar") Cal(kovan, 0.6f);
         else if (o == "fisek") Cal(fisek ? fisek : sarjor, 0.6f);
-        else if (o.StartsWith("sarjor")) Cal(s.sarjorSesi ? s.sarjorSesi : sarjor, 0.9f);
+        else if (o.StartsWith("sarjor"))
+        {
+            if (s.sesCikar && s.sesTak)
+            {   // animasyona zamanlı mekanik sesler: çıkar → tak → (boşsa) sürgü
+                bool tam = o == "sarjor_tam"; float L = Mathf.Max(0.8f, s.KlipUzunlugu(tam ? s.kTam : s.kKolay));
+                StartCoroutine(Gecikmeli(s.sesCikar, L * (tam ? 0.12f : 0.16f), 0.8f));
+                StartCoroutine(Gecikmeli(s.sesTak, L * (tam ? 0.48f : 0.56f), 0.9f));
+                if (tam && s.sesSurgu) StartCoroutine(Gecikmeli(s.sesSurgu, L * 0.8f, 0.85f));
+            }
+            else Cal(s.sarjorSesi ? s.sarjorSesi : sarjor, 0.9f);
+        }
+        else if (o == "cek" && s.sesSurgu) StartCoroutine(Gecikmeli(s.sesSurgu, 0.12f, 0.45f));
     }
+    System.Collections.IEnumerator Gecikmeli(AudioClip c, float t, float ses) { yield return new WaitForSeconds(t); CalPerde(c, ses, UnityEngine.Random.Range(0.97f, 1.03f)); }
     AudioClip sonKovan; float sonIsabet;
     void KovanCal() => Cal(sonKovan ? sonKovan : kovan, 0.5f);
     public void Bos() => Cal(bosTik ? bosTik : kovan, 0.5f);

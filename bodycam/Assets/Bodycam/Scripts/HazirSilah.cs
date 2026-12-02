@@ -22,6 +22,7 @@ public class HazirSilah : MonoBehaviour
     public bool otomatik, tekTekDoldur;
     public bool yakin;                          // bıçak: mermi yok, kısa menzilli saplama
     public float yakinMenzil = 1.7f;
+    public string[] yakinKlipleri;              // animasyonlu bıçak: rastgele savurma klipleri (Knife FPS paketi)
     public int sacma = 1;                       // pompalı: bir atışta birden çok saçma
     public float hasar = 45f, sapma = 0.6f, tepmeCarpani = 1f, sarsinti = 4.5f;
     [Header("Kamera tepmesi (derece) ve toparlanma yarı ömrü (sn)")]
@@ -30,6 +31,7 @@ public class HazirSilah : MonoBehaviour
     public float miknatisKalca = 2f, miknatisNisan = 0.7f;
     public AudioClip[] atisSesleri;
     public AudioClip sarjorSesi, kovanSesi;
+    public AudioClip sesCikar, sesTak, sesSurgu;   // şarjör çıkar / tak / sürgü-kurma (animasyona zamanlı)
     public int takim;                           // dost ateşi yok
     public Vector3 pivot;                       // dönüşlerin merkezi: silahın kabzası (üst nesne uzayında)
     public Vector3 temelKonum; public Quaternion temelDonus = Quaternion.identity;
@@ -130,7 +132,7 @@ public class HazirSilah : MonoBehaviour
     public bool Degistiriyor => degistiriyor;
 
     /// <summary>Silahı çekme animasyonu (silah değiştirince).</summary>
-    public void Cek() { Hazirla(); degistiriyor = false; if (cCek != null) { if (elle) { ozel = cCek; tOzel = 0; } else { anim.Stop(); anim.Play(cBekle); anim.Play(cCek); } } }
+    public void Cek() { Hazirla(); degistiriyor = false; if (Application.isPlaying) olay?.Invoke("cek"); if (cCek != null) { if (elle) { ozel = cCek; tOzel = 0; } else { anim.Stop(); anim.Play(cBekle); anim.Play(cCek); } } }
     public float KlipUzunlugu(string parca) { var c = Klip(anim, parca); return c != null ? anim[c].length : 0; }
 
     public void Adim(float dt, Vector2 fare, bool atesBas, bool sarjorBas)
@@ -295,10 +297,25 @@ public class HazirSilah : MonoBehaviour
     void Sapla()
     {
         ates = atisAraligi; olay?.Invoke("bicak");
+        if (yakinKlipleri != null && yakinKlipleri.Length > 0)
+        {   // gerçek savurma animasyonu; vuruş, bıçağın hedefe ulaştığı ana denk gelsin diye kısa gecikmeyle
+            Oynat(yakinKlipleri[Random.Range(0, yakinKlipleri.Length)]);
+            tepmeHiz += new Vector3(0, 0.05f, 0.6f);
+            if (govdeKontrol) govdeKontrol.Sars(0.5f);
+            if (Application.isPlaying) StartCoroutine(GecikmeliSapla(0.14f)); else SaplaVurus();
+            return;
+        }
         bool sag = Random.value > 0.5f;
         tepmeHiz += new Vector3(sag ? -0.9f : 0.9f, 0.25f, 3.2f);                       // öne ~8 cm
         tepmeAciHiz += new Vector3(Random.Range(380f, 460f), sag ? -520f : 520f, sag ? 380f : -380f);
         if (govdeKontrol) govdeKontrol.Sars(1.2f);
+        SaplaVurus();
+    }
+
+    System.Collections.IEnumerator GecikmeliSapla(float t) { yield return new WaitForSeconds(t); SaplaVurus(); if (govdeKontrol) govdeKontrol.Sars(0.6f); }
+
+    void SaplaVurus()
+    {
         var c = Camera.main.transform;
         if (Physics.SphereCast(c.position, 0.12f, c.forward, out var hit, yakinMenzil, ~0, QueryTriggerInteraction.Ignore))
         {
@@ -329,7 +346,7 @@ public class HazirSilah : MonoBehaviour
 
     public void SarjorDegistir()
     {
-        if (yakin) return;
+        if (yakin) { if (cKolay != null && !OzelOynuyor) Oynat(cKolay); return; }   // bıçakta R: inceleme animasyonu
         degistiriyor = true; bool bos = mermi == 0; var c = bos ? cTam : cKolay;
         Oynat(c); olay?.Invoke(bos ? "sarjor_tam" : "sarjor_kolay");
     }

@@ -115,13 +115,13 @@ public static class SupheliKur
         var p = sv && sv.sharedProfile ? sv.sharedProfile : AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Bodycam/Settings/BodycamProfil.asset");
         // gren neredeyse yok (Bodycam'de yalnız çok karanlıkta sensör gürültüsü var)
         if (p.TryGet<FilmGrain>(out var fg)) { fg.intensity.Override(0f); fg.active = false; }   // gren yok (kullanıcı isteği)
-        if (p.TryGet<BodycamSikistirma>(out var bs)) { bs.parazit.Override(0f); bs.keskinlik.Override(0.08f); bs.bloklanma.Override(0f); bs.renkKaymasi.Override(0f); bs.lens.Override(1.05f); }   // glitch benzeri blok/renk kayması kapalı (kullanıcı isteği)
+        if (p.TryGet<BodycamSikistirma>(out var bs)) { bs.yogunluk.Override(0f); bs.parazit.Override(0f); bs.keskinlik.Override(0f); bs.bloklanma.Override(0f); bs.renkKaymasi.Override(0f); bs.lens.Override(0f); }   // TEMİZ GÖRÜNTÜ: balıkgözü/gren/sıkıştırma kapalı (kamera efektleri en sona)   // glitch benzeri blok/renk kayması kapalı (kullanıcı isteği)
         // pozlama: kendi denetleyicimiz (SekansKayit) sabit EV'yi kare kare yumuşakça ayarlar; namlu alevi pozlamayı bozmaz
         if (p.TryGet<Exposure>(out var poz)) { poz.mode.Override(ExposureMode.Fixed); poz.fixedExposure.Override(3f); }
         if (p.TryGet<Bloom>(out var bl)) { bl.intensity.Override(0.14f); bl.scatter.Override(0.65f); }
-        if (p.TryGet<Vignette>(out var vg)) { vg.intensity.Override(0.10f); vg.smoothness.Override(0.5f); vg.rounded.Override(false); }
-        if (p.TryGet<MotionBlur>(out var mb)) { mb.intensity.Override(0.08f); }   // izleme kamerası geçişlerinde bulanık leke olmasın
-        if (p.TryGet<ChromaticAberration>(out var ca)) { ca.intensity.Override(0.015f); }
+        if (p.TryGet<Vignette>(out var vg)) { vg.intensity.Override(0.04f); vg.smoothness.Override(0.5f); vg.rounded.Override(false); }
+        if (p.TryGet<MotionBlur>(out var mb)) { mb.intensity.Override(0f); mb.active = false; }   // izleme kamerası geçişlerinde bulanık leke olmasın
+        if (p.TryGet<ChromaticAberration>(out var ca)) { ca.intensity.Override(0f); ca.active = false; }
         if (p.TryGet<LensDistortion>(out var ld)) { ld.intensity.Override(0f); ld.scale.Override(1f); }   // yerine BodycamSikistirma balıkgözü
         if (p.TryGet<ColorAdjustments>(out var ra)) { ra.contrast.Override(10f); ra.saturation.Override(-6f); }   // assetlerin orijinal renkleri korunsun
         var sn = IsikGercekci.Bilesen<BodycamSansur>(p);
