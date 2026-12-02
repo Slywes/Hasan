@@ -235,7 +235,7 @@ public static class SilahKur
         var camB = new Bounds(v[camT[0]], Vector3.zero); foreach (var i in camT) camB.Encapsulate(v[i]);
         float camBoy = Mathf.Max(camB.size[(eks + 1) % 3], camB.size[(eks + 2) % 3]);
         isaret.transform.localScale = Vector3.one * bp.MultiplyVector(Vector3.one * camBoy * 0.45f).magnitude / 1.732f;
-        string ty = "Assets/Bodycam/Dokular/_uretilen_nisangah.png";
+        string ty = "Assets/Bodycam/Dokular/_uretilen_nisangah2.png";   // önceden çarpılmış alfa (saydam yerler siyah)
         if (!File.Exists(ty))
         {
             var t = new Texture2D(256, 256, TextureFormat.RGBA32, false); var px = new Color32[256 * 256];
@@ -245,7 +245,7 @@ public static class SilahKur
                 float halka = Mathf.Clamp01(1f - Mathf.Abs(r - 100f) / 3.2f), nokta = Mathf.Clamp01(1f - r / 4.5f);
                 float yan = (Mathf.Abs(dy2) < 2.2f && Mathf.Abs(Mathf.Abs(dx) - 112f) < 10f) || (Mathf.Abs(dx) < 2.2f && Mathf.Abs(Mathf.Abs(dy2) - 112f) < 10f) ? 1f : 0f;
                 float a = Mathf.Max(halka, nokta, yan);
-                px[y * 256 + x] = new Color32(255, 30, 20, (byte)(a * 255));
+                px[y * 256 + x] = new Color32((byte)(255 * a), (byte)(40 * a), (byte)(25 * a), (byte)(a * 255));
             }
             t.SetPixels32(px); t.Apply(); File.WriteAllBytes(ty, t.EncodeToPNG()); AssetDatabase.ImportAsset(ty);
             if (AssetImporter.GetAtPath(ty) is TextureImporter ti) { ti.alphaIsTransparency = true; ti.mipmapEnabled = true; ti.textureCompression = TextureImporterCompression.Uncompressed; ti.SaveAndReimport(); }
@@ -253,8 +253,9 @@ public static class SilahKur
         string iy = "Assets/Bodycam/Malzemeler/M_NisangahIsaret.mat";
         var im = AssetDatabase.LoadAssetAtPath<Material>(iy); if (!im) { im = new Material(Shader.Find("HDRP/Unlit")); AssetDatabase.CreateAsset(im, iy); }
         var tx = AssetDatabase.LoadAssetAtPath<Texture2D>(ty);
-        im.SetFloat("_SurfaceType", 1); im.SetFloat("_BlendMode", 1); im.SetTexture("_UnlitColorMap", tx); im.SetColor("_UnlitColor", new Color(1f, 0.25f, 0.2f, 1f));
-        im.SetTexture("_EmissiveColorMap", tx); im.SetColor("_EmissiveColor", new Color(1f, 0.12f, 0.08f) * 1.6f); im.SetFloat("_EmissiveExposureWeight", 0f); im.SetFloat("_UseEmissiveIntensity", 0f); im.SetFloat("_DoubleSidedEnable", 1);
+        // önceden çarpılmış alfa karışımı: yalnız halka ve nokta görünür; ışıma yok (beyaz parlama yapıyordu)
+        im.SetFloat("_SurfaceType", 1); im.SetFloat("_BlendMode", 4); im.SetTexture("_UnlitColorMap", tx); im.SetColor("_UnlitColor", new Color(3f, 3f, 3f, 1f));
+        im.SetTexture("_EmissiveColorMap", null); im.SetColor("_EmissiveColor", Color.black); im.SetFloat("_DoubleSidedEnable", 1);
         HDMaterial.ValidateMaterial(im); EditorUtility.SetDirty(im);
         var ir = isaret.GetComponent<Renderer>(); ir.sharedMaterial = im; ir.shadowCastingMode = ShadowCastingMode.Off; ir.receiveShadows = false;
         isaret.layer = GORUS_KATMANI;

@@ -25,7 +25,7 @@ public class VideoKayit : MonoBehaviour
 
     // rota: (konum, bu noktada bekleme sn) — batı doğma → merdiven → peron → vagon önü → doğu merdiven dibi
     static readonly (Vector3 p, float bekle)[] ROTA = {
-        (new Vector3(-33f, 0, 0.2f), 0), (new Vector3(-28.5f, 0, 0f), 0), (new Vector3(-26.2f, 0, 0f), 0),
+        (new Vector3(-28.8f, 0, 0.1f), 0), (new Vector3(-27.4f, 0, 0f), 0), (new Vector3(-26.2f, 0, 0f), 0),
         (new Vector3(-16.5f, -6f, 0f), 0), (new Vector3(-14.5f, -6f, 1.8f), 0.6f), (new Vector3(-8f, -6f, 2.6f), 0),
         (new Vector3(-2f, -6f, 3.4f), 1.2f), (new Vector3(5f, -6f, 2.4f), 0), (new Vector3(11f, -6f, 1.5f), 0), (new Vector3(14.5f, -6f, 0f), 0),
     };
