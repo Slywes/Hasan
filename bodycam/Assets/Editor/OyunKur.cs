@@ -44,7 +44,7 @@ public static class OyunKur
 
         // takım maçı: 5'e 5 bot (eski şüpheli görevi yerine)
         var mac = TakimKur.MacKur(oyuncu, kam, h.alevMalzeme, harita);
-        mac.gameObject.AddComponent<OtoTest>();
+        new GameObject("OtoTest").AddComponent<OtoTest>();
 
         // ses
         var ses = oyuncu.AddComponent<OyunSes>();
@@ -67,7 +67,7 @@ public static class OyunKur
 
     static void Ayarlar(BuildTarget hedef)
     {
-        PlayerSettings.companyName = "Hasan"; PlayerSettings.productName = "Saha Kaydi"; PlayerSettings.bundleVersion = "0.2";
+        PlayerSettings.companyName = "Hasan"; PlayerSettings.productName = "Saha Kaydi"; PlayerSettings.bundleVersion = "0.5";
         PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.hasan.bodycamatolye");
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
@@ -100,10 +100,28 @@ public static class OyunKur
 
     public static void DerleLinux() => Derle(BuildTarget.StandaloneLinux64, "Build/Linux/SahaKaydi.x86_64");
 
+    /// <summary>İndirme boyutu: sıkıştırılmamış dokuları sıkıştır, HDRI ve büyük dokuları sınırla.</summary>
+    static void BoyutKucult()
+    {
+        int n = 0;
+        foreach (var guid in AssetDatabase.FindAssets("t:Texture", new[] { "Assets/Bodycam" }))
+        {
+            var yol = AssetDatabase.GUIDToAssetPath(guid);
+            if (!(AssetImporter.GetAtPath(yol) is TextureImporter ti)) continue;
+            bool d = false; bool hdri = yol.EndsWith(".exr") || yol.EndsWith(".hdr");
+            int sinir = hdri ? 1024 : 2048;
+            if (ti.maxTextureSize > sinir) { ti.maxTextureSize = sinir; d = true; }
+            if (ti.textureCompression == TextureImporterCompression.Uncompressed) { ti.textureCompression = TextureImporterCompression.Compressed; d = true; }
+            if (d) { ti.SaveAndReimport(); n++; }
+        }
+        Debug.Log("DERLEME doku düzenlendi " + n);
+    }
+
     static void Derle(BuildTarget hedef, string yol)
     {
         Kur();
         Ayarlar(hedef);
+        BoyutKucult();
         Directory.CreateDirectory(Path.GetDirectoryName(yol));
         EditorUserBuildSettings.overrideMaxTextureSize = 1024;   // indirme boyutu: 2K dokular derlemede 1K (sohbet sınırı 500 MB)
         var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { SAHNE }, locationPathName = yol, target = hedef, options = BuildOptions.None });
@@ -113,7 +131,7 @@ public static class OyunKur
         if (s.result == BuildResult.Succeeded) Debug.Log("TAMAM derleme " + yol);
     }
 
-    public static void DerleMac() => Derle(BuildTarget.StandaloneOSX, Path.GetFullPath("Build/Mac/BodycamAtolye.app"));
+    public static void DerleMac() => Derle(BuildTarget.StandaloneOSX, Path.GetFullPath("Build/Mac/SahaKaydi.app"));
     public static void DerleWindows() => Derle(BuildTarget.StandaloneWindows64, Path.GetFullPath("Build/Windows/BodycamAtolye.exe"));
 
     /// <summary>Lens karşılaştırması: aynı karelerde eski (lens 0) ve yeni balıkgözü.</summary>

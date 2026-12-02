@@ -93,7 +93,7 @@ public static class SilahKur
                 if (!cache.TryGetValue(ad, out var m)) cache[ad] = m = Malzeme(t, ad, k);
                 mats[i] = m;
             }
-            r.sharedMaterials = mats; r.shadowCastingMode = ShadowCastingMode.Off;
+            r.sharedMaterials = mats; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;   // gövde gölgesi kolları karartmasın
             if (r is SkinnedMeshRenderer smr) { smr.updateWhenOffscreen = true; smr.forceMatrixRecalculationPerRender = true; }
             (kolMu ? kolR : silahR).Add(r);
         }
@@ -148,7 +148,7 @@ public static class SilahKur
         var kaynak = AssetDatabase.LoadAssetAtPath<GameObject>($"{K}/Bicak/Bicak.glb");
         var b = new GameObject("Bicak"); var ic = (GameObject)Object.Instantiate(kaynak, b.transform, false); ic.name = "Model";
         var rs = b.GetComponentsInChildren<Renderer>();
-        foreach (var r in rs) { var m = r.sharedMaterials; for (int i = 0; i < m.Length; i++) m[i] = HaritaHazir.Donustur(m[i], "Bicak"); r.sharedMaterials = m; r.shadowCastingMode = ShadowCastingMode.Off; }
+        foreach (var r in rs) { var m = r.sharedMaterials; for (int i = 0; i < m.Length; i++) m[i] = HaritaHazir.Donustur(m[i], "Bicak"); r.sharedMaterials = m; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }
         // en uzun eksen = bıçak boyu; ağız ucu (sivri) kabzadan ince: hacmin az olduğu uç → ileri
         var bb = Kutu(rs); var e = bb.size; int ia = e.x >= e.y && e.x >= e.z ? 0 : (e.y >= e.z ? 1 : 2);
         var eksen = Vector3.zero; eksen[ia] = 1;

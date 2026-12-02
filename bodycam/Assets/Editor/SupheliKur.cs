@@ -98,7 +98,7 @@ public static class SupheliKur
         foreach (var r in g.GetComponentsInChildren<SkinnedMeshRenderer>())
         {
             var mats = r.sharedMaterials; for (int i = 0; i < mats.Length; i++) mats[i] = govde; r.sharedMaterials = mats;
-            r.updateWhenOffscreen = true; r.forceMatrixRecalculationPerRender = true; r.shadowCastingMode = ShadowCastingMode.On;
+            r.updateWhenOffscreen = true; r.forceMatrixRecalculationPerRender = true; r.shadowCastingMode = ShadowCastingMode.Off;   // gövde gölgesi kolları/silahı karartmasın
         }
         var an = g.GetComponent<Animator>() ?? g.AddComponent<Animator>();
         if (an.avatar == null) foreach (var o in AssetDatabase.LoadAllAssetsAtPath(yol)) if (o is Avatar av) an.avatar = av;

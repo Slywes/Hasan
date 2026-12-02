@@ -56,7 +56,7 @@ public static class HazirSilahKur
             bool kolMu = r.name.ToLower().Contains("arm");
             if (r.name.ToLower().Contains("ico")) { r.enabled = false; continue; }
             var mats = r.sharedMaterials; for (int i = 0; i < mats.Length; i++) mats[i] = kolMu ? kol : sil; r.sharedMaterials = mats;
-            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
             if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true;
             if (!kolMu) silahR.Add(r);
         }

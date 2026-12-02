@@ -8,7 +8,7 @@ using UnityEngine;
 public class OtoTest : MonoBehaviour
 {
     float sure = 60, aralik = 4, t, sonrakiCek = 3, sonrakiLog; string klasor = "ototest"; int kare;
-    bool aktif;
+    bool aktif; static OtoTest Ornek; float topSure;
 
     void Awake()
     {
@@ -21,6 +21,8 @@ public class OtoTest : MonoBehaviour
         }
         if (i < 0) { enabled = false; return; }
         aktif = true;
+        if (Ornek != null) { Destroy(gameObject); return; }   // raunt arası sahne yenilense de test sürer
+        Ornek = this; transform.SetParent(null); DontDestroyOnLoad(gameObject);
         if (a.Length > i + 1 && int.TryParse(a[i + 1], out var tr)) OyunMenu.SecilenTaraf = tr;
         if (a.Length > i + 2 && float.TryParse(a[i + 2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var s)) sure = s;
         if (a.Length > i + 3) klasor = a[i + 3];
@@ -33,7 +35,7 @@ public class OtoTest : MonoBehaviour
     void Update()
     {
         if (!aktif) return;
-        t = Time.timeSinceLevelLoad;     // oyun zamanı (yavaş makinede de aynı akış)
+        topSure += Time.deltaTime; t = topSure;   // oyun zamanı (raundlar boyunca birikir)
         if (t >= sonrakiCek) { sonrakiCek += aralik; Cek(); }
         if (t >= sonrakiLog)
         {
