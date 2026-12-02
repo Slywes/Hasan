@@ -30,7 +30,7 @@ MonoBehaviour:
     m_Value: 0
   lens:
     m_OverrideState: 1
-    m_Value: 0.85
+    m_Value: 1.05
 --- !u!114 &-8378796045028594892
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -1038,7 +1038,7 @@ MonoBehaviour:
     m_Value: 300
   enableVolumetricFog:
     m_OverrideState: 1
-    m_Value: 1
+    m_Value: 0
   albedo:
     m_OverrideState: 1
     m_Value: {r: 0.75, g: 0.75, b: 0.75, a: 1}
