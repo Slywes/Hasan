@@ -163,7 +163,7 @@ public class Asker : MonoBehaviour, IVurulabilir
         if (en) en.AddForceAtPosition(yon * 45f, nokta, ForceMode.Impulse);
         if (silah)
         {
-            silah.SetParent(null, true);
+            silah.SetParent(null, true); Destroy(silah.gameObject, 30f);
             if (!silah.GetComponent<Collider>()) { var bc = silah.gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0, namluBoyu * 0.4f); bc.size = new Vector3(0.06f, 0.15f, namluBoyu * 1.6f); }
             var rb = silah.gameObject.AddComponent<Rigidbody>(); rb.mass = 3.5f; rb.linearVelocity = yon * 1.5f + Vector3.up; rb.angularVelocity = Random.insideUnitSphere * 5f;
             silah = null;

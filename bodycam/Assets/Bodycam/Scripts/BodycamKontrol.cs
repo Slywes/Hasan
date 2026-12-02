@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Göğse takılı vücut kamerası ile birinci şahıs kontrol.
-// Kamera baş değil göğüs hizasında (1,38 m), hafif sağda; yürüyüşte adım ritminde sallanır, nefesle kıpırdar,
-// koşuda ve darbede sarsılır. Fare bakışı gövdeyi döndürür, eğim kamerada.
+// Kamera üst göğüste (1,56 m; 1,80 m boyda göz ~1,66 m), hafif sağda; yürüyüşte adım ritminde sallanır, nefesle kıpırdar,
+// ateşte ve darbede "travma" sarsıntısı (travma², kare hızından bağımsız) alır. Fare bakışı gövdeyi döndürür, eğim kamerada.
 [RequireComponent(typeof(CharacterController))]
 public class BodycamKontrol : MonoBehaviour
 {
@@ -12,8 +12,8 @@ public class BodycamKontrol : MonoBehaviour
     [Header("Bakış")]
     public float hassasiyet = 0.08f, egimSiniri = 75f;
     [Header("Kamera bağlantısı (göğüs)")]
-    public Vector3 gogusKonumu = new Vector3(0.10f, 1.38f, 0.12f);
-    public float gogusEgimi = 6f;                       // kamera göğüste hafif aşağı bakar
+    public Vector3 gogusKonumu = new Vector3(0.08f, 1.56f, 0.12f);
+    public float gogusEgimi = 3f;                       // kamera göğüste hafif aşağı bakar
     [Header("Sallantı")]
     public float adimBoyu = 0.72f, dikeySallanti = 0.028f, yanSallanti = 0.022f, yuvarlanma = 1.6f;
 
@@ -33,16 +33,29 @@ public class BodycamKontrol : MonoBehaviour
         Cursor.lockState = CursorLockMode.Locked;
     }
 
-    public void Sars(float guc)   // silah tepmesi, düşme, çarpma
+    // travma sarsıntısı (Squirrel Eiserloh / Vlambeer yaklaşımı): olaylar travma ekler, sarsıntı = travma², gürültüyle
+    float travma, travmaT;
+    public void Sars(float guc)   // silah tepmesi (≈1,2–7), isabet alma (≈7), düşme
     {
-        sarsintiHiz += new Vector3(Random.Range(-1f, 1f), Random.Range(0.4f, 1f), Random.Range(-1f, 1f)) * guc;
+        travma = Mathf.Min(1f, travma + guc * 0.07f);
+    }
+
+    // kamera tepmesi: namlu kalkışının kameraya düşen payı (derece); bir kısmı kalıcı (nişan yukarı kayar), kalanı yayla geri gelir
+    Vector2 kamTepme, kamTepmeHiz; float kamToparlanma = 0.08f;
+    public void Tepme(float dikey, float yatay, float toparlanmaYariOmur, float kaliciPay = 0.35f)
+    {
+        float y = Random.Range(-yatay, yatay);
+        kamTepme += new Vector2(dikey * (1f - kaliciPay), y * (1f - kaliciPay));
+        egim = Mathf.Clamp(egim - dikey * kaliciPay, -egimSiniri, egimSiniri);
+        transform.Rotate(0, y * kaliciPay, 0);
+        kamToparlanma = toparlanmaYariOmur;
     }
 
     // ---- oyun kontrolü (Bodycam tarzı): serbest nişan, eğilme, serbest bakış, ivmeli hareket, dayanıklılık ----
     public static bool Duraklatildi;
     [Header("Oyun")]
     public float fareCarpani = 1f;                      // menüden ayarlanır (PlayerPrefs "fare")
-    public float nisanAlaniYatay = 6f, nisanAlaniDikey = 4f, yatmaMesafe = 0.30f, yatmaAci = 13f;
+    public float nisanAlaniYatay = 3f, nisanAlaniDikey = 2f, yatmaMesafe = 0.30f, yatmaAci = 11f;   // serbest nişan: kalçada 3°×2°, nişanda kapalı
     public Vector2 NisanKayma { get; private set; }     // silahın ekranda serbest dolaşma açısı (derece)
     public Vector2 BasKayma { get; private set; }       // serbest bakış (Alt): baş gövdeden bağımsız
     public float Yatma { get; private set; }            // -1 sol, +1 sağ
@@ -67,7 +80,7 @@ public class BodycamKontrol : MonoBehaviour
         Vector2 ham = Vector2.zero;
         if (m != null) ham = m.delta.ReadValue();
         else if (Pointer.current != null) ham = Pointer.current.delta.ReadValue();
-        fareYumusak = Vector2.Lerp(fareYumusak, ham, 1f - Mathf.Exp(-dt * 40f));
+        fareYumusak = Yay.Yaklas(fareYumusak, ham, 0.012f, dt);   // çok hafif: gecikme hissettirmeden titreşimi alır
         Vector2 d = fareYumusak * 0.09f * fareCarpani;
         bool serbestBakis = k != null && (k.leftAltKey.isPressed || k.rightAltKey.isPressed);
         float donusOnce = transform.eulerAngles.y;
@@ -77,13 +90,13 @@ public class BodycamKontrol : MonoBehaviour
         }
         else
         {
-            BasKayma = Vector2.Lerp(BasKayma, Vector2.zero, 1f - Mathf.Exp(-dt * 8f));
-            float alanX = NisanAliyor ? nisanAlaniYatay * 0.25f : nisanAlaniYatay, alanY = NisanAliyor ? nisanAlaniDikey * 0.25f : nisanAlaniDikey;
+            BasKayma = Yay.Yaklas(BasKayma, Vector2.zero, 0.09f, dt);
+            float alanX = NisanAliyor ? 0f : nisanAlaniYatay, alanY = NisanAliyor ? 0f : nisanAlaniDikey;
             var n = NisanKayma + new Vector2(d.x, -d.y);
             float tasX = n.x - Mathf.Clamp(n.x, -alanX, alanX), tasY = n.y - Mathf.Clamp(n.y, -alanY, alanY);
             n = new Vector2(Mathf.Clamp(n.x, -alanX, alanX), Mathf.Clamp(n.y, -alanY, alanY));
             // nişan alanı kendiliğinden yavaşça merkeze döner (gövde silahı takip eder)
-            var merkez = Vector2.Lerp(n, Vector2.zero, 1f - Mathf.Exp(-dt * 1.5f)); var fark = n - merkez;
+            var merkez = Yay.Yaklas(n, Vector2.zero, NisanAliyor ? 0.06f : 0.45f, dt); var fark = n - merkez;
             NisanKayma = merkez;
             transform.Rotate(0, tasX + fark.x, 0);
             egim = Mathf.Clamp(egim + tasY + fark.y, -egimSiniri, egimSiniri);
@@ -148,9 +161,12 @@ public class BodycamKontrol : MonoBehaviour
         float nx = (Mathf.PerlinNoise(gurultuT * 0.35f, 0.1f) - 0.5f), ny = (Mathf.PerlinNoise(0.7f, gurultuT * 0.3f) - 0.5f);
         float nefes = Mathf.Sin(gurultuT * 1.6f) * 0.004f;
 
-        // sarsıntı yayı (sönümlü)
-        sarsintiHiz += (-sarsinti * 90f - sarsintiHiz * 12f) * dt;
-        sarsinti += sarsintiHiz * dt;
+        // travma sarsıntısı: sarsıntı = travma² × yüksek frekanslı gürültü; travma saniyede ~1,4 azalır
+        travma = Mathf.Max(0, travma - dt * 1.4f); travmaT += dt * 22f;
+        float t2 = travma * travma;
+        sarsinti = new Vector3(Mathf.PerlinNoise(travmaT, 1.3f) - 0.5f, Mathf.PerlinNoise(4.1f, travmaT) - 0.5f, Mathf.PerlinNoise(travmaT, 7.7f) - 0.5f) * 2f * t2;
+        // kamera tepmesi yayla geri gelir (kalıcı pay Tepme() içinde eğime işlendi)
+        Yay.Kritik(ref kamTepme, ref kamTepmeHiz, Vector2.zero, kamToparlanma, dt);
 
         float s = Mathf.Sin(adimFazi), c = Mathf.Cos(adimFazi * 0.5f);
         Vector3 bob = new Vector3(c * yanSallanti, -Mathf.Abs(s) * dikeySallanti * 2f + dikeySallanti, 0) * (hareket + kosuEk * 1.4f);
@@ -160,9 +176,9 @@ public class BodycamKontrol : MonoBehaviour
         Vector3 yatmaKonum = new Vector3(Yatma * yatmaMesafe, -Mathf.Abs(Yatma) * 0.05f, 0);
         Vector3 konum = gogusKonumu + bob + yatmaKonum + new Vector3(0, nefes - comelOran * 0.45f + basamak, 0) + sarsinti * 0.02f;
         kamera.localPosition = konum;
-        float roll = c * yuvarlanma * (hareket + kosuEk * 1.8f) + nx * 1.2f + sarsinti.x * 6f - donusYatma;
-        float pitch = egim + gogusEgimi + Mathf.Abs(s) * 0.8f * hareket + ny * 1.0f - sarsinti.y * 8f + egimYay + basamak * 60f;
-        float yaw = nx * 0.8f + sarsinti.z * 4f + bakisYaw;
+        float roll = c * yuvarlanma * (hareket + kosuEk * 1.8f) + nx * 1.2f + sarsinti.x * 5f - donusYatma;
+        float pitch = egim + gogusEgimi + Mathf.Abs(s) * 0.8f * hareket + ny * 1.0f - sarsinti.y * 4f + egimYay + basamak * 60f - kamTepme.x;
+        float yaw = nx * 0.8f + sarsinti.z * 3f + bakisYaw + kamTepme.y;
         kamera.localRotation = Quaternion.Euler(pitch + BasKayma.y, yaw + BasKayma.x, roll - Yatma * yatmaAci);
     }
 }

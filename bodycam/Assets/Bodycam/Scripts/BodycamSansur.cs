@@ -39,7 +39,7 @@ public sealed class BodycamSansur : CustomPostProcessVolumeComponent, IPostProce
         var v = kam.WorldToViewportPoint(merkez);
         if (v.z <= 0.05f) { Shader.SetGlobalVector(ad, Vector4.zero); return; }
         var u = kam.WorldToViewportPoint(merkez + kam.transform.up * yaricap);
-        float ry = Mathf.Max(Mathf.Abs(u.y - v.y), 0.024f), rx = ry / kam.aspect;   // uzakta bile seçilir büyüklükte
+        float ry = Mathf.Max(Mathf.Abs(u.y - v.y), 0.006f), rx = ry / kam.aspect;   // yalnız yüz: uzakta küçülür (eski 0,024 alt sınırı uzaktaki askerin tüm gövdesini örtüyordu)
         Shader.SetGlobalVector(ad, new Vector4(v.x, v.y, rx, ry));
     }
 }

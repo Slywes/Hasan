@@ -129,7 +129,7 @@ public static class TakimKur
         foreach (var r in g.GetComponentsInChildren<Renderer>())
         {
             r.sharedMaterials = Malzemeler(r, model, ton); r.shadowCastingMode = ShadowCastingMode.On;
-            if (r is SkinnedMeshRenderer smr) { smr.updateWhenOffscreen = true; }
+            if (r is SkinnedMeshRenderer smr) { smr.updateWhenOffscreen = false; }   // performans: ekran dışındaki botun deri hesabı yapılmaz
             if (takim == 1 && model == "FSB" && r.sharedMaterials.Any(x => x && (x.name.Contains("patch") || x.name.Contains("helmet") || x.name.Contains("night_vis")))) r.enabled = false;  // arma, kask, gece görüşü yok
         }
         var an = g.GetComponent<Animator>() ?? g.AddComponent<Animator>();
@@ -232,6 +232,7 @@ public static class TakimKur
         var t0 = Kur(0); var t1 = Kur(1);
         var oh = oyuncu.GetComponent<OyuncuHedef>() ?? oyuncu.AddComponent<OyuncuHedef>();
         var mac = new GameObject("TakimMaci").AddComponent<TakimMaci>(); mac.takim0 = t0; mac.takim1 = t1; mac.oyuncu = oyuncu; mac.kam = kam;
+        mac.dogma0 = hb.dog0; mac.dogma1 = hb.dog1; mac.yon0 = hb.yon0; mac.yon1 = hb.yon1;
         return mac;
     }
 

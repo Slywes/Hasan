@@ -25,6 +25,14 @@ public static class OyunKur
         var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
         var h = HazirSilahKur.Kur(oyuncu);
         var yon = SilahKur.HepsiniKur(oyuncu, h);   // 1 tüfek, 2 tabanca, 3 pompalı, 4 AK, 5 bıçak
+        // lazer nişangâh (L): pozlamadan bağımsız parlak kırmızı (HDRP/Unlit, ışıma pozlama ağırlığı 0)
+        string lm = "Assets/Bodycam/Malzemeler/M_Lazer.mat";
+        var lazerM = AssetDatabase.LoadAssetAtPath<Material>(lm);
+        if (lazerM == null) { lazerM = new Material(Shader.Find("HDRP/Unlit")); AssetDatabase.CreateAsset(lazerM, lm); }
+        lazerM.SetColor("_UnlitColor", new Color(0.9f, 0.05f, 0.03f)); lazerM.SetColor("_EmissiveColor", new Color(1f, 0.04f, 0.02f) * 2.2f);
+        lazerM.SetFloat("_EmissiveExposureWeight", 0f); lazerM.SetFloat("_UseEmissiveIntensity", 0f);
+        UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(lazerM); EditorUtility.SetDirty(lazerM);
+        var lz = oyuncu.AddComponent<Lazer>(); lz.yonetici = yon; lz.malzeme = lazerM;
         SupheliKur.GoruntuAyari();
         // oyunda gerçek zamanlı otomatik pozlama (yavaş uyum: namlu alevi görüntüyü karartmaz)
         var hacim = Object.FindFirstObjectByType<Volume>();

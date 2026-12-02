@@ -63,12 +63,13 @@ public class OyunSes : MonoBehaviour
             nefesHedef = 1f;
         }
         else if (o == "bicak") Cal(bicakSavur, 0.8f);
+        else if (o == "isabet") { if (Time.time - sonIsabet > 0.06f) { sonIsabet = Time.time; Cal(bicakSaplama ? bicakSaplama : isabet, 0.35f); } }   // isabet onayı: boğuk et sesi (vuruş işareti yok)
         else if (o == "bicak_et") Cal(bicakSaplama ? bicakSaplama : isabet, 0.9f);
         else if (o == "bicak_duvar") Cal(kovan, 0.6f);
         else if (o == "fisek") Cal(fisek ? fisek : sarjor, 0.6f);
         else if (o.StartsWith("sarjor")) Cal(s.sarjorSesi ? s.sarjorSesi : sarjor, 0.9f);
     }
-    AudioClip sonKovan;
+    AudioClip sonKovan; float sonIsabet;
     void KovanCal() => Cal(sonKovan ? sonKovan : kovan, 0.5f);
     public void Bos() => Cal(bosTik ? bosTik : kovan, 0.5f);
     public void MerkezCevap() => Cal(merkezCevap, 0.8f);

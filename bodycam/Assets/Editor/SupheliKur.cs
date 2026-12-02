@@ -115,7 +115,7 @@ public static class SupheliKur
         var p = sv && sv.sharedProfile ? sv.sharedProfile : AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Bodycam/Settings/BodycamProfil.asset");
         // gren neredeyse yok (Bodycam'de yalnız çok karanlıkta sensör gürültüsü var)
         if (p.TryGet<FilmGrain>(out var fg)) { fg.intensity.Override(0f); fg.active = false; }   // gren yok (kullanıcı isteği)
-        if (p.TryGet<BodycamSikistirma>(out var bs)) { bs.parazit.Override(0.025f); bs.keskinlik.Override(0.2f); bs.bloklanma.Override(0f); bs.renkKaymasi.Override(0f); bs.lens.Override(0.85f); }   // glitch benzeri blok/renk kayması kapalı (kullanıcı isteği)
+        if (p.TryGet<BodycamSikistirma>(out var bs)) { bs.parazit.Override(0.025f); bs.keskinlik.Override(0.2f); bs.bloklanma.Override(0f); bs.renkKaymasi.Override(0f); bs.lens.Override(1.05f); }   // glitch benzeri blok/renk kayması kapalı (kullanıcı isteği)
         // pozlama: kendi denetleyicimiz (SekansKayit) sabit EV'yi kare kare yumuşakça ayarlar; namlu alevi pozlamayı bozmaz
         if (p.TryGet<Exposure>(out var poz)) { poz.mode.Override(ExposureMode.Fixed); poz.fixedExposure.Override(3f); }
         if (p.TryGet<Bloom>(out var bl)) { bl.intensity.Override(0.14f); bl.scatter.Override(0.65f); }

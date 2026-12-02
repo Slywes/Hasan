@@ -36,6 +36,7 @@ public class Bot : MonoBehaviour
     }
     void OnEnable() { Hepsi.Add(this); OyunSes.SilahSesi += Duydu; }
     void OnDisable() { Hepsi.Remove(this); OyunSes.SilahSesi -= Duydu; }
+    void OnDestroy() { if (namluIsik) Destroy(namluIsik.gameObject); if (alev) Destroy(alev.gameObject); }
 
     void Duydu(Vector3 p)
     {

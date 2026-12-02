@@ -44,6 +44,7 @@ public static class IsikGercekci
         fog.meanFreePath.Override(DisMekan ? 300f : 70f);                         // eskisi sütlü pus yapıyordu
         fog.albedo.Override(new Color(0.75f, 0.75f, 0.75f));
         fog.anisotropy.Override(0.6f);                          // ışık huzmesi yalnız ışığa bakınca görünür
+        fog.enableVolumetricFog.Override(!DisMekan);           // gündüz dış mekânda hacimsel sis pahalı ve görünmez: kapalı
 
         if (p.TryGet<ColorAdjustments>(out var ra)) { ra.contrast.Override(12f); ra.saturation.Override(-14f); ra.postExposure.Override(0f); }
         if (p.TryGet<Bloom>(out var bl)) { bl.intensity.Override(0.05f); bl.threshold.Override(1.6f); }
@@ -66,10 +67,12 @@ public static class IsikGercekci
             var hd = l.GetComponent<HDAdditionalLightData>(); if (!hd) continue;
             bool sahte = l.name.Contains("Sekme") || l.name.Contains("Namlu") || l.name == "EfektIsik";
             if (sahte) continue;
-            l.shadows = LightShadows.Soft;
+            // performans: nokta ışığı 6 gölge haritası çizer (spot 1) → nokta ışıklarda gölge yok; temas gölgesi yalnız güneş ve fenerde
+            bool anaIsik = l.type == LightType.Directional || l.name == "Fener";
+            l.shadows = l.type == LightType.Point ? LightShadows.None : LightShadows.Soft;
             hd.shadowResolution.useOverride = true;
-            hd.shadowResolution.@override = l.type == LightType.Rectangle ? 1024 : 2048;
-            hd.useContactShadow.useOverride = true; hd.useContactShadow.@override = true;
+            hd.shadowResolution.@override = l.type == LightType.Directional ? 2048 : (anaIsik ? 1024 : 512);
+            hd.useContactShadow.useOverride = true; hd.useContactShadow.@override = anaIsik;
             if (l.type == LightType.Point || l.type == LightType.Spot) hd.shapeRadius = 0.03f;   // ampul: keskine yakın gölge
             if (l.name == "Fener")
             {
@@ -97,7 +100,31 @@ public static class IsikGercekci
         var v = Object.FindFirstObjectByType<Volume>();
         if (v && v.sharedProfile) Uygula(v.sharedProfile);
         Isiklar();
+        PerformansAyari();
         AssetDatabase.SaveAssets();
+    }
+
+    /// <summary>Apple Silicon için: bütün kalite seviyelerinde sabit %77 çözünürlük + FSR1 büyütme, küçük gölge atlası;
+    /// kamerada dinamik çözünürlük açık. (Mac'te DLSS/FSR2 yok; FSR1 uzamsal olduğu için her platformda çalışır.)</summary>
+    public static void PerformansAyari()
+    {
+        foreach (var guid in AssetDatabase.FindAssets("t:HDRenderPipelineAsset"))
+        {
+            var a = AssetDatabase.LoadAssetAtPath<HDRenderPipelineAsset>(AssetDatabase.GUIDToAssetPath(guid)); if (!a) continue;
+            var so = new SerializedObject(a);
+            void B(string p, bool v) { var x = so.FindProperty("m_RenderPipelineSettings." + p); if (x != null) x.boolValue = v; }
+            void F(string p, float v) { var x = so.FindProperty("m_RenderPipelineSettings." + p); if (x != null) x.floatValue = v; }
+            void I(string p, int v) { var x = so.FindProperty("m_RenderPipelineSettings." + p); if (x != null) x.intValue = v; }
+            B("dynamicResolutionSettings.enabled", true);
+            B("dynamicResolutionSettings.forceResolution", true);
+            F("dynamicResolutionSettings.forcedPercentage", 77f);
+            F("dynamicResolutionSettings.minPercentage", 67f); F("dynamicResolutionSettings.maxPercentage", 100f);
+            I("dynamicResolutionSettings.upsampleFilter", (int)DynamicResUpscaleFilter.EdgeAdaptiveScalingUpres);
+            I("hdShadowInitParams.punctualLightShadowAtlas.shadowAtlasResolution", 2048);
+            I("hdShadowInitParams.areaLightShadowAtlas.shadowAtlasResolution", 1024);
+            so.ApplyModifiedPropertiesWithoutUndo(); EditorUtility.SetDirty(a);
+        }
+        foreach (var kam in Object.FindObjectsByType<HDAdditionalCameraData>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { kam.allowDynamicResolution = true; EditorUtility.SetDirty(kam); }
     }
 
     /// <summary>Görsel test: atölye, tabanca, üç bakış.</summary>

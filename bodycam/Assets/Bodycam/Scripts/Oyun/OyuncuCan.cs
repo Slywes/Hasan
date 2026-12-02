@@ -4,7 +4,8 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 
-// Polisin canı: vurulunca sarsıntı + kenarlarda kırmızı çerçeve; can bitince oyun biter (R ile yeniden).
+// Oyuncunun canı: vurulunca sarsıntı + kenarlarda kırmızı çerçeve; takım maçında ölünce yeniden doğar (doğma koruması),
+// 5 sn hasar almayınca can yavaşça dolar. Görev kipinde (takım maçı yok) R ile yeniden başlar.
 public class OyuncuCan : MonoBehaviour
 {
     public float can = 100f;
@@ -18,10 +19,22 @@ public class OyuncuCan : MonoBehaviour
         if (v && v.profile.TryGet(out vig)) { vigRenk = vig.color.value; vigYog = vig.intensity.value; vig.color.overrideState = true; vig.intensity.overrideState = true; }
     }
 
+    float koruma, sonHasar = -99f;
+    public bool Korumali => koruma > 0;
+
+    /// <summary>Yeniden doğma (takım deathmatch): can dolu, kontroller ve silahlar açık, mermiler dolu, kısa doğma koruması.</summary>
+    public void YenidenDog(float korumaSure)
+    {
+        olu = false; can = 100f; kirmizi = 0f; koruma = korumaSure;
+        var k = GetComponent<BodycamKontrol>(); if (k) k.enabled = true;
+        foreach (var s in GetComponentsInChildren<HazirSilah>(true)) { s.enabled = true; s.mermi = s.sarjorKapasite; }
+        var y = GetComponent<SilahYonetici>(); if (y) { y.enabled = true; if (y.Aktif) { y.Aktif.gameObject.SetActive(true); y.Aktif.Cek(); } }
+    }
+
     public void Hasar(float miktar, Vector3 nereden)
     {
-        if (olu) return;
-        can -= miktar; kirmizi = 1f;
+        if (olu || koruma > 0) return;
+        can -= miktar; kirmizi = 1f; sonHasar = Time.time;
         var k = GetComponent<BodycamKontrol>(); if (k) k.Sars(7f);
         if (OyunSes.Ornek) { OyunSes.Ornek.Cal(OyunSes.Ornek.isabet, 1f); OyunSes.Ornek.Cal(OyunSes.Ornek.kulak, 0.5f); }
         if (can <= 0) Ol();
@@ -39,6 +52,8 @@ public class OyuncuCan : MonoBehaviour
 
     void Update()
     {
+        koruma -= Time.deltaTime;
+        if (!olu && can < 100f && Time.time - sonHasar > 5f) can = Mathf.Min(100f, can + 12f * Time.deltaTime);   // 5 sn hasarsız: can yavaşça dolar
         kirmizi = Mathf.MoveTowards(kirmizi, olu ? 0.9f : (can < 40 ? 0.25f : 0f), Time.deltaTime * (olu ? 0.5f : 0.6f));
         if (vig != null)
         {

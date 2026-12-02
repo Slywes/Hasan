@@ -25,6 +25,6 @@ public class YuzSansur : MonoBehaviour
         }
         adaylar.Sort((x, y) => x.d.CompareTo(y.d));
         for (int i = 0; i < YUVA; i++)
-            BodycamSansur.Ayarla(i, kam, i < adaylar.Count ? adaylar[i].p : Vector3.zero, 0.15f, i < adaylar.Count);
+            BodycamSansur.Ayarla(i, kam, i < adaylar.Count ? adaylar[i].p : Vector3.zero, 0.11f, i < adaylar.Count);   // yüz yarıçapı ~11 cm
     }
 }

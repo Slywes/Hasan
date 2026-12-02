@@ -20,25 +20,26 @@ public static class SilahKur
         public string bekle, yuru, kos, ates, kolay, tam, cek;
         public bool otomatik, tekTek; public int kap = 30, sacma = 1; public float aralik = 0.1f, hasar = 34, sapma = 1f, tepme = 0.6f, sarsinti = 2.5f;
         public string[] sesler; public string sarjorSes;
+        public float kamTepme = 1f, kamYatay = 0.3f, kamToparlanma = 0.07f;   // kameraya düşen namlu kalkışı (derece) ve geri gelme yarı ömrü
     }
 
     public static readonly Tanim TUFEK = new Tanim
     {
         ad = "Tufek", klasor = "Tufek", fbx = "Tufek.fbx", kolMalzemeleri = new[] { "arms" }, uzunluk = 0.95f,
         bekle = "Anim_Idle", yuru = "Anim_Walk", kos = "Anim_Run", ates = "Anim_Shoot", kolay = "Reload_Fast", tam = "Reload_Fast", cek = "Anim_Draw",
-        otomatik = true, kap = 30, aralik = 0.085f, hasar = 30, sapma = 1.1f, tepme = 0.45f, sarsinti = 1.8f, sesler = new[] { "susturuculu_0" }, sarjorSes = "sarjor"
+        otomatik = true, kap = 30, aralik = 0.085f, hasar = 30, sapma = 1.1f, tepme = 0.45f, sarsinti = 1.8f, sesler = new[] { "susturuculu_0" }, sarjorSes = "sarjor", kamTepme = 0.9f, kamYatay = 0.25f, kamToparlanma = 0.07f
     };
     public static readonly Tanim AK = new Tanim
     {
         ad = "AK74", klasor = "AK74", fbx = "AK74.fbx", kolMalzemeleri = new[] { "arms" }, uzunluk = 0.94f,
         bekle = "AK_Idle", yuru = "AK_Walk", kos = "AK_Run", ates = "AK_Shot", kolay = "AK_Reload", tam = "AK_Reload_full", cek = "AK_Draw",
-        otomatik = true, kap = 30, aralik = 0.1f, hasar = 36, sapma = 1.4f, tepme = 0.6f, sarsinti = 2.6f, sesler = new[] { "tufek_seri_0", "tufek_seri_1" }, sarjorSes = "sarjor"
+        otomatik = true, kap = 30, aralik = 0.1f, hasar = 36, sapma = 1.4f, tepme = 0.6f, sarsinti = 2.6f, sesler = new[] { "tufek_seri_0", "tufek_seri_1" }, sarjorSes = "sarjor", kamTepme = 1.4f, kamYatay = 0.4f, kamToparlanma = 0.08f
     };
     public static readonly Tanim POMPALI = new Tanim
     {
         ad = "Pompali", klasor = "Benelli", fbx = "Benelli.fbx", kolMalzemeleri = new[] { "glove", "sleeve", "skin" }, uzunluk = 1.0f,
         bekle = "M4_Idle", yuru = "M4_Walk", kos = "M4_Run", ates = "M4_Fire", kolay = "ReloadOne_type1", tam = "ReloadOne_type1", cek = "",
-        otomatik = false, tekTek = true, kap = 7, sacma = 8, aralik = 0.3f, hasar = 20, sapma = 3.5f, tepme = 1.5f, sarsinti = 7f, sesler = new[] { "pompali2_0", "pompali_0" }, sarjorSes = "pompa"
+        otomatik = false, tekTek = true, kap = 7, sacma = 8, aralik = 0.3f, hasar = 20, sapma = 3.5f, tepme = 1.5f, sarsinti = 7f, sesler = new[] { "pompali2_0", "pompali_0" }, sarjorSes = "pompa", kamTepme = 6f, kamYatay = 1.2f, kamToparlanma = 0.12f
     };
 
     static Texture2D Doku(string yol, bool normal, bool srgb)
@@ -120,6 +121,7 @@ public static class SilahKur
         Debug.Log($"EKSEN {t.ad} kemik={(kamKemik ? kamKemik.name : "-")} kamP={kamP} kc={kc} gc={gc} ileri={ileri} boy={boy:F3} olcek={olc:F4} konum={g.transform.localPosition}");
         var h = g.AddComponent<HazirSilah>(); h.anim = anim; h.govdeKontrol = oyuncu.GetComponent<BodycamKontrol>();
         h.ad = t.ad; h.kBekle = t.bekle; h.kYuru = t.yuru; h.kKos = t.kos; h.kAtes = t.ates; h.kKolay = t.kolay; h.kTam = t.tam; h.kCek = t.cek;
+        h.kameraTepme = t.kamTepme; h.kameraYatay = t.kamYatay; h.kameraToparlanma = t.kamToparlanma;
         h.otomatik = t.otomatik; h.tekTekDoldur = t.tekTek; h.sarjorKapasite = h.mermi = t.kap; h.sacma = t.sacma; h.atisAraligi = t.aralik; h.hasar = t.hasar; h.sapma = t.sapma; h.tepmeCarpani = t.tepme; h.sarsinti = t.sarsinti;
         h.atisSesleri = t.sesler.Select(s => AssetDatabase.LoadAssetAtPath<AudioClip>($"{SES}/{s}.wav")).Where(c => c).ToArray();
         h.sarjorSesi = AssetDatabase.LoadAssetAtPath<AudioClip>($"{SES}/{t.sarjorSes}.wav");

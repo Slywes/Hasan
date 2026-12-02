@@ -30,8 +30,8 @@ public class OyunMenu : MonoBehaviour
         try { var v = FindFirstObjectByType<Volume>(); if (v && v.profile.TryGet(out BodycamSikistirma bs)) bodycam = bs; }
         catch (System.Exception e) { Debug.LogWarning("Hacim profili okunamadı: " + e.Message); }
         AudioListener.volume = PlayerPrefs.GetFloat("ses", 0.9f);
-        if (bodycam != null) bodycam.lens.value = PlayerPrefs.GetFloat("lens", 0.85f);
-        QualitySettings.SetQualityLevel(PlayerPrefs.GetInt("kalite", QualitySettings.GetQualityLevel()), true);
+        if (bodycam != null) bodycam.lens.value = PlayerPrefs.GetFloat("lens", 1.05f);
+        QualitySettings.SetQualityLevel(PlayerPrefs.GetInt("kalite", Mathf.Min(1, QualitySettings.names.Length - 1)), true);   // varsayılan: Balanced (Mac için)
         Kur();
         taraf = SecilenTaraf; TarafYaz();
         if (MacSuruyor) Basla(); else Goster(anaPanel);
@@ -49,7 +49,7 @@ public class OyunMenu : MonoBehaviour
         Yazi(sol.transform, "SAHA KAYDI", 86, new Vector2(0.08f, 0.70f), new Vector2(1, 0.86f), Color.white, FontStyle.Bold, TextAnchor.LowerLeft);
         Yazi(sol.transform, "bodycam taktik çatışma  ·  deneme v0.3", 22, new Vector2(0.085f, 0.655f), new Vector2(1, 0.70f), Soluk, FontStyle.Normal, TextAnchor.UpperLeft);
         kayit = Yazi(sol.transform, "●  KAYIT  00:00:00", 22, new Vector2(0.085f, 0.88f), new Vector2(1, 0.93f), Kirmizi, FontStyle.Bold, TextAnchor.MiddleLeft);
-        Yazi(sol.transform, "WASD hareket · Shift koş · Ctrl çömel · Q/E eğil · Alt serbest bakış\nSol tık ateş · Sağ tık nişan · R şarjör · 1-5 silah · F fener · Esc menü", 17,
+        Yazi(sol.transform, "WASD hareket · Shift koş · Ctrl çömel · Q/E eğil · Alt serbest bakış\nSol tık ateş · Sağ tık nişan · R şarjör · 1-5 silah · L lazer · F fener · Esc menü", 17,
              new Vector2(0.085f, 0.03f), new Vector2(0.98f, 0.12f), new Color(0.65f, 0.65f, 0.62f), FontStyle.Normal, TextAnchor.LowerLeft);
 
         anaPanel = Panel(sol.transform, "Ana");
@@ -68,7 +68,7 @@ public class OyunMenu : MonoBehaviour
         ayarPanel = Panel(sol.transform, "Ayar");
         Kaydirici(ayarPanel.transform, "FARE HASSASİYETİ", 0, 0.2f, 3f, PlayerPrefs.GetFloat("fare", 1f), d => { PlayerPrefs.SetFloat("fare", d); var k = FindFirstObjectByType<BodycamKontrol>(); if (k) k.fareCarpani = d; });
         Kaydirici(ayarPanel.transform, "SES", 1, 0f, 1f, AudioListener.volume, d => { PlayerPrefs.SetFloat("ses", d); AudioListener.volume = d; });
-        Kaydirici(ayarPanel.transform, "BALIKGÖZÜ (LENS)", 2, 0f, 1.4f, bodycam != null ? bodycam.lens.value : 0.85f, d => { PlayerPrefs.SetFloat("lens", d); if (bodycam != null) bodycam.lens.value = d; });
+        Kaydirici(ayarPanel.transform, "BALIKGÖZÜ (LENS)", 2, 0f, 1.4f, bodycam != null ? bodycam.lens.value : 1.05f, d => { PlayerPrefs.SetFloat("lens", d); if (bodycam != null) bodycam.lens.value = d; });
         kaliteYazi = Dugme(ayarPanel.transform, "", 3.2f, () => KaliteDegistir());
         KaliteYaz();
         Dugme(ayarPanel.transform, "‹ GERİ", 4.4f, () => Goster(oyunBasladi ? durakPanel : anaPanel));

@@ -24,7 +24,7 @@ Shader "Hidden/Bodycam/Sansur"
     float3 Mozaik(float3 c, float2 uv, float4 s)
     {
         if (s.z <= 0) return c;
-        float2 d = (uv - s.xy) / (s.zw * float2(1.15, 1.35));          // yüz + saç: dikine elips
+        float2 d = (uv - s.xy) / (s.zw * float2(0.85, 1.05));          // yalnız yüz: dar dikine elips
         float r = length(d);
         if (r > 1.0) return c;
         float blok = max(6.0, s.w * _ScreenSize.y / 3.0);                  // yüz boyunun ~1/7'si kadar kare
