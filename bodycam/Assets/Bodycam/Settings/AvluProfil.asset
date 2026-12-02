@@ -253,6 +253,12 @@ MonoBehaviour:
   - {fileID: 1442897762677048363}
   - {fileID: -8824864546869151747}
   - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
 --- !u!114 &1029539187160216007
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -481,7 +487,7 @@ MonoBehaviour:
   active: 1
   mode:
     m_OverrideState: 1
-    m_Value: 0
+    m_Value: 1
   meteringMode:
     m_OverrideState: 1
     m_Value: 2
