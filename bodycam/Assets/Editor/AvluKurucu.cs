@@ -135,22 +135,16 @@ public static class AvluKurucu
         Koy("cop_konteyneri", new Vector3(-24f, 0, 12f), 90, 2.0f, 'x'); Koy("cop_konteyneri", new Vector3(23.5f, 0, -12.5f), -90, 2.0f, 'x'); Koy("cop_konteyneri", new Vector3(-11f, 0, -13.6f), 0, 2.0f, 'x');
         foreach (var x in new[] { -26f, -8f, 10f, 27f }) Koy("elektrik_diregi", new Vector3(x, 0, 24.3f), 0, 9f);
         Koy("palet_varil", new Vector3(-20f, 0, 15f), 30, 3.2f, 'x'); Koy("palet_varil", new Vector3(21f, 0, -15f), 200, 3.2f, 'x');
-        Koy("lastik_yigini", new Vector3(-16f, 0, -2f), 0, 2.4f, 'x'); Koy("lastik_yigini", new Vector3(16.5f, 0, 10.5f), 120, 2.2f, 'x');
+        for (int i = 0; i < 6; i++) Koy("old_tyre", new Vector3(16.5f + (i % 3) * 0.7f, 0.25f * (i / 3), 10.5f), i * 35, 0.75f, 'x');
         Koy("insaat_molozu", new Vector3(8f, 0, -9f), 40, 3.0f, 'x'); Koy("insaat_molozu", new Vector3(-27f, 0, -20f), 0, 3.5f, 'x');
-        Koy("karton_moloz", new Vector3(-6f, 0, 9f), 0, 1.6f, 'x'); Koy("karton_moloz", new Vector3(3f, 0.05f, 18.5f), 90, 1.6f, 'x');
+        Koy("eski_kagit_koliler", new Vector3(-6f, 0, 9f), 0, 1.4f, 'x'); Koy("eski_kagit_koliler", new Vector3(3f, 0.05f, 18.5f), 90, 1.4f, 'x');
         Koy("insaat_paleti_tarama", new Vector3(-9.5f, 0, -6f), 15, 1.2f, 'x'); Koy("insaat_paleti_tarama", new Vector3(14f, 0, 2.5f), -20, 1.2f, 'x');
         Koy("beton_moloz", new Vector3(24f, 0, 16f), 0, 2.5f, 'x'); Koy("cop_poselleri", new Vector3(-10f, 0, -12.5f), 0, 1.4f, 'x'); Koy("cop_yigini_tarama", new Vector3(22f, 0, -20f), 0, 3f, 'x');
-        for (int i = 0; i < 3; i++) Koy("depo_raf", new Vector3(-9f + i * 6.5f, 0.05f, 11.2f), 0, 4f, 'x');
+        Koy("depo_raf", new Vector3(-8f, 0.05f, 17.2f), 0, 5f, 'x'); Koy("depo_raf", new Vector3(3f, 0.05f, 17.2f), 0, 5f, 'x');
         Koy("palet", new Vector3(0.5f, 0.05f, 13.5f), 10, 1.2f, 'x'); Koy("palet", new Vector3(0.6f, 0.2f, 13.6f), 20, 1.2f, 'x');
         // duvar dışı: arka planda binalar (avlu bir şehrin içinde dursun)
-        Koy("sovyet_apartman", new Vector3(-8f, 0, 40f), 180, 40f, 'x'); Koy("sovyet_apartman", new Vector3(48f, 0, 4f), -90, 40f, 'x');
+        Koy("sovyet_apartman", new Vector3(-8f, 0, 52f), 180, 40f, 'x'); Koy("sovyet_apartman", new Vector3(62f, 0, 4f), -90, 40f, 'x');
         Koy("endustri_bina", new Vector3(-50f, 0, 0f), 90, 22f, 'x'); Koy("depo_bina", new Vector3(10f, 0, -42f), 0, 30f, 'x');
-        // su birikintileri: koyu, çok pürüzsüz yamalar (gökyüzünü yansıtır)
-        var su = new Material(Shader.Find("HDRP/Lit")); su.name = "M_SuBirikintisi"; su.SetColor("_BaseColor", new Color(0.05f, 0.05f, 0.055f)); su.SetFloat("_Smoothness", 0.97f); su.SetFloat("_Metallic", 0f);
-        HDMaterial.ValidateMaterial(su); if (!File.Exists(KOK + "/Malzemeler/M_SuBirikintisi.mat")) AssetDatabase.CreateAsset(su, KOK + "/Malzemeler/M_SuBirikintisi.mat"); su = AssetDatabase.LoadAssetAtPath<Material>(KOK + "/Malzemeler/M_SuBirikintisi.mat");
-        foreach (var (x, z, w, d) in new[] { (-6f, 2f, 2.2f, 1.4f), (3f, -7.5f, 1.6f, 1.1f), (17f, 4f, 2.6f, 1.2f), (-20f, -9f, 1.8f, 1.3f), (9f, 9.5f, 1.2f, 0.9f) })
-        { var c = A.Kutu("Su", new Vector3(x - w / 2, 0.004f, z - d / 2), new Vector3(x + w / 2, 0.012f, z + d / 2), su); Object.DestroyImmediate(c.GetComponent<Collider>()); c.transform.rotation = Quaternion.Euler(0, x * 13f, 0); }
-
         // --- doğma bölgeleri (batı / doğu): siper ve projektör ---
         foreach (int sx in new[] { -1, 1 })
         {
@@ -210,6 +204,7 @@ public static class AvluKurucu
     {
         Kur();
         var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
+        var eski = kam.transform.Find("GorusModeli"); if (eski) eski.gameObject.SetActive(false);   // eski yer tutucu görüş modeli (oyunda HazirSilahKur gizler)
         SupheliKur.GoruntuAyari();
         var p = Object.FindFirstObjectByType<Volume>().sharedProfile; p.TryGet<Exposure>(out var poz); poz.mode.Override(ExposureMode.Automatic); poz.adaptationMode.Override(AdaptationMode.Fixed);
         HaritaHazir.Cek(oyuncu, kam, new Vector3(-29f, 0, 0), 90, 4, "avlu_1");
