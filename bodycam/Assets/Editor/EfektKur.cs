@@ -62,6 +62,7 @@ public static class EfektKur
         e.kanIz = Mat("M_KanIz", iz, new Color(0.20f, 0.012f, 0.01f), 0.72f, true);
         e.parca = Mat("M_Parca", null, new Color(0.46f, 0.44f, 0.41f), 0.1f, false);
         e.kanDamla = Mat("M_KanDamla", null, new Color(0.25f, 0.01f, 0.01f), 0.75f, false);
+        e.delik = AssetDatabase.LoadAssetAtPath<Material>("Assets/Bodycam/Malzemeler/M_MermiIzi.mat");
         BodycamEfekt.Ornek = e;
         return e;
     }

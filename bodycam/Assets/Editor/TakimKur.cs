@@ -223,7 +223,7 @@ public static class TakimKur
                 var (tf, nb) = Tufek(t == 0 ? "M4A1" : "AKM", t == 0 ? 0.84f : 0.88f); tf.SetParent(g.transform, true); a.silah = tf; a.namluBoyu = nb;
                 var ag = g.AddComponent<UnityEngine.AI.NavMeshAgent>(); ag.radius = 0.32f; ag.height = 1.8f; ag.speed = 2f; ag.angularSpeed = 300; ag.acceleration = 8; ag.stoppingDistance = 0.4f; ag.autoBraking = true;
                 ag.avoidancePriority = 40 + i * 5; ag.enabled = false;   // NavMesh verisi yüklendikten sonra Bot.Start açar
-                var b = g.AddComponent<Bot>(); b.rota = (t == 0 ? hb.rota0 : hb.rota1)[i % 5]; b.atisSesleri = sesler; b.alevMalzeme = alev;
+                var b = g.AddComponent<Bot>(); b.rota = (t == 0 ? hb.rota0 : hb.rota1)[i % 5]; b.atisSesleri = sesler; b.alevMalzeme = alev; b.kovanOrnegi = GameObject.Find("KovanSablon");
                 b.tepki = 0.35f + i * 0.08f; b.cesur = i % 2 == 1;
                 dizi[i] = a;
             }

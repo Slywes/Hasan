@@ -276,6 +276,7 @@ public class HazirSilah : MonoBehaviour
             bool canli = hit.collider.GetComponentInParent<Supheli>() != null;
             if (canli) Yok(iz); else if (BodycamEfekt.Ornek) BodycamEfekt.Ornek.Vurus(hit.point, hit.normal);
             hit.collider.SendMessageUpwards("Vurul", hit, SendMessageOptions.DontRequireReceiver);
+            if (hit.rigidbody && !hit.rigidbody.isKinematic) { hit.rigidbody.AddForceAtPosition(atisYon * (sacma > 1 ? 4f : 10f), hit.point, ForceMode.Impulse); if (iz) iz.transform.SetParent(hit.collider.transform, true); }
         }
         }
     }

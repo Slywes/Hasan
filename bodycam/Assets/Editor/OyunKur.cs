@@ -45,6 +45,7 @@ public static class OyunKur
         // takım maçı: 5'e 5 bot (eski şüpheli görevi yerine)
         var mac = TakimKur.MacKur(oyuncu, kam, h.alevMalzeme, harita);
         new GameObject("OtoTest").AddComponent<OtoTest>();
+        kam.gameObject.AddComponent<YuzSansur>().kam = kam;   // bütün askerlerin yüzü sansürlü
 
         // ses
         var ses = oyuncu.AddComponent<OyunSes>();

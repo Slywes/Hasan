@@ -50,7 +50,7 @@ public class OyunArayuz : MonoBehaviour
     void LateUpdate()
     {
         // yüz sansürü: sahnedeki şüphelilerin yüzleri
-        if (!kam || supheliler == null) return;
+        if (!kam || supheliler == null || supheliler.Length == 0) return;   // takım maçında yüzleri YuzSansur bileşeni örter
         for (int i = 0; i < 2; i++)
         {
             var yz = i < supheliler.Length ? supheliler[i] : null;

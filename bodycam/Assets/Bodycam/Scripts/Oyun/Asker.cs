@@ -19,7 +19,9 @@ public class Asker : MonoBehaviour, IVurulabilir
     Animator an; PlayableGraph graf; AnimationMixerPlayable karisim; AnimationClipPlayable[] oyn; float[] ag, hedefAg; bool grafVar; float gecisHiz = 4f;
     public string Durumu { get; private set; } = "";
     Transform sagEl, solEl, gogus, kafa, omurga; Rigidbody[] govdeler;
-    float irkilme = -1; Vector3 irkilmeYon; public Vector3 nisanNoktasi; public float nisanAgirlik;
+    float irkilme = -1; Vector3 irkilmeYon; Transform irkilmeKemik; float irkilmeGuc = 1f; public Vector3 nisanNoktasi; public float nisanAgirlik;
+    public enum Uzuv { Govde, Kafa, Kol, Bacak }
+    public float bacakYarasi, kolYarasi;    // sn: bacaktan vurulan topallar/yavaşlar, koldan vurulanın nişanı bozulur
     float tepme;
 
     public Transform Kafa => kafa;
@@ -86,14 +88,19 @@ public class Asker : MonoBehaviour, IVurulabilir
             var q = Quaternion.AngleAxis(yaw * 0.5f * nisanAgirlik, Vector3.up) * Quaternion.AngleAxis(pitch * 0.5f * nisanAgirlik, transform.right);
             omurga.rotation = q * omurga.rotation; gogus.rotation = q * gogus.rotation;
         }
+        bacakYarasi = Mathf.Max(0, bacakYarasi - Time.deltaTime); kolYarasi = Mathf.Max(0, kolYarasi - Time.deltaTime);
         if (irkilme >= 0)
         {
-            irkilme += Time.deltaTime; float k = Mathf.Sin(Mathf.Clamp01(irkilme / 0.12f) * Mathf.PI) ;
+            // vuruş tepkisi: isabet alan uzuv darbe yönünde savrulur, gövde ve baş sarsılır (0,3 sn)
+            irkilme += Time.deltaTime; float k = Mathf.Sin(Mathf.Clamp01(irkilme / 0.3f) * Mathf.PI) * irkilmeGuc;
             var eksen = Vector3.Cross(Vector3.up, irkilmeYon).normalized;
-            if (gogus) gogus.rotation = Quaternion.AngleAxis(14f * k, eksen) * gogus.rotation;
-            if (kafa) kafa.rotation = Quaternion.AngleAxis(18f * k, eksen) * kafa.rotation;
-            if (irkilme > 0.25f) irkilme = -1;
+            if (gogus) gogus.rotation = Quaternion.AngleAxis(12f * k, eksen) * gogus.rotation;
+            if (kafa) kafa.rotation = Quaternion.AngleAxis(16f * k, eksen) * kafa.rotation;
+            if (irkilmeKemik && irkilmeKemik != gogus && irkilmeKemik != kafa) irkilmeKemik.rotation = Quaternion.AngleAxis(35f * k, eksen) * irkilmeKemik.rotation;
+            if (irkilme > 0.3f) irkilme = -1;
         }
+        // bacak yarası: diz hafif bükük, gövde öne eğik
+        if (bacakYarasi > 0 && omurga) omurga.rotation = Quaternion.AngleAxis(10f * Mathf.Clamp01(bacakYarasi), transform.right) * omurga.rotation;
         tepme = Mathf.MoveTowards(tepme, 0, Time.deltaTime * 12f);
         SilahYerlestir();
     }
@@ -113,14 +120,35 @@ public class Asker : MonoBehaviour, IVurulabilir
 
     public void AtesTepme() { tepme = 1f; }
 
+    /// <summary>İsabet noktasına en yakın kemiğe göre uzuv.</summary>
+    (Uzuv, Transform) UzuvBul(Vector3 nokta)
+    {
+        Transform en = null; float d = float.MaxValue; Uzuv u = Uzuv.Govde;
+        foreach (var (b, uz) in new[] { (HumanBodyBones.Head, Uzuv.Kafa), (HumanBodyBones.Neck, Uzuv.Kafa), (HumanBodyBones.Chest, Uzuv.Govde), (HumanBodyBones.Spine, Uzuv.Govde), (HumanBodyBones.Hips, Uzuv.Govde),
+                                       (HumanBodyBones.LeftUpperArm, Uzuv.Kol), (HumanBodyBones.LeftLowerArm, Uzuv.Kol), (HumanBodyBones.RightUpperArm, Uzuv.Kol), (HumanBodyBones.RightLowerArm, Uzuv.Kol),
+                                       (HumanBodyBones.LeftUpperLeg, Uzuv.Bacak), (HumanBodyBones.LeftLowerLeg, Uzuv.Bacak), (HumanBodyBones.RightUpperLeg, Uzuv.Bacak), (HumanBodyBones.RightLowerLeg, Uzuv.Bacak) })
+        {
+            var t = an ? an.GetBoneTransform(b) : null; if (!t) continue;
+            var c = t.childCount > 0 ? (t.position + t.GetChild(0).position) * 0.5f : t.position;   // kemiğin ortası
+            float e = (c - nokta).sqrMagnitude; if (e < d) { d = e; en = t; u = uz; }
+        }
+        return (u, en);
+    }
+
     public void Vur(float hasar, Vector3 nokta, Vector3 yon, int vuranTakim)
     {
         if (Olu || vuranTakim == takim) return;
-        bool kafaVurus = kafa && Vector3.Distance(nokta, kafa.position + Vector3.up * 0.06f) < 0.16f;
-        can -= hasar * (kafaVurus ? 3f : 1f);
-        if (BodycamEfekt.Ornek) BodycamEfekt.Ornek.Kan(nokta, yon);
-        irkilme = 0; irkilmeYon = yon;
-        if (can <= 0) Ol(nokta, yon, vuranTakim);
+        var (uzuv, kemik) = UzuvBul(nokta);
+        switch (uzuv)
+        {
+            case Uzuv.Kafa: can = 0; break;                                                   // kafa: anında
+            case Uzuv.Bacak: can -= hasar * 0.7f; bacakYarasi = 6f; break;                    // topallar, yavaşlar
+            case Uzuv.Kol: can -= hasar * 0.6f; kolYarasi = 3f; break;                        // nişanı bozulur
+            default: can -= hasar; break;
+        }
+        if (BodycamEfekt.Ornek) { BodycamEfekt.Ornek.Kan(nokta, yon); if (uzuv == Uzuv.Kafa) BodycamEfekt.Ornek.Kan(nokta + yon * 0.1f, yon); }
+        irkilme = 0; irkilmeYon = yon; irkilmeKemik = kemik; irkilmeGuc = uzuv == Uzuv.Kafa ? 1.6f : 1f;
+        if (can <= 0) Ol(nokta, yon * (uzuv == Uzuv.Kafa ? 1.3f : 1f), vuranTakim);
     }
 
     void Ol(Vector3 nokta, Vector3 yon, int vuranTakim)
@@ -141,8 +169,11 @@ public class Asker : MonoBehaviour, IVurulabilir
             silah = null;
         }
         if (OyunSes.Ornek) OyunSes.Ornek.Cal3B(OyunSes.Ornek.dusme, transform.position, 0.9f);
+        Invoke(nameof(KanGolu), 1.4f);
         oldu?.Invoke(this, vuranTakim);
     }
+
+    void KanGolu() { var k = an ? an.GetBoneTransform(HumanBodyBones.Chest) : null; if (BodycamEfekt.Ornek && k) BodycamEfekt.Ornek.KanGolu(k.position, 1.1f); }
 
     void OnDestroy() { if (grafVar) graf.Destroy(); }
 

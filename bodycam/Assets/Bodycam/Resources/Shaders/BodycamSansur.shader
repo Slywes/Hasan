@@ -17,7 +17,7 @@ Shader "Hidden/Bodycam/Sansur"
         return o;
     }
     TEXTURE2D_X(_MainTex);
-    float4 _BodycamSansur0, _BodycamSansur1;
+    float4 _BodycamSansur0, _BodycamSansur1, _BodycamSansur2, _BodycamSansur3, _BodycamSansur4, _BodycamSansur5, _BodycamSansur6, _BodycamSansur7;
 
     float3 Ornek(float2 uv) { return SAMPLE_TEXTURE2D_X(_MainTex, s_linear_clamp_sampler, ClampAndScaleUVForBilinearPostProcessTexture(saturate(uv))).rgb; }
 
@@ -40,8 +40,8 @@ Shader "Hidden/Bodycam/Sansur"
         UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
         float2 uv = input.texcoord;
         float3 c = Ornek(uv);
-        c = Mozaik(c, uv, _BodycamSansur0);
-        c = Mozaik(c, uv, _BodycamSansur1);
+        c = Mozaik(c, uv, _BodycamSansur0); c = Mozaik(c, uv, _BodycamSansur1); c = Mozaik(c, uv, _BodycamSansur2); c = Mozaik(c, uv, _BodycamSansur3);
+        c = Mozaik(c, uv, _BodycamSansur4); c = Mozaik(c, uv, _BodycamSansur5); c = Mozaik(c, uv, _BodycamSansur6); c = Mozaik(c, uv, _BodycamSansur7);
         return float4(c, 1);
     }
     ENDHLSL

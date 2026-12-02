@@ -32,10 +32,32 @@ public static class AvluKurucu
         m.CopyPropertiesFromMaterial(kaynak); m.SetColor("_BaseColor", ton); EditorUtility.SetDirty(m); return m;
     }
 
-    static void Koy(string ad, Vector3 p, float yon, float olcu = 0, char eksen = 'y')
+    // vurulunca devrilen / itilebilen eşyalar: ad → yoğunluk (kg/m³, içi boş kasalar düşük)
+    static readonly Dictionary<string, float> DINAMIK = new Dictionary<string, float> {
+        { "wooden_crate_01", 160 }, { "wooden_crate_02", 160 }, { "plastic_crate_01", 40 }, { "plastic_crate_02", 40 }, { "plastic_crate_03", 40 },
+        { "barrel_03", 120 }, { "cardboard_box_01", 30 }, { "eski_kagit_koliler", 40 }, { "trashbag", 60 }, { "old_tyre", 90 },
+        { "old_military_crate", 200 }, { "wooden_military_crate", 200 }, { "cement_bag", 900 }, { "plastic_bottle_gallon", 50 }, { "propane_tank", 150 }, { "korean_fire_extinguisher_01", 250 } };
+
+    static GameObject Koy(string ad, Vector3 p, float yon, float olcu = 0, char eksen = 'y')
     {
         var g = HaritaHazir.Koy(ad, p, yon, olcu, eksen, A.esyalar);
-        if (g == null) Debug.LogError("HATA avlu eşyası yok " + ad);
+        if (g == null) { Debug.LogError("HATA avlu eşyası yok " + ad); return null; }
+        if (DINAMIK.TryGetValue(ad, out var yog)) Dinamik(g, yog);
+        return g;
+    }
+
+    /// <summary>Eşyayı fiziksel yap: dışbükey çarpıştırıcı, hacme göre kütle; mermi ve oyuncu itebilir, devrilir.</summary>
+    static void Dinamik(GameObject g, float yogunluk)
+    {
+        foreach (var t in g.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = false;
+        foreach (var mc in g.GetComponentsInChildren<MeshCollider>(true)) mc.convex = true;
+        Bounds b = default; bool ilk = true;
+        foreach (var r in g.GetComponentsInChildren<Renderer>()) { if (ilk) { b = r.bounds; ilk = false; } else b.Encapsulate(r.bounds); }
+        var rb = g.AddComponent<Rigidbody>();
+        rb.mass = Mathf.Clamp(b.size.x * b.size.y * b.size.z * yogunluk, 1.5f, 400f);
+        rb.interpolation = RigidbodyInterpolation.Interpolate; rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+        rb.linearDamping = 0.1f; rb.angularDamping = 0.3f;
+        g.transform.position += Vector3.up * 0.01f;   // zemine gömülü başlamasın
     }
 
     static void Konteyner(string ad, Vector3 taban, float yon, Material m)
@@ -176,6 +198,8 @@ public static class AvluKurucu
         EditorUtility.SetDirty(p); AssetDatabase.SaveAssets();
         IsikGercekci.DisMekan = true;
         var oyuncu = A.OyuncuKur(new Vector3(-29f, 0, 0), 90, PROFIL);
+        oyuncu.AddComponent<OyuncuItici>();
+        var engel = oyuncu.AddComponent<UnityEngine.AI.NavMeshObstacle>(); engel.shape = UnityEngine.AI.NavMeshObstacleShape.Capsule; engel.radius = 0.35f; engel.height = 1.8f; engel.center = new Vector3(0, 0.9f, 0); engel.carving = false;   // botlar oyuncunun içinden geçmesin
         var fener = GameObject.Find("Fener"); if (fener) fener.GetComponent<Light>().enabled = false;   // gündüz: fener kapalı (F ile açılır)
 
         Directory.CreateDirectory(KOK + "/Scenes");

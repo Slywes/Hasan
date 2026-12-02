@@ -8,7 +8,18 @@ using UnityEngine.Rendering;
 public class BodycamEfekt : MonoBehaviour
 {
     public static BodycamEfekt Ornek;
-    public Material toz, kanSis, kanIz, duman, parca, kanDamla;
+    public Material toz, kanSis, kanIz, duman, parca, kanDamla, delik;
+    readonly System.Collections.Generic.Queue<GameObject> delikler = new System.Collections.Generic.Queue<GameObject>();
+
+    /// <summary>Kalıcı mermi deliği (en çok 180; en eskisi silinir). Hareketli nesnede onunla birlikte gider.</summary>
+    public void Delik(RaycastHit h)
+    {
+        if (!delik) return;
+        var q = Dortgen(delik, h.point + h.normal * 0.003f, Random.Range(0.028f, 0.04f));
+        q.transform.rotation = Quaternion.LookRotation(-h.normal) * Quaternion.Euler(0, 0, Random.Range(0, 360f));
+        q.transform.SetParent(h.collider.transform, true);
+        delikler.Enqueue(q); while (delikler.Count > 180) { var e = delikler.Dequeue(); if (e) Destroy(e); }
+    }
 
     class Bulut { public Transform t; public Material m; public Vector3 hiz; public float yas, omur, buyume, bas; public bool yerde; }
     class Gol { public Transform t; public float yas, son; }

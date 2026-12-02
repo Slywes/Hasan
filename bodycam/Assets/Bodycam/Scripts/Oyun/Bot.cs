@@ -13,6 +13,7 @@ public class Bot : MonoBehaviour
     public float tepki = 0.5f, hasar = 24f, atisAraligi = 0.105f, gorus = 45f;
     public AudioClip[] atisSesleri;
     public Material alevMalzeme;
+    public GameObject kovanOrnegi;
     public bool cesur;                              // ayakta çatışır (diğerleri çömelir)
 
     Asker a; NavMeshAgent ag;
@@ -75,7 +76,7 @@ public class Bot : MonoBehaviour
         {
             sonGorulen = hedefT.position; gorSure += dt;
             float m = Vector3.Distance(transform.position, hedefT.position);
-            bool cok = !cesur && a.can < 70f || !cesur && m > 14f;
+            bool cok = !cesur && a.can < 70f || !cesur && m > 14f || a.bacakYarasi > 0;
             if (ag.isOnNavMesh) { ag.isStopped = m < 22f; if (!ag.isStopped) ag.SetDestination(hedefT.position); }
             var fark = hedefT.position - transform.position; fark.y = 0;
             if (fark.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(fark), 1f - Mathf.Exp(-dt * 7f));
@@ -101,7 +102,7 @@ public class Bot : MonoBehaviour
         }
         else if (rota != null && rota.Length > 0)
         {
-            ag.speed = Time.timeSinceLevelLoad < 10f ? 3.6f : 2.0f;
+            ag.speed = (Time.timeSinceLevelLoad < 10f ? 3.6f : 2.0f) * (a.bacakYarasi > 0 ? 0.5f : 1f);
             ag.SetDestination(rota[Mathf.Min(rotaI, rota.Length - 1)]);
             if (!ag.pathPending && ag.remainingDistance < 1.2f && rotaI < rota.Length - 1) rotaI++;
         }
@@ -109,10 +110,13 @@ public class Bot : MonoBehaviour
         a.Durum(v > 2.6f ? "A_Rifle_Run_1" : (v > 0.2f ? "A_Walk_With_Rifle" : "A_Rifle_Idle"), 0.25f);
     }
 
+    static int Kovanlar;
+    void KovanAzalt() => Kovanlar--;
+
     void Ates(float mesafe, bool hareket, bool comel)
     {
         var uc = a.NamluUcu; var hedefP = hedefT.position + Random.insideUnitSphere * 0.05f;
-        float sp = (1.2f + mesafe * 0.07f) * (hareket ? 1.8f : 1f) * (comel ? 0.7f : 1f) * (gorSure < tepki + 0.6f ? 1.6f : 1f);
+        float sp = (1.2f + mesafe * 0.07f) * (hareket ? 1.8f : 1f) * (comel ? 0.7f : 1f) * (gorSure < tepki + 0.6f ? 1.6f : 1f) * (a.kolYarasi > 0 ? 2.2f : 1f);
         var yon = Quaternion.Euler(Random.Range(-sp, sp), Random.Range(-sp, sp), 0) * (hedefP - uc).normalized;
         a.AtesTepme();
         var vurulanlar = Physics.RaycastAll(uc, yon, 120f, ~0, QueryTriggerInteraction.Ignore);
@@ -122,7 +126,8 @@ public class Bot : MonoBehaviour
             if (h.collider.transform.IsChildOf(transform)) continue;
             var v = h.collider.GetComponentInParent<IVurulabilir>();
             if (v != null) { v.Vur(hasar, h.point, yon, a.takim); }
-            else if (BodycamEfekt.Ornek) BodycamEfekt.Ornek.Vurus(h.point, h.normal);
+            else if (BodycamEfekt.Ornek) { BodycamEfekt.Ornek.Vurus(h.point, h.normal); BodycamEfekt.Ornek.Delik(h); }
+            if (h.rigidbody && !h.rigidbody.isKinematic) h.rigidbody.AddForceAtPosition(yon * 9f, h.point, ForceMode.Impulse);
             break;
         }
         namluIsik.transform.position = uc; namluIsik.enabled = true;
@@ -130,6 +135,14 @@ public class Bot : MonoBehaviour
         alev.position = uc + yon * 0.05f; alev.rotation = kam ? Quaternion.LookRotation(alev.position - kam.position) * Quaternion.Euler(0, 0, Random.Range(0, 360f)) : Quaternion.identity;
         alev.gameObject.SetActive(true); alevSure = 0.04f;
         if (BodycamEfekt.Ornek && Random.value < 0.3f) BodycamEfekt.Ornek.Duman(uc, yon);
+        if (kovanOrnegi && Kovanlar < 60)
+        {   // boş kovan: silahın sağından fırlar, yere düşüp seker
+            var sag = a.silah ? a.silah.right : transform.right;
+            var kv = Instantiate(kovanOrnegi, uc - yon * 0.45f + sag * 0.04f, Random.rotation); kv.SetActive(true);
+            var rb = kv.GetComponent<Rigidbody>() ?? kv.AddComponent<Rigidbody>(); rb.mass = 0.012f; rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            rb.linearVelocity = sag * Random.Range(1.8f, 2.6f) + Vector3.up * Random.Range(1f, 1.6f); rb.angularVelocity = Random.insideUnitSphere * 25f;
+            Kovanlar++; Destroy(kv, 7f); Invoke(nameof(KovanAzalt), 7f);
+        }
         if (OyunSes.Ornek && atisSesleri != null && atisSesleri.Length > 0) OyunSes.Ornek.Cal3B(atisSesleri[Random.Range(0, atisSesleri.Length)], uc, 0.9f);
         foreach (var b in Hepsi) if (b != this && b.a.takim != a.takim) b.Duydu(uc);
     }
