@@ -14,7 +14,7 @@ public class Lazer : MonoBehaviour
     {
         cizgi = gameObject.AddComponent<LineRenderer>();
         cizgi.sharedMaterial = malzeme; cizgi.positionCount = 2; cizgi.useWorldSpace = true;
-        cizgi.startWidth = 0.0025f; cizgi.endWidth = 0.004f; cizgi.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; cizgi.receiveShadows = false;
+        cizgi.startWidth = 0.0035f; cizgi.endWidth = 0.007f; cizgi.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; cizgi.receiveShadows = false;
         cizgi.numCapVertices = 2; cizgi.enabled = false;
         var k = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(k.GetComponent<Collider>()); nokta = k.transform; nokta.localScale = Vector3.one * 0.018f;
         var r = k.GetComponent<Renderer>(); r.sharedMaterial = malzeme; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; k.SetActive(false);

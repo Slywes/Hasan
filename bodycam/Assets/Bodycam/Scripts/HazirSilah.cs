@@ -119,7 +119,8 @@ public class HazirSilah : MonoBehaviour
     {
         var m = Mouse.current; var k = Keyboard.current;
         // oyun: sağ tık nişan; yürürken alçak tutuş
-        if (m != null) nisan = m.rightButton.isPressed ? 1f : (govdeKontrol && govdeKontrol.Hareket > 0.3f ? 0.3f : 0.5f);
+        // Bodycam tarzı: boşta alçak tutuş (silah sağ altta, görüş açık), sağ tık tam nişan; koşarken daha da aşağı
+        if (m != null) nisan = m.rightButton.isPressed ? 1f : (govdeKontrol && govdeKontrol.Kosuyor ? 0f : (govdeKontrol && govdeKontrol.Hareket > 0.3f ? 0.05f : 0.12f));
         bool atesBas = m != null && (otomatik ? m.leftButton.isPressed : m.leftButton.wasPressedThisFrame);
         if (atesBas && mermi <= 0 && m.leftButton.wasPressedThisFrame && OyunSes.Ornek) OyunSes.Ornek.Bos();
         Adim(Time.deltaTime, m != null ? m.delta.ReadValue() : Vector2.zero, atesBas, k != null && k.rKey.wasPressedThisFrame);
