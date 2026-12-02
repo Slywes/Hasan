@@ -17,11 +17,17 @@ public static class OyunKur
     static AudioClip S(string ad) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{GERCEK}/{ad}.wav") ?? AssetDatabase.LoadAssetAtPath<AudioClip>($"{SES}/{ad}.wav");
     static AudioClip[] SS(params string[] adlar) => adlar.Select(S).Where(c => c).ToArray();
 
-    public static void Kur()
+    const string SAHNE2 = MetroKurucu.SAHNE2;
+    static int kurulanHarita;
+    public static void Kur() => Kur(0);
+    public static void KurIstasyon() => Kur(1);
+
+    public static void Kur(int haritaNo)
     {
         Physics.simulationMode = SimulationMode.FixedUpdate;
         AssetDatabase.Refresh();
-        var harita = MetroKurucu.Kur();     // v0.8: metro inşaatı (eski: AvluKurucu.Kur gündüz fabrika avlusu)
+        kurulanHarita = haritaNo;
+        var harita = haritaNo == 1 ? MetroKurucu.KurIstasyon() : MetroKurucu.Kur();   // 0: Metro İnşaatı, 1: Metro İstasyonu
         var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
         var h = HazirSilahKur.Kur(oyuncu);
         var yon = SilahKur.HepsiniKur(oyuncu, h);   // 1 tüfek, 2 tabanca, 3 pompalı, 4 AK, 5 bıçak
@@ -74,11 +80,14 @@ public static class OyunKur
         var ar = new GameObject("OyunArayuz").AddComponent<OyunArayuz>(); ar.fener = fener; ar.kam = kam; ar.supheliler = new SupheliYZ[0];
         var menu = new GameObject("OyunMenu").AddComponent<OyunMenu>(); menu.silah = yon.Aktif;
 
-        MetroKurucu.YeraltiHacmi();         // en sonda: diğer kurulumlar ilk bulduğu hacmi genel hacim sanıyor
-        EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), SAHNE);
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(SAHNE, true) };
+        // en sonda: diğer kurulumlar ilk bulduğu hacmi genel hacim sanıyor
+        if (haritaNo == 1) MetroKurucu.YeraltiHacmi(new Vector3(0, 3f, 0), new Vector3(80f, 14f, 24f)); else MetroKurucu.YeraltiHacmi();
+        EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), haritaNo == 1 ? SAHNE2 : SAHNE);
+        EditorBuildSettings.scenes = Sahneler().Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
         Debug.Log("TAMAM oyun sahnesi kuruldu");
     }
+
+    static string[] Sahneler() => new[] { SAHNE, SAHNE2 }.Where(File.Exists).ToArray();
 
     static void Ayarlar(BuildTarget hedef)
     {
@@ -129,7 +138,7 @@ public static class OyunKur
     static void BoyutKucult()
     {
         int n = 0;
-        foreach (var yol in AssetDatabase.GetDependencies(SAHNE, true))
+        foreach (var yol in AssetDatabase.GetDependencies(Sahneler(), true))
         {
             if (!(AssetImporter.GetAtPath(yol) is TextureImporter ti)) continue;
             string k = Path.GetFileNameWithoutExtension(yol).ToLower();
@@ -168,10 +177,18 @@ public static class OyunKur
     /// <summary>1. süreç: sahneyi kur + dolaylı ışığı (APV) pişir. 2. süreç: DerleMacHazir (bellek: pişirme ve derleme ayrı).</summary>
     public static void KurVePisir()
     {
-        Kur();
+        Kur(0);
         EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single);
         MetroKurucu.ApvPisir();
         Debug.Log("TAMAM kur ve pişir");
+    }
+
+    public static void KurVePisirIstasyon()
+    {
+        Kur(1);
+        EditorSceneManager.OpenScene(SAHNE2, OpenSceneMode.Single);
+        MetroKurucu.ApvPisir();
+        Debug.Log("TAMAM kur ve pişir istasyon");
     }
 
     public static void DerleMacHazir()
@@ -181,7 +198,8 @@ public static class OyunKur
         Ayarlar(BuildTarget.StandaloneOSX); BoyutKucult();
         Directory.CreateDirectory(Path.GetDirectoryName(yol));
         EditorUserBuildSettings.overrideMaxTextureSize = 0;
-        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { SAHNE }, locationPathName = yol, target = BuildTarget.StandaloneOSX, options = BuildOptions.None });
+        EditorBuildSettings.scenes = Sahneler().Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
+        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = Sahneler(), locationPathName = yol, target = BuildTarget.StandaloneOSX, options = BuildOptions.None });
         var s = r.summary;
         Debug.Log($"DERLEME {s.result} boyut={s.totalSize / 1048576} MB sure={s.totalTime} hata={s.totalErrors} uyari={s.totalWarnings}");
         foreach (var st in r.steps) foreach (var m in st.messages) if (m.type == LogType.Error || m.type == LogType.Exception) Debug.Log("DERLEME HATA " + m.content);

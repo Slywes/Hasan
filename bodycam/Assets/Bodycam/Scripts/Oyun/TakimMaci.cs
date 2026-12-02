@@ -10,14 +10,14 @@ public class TakimMaci : MonoBehaviour
 {
     public static TakimMaci Ornek;
     public static void SkoruSifirla() { }          // eski raunt sistemiyle uyum (menü çağırıyor)
-    public const int HEDEF = 50; public const float SURE = 600f;
+    public static int Hedef = 50; public static float Sure = 600f;   // menüden (Maç Kur)
     public static readonly string[] AD = { "ÖZEL HAREKÂT", "SİLAHLI GRUP" };
 
     public Asker[] takim0, takim1;
     public Vector3[] dogma0, dogma1; public float yon0 = 90, yon1 = -90;
     public GameObject oyuncu;
     public Camera kam;
-    int oyuncuTakim; bool basladi, bitti; float bitisT, kalan = SURE; string son = ""; float sonT;
+    int oyuncuTakim; bool basladi, bitti; float bitisT, kalan = 600f; string son = ""; float sonT;
     int skor0, skor1;
     readonly Dictionary<Asker, GameObject> sablon = new Dictionary<Asker, GameObject>();   // yeniden doğma için botun ilk hali
     float sinyalKaybi = -1; Texture2D parazit; float parazitT;
@@ -27,7 +27,7 @@ public class TakimMaci : MonoBehaviour
 
     public void Basla(int taraf)
     {
-        if (basladi) return; basladi = true; oyuncuTakim = taraf;
+        if (basladi) return; basladi = true; oyuncuTakim = taraf; kalan = Sure;
         var benim = taraf == 0 ? takim0 : takim1;
         var yer = benim[benim.Length - 1];                     // son botun yerini oyuncu alır
         yer.gameObject.SetActive(false);
@@ -47,7 +47,7 @@ public class TakimMaci : MonoBehaviour
             sablon[a] = k; a.oldu += Oldu;
         }
         Bot.Aktif = true;
-        Duyur($"TAKIM DEATHMATCH   ·   {AD[taraf]}\nİlk {HEDEF} öldürmeye ulaşan takım kazanır", 5f);
+        Duyur($"TAKIM ÖLÜM MAÇI   ·   {AD[taraf]}\nİlk {Hedef} öldürmeye ulaşan takım kazanır", 5f);
     }
 
     void Isinlan(Vector3 p, float yaw)
@@ -97,7 +97,7 @@ public class TakimMaci : MonoBehaviour
     void Skor(int takim)
     {
         if (takim == 0) skor0++; else skor1++;
-        if (skor0 >= HEDEF || skor1 >= HEDEF) Bitir();
+        if (skor0 >= Hedef || skor1 >= Hedef) Bitir();
     }
 
     public void OyuncuOldu()
@@ -164,7 +164,7 @@ public class TakimMaci : MonoBehaviour
         if (sinyalKaybi >= 0) GUI.Label(new Rect(0, h * 0.45f, w, h * 0.1f), "SİNYAL KAYBI", stil);
         GUI.color = new Color(0, 0, 0, 0.5f); GUI.DrawTexture(new Rect(w * 0.33f, h * 0.012f, w * 0.34f, h * 0.06f), Texture2D.whiteTexture); GUI.color = Color.white;
         GUI.Label(new Rect(w * 0.33f, h * 0.012f, w * 0.34f, h * 0.035f), $"{AD[0]}   {skor0} : {skor1}   {AD[1]}", kucuk);
-        GUI.Label(new Rect(w * 0.33f, h * 0.042f, w * 0.34f, h * 0.03f), $"{(int)(kalan / 60):00}:{(int)(kalan % 60):00}  ·  {HEDEF} ÖLDÜRME", kucuk);
+        GUI.Label(new Rect(w * 0.33f, h * 0.042f, w * 0.34f, h * 0.03f), $"{(int)(kalan / 60):00}:{(int)(kalan % 60):00}  ·  {Hedef} ÖLDÜRME", kucuk);
         if (sonT > 0) { GUI.color = new Color(1, 1, 1, Mathf.Clamp01(sonT)); GUI.Label(new Rect(0, h * 0.30f, w, h * 0.14f), son, stil); GUI.color = Color.white; }
         OldurmeAkisi(w, h);
         var kb = UnityEngine.InputSystem.Keyboard.current;

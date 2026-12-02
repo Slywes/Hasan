@@ -535,8 +535,209 @@ public static class MetroKurucu
         return bilgi;
     }
 
+    public const string SAHNE2 = KOK + "/Scenes/Istasyon.unity";
+
+    /// <summary>İkinci harita "Metro İstasyonu" (tamamen yeraltı, ≈60 × 22 m, iki kat):
+    /// ada peron (y 0) + iki hatta kaydırılmış iki tren; uzun duvarlar boyunca galeriler (y 4) ve ortada köprü;
+    /// uçlarda gişe katları (doğma noktaları, turnikeler) ve perona inen merdivenler; ray çukurları alçak yan yol.</summary>
+    public static AvluKurucu.Bilgi KurIstasyon()
+    {
+        ShaderUtil.allowAsyncCompilation = false;
+        FabDonustur.Hepsi();
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        A.M.Clear(); A.MalzemeleriHazirla(); HaritaHazir.kuruldu = false;
+        A.kok = new GameObject("Mekan").transform; A.isiklar = new GameObject("Isiklar").transform; A.esyalar = new GameObject("Esyalar").transform;
+        fabKok = new GameObject("FabModeller").transform; prefablar = null;
+        Malzemeler.DokuAyarla(); AssetDatabase.Refresh();
+        Material beton = Mat("concrete_floor_worn_001", 0.35f), karo = Mat("long_white_tiles", 0.9f), tavan = Mat("ceiling_interior", 0.5f),
+                 betonDuvar = Mat("concrete_wall_008", 0.4f), betonDuvar2 = Mat("concrete_wall_006", 0.45f), sac = Mat("metal_plate", 0.5f),
+                 izgara = Mat("metal_grate_rusty", 0.5f), peronZemin = Mat("large_grey_tiles", 1.2f), tugla = Mat("red_brick_03", 0.5f);
+        Material sari = Renkli(sac, "Peron_Sari", new Color(1.6f, 1.2f, 0.15f)), koyu = A.M["M_Metal"];
+        var floresan = Malzemeler.Isiyan("Floresan_Metro", new Color(1f, 0.97f, 0.9f), 9f); var sondu = Malzemeler.Isiyan("Floresan_Sonuk", new Color(0.3f, 0.3f, 0.3f), 0.05f);
+        const float X = 30f, Z = 11f, P = 5f, C = -1.2f, G = 4f, T = 7.5f;   // salon yarı boyları, ada peron yarı genişliği, çukur, galeri katı, tavan
+        const float GZ0 = 7.5f;                                                // galeri iç kenarı |z|
+
+        // --- peron katı ---
+        A.Kutu("Salon_Taban", new Vector3(-X - 6, C - 0.4f, -Z), new Vector3(X + 6, C, Z), beton);
+        A.Kutu("Ada_Peron", new Vector3(-X + 2, C, -P), new Vector3(X - 2, 0, P), peronZemin);
+        foreach (int sx in new[] { -1, 1 })
+        {
+            A.Kutu($"Uc_Gecit_{sx}", new Vector3(sx > 0 ? X - 2 : -X, C, -Z), new Vector3(sx > 0 ? X : -X + 2, 0, Z), beton);
+            foreach (int sz in new[] { -1, 1 })
+            {
+                float x0 = sx * (X - 6), x1 = sx * (X - 2), z0 = sz > 0 ? P + 0.6f : -Z + 0.6f, z1 = sz > 0 ? Z - 0.6f : -P - 0.6f;
+                EgikKutu($"Cukur_Rampa_{sx}_{sz}", new Vector3(x0, C - 0.05f, (z0 + z1) / 2), new Vector3(x1, -0.05f, (z0 + z1) / 2), 0.1f, z1 - z0, izgara);
+            }
+        }
+        A.Duvar("Salon_K", 'x', Z, -X - 6, X + 6, C, T, karo, 0.3f);
+        A.Duvar("Salon_G", 'x', -Z, -X - 6, X + 6, C, T, karo, 0.3f);
+        A.Duvar("Salon_B", 'z', -X - 6, -Z, Z, C, T, betonDuvar, 0.3f);
+        A.Duvar("Salon_D", 'z', X + 6, -Z, Z, C, T, betonDuvar, 0.3f);
+        A.Kutu("Salon_Tavan", new Vector3(-X - 6, T, -Z), new Vector3(X + 6, T + 0.3f, Z), tavan);
+        foreach (float zc in new[] { P + 3f, -P - 3f })
+            foreach (float o in new[] { -0.72f, 0.72f })
+            {
+                A.Kutu($"Ray_{zc}_{o}", new Vector3(-X - 6, C, zc + o - 0.04f), new Vector3(X + 6, C + 0.16f, zc + o + 0.04f), koyu);
+                if (o < 0) for (float x = -X + 0.6f; x < X; x += 1.2f) { var tr = A.Kutu("Travers", new Vector3(x - 0.12f, C, zc - 1.25f), new Vector3(x + 0.12f, C + 0.08f, zc + 1.25f), betonDuvar2); Object.DestroyImmediate(tr.GetComponent<Collider>()); }
+            }
+        foreach (int sz in new[] { -1, 1 })
+        {
+            var s2 = A.Kutu($"Peron_Serit_{sz}", Vector3.zero, Vector3.one, sari); s2.transform.position = new Vector3(0, 0.003f, sz * (P - 0.25f)); s2.transform.localScale = new Vector3(2 * X - 4, 0.006f, 0.5f); Object.DestroyImmediate(s2.GetComponent<Collider>());
+            foreach (float x in new[] { -20f, -14f, 14f, 20f }) A.Kutu($"Kolon_{x}_{sz}", new Vector3(x - 0.35f, 0, sz * 3.9f - 0.35f), new Vector3(x + 0.35f, T, sz * 3.9f + 0.35f), karo);   // köprü ve merdivenlerin önü açık
+        }
+
+        // --- galeriler (y 4) + köprü ---
+        foreach (int sz in new[] { -1, 1 })
+        {
+            float zi = sz * GZ0, zo = sz * Z;
+            A.Kutu($"Galeri_{sz}", new Vector3(-X + 6, G - 0.3f, Mathf.Min(zi, zo)), new Vector3(X - 6, G, Mathf.Max(zi, zo)), beton);
+            A.Kutu($"Galeri_Alt_{sz}", new Vector3(-X + 6, G - 0.32f, Mathf.Min(zi, zo)), new Vector3(X - 6, G - 0.3f, Mathf.Max(zi, zo)), tavan);
+            // korkuluk: cam yerine çelik + alçak beton (atış ve görüş açık)
+            A.Duvar($"Galeri_Parapet_{sz}", 'x', zi - sz * 0.1f, -X + 6, X - 6, G, G + 0.55f, betonDuvar2, 0.2f, new A.Bosluk(-2.5f, 5f, G, G + 0.55f));
+            A.Kutu($"Galeri_Tirabzan_{sz}", new Vector3(-X + 6, G + 1.0f, zi - sz * 0.1f - 0.04f), new Vector3(X - 6, G + 1.06f, zi - sz * 0.1f + 0.04f), koyu);
+            for (float x = -X + 6; x <= X - 6; x += 3f) { var d = A.Kutu("Tirabzan_Dikme", new Vector3(x - 0.03f, G + 0.55f, zi - sz * 0.1f - 0.03f), new Vector3(x + 0.03f, G + 1.0f, zi - sz * 0.1f + 0.03f), koyu); Object.DestroyImmediate(d.GetComponent<Collider>()); }
+            for (float x = -18; x <= 18; x += 12) A.Kutu($"Galeri_Kolon_{x}_{sz}", new Vector3(x - 0.3f, C, zi - 0.3f), new Vector3(x + 0.3f, G - 0.3f, zi + 0.3f), betonDuvar2);
+        }
+        A.Kutu("Kopru", new Vector3(-2.5f, G - 0.3f, -GZ0), new Vector3(2.5f, G, GZ0), beton);
+        foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 })   // merdiven ağızlarında (z ±1,1) boşluk
+            A.Kutu($"Kopru_Parapet_{sx}_{sz}", new Vector3(sx * 2.5f - 0.1f, G, sz > 0 ? 1.15f : -GZ0), new Vector3(sx * 2.5f + 0.1f, G + 0.9f, sz > 0 ? GZ0 : -1.15f), betonDuvar2);
+        // peron ortasından köprüye iki merdiven (köprünün iki yanına)
+        foreach (int sx in new[] { -1, 1 })
+        {
+            Merdiven2($"Kopru_Merdiven_{sx}", new Vector3(sx * 2.5f, G, 0f), new Vector3(sx * 10.5f, 0f, 0f), 2.0f, betonDuvar2, koyu);
+            A.Kutu($"Kopru_Merdiven_Yan_{sx}_K", new Vector3(Mathf.Min(sx * 2.5f, sx * 10.5f), 0, 1.1f), new Vector3(Mathf.Max(sx * 2.5f, sx * 10.5f), 1.0f, 1.25f), betonDuvar2);
+            A.Kutu($"Kopru_Merdiven_Yan_{sx}_G", new Vector3(Mathf.Min(sx * 2.5f, sx * 10.5f), 0, -1.25f), new Vector3(Mathf.Max(sx * 2.5f, sx * 10.5f), 1.0f, -1.1f), betonDuvar2);
+        }
+
+        // --- uçlarda gişe katları (y 4, |x| 24..30) + perona inen merdiven ---
+        foreach (int sx in new[] { -1, 1 })
+        {
+            float xi = sx * (X - 6), xo = sx * (X + 6);
+            // zemin: merdiven boşluğu (z 1.6..8.6 boyunca |x| 26..28)
+            DelikliLevha($"Gise_Kat_{sx}", G - 0.3f, G, beton, new Rect(Mathf.Min(xi, xo), -Z, 12f, 2 * Z), new Rect(sx > 0 ? X - 3.5f : -X + 1.5f, -0.9f, 2f, 7.6f));
+            Merdiven2($"Gise_Merdiven_{sx}", new Vector3(sx * (X - 2.5f), G, 6.6f), new Vector3(sx * (X - 2.5f), 0f, -0.9f), 1.8f, betonDuvar2, sari);
+            A.Kutu($"Gise_Bosluk_Korkuluk_{sx}", new Vector3(sx > 0 ? X - 3.6f : -X + 1.4f, G, -1.0f), new Vector3(sx > 0 ? X - 3.4f : -X + 1.6f, G + 1.0f, 6.7f), koyu);
+            // gişe hattı: turnikeler ve otomatlar (galerilere geçiş)
+            FabKoy("P_HDRP_RSG_Subway_Turnstile_Separate_01", new Vector3(sx * (X + 1.5f), G, -4.8f), 0);   // gişe hattı (galeri girişlerini kapatmaz)
+            FabKoy("P_HDRP_RSG_Subway_Ticket_Vending_01", new Vector3(sx * (X + 5.4f), G, 6f), sx > 0 ? -90 : 90);
+            FabKoy("P_HDRP_RSG_Subway_Ticket_Vending_01", new Vector3(sx * (X + 5.4f), G, 3.5f), sx > 0 ? -90 : 90);
+            FabKoy("P_HDRP_RSG_Subway_Vending_Machine_Water", new Vector3(sx * (X + 5.3f), G, -4f), sx > 0 ? -90 : 90);
+            FabKoy("P_HDRP_RSG_Subway_Vending_Machine_Snacks", new Vector3(sx * (X + 5.3f), G, -6.2f), sx > 0 ? -90 : 90);
+            FabKoy("P_HDRP_RSG_Subway_Help_Point_01", new Vector3(sx * (X + 1f), G, -10.6f), 0);
+            FabKoy("VV_MilitaryCrate", new Vector3(sx * (X + 4f), G, -9.2f), 0);
+            FabKoy("Metro Fan", new Vector3(sx * (X + 5.6f), 1.2f, 0f), sx > 0 ? -90 : 90);
+            for (float z = -8; z <= 8; z += 4) { var l = A.Isik("Gise_Lamba", LightType.Spot, new Vector3(sx * (X + 2f), T - 0.2f, z), new Vector3(90, 0, 0), 2400, 5000, 10, z == 0); l.spotAngle = 130; var f = A.Kutu("Floresan", new Vector3(sx * (X + 2f) - 0.65f, T - 0.1f, z - 0.07f), new Vector3(sx * (X + 2f) + 0.65f, T - 0.05f, z + 0.07f), floresan); Object.DestroyImmediate(f.GetComponent<Collider>()); }
+        }
+
+        // --- trenler: kuzeyde batıya, güneyde doğuya kaydırılmış ---
+        var vp = VagonPrefab();
+        if (vp)
+            foreach (var (zc, xc) in new[] { (P + 3f, -8f), (-P - 3f, 8f) })
+            {
+                var v = (GameObject)PrefabUtility.InstantiatePrefab(vp); v.transform.SetParent(fabKok);
+                var b = Sinir(v); if (b.size.z > b.size.x) { v.transform.rotation = Quaternion.Euler(0, 90, 0); b = Sinir(v); }
+                v.transform.position += new Vector3(xc - b.center.x, C + 0.16f - b.min.y, zc - b.center.z);
+                foreach (var mf in v.GetComponentsInChildren<MeshFilter>(true))
+                    if (mf.sharedMesh && !mf.GetComponent<Collider>() && mf.GetComponent<Renderer>() && !mf.name.StartsWith("TX_") && mf.sharedMesh.bounds.size.magnitude > 0.4f && !mf.name.Contains("LOD1") && !mf.name.Contains("LOD2"))
+                        mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+                foreach (var t in v.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
+                foreach (float x in new[] { xc - 6f, xc, xc + 6f }) A.Isik("Vagon_Ici", LightType.Point, new Vector3(x, C + 3.3f, zc), Vector3.zero, 450, 5200, 5, false);
+            }
+
+        // --- peron eşyaları, siperler ---
+        FabKoy("P_HDRP_RSG_Subway_Lightbox_01", new Vector3(-16f, 0, 3.6f), 180); FabKoy("P_HDRP_RSG_Subway_Lightbox_01", new Vector3(16f, 0, -3.6f), 0);
+        FabKoy("P_HDRP_RSG_Subway_Charging_01", new Vector3(-6f, 0, -4.5f), 0); FabKoy("P_HDRP_RSG_Subway_Charging_01", new Vector3(6f, 0, 4.5f), 180);
+        FabKoy("SM_Crate_01a", new Vector3(-14f, 0, -2.5f), 20); FabKoy("SM_Crate_01b", new Vector3(14f, 0, 2.5f), -10); FabKoy("SM_Boxes_02a", new Vector3(-20f, 0, 1.5f), 0); FabKoy("SM_Boxes_04a", new Vector3(20f, 0, -1.5f), 0);
+        FabKoy("SM_ConstructionPylons_01a", new Vector3(-23f, 0, 3.5f), 0); FabKoy("SM_ConstructionPylons_01b", new Vector3(23f, 0, -3.5f), 30);
+        FabKoy("Concrete_Barrier_1", new Vector3(-12f, C, -8f), 90); FabKoy("Metal_Barrier_1", new Vector3(12f, C, 8f), 90);
+        FabKoy("SM_OilBarrel_01a", new Vector3(-18f, C, -10.2f), 0); FabKoy("SM_PlasticBarrel_01a", new Vector3(18f, C, 10.2f), 30);
+        FabKoy("SM_Boxes_02a", new Vector3(-10f, G, 9.5f), 0); FabKoy("SM_Crate_01a", new Vector3(10f, G, -9.4f), 10); FabKoy("SM_CableReel_01a", new Vector3(16f, G, 9.4f), 0); FabKoy("SM_Plywood_04a", new Vector3(-16f, G, -10.5f), 0);
+
+        // --- ışıklar: peron floresanları (bir kısmı gölgeli, ikisi arızalı), galeri altı, galeri üstü ---
+        int li = 0;
+        for (float x = -26; x <= 26; x += 4)
+            foreach (float z in new[] { -2.9f, 2.9f })
+            {
+                if (Mathf.Abs(x) < 11 && Mathf.Abs(z) < 3.2f && Mathf.Abs(x) > 2) continue;
+                var f = A.Kutu("Floresan", new Vector3(x - 0.65f, T - 0.1f, z - 0.07f), new Vector3(x + 0.65f, T - 0.05f, z + 0.07f), floresan); Object.DestroyImmediate(f.GetComponent<Collider>());
+                bool golgeli = li % 3 == 0;
+                var l = A.Isik("Peron_Lamba", LightType.Spot, new Vector3(x, T - 0.15f, z), new Vector3(90, 0, 0), 3350, 5000, 12, golgeli); l.spotAngle = 125; l.innerSpotAngle = 60;
+                var lhd = l.GetComponent<HDAdditionalLightData>(); lhd.shapeRadius = 0.15f; if (golgeli) { lhd.shadowResolution.useOverride = true; lhd.shadowResolution.@override = 512; }
+                if (li == 7 || li == 18) { var ft = f.AddComponent<FloresanTitreme>(); ft.isik = l; ft.tup = f.GetComponent<Renderer>(); ft.acik = floresan; ft.kapali = sondu; ft.bozukluk = 0.35f; }
+                li++;
+            }
+        foreach (int sz in new[] { -1, 1 })
+            for (float x = -22; x <= 22; x += 8)
+            {
+                var f = A.Kutu("Galeri_Alti_Floresan", new Vector3(x - 0.6f, G - 0.4f, sz * 9.2f - 0.07f), new Vector3(x + 0.6f, G - 0.35f, sz * 9.2f + 0.07f), floresan); Object.DestroyImmediate(f.GetComponent<Collider>());
+                A.Isik("Galeri_Alti", LightType.Spot, new Vector3(x, G - 0.45f, sz * 9.2f), new Vector3(90, 0, 0), 1500, 5000, 7, false).spotAngle = 140;
+                A.Isik("Galeri_Ustu", LightType.Spot, new Vector3(x + 4, T - 0.2f, sz * 9.3f), new Vector3(90, 0, 0), 2000, 5000, 9, x == -6 || x == 10).spotAngle = 130;
+            }
+        // gerçek zamanlı yansıma probları
+        foreach (float x in new[] { -20f, 0f, 20f })
+        {
+            var pg = new GameObject("Yansima_Probu"); pg.transform.SetParent(A.isiklar); pg.transform.position = new Vector3(x, 3f, 0);
+            pg.AddComponent<ReflectionProbe>(); var hp = pg.AddComponent<HDAdditionalReflectionData>();
+            hp.mode = ProbeSettings.Mode.Realtime; hp.realtimeMode = ProbeSettings.RealtimeMode.OnEnable;
+            hp.influenceVolume.shape = InfluenceShape.Box; hp.influenceVolume.boxSize = new Vector3(22f, T - C + 0.5f, 2 * Z);
+        }
+
+        // gökyüzü yok (kapalı istasyon); hacim profili Metro'nunki
+        string profil2 = KOK + "/Settings/IstasyonProfil.asset";   // ayrı profil: Metro İnşaatı'nın dış mekân ayarlarını bozmasın
+        if (!File.Exists(profil2)) AssetDatabase.CopyAsset(KOK + "/Settings/BodycamProfil.asset", profil2);
+        IsikGercekci.DisMekan = false;
+        {   // nötr renk: kopyalanan profildeki sıcak beyaz ayarı / renk filtresi sıfırlanır
+            var pr2 = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profil2);
+            if (pr2.TryGet<WhiteBalance>(out var wb)) { wb.temperature.Override(-18f); wb.tint.Override(2f); }   // kamera otomatik beyaz dengesi: floresan sarısını nötrler
+            if (pr2.TryGet<ColorAdjustments>(out var ca)) ca.colorFilter.Override(Color.white);
+            if (pr2.TryGet<SplitToning>(out var st)) st.active = false;
+            EditorUtility.SetDirty(pr2);
+        }
+        var oyuncu = A.OyuncuKur(new Vector3(-X - 3f, G, 8f), 90, profil2);
+        oyuncu.AddComponent<OyuncuItici>();
+        var engel = oyuncu.AddComponent<UnityEngine.AI.NavMeshObstacle>(); engel.shape = UnityEngine.AI.NavMeshObstacleShape.Capsule; engel.radius = 0.35f; engel.height = 1.8f; engel.center = new Vector3(0, 0.9f, 0); engel.carving = false;
+        var fener = GameObject.Find("Fener"); if (fener) fener.GetComponent<Light>().enabled = false;
+        Directory.CreateDirectory(KOK + "/Scenes");
+        EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), SAHNE2);
+
+        Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+        Vector3[] Ayna(Vector3[] r) => r.Select(v => new Vector3(-v.x, v.y, v.z)).ToArray();
+        var bilgi = new AvluKurucu.Bilgi
+        {
+            sinir = new Bounds(new Vector3(0, 3, 0), new Vector3(2 * X + 16, 14, 2 * Z + 2)),
+            dog0 = new[] { V(-X - 3f, G, 8.5f), V(-X - 3f, G, -6.5f), V(-X - 1f, G, 9.5f), V(-X - 1.5f, G, -2.5f), V(-X - 4f, G, 1.5f) },
+            dog1 = new[] { V(X + 3f, G, 8.5f), V(X + 3f, G, -6.5f), V(X + 1f, G, 9.5f), V(X + 1.5f, G, -2.5f), V(X + 4f, G, 1.5f) },
+            yon0 = 90, yon1 = -90,
+        };
+        var peron = new[] { V(-X - 2, G, 7.5f), V(-X + 2.5f, G, 7f), V(-X + 2.5f, 0, -1.5f), V(-14, 0, 2.5f), V(0, 0, -3.8f), V(14, 0, 2.5f), V(X - 2.5f, 0, -1.5f), V(X - 2.5f, G, 7f), V(X + 2, G, 7.5f) };
+        var kuzeyGaleri = new[] { V(-X - 2, G, 9.5f), V(-X + 4, G, 9.4f), V(-10, G, 9.3f), V(0, G, 9.3f), V(10, G, 9.3f), V(X - 4, G, 9.4f), V(X + 2, G, 9.5f) };
+        var guneyGaleri = kuzeyGaleri.Select(v => new Vector3(v.x, v.y, -v.z)).ToArray();
+        var kopru = new[] { V(-X - 2, G, -9.5f), V(-12, G, -9.3f), V(0, G, -5f), V(0, G, 0f), V(9.5f, 0, 0f), V(18, 0, 2.5f), V(X - 2.5f, 0, -1.5f), V(X - 2.5f, G, 7f) };
+        var cukur = new[] { V(-X - 2, G, 7.5f), V(-X + 2.5f, 0, -1.5f), V(-X + 1f, 0, -8f), V(-X + 7, C, -8f), V(0, C, -8f), V(X - 7, C, -8f), V(X - 1f, 0, -8f), V(X - 2.5f, 0, -1.5f), V(X - 2.5f, G, 7f) };
+        bilgi.rota0 = new[] { peron, kuzeyGaleri, guneyGaleri, kopru, cukur };
+        bilgi.rota1 = new[] { Ayna(peron), Ayna(kuzeyGaleri), Ayna(guneyGaleri), Ayna(kopru), Ayna(cukur) };
+        Debug.Log("TAMAM istasyon kuruldu");
+        return bilgi;
+    }
+
+    public static void IstasyonGoruntule()
+    {
+        KurIstasyon();
+        var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
+        var eski = kam.transform.Find("GorusModeli"); if (eski) eski.gameObject.SetActive(false);
+        SupheliKur.GoruntuAyari(); YeraltiHacmi(new Vector3(0, 3f, 0), new Vector3(80f, 14f, 24f));
+        var gv = System.Array.Find(Object.FindObjectsByType<Volume>(FindObjectsSortMode.None), x => x.isGlobal);
+        gv.sharedProfile.TryGet<Exposure>(out var poz); poz.mode.Override(ExposureMode.Automatic); poz.adaptationMode.Override(AdaptationMode.Fixed);
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-33f, 4f, 8.5f), 90, 4, "ist_1", 1280, 720, 8);
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-20f, 4f, 9.3f), 100, 8, "ist_2", 1280, 720, 8);
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(0f, 4f, -6f), 0, 12, "ist_3", 1280, 720, 8);
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-14f, 0f, 2f), 80, 2, "ist_4", 1280, 720, 8);
+        Debug.Log("TAMAM istasyon görüntü");
+    }
+
     /// <summary>Yeraltı yerel hacmi: gökyüzü dolgusu kısılır, pozlama iç mekâna uyar (merdivenden inerken göz alışır gibi). Sahne kurulumunun EN SONUNDA çağrılır.</summary>
-    public static void YeraltiHacmi()
+    public static void YeraltiHacmi() => YeraltiHacmi(new Vector3(0, (CUKUR + TAVAN) / 2 - 0.5f, 0), new Vector3(2 * SX + 12, TAVAN - CUKUR + 1f, 2 * SZ));
+    public static void YeraltiHacmi(Vector3 merkez, Vector3 boyut)
     {
         var p = AssetDatabase.LoadAssetAtPath<VolumeProfile>(IC_PROFIL);
         if (!p) { p = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(p, IC_PROFIL); }
@@ -550,7 +751,7 @@ public static class MetroKurucu
         EditorUtility.SetDirty(p); AssetDatabase.SaveAssets();
         var g = new GameObject("YeraltiHacim"); g.layer = 2;
         var v = g.AddComponent<Volume>(); v.isGlobal = false; v.priority = 10; v.blendDistance = 2.5f; v.sharedProfile = p;
-        var k = g.AddComponent<BoxCollider>(); k.isTrigger = true; k.center = new Vector3(0, (CUKUR + TAVAN) / 2 - 0.5f, 0); k.size = new Vector3(2 * SX + 12, TAVAN - CUKUR + 1f, 2 * SZ);
+        var k = g.AddComponent<BoxCollider>(); k.isTrigger = true; k.center = merkez; k.size = boyut;
     }
 
     /// <summary>Önceden hesaplanmış dolaylı ışık (Adaptive Probe Volumes): lambaların ve güneşin duvardan/zeminden sekmesi.

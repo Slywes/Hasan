@@ -9,6 +9,7 @@ public class Bot : MonoBehaviour
 {
     public static readonly List<Bot> Hepsi = new List<Bot>();
     public static bool Aktif;                       // maç başlayınca true
+    public static int Zorluk = 1;                   // 0 kolay, 1 normal, 2 zor (menü): tepki süresi, algı hızı, isabet
     public Vector3[] rota;
     public float tepki = 0.5f, hasar = 24f, atisAraligi = 0.105f, gorus = 45f;
     public AudioClip[] atisSesleri;
@@ -17,8 +18,10 @@ public class Bot : MonoBehaviour
     public bool cesur;                              // ayakta çatışır (diğerleri çömelir)
 
     Asker a; NavMeshAgent ag;
+    public string Teshis => ag ? $"{d}/{rotaI}/{ag.pathStatus}/{(ag.hasPath ? ag.remainingDistance : -1):F1}/{(ag.isOnNavMesh ? (ag.isStopped ? "dur" : "git") : "agyok")}/{(hedefT ? hedefT.name : "-")}" : "-";
     enum D { Ilerle, Catis, Ara }
     D d = D.Ilerle;
+    float yolT;
     int rotaI; float taramaT, gorSure, seriKalan, seriBekle, atesT, araSure, alevSure; Vector3 sonGorulen;
     Transform hedefT; IVurulabilir hedefV; Light namluIsik; Transform alev;
 
@@ -88,14 +91,18 @@ public class Bot : MonoBehaviour
             sonGorulen = hedefT.position; gorSure += dt;
             float m = Vector3.Distance(transform.position, hedefT.position);
             bool cok = !cesur && a.can < 70f || !cesur && m > 14f || a.bacakYarasi > 0;
-            if (ag.isOnNavMesh) { ag.isStopped = m < 22f; if (!ag.isStopped) ag.SetDestination(hedefT.position); }
+            yolT -= dt;
+            if (ag.isOnNavMesh) { ag.isStopped = m < 22f; if (!ag.isStopped && yolT <= 0) { yolT = 0.4f; ag.SetDestination(hedefT.position); } }   // her karede yeniden yol aramak ilerlemeyi durduruyordu
             var fark = hedefT.position - transform.position; fark.y = 0;
             if (fark.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(fark), 1f - Mathf.Exp(-dt * 7f));
             a.nisanNoktasi = hedefT.position; a.nisanAgirlik = Mathf.MoveTowards(a.nisanAgirlik, 1f, dt * 4f);
             bool hareket = ag.velocity.sqrMagnitude > 0.2f;
             a.Durum(hareket ? "B_walking_firing" : (cok ? "B_crouch_firing" : (seriKalan > 0 ? "B_standing_firing" : "A_Rifle_Aiming_Idle")), 0.2f);
             // seri atış: tepki süresinden sonra 3-6 mermi, sonra kısa ara
-            if (gorSure > tepki)
+            // algı + tepki: zorluğa göre (kolay 1,6×, zor 0,7×); uzak ve hareketsiz hedef daha geç fark edilir
+            float zt = Zorluk == 0 ? 1.6f : (Zorluk == 2 ? 0.7f : 1f);
+            float algi = tepki * zt * (1f + Mathf.Clamp01((m - 10f) / 30f) * 0.8f);
+            if (gorSure > algi)
             {
                 seriBekle -= dt; atesT -= dt;
                 if (seriKalan <= 0 && seriBekle <= 0) { seriKalan = Random.Range(3, 7); }
@@ -108,14 +115,14 @@ public class Bot : MonoBehaviour
         ag.isStopped = false;
         if (d == D.Ara)
         {
-            araSure -= dt; ag.speed = 2.2f; ag.SetDestination(sonGorulen);
+            araSure -= dt; ag.speed = 2.2f; yolT -= dt; if (yolT <= 0) { yolT = 0.5f; ag.SetDestination(sonGorulen); }
             if (araSure <= 0 || (!ag.pathPending && ag.remainingDistance < 1f)) d = D.Ilerle;
         }
         else if (rota != null && rota.Length > 0)
         {
             ag.speed = (Time.timeSinceLevelLoad < 10f ? 3.6f : 2.0f) * (a.bacakYarasi > 0 ? 0.5f : 1f);
-            ag.SetDestination(rota[Mathf.Min(rotaI, rota.Length - 1)]);
-            if (!ag.pathPending && ag.remainingDistance < 1.2f && rotaI < rota.Length - 1) rotaI++;
+            yolT -= dt; if (yolT <= 0 || !ag.hasPath) { yolT = 0.6f; ag.SetDestination(rota[Mathf.Min(rotaI, rota.Length - 1)]); }
+            if (!ag.pathPending && ag.hasPath && ag.remainingDistance < 1.2f && rotaI < rota.Length - 1) { rotaI++; yolT = 0; }
         }
         float v = ag.velocity.magnitude;
         a.Durum(v > 2.6f ? "A_Rifle_Run_1" : (v > 0.2f ? "A_Walk_With_Rifle" : "A_Rifle_Idle"), 0.25f);
@@ -127,7 +134,7 @@ public class Bot : MonoBehaviour
     void Ates(float mesafe, bool hareket, bool comel)
     {
         var uc = a.NamluUcu; var hedefP = hedefT.position + Random.insideUnitSphere * 0.05f;
-        float sp = (1.2f + mesafe * 0.07f) * (hareket ? 1.8f : 1f) * (comel ? 0.7f : 1f) * (gorSure < tepki + 0.6f ? 1.6f : 1f) * (a.kolYarasi > 0 ? 2.2f : 1f);
+        float sp = (1.2f + mesafe * 0.07f) * (hareket ? 1.8f : 1f) * (comel ? 0.7f : 1f) * (gorSure < tepki + 0.6f ? 1.6f : 1f) * (a.kolYarasi > 0 ? 2.2f : 1f) * (Zorluk == 0 ? 1.45f : (Zorluk == 2 ? 0.78f : 1f));
         var yon = Quaternion.Euler(Random.Range(-sp, sp), Random.Range(-sp, sp), 0) * (hedefP - uc).normalized;
         a.AtesTepme();
         var vurulanlar = Physics.RaycastAll(uc, yon, 120f, ~0, QueryTriggerInteraction.Ignore);

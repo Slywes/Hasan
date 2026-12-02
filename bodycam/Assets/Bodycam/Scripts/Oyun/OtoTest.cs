@@ -42,7 +42,7 @@ public class OtoTest : MonoBehaviour
             sonrakiLog += 2f;
             var m = TakimMaci.Ornek;
             if (m) Debug.Log($"OTOTEST t={t:F0} fps={1f / Mathf.Max(Time.unscaledDeltaTime, 1e-4f):F1} oh={m.takim0.Count(x => x && x.gameObject.activeInHierarchy && !x.Olu)} sg={m.takim1.Count(x => x && x.gameObject.activeInHierarchy && !x.Olu)} oyuncuOlu={(OyuncuHedef.Ornek && OyuncuHedef.Ornek.Olu)} " +
-                string.Join(" ", Bot.Hepsi.Take(6).Select(b => $"{b.name}:{b.transform.position.x:F1},{b.transform.position.y:F1},{b.transform.position.z:F1}")));
+                string.Join(" ", Bot.Hepsi.Take(10).Select(b => $"{b.name}:{b.transform.position.x:F0},{b.transform.position.y:F0},{b.transform.position.z:F0}[{b.Teshis}]")));
         }
         if (t >= sure)
         {
