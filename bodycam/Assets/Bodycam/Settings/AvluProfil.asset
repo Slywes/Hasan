@@ -93,7 +93,7 @@ MonoBehaviour:
     m_Value: 1
   intensity:
     m_OverrideState: 1
-    m_Value: 0.22
+    m_Value: 0.08
   maximumVelocity:
     m_OverrideState: 1
     m_Value: 200
