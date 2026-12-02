@@ -8,14 +8,14 @@ using UnityEngine.InputSystem;
 public class BodycamKontrol : MonoBehaviour
 {
     [Header("Hareket (m/s)")]
-    public float yuruyus = 1.7f, kosu = 4.4f, comelme = 0.9f, yercekimi = 9.81f;
+    public float yuruyus = 2.9f, kosu = 5.2f, comelme = 1.6f, yercekimi = 9.81f;   // taktik yürüyüş ~2,8–3,0, koşu ~5 m/s (Arma/Squad ölçümleri)
     [Header("Bakış")]
     public float hassasiyet = 0.08f, egimSiniri = 75f;
     [Header("Kamera bağlantısı (göğüs)")]
-    public Vector3 gogusKonumu = new Vector3(0.08f, 1.56f, 0.12f);
+    public Vector3 gogusKonumu = new Vector3(0.06f, 1.64f, 0.10f);   // göz hizasına yakın (1,80 m boyda göz ~1,66 m): karakter kısa hissettirmesin
     public float gogusEgimi = 3f;                       // kamera göğüste hafif aşağı bakar
     [Header("Sallantı")]
-    public float adimBoyu = 0.72f, dikeySallanti = 0.028f, yanSallanti = 0.022f, yuvarlanma = 1.6f;
+    public float adimBoyu = 0.85f, dikeySallanti = 0.014f, yanSallanti = 0.011f, yuvarlanma = 0.8f;   // sakin, mide bulandırmayan sallantı
 
     public Transform kamera;
     public float AdimFazi => adimFazi;
@@ -112,7 +112,7 @@ public class BodycamKontrol : MonoBehaviour
             if (Physics.SphereCast(bas, 0.14f, transform.right * Mathf.Sign(yatmaHedef), out var duvar, yatmaMesafe + 0.1f, ~0, QueryTriggerInteraction.Ignore))
                 yatmaHedef *= Mathf.Clamp01((duvar.distance - 0.05f) / yatmaMesafe);
         }
-        Yatma = Mathf.MoveTowards(Yatma, yatmaHedef, dt * 2.4f);
+        Yatma = Yay.Yaklas(Yatma, yatmaHedef, 0.06f, dt);   // eğilme ~0,2 sn, yumuşak başlayıp yumuşak biter
 
         // --- hareket: ivmeli; koşu dayanıklılık harcar ---
         Vector2 g = Vector2.zero; bool kos = false, comel = false;
@@ -125,11 +125,11 @@ public class BodycamKontrol : MonoBehaviour
         }
         Kosuyor = kos;
         Dayaniklilik = Mathf.Clamp01(Dayaniklilik + (kos ? -0.17f : 0.10f) * dt);
-        float hiz = comel ? comelme : (kos ? kosu : (NisanAliyor ? yuruyus * 0.7f : yuruyus));
+        float hiz = comel ? comelme : (kos ? kosu : (NisanAliyor ? yuruyus * 0.62f : yuruyus));
         if (Mathf.Abs(Yatma) > 0.3f) hiz = Mathf.Min(hiz, yuruyus * 0.6f);
         Vector3 yon = (transform.right * g.x + transform.forward * g.y);
         if (yon.sqrMagnitude > 1) yon.Normalize();
-        float ivme = yon.sqrMagnitude > 0.01f ? 7f : 10f;
+        float ivme = yon.sqrMagnitude > 0.01f ? 15f : 20f;   // çevik: ~0,2 sn'de tam hız, ~0,15 sn'de durma
         yatayHizV = Vector3.MoveTowards(yatayHizV, yon * hiz, ivme * dt);
         if (cc.isGrounded) dikeyHiz = -1f; else dikeyHiz -= yercekimi * dt;
         cc.Move((yatayHizV + Vector3.up * dikeyHiz) * dt);
@@ -144,9 +144,9 @@ public class BodycamKontrol : MonoBehaviour
         // gövde dinamiği: hızlanınca geri, yavaşlayınca öne yalpalama; dönüşte içe yatma; merdivende basamak sarsıntısı
         if (ilkKare) { oncekiHiz = yatayHiz; oncekiYaw = transform.eulerAngles.y; oncekiY = transform.position.y; ilkKare = false; }
         float ivme = Mathf.Clamp((yatayHiz - oncekiHiz) / Mathf.Max(dt, 1e-4f), -6f, 6f); oncekiHiz = yatayHiz;
-        egimYayHiz += ((-ivme * 0.9f - egimYay) * 55f - egimYayHiz * 9f) * dt; egimYay += egimYayHiz * dt;
+        Yay.Kritik(ref egimYay, ref egimYayHiz, -ivme * 0.35f, 0.12f, dt);                 // hızlanınca hafif geri, durunca hafif öne
         float yawHiz = Mathf.DeltaAngle(oncekiYaw, transform.eulerAngles.y) / Mathf.Max(dt, 1e-4f); oncekiYaw = transform.eulerAngles.y;
-        donusYatma = Mathf.Lerp(donusYatma, Mathf.Clamp(yawHiz * 0.03f, -5f, 5f), 1f - Mathf.Exp(-dt * 6f));
+        donusYatma = Yay.Yaklas(donusYatma, Mathf.Clamp(yawHiz * 0.012f, -2.5f, 2.5f), 0.1f, dt);
         float dikeyHizK = (transform.position.y - oncekiY) / Mathf.Max(dt, 1e-4f); oncekiY = transform.position.y;
         float merdiven = Mathf.Clamp01(Mathf.Abs(dikeyHizK) * 2.5f);
 
@@ -154,7 +154,7 @@ public class BodycamKontrol : MonoBehaviour
         adimFazi += yatayHiz / adimBoyu * Mathf.PI * dt;
         float hareket = Mathf.Clamp01(yatayHiz / yuruyus); Hareket = hareket;
         float kosuEk = Mathf.Clamp01((yatayHiz - yuruyus) / (kosu - yuruyus));
-        comelOran = Mathf.MoveTowards(comelOran, comel ? 1 : 0, dt * 3f);
+        comelOran = Yay.Yaklas(comelOran, comel ? 1 : 0, 0.07f, dt);   // çömelme/kalkma ~0,25 sn, yumuşak
 
         // nefes ve el titremesi (düşük frekanslı gürültü)
         gurultuT += dt;

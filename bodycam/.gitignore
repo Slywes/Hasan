@@ -17,3 +17,35 @@ Assets/Bodycam/Hazir/_Donusum.meta
 
 # oyun derlemeleri
 Build/
+
+# Fab paketleri (çok büyük; depoya girmez — kaynak: kullanıcının Drive klasörü, açıcı: Araclar/unitypaket_ac.py)
+Assets/Fab/
+Assets/Fab.meta
+Assets/Subway Full Package/
+Assets/Subway Full Package.meta
+Assets/NY_Subway/
+Assets/NY_Subway.meta
+Assets/Construction_Package/
+Assets/Construction_Package.meta
+Assets/vicevoxel/
+Assets/vicevoxel.meta
+Assets/OlegWER/
+Assets/OlegWER.meta
+Assets/Sat Productions/
+Assets/Sat Productions.meta
+Assets/EnvForge/
+Assets/EnvForge.meta
+Assets/Hollywood_Package/
+Assets/Hollywood_Package.meta
+Assets/Knife_FPS_Animations/
+Assets/Knife_FPS_Animations.meta
+Assets/3D Models/
+Assets/3D Models.meta
+Assets/Essential_Footsteps_SFX_SK/
+Assets/Essential_Footsteps_SFX_SK.meta
+Assets/ORPH_Tools/
+Assets/ORPH_Tools.meta
+Assets/WallClock/
+Assets/WallClock.meta
+Assets/Fan*/
+Assets/Fan*.meta
