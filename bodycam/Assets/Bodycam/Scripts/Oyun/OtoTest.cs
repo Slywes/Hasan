@@ -20,14 +20,14 @@ public class OtoTest : MonoBehaviour
         if (a.Length > i + 3) klasor = a[i + 3];
         Directory.CreateDirectory(klasor);
         OyunMenu.MacSuruyor = true;
-        Time.maximumDeltaTime = 0.1f;
+        Time.maximumDeltaTime = 0.2f;   // yazılımsal GPU'da kare başına en çok 0,2 sn oyun zamanı
         Debug.Log($"OTOTEST basladi taraf={OyunMenu.SecilenTaraf} sure={sure}");
     }
 
     void Update()
     {
         if (!aktif) return;
-        t += Time.unscaledDeltaTime;
+        t = Time.timeSinceLevelLoad;     // oyun zamanı (yavaş makinede de aynı akış)
         if (t >= sonrakiCek) { sonrakiCek += aralik; ScreenCapture.CaptureScreenshot(Path.Combine(klasor, $"kare_{kare++:000}.png")); }
         if (t >= sonrakiLog)
         {

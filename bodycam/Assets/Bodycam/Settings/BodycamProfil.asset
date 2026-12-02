@@ -412,13 +412,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5a6b00fcf518bb94a90b408492e07b44, type: 3}
   m_Name: FilmGrain
   m_EditorClassIdentifier: Unity.RenderPipelines.HighDefinition.Runtime::UnityEngine.Rendering.HighDefinition.FilmGrain
-  active: 1
+  active: 0
   type:
     m_OverrideState: 1
     m_Value: 0
   intensity:
     m_OverrideState: 1
-    m_Value: 0.05
+    m_Value: 0
   response:
     m_OverrideState: 1
     m_Value: 0.95
@@ -443,10 +443,10 @@ MonoBehaviour:
     m_Value: 1
   threshold:
     m_OverrideState: 1
-    m_Value: 1.2
+    m_Value: 1.6
   intensity:
     m_OverrideState: 1
-    m_Value: 0.08
+    m_Value: 0.05
   scatter:
     m_OverrideState: 1
     m_Value: 0.65

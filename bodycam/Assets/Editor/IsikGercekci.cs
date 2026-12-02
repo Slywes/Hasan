@@ -10,13 +10,14 @@ using UnityEngine.Rendering.HighDefinition;
 // - sis sütlülüğü ve fenerin hacimsel parlaması azaltılır, renk/kontrast daha doğal
 public static class IsikGercekci
 {
+    public static bool DisMekan;   // gündüz dış mekân haritası: gökyüzü dolgusu tam, pozlama gün ışığına göre
     public static void Uygula(VolumeProfile p)
     {
         T Al<T>() where T : VolumeComponent { if (!p.TryGet<T>(out var c)) c = p.Add<T>(true); c.active = true; return c; }
 
         var il = Al<IndirectLightingController>();
-        il.indirectDiffuseLightingMultiplier.Override(0.18f);   // gece iç mekân: gökyüzü dolgusu yok denecek kadar az
-        il.reflectionLightingMultiplier.Override(0.25f);        // metal silahlar gökyüzünü yansıtıp beyaz parlamasın
+        il.indirectDiffuseLightingMultiplier.Override(DisMekan ? 1f : 0.18f);   // gece iç mekân: gökyüzü dolgusu yok denecek kadar az
+        il.reflectionLightingMultiplier.Override(DisMekan ? 0.8f : 0.25f);        // metal silahlar gökyüzünü yansıtıp beyaz parlamasın
 
         var ao = Al<ScreenSpaceAmbientOcclusion>();
         ao.intensity.Override(1.8f); ao.directLightingStrength.Override(0.35f); ao.radius.Override(1.2f);
@@ -30,7 +31,7 @@ public static class IsikGercekci
         var sh = Al<HDShadowSettings>(); sh.maxShadowDistance.Override(45f);
 
         var fog = Al<Fog>();
-        fog.meanFreePath.Override(70f);                         // eskisi sütlü pus yapıyordu
+        fog.meanFreePath.Override(DisMekan ? 300f : 70f);                         // eskisi sütlü pus yapıyordu
         fog.albedo.Override(new Color(0.75f, 0.75f, 0.75f));
         fog.anisotropy.Override(0.6f);                          // ışık huzmesi yalnız ışığa bakınca görünür
 
@@ -41,7 +42,7 @@ public static class IsikGercekci
         // Bodycam sensörü gibi: en fazla EV ~0.8'e kadar açılır, karanlık yer karanlık kalır, fener ve lambalar öne çıkar.
         if (p.TryGet<Exposure>(out var poz))
         {
-            poz.compensation.Override(0f); poz.limitMin.Override(0.8f); poz.limitMax.Override(14f);
+            poz.compensation.Override(0f); poz.limitMin.Override(DisMekan ? 7f : 0.8f); poz.limitMax.Override(16f);
             poz.meteringMode.Override(MeteringMode.CenterWeighted); poz.fixedExposure.Override(1.0f);
         }
         EditorUtility.SetDirty(p);

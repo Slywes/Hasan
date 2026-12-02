@@ -185,7 +185,7 @@ public static class TakimKur
     }
 
     /// <summary>Takım maçını sahneye kurar (kapılar açılır, NavMesh pişer, 5'e 5 bot, maç yöneticisi).</summary>
-    public static TakimMaci MacKur(GameObject oyuncu, Camera kam, Material alev)
+    public static TakimMaci MacKur(GameObject oyuncu, Camera kam, Material alev, AvluKurucu.Bilgi hb)
     {
         AnimHazirla();
         // kapı kanatları sökülmüş (botlar odalar arası geçebilsin)
@@ -193,22 +193,19 @@ public static class TakimKur
         // NavMesh (oyuncu kapsülü hariç)
         var cc = oyuncu.GetComponent<CharacterController>(); cc.enabled = false;
         var kaynak = new System.Collections.Generic.List<UnityEngine.AI.NavMeshBuildSource>();
-        var sinir = new Bounds(new Vector3(4, 0, 6), new Vector3(60, 20, 60));
+        var sinir = hb.sinir;
         UnityEngine.AI.NavMeshBuilder.CollectSources(sinir, ~0, UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders, 0, new System.Collections.Generic.List<UnityEngine.AI.NavMeshBuildMarkup>(), kaynak);
         var ayar = UnityEngine.AI.NavMesh.GetSettingsByID(0); ayar.agentRadius = 0.32f; ayar.agentHeight = 1.8f; ayar.agentClimb = 0.4f; ayar.agentSlope = 45;
         var veri = UnityEngine.AI.NavMeshBuilder.BuildNavMeshData(ayar, kaynak, sinir, Vector3.zero, Quaternion.identity);
         cc.enabled = true;
         Directory.CreateDirectory("Assets/Bodycam/Navigasyon");
-        string vy = "Assets/Bodycam/Navigasyon/Atolye_NavMesh.asset"; AssetDatabase.DeleteAsset(vy); AssetDatabase.CreateAsset(veri, vy);
+        string vy = "Assets/Bodycam/Navigasyon/Harita_NavMesh.asset"; AssetDatabase.DeleteAsset(vy); AssetDatabase.CreateAsset(veri, vy);
         new GameObject("NavMesh").AddComponent<NavMeshYukle>().veri = veri;
         Debug.Log($"NAVMESH kaynak={kaynak.Count}");
 
         var klipler = KLIPLER.Select(Klip).Where(c => c).ToArray();
         var sesler = new[] { "tufek_seri_0", "tufek_seri_1", "tufek_0" }.Select(n => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Bodycam/Ses/Gercek/{n}.wav")).Where(c => c).ToArray();
-        var dog0 = new[] { new Vector3(-0.6f, 0, 1.2f), new Vector3(0.4f, 0, 1.2f), new Vector3(-0.6f, 0, 2.3f), new Vector3(0.4f, 0, 2.3f), new Vector3(-0.1f, 0, 3.4f) };
-        var dog1 = new[] { new Vector3(8.5f, 0, 18.8f), new Vector3(9.7f, 0, 18.8f), new Vector3(10.9f, 0, 18.8f), new Vector3(9.1f, 0, 17.5f), new Vector3(10.4f, 0, 17.5f) };
-        var rota0 = new[] { new Vector3(-0.1f, 0, 9.4f), new Vector3(2.4f, 0, 10.4f), new Vector3(6f, 0, 11f), new Vector3(10f, 0, 15.5f), new Vector3(10f, 0, 18.5f) };
-        var rota1 = new[] { new Vector3(10f, 0, 15f), new Vector3(6f, 0, 11f), new Vector3(2.4f, 0, 10.4f), new Vector3(-0.1f, 0, 8f), new Vector3(-0.1f, 0, 2f) };
+        var dog0 = hb.dog0; var dog1 = hb.dog1;
         string[] isim0 = { "Kurt", "Doğan", "Kartal", "Bora", "Atmaca" }, isim1 = { "Akrep", "Çakal", "Engerek", "Sırtlan", "Kobra" };
         var kok = new GameObject("Takimlar").transform;
         Asker[] Kur(int t)
@@ -218,7 +215,7 @@ public static class TakimKur
             {
                 string model = t == 0 ? (i % 2 == 0 ? "SWAT" : "KSK") : "FSB";
                 var p = t == 0 ? dog0[i] : dog1[i];
-                var g = Olustur(model, p, t == 0 ? 0 : 180, t, $"{(t == 0 ? "OH" : "SG")}_{i}");
+                var g = Olustur(model, p, t == 0 ? hb.yon0 : hb.yon1, t, $"{(t == 0 ? "OH" : "SG")}_{i}");
                 g.transform.SetParent(kok, true);
                 SilahGizle(g, model);
                 Asker.RagdollKur(g);
@@ -226,7 +223,7 @@ public static class TakimKur
                 var (tf, nb) = Tufek(t == 0 ? "M4A1" : "AKM", t == 0 ? 0.84f : 0.88f); tf.SetParent(g.transform, true); a.silah = tf; a.namluBoyu = nb;
                 var ag = g.AddComponent<UnityEngine.AI.NavMeshAgent>(); ag.radius = 0.32f; ag.height = 1.8f; ag.speed = 2f; ag.angularSpeed = 300; ag.acceleration = 8; ag.stoppingDistance = 0.4f; ag.autoBraking = true;
                 ag.avoidancePriority = 40 + i * 5;
-                var b = g.AddComponent<Bot>(); b.rota = t == 0 ? rota0 : rota1; b.atisSesleri = sesler; b.alevMalzeme = alev;
+                var b = g.AddComponent<Bot>(); b.rota = (t == 0 ? hb.rota0 : hb.rota1)[i % 5]; b.atisSesleri = sesler; b.alevMalzeme = alev;
                 b.tepki = 0.35f + i * 0.08f; b.cesur = i % 2 == 1;
                 dizi[i] = a;
             }

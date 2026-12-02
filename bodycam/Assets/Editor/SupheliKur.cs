@@ -111,7 +111,8 @@ public static class SupheliKur
     /// <summary>Gren/parazit ve parlaklık ayarı (profil varlığında kalıcı).</summary>
     public static void GoruntuAyari()
     {
-        var p = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Bodycam/Settings/BodycamProfil.asset");
+        var sv = Object.FindFirstObjectByType<Volume>();
+        var p = sv && sv.sharedProfile ? sv.sharedProfile : AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Bodycam/Settings/BodycamProfil.asset");
         // gren neredeyse yok (Bodycam'de yalnız çok karanlıkta sensör gürültüsü var)
         if (p.TryGet<FilmGrain>(out var fg)) { fg.intensity.Override(0f); fg.active = false; }   // gren yok (kullanıcı isteği)
         if (p.TryGet<BodycamSikistirma>(out var bs)) { bs.parazit.Override(0.025f); bs.keskinlik.Override(0.2f); bs.bloklanma.Override(0f); bs.renkKaymasi.Override(0f); bs.lens.Override(0.85f); }   // glitch benzeri blok/renk kayması kapalı (kullanıcı isteği)

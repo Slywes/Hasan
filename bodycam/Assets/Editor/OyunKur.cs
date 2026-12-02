@@ -21,7 +21,7 @@ public static class OyunKur
     {
         Physics.simulationMode = SimulationMode.FixedUpdate;
         AssetDatabase.Refresh();
-        AtolyeKurucu.Kur(); HaritaHazir.Kur();
+        var harita = AvluKurucu.Kur();      // v0.5: gündüz fabrika avlusu (atölye: AtolyeKurucu.Kur + HaritaHazir.Kur)
         var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
         var h = HazirSilahKur.Kur(oyuncu);
         var yon = SilahKur.HepsiniKur(oyuncu, h);   // 1 tüfek, 2 tabanca, 3 pompalı, 4 AK, 5 bıçak
@@ -32,7 +32,7 @@ public static class OyunKur
         {
             poz.mode.Override(ExposureMode.Automatic); poz.adaptationMode.Override(AdaptationMode.Progressive);
             poz.adaptationSpeedDarkToLight.Override(1.2f); poz.adaptationSpeedLightToDark.Override(1.8f);
-            poz.compensation.Override(0f); poz.limitMin.Override(0.8f); poz.limitMax.Override(14f);   // karanlık sahneyi aşırı açma (yassı, flaşlı görüntü)
+            poz.compensation.Override(0f); poz.limitMin.Override(IsikGercekci.DisMekan ? 7f : 0.8f); poz.limitMax.Override(16f);   // karanlık sahneyi aşırı açma (yassı, flaşlı görüntü)
             EditorUtility.SetDirty(hacim.sharedProfile); AssetDatabase.SaveAssets();
         }
         EfektKur.Kur();
@@ -43,7 +43,7 @@ public static class OyunKur
         var can = oyuncu.AddComponent<OyuncuCan>();
 
         // takım maçı: 5'e 5 bot (eski şüpheli görevi yerine)
-        var mac = TakimKur.MacKur(oyuncu, kam, h.alevMalzeme);
+        var mac = TakimKur.MacKur(oyuncu, kam, h.alevMalzeme, harita);
         mac.gameObject.AddComponent<OtoTest>();
 
         // ses

@@ -17,21 +17,21 @@ using UnityEngine.Rendering.HighDefinition;
 public static class AtolyeKurucu
 {
     const string KOK = "Assets/Bodycam";
-    static Transform kok, isiklar, esyalar;
-    static Dictionary<string, Material> M = new Dictionary<string, Material>();
+    public static Transform kok, isiklar, esyalar;
+    public static Dictionary<string, Material> M = new Dictionary<string, Material>();
 
     // ---------------- yardımcılar ----------------
-    static GameObject Kutu(string ad, Vector3 min, Vector3 max, Material m, Transform eb = null)
+    public static GameObject Kutu(string ad, Vector3 min, Vector3 max, Material m, Transform eb = null)
     {
         var g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.name = ad;
         g.transform.SetParent(eb ?? kok); g.transform.position = (min + max) / 2; g.transform.localScale = max - min;
         g.GetComponent<Renderer>().sharedMaterial = m; g.isStatic = true; return g;
     }
 
-    struct Bosluk { public float bas, gen, alt, ust; public Bosluk(float b, float g, float a, float u) { bas = b; gen = g; alt = a; ust = u; } }
+    public struct Bosluk { public float bas, gen, alt, ust; public Bosluk(float b, float g, float a, float u) { bas = b; gen = g; alt = a; ust = u; } }
 
     /// <summary>Eksene hizalı duvar: x sabit (ekseni "z") ya da z sabit (ekseni "x"); boşluklar (kapı/pencere) duvar boyunca.</summary>
-    static void Duvar(string ad, char eksen, float sabit, float bas, float son, float y0, float y1, Material m, float kal = 0.2f, params Bosluk[] boslar)
+    public static void Duvar(string ad, char eksen, float sabit, float bas, float son, float y0, float y1, Material m, float kal = 0.2f, params Bosluk[] boslar)
     {
         var parcalar = new List<(float a, float b, float y0, float y1)>();
         var sirali = new List<Bosluk>(boslar); sirali.Sort((p, q) => p.bas.CompareTo(q.bas));
@@ -54,7 +54,7 @@ public static class AtolyeKurucu
         }
     }
 
-    static Light Isik(string ad, LightType tip, Vector3 konum, Vector3 euler, float lumen, float kelvin, float menzil, bool golge = true)
+    public static Light Isik(string ad, LightType tip, Vector3 konum, Vector3 euler, float lumen, float kelvin, float menzil, bool golge = true)
     {
         var g = new GameObject(ad); g.transform.SetParent(isiklar); g.transform.position = konum; g.transform.eulerAngles = euler;
         var l = g.AddComponent<Light>(); l.type = tip; g.AddComponent<HDAdditionalLightData>();
@@ -85,7 +85,7 @@ public static class AtolyeKurucu
         return g;
     }
 
-    static void MalzemeleriHazirla()
+    public static void MalzemeleriHazirla()
     {
         Malzemeler.DokuAyarla(); AssetDatabase.Refresh();
         M["beton"] = Malzemeler.Al("concrete_floor_worn_001", 0.42f);
@@ -254,7 +254,18 @@ public static class AtolyeKurucu
         Isik("Depo_Ampul", LightType.Point, new Vector3(10f, 2.6f, 18f), Vector3.zero, 650, 2700, 8);
 
         // --- oyuncu + hacim ---
-        var oyuncu = new GameObject("Oyuncu"); oyuncu.transform.position = new Vector3(-0.6f, -3.2f, -6.0f);
+        OyuncuKur(new Vector3(-0.6f, -3.2f, -6.0f), 0f, $"{KOK}/Settings/BodycamProfil.asset");
+
+        Directory.CreateDirectory($"{KOK}/Scenes");
+        EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), $"{KOK}/Scenes/Atolye.unity");
+        Debug.Log("TAMAM atölye kuruldu");
+    }
+
+    /// <summary>Oyuncu (göğüs kamerası, fener, kontrol, görüş modeli) ve küresel hacim.</summary>
+    public static GameObject OyuncuKur(Vector3 konum, float yon, string profilYolu)
+    {
+        if (isiklar == null) isiklar = new GameObject("Isiklar").transform;
+        var oyuncu = new GameObject("Oyuncu"); oyuncu.transform.SetPositionAndRotation(konum, Quaternion.Euler(0, yon, 0));
         var cc = oyuncu.AddComponent<CharacterController>(); cc.height = 1.8f; cc.center = new Vector3(0, 0.9f, 0); cc.radius = 0.3f; cc.stepOffset = 0.35f;
         var kamGo = new GameObject("BodycamKamera"); kamGo.transform.SetParent(oyuncu.transform, false); kamGo.tag = "MainCamera";
         var kam = kamGo.AddComponent<Camera>(); kam.fieldOfView = 88f;   // dikey 88° → 16:9 ekranda yatay ~120° (bodycam geniş açı) kam.nearClipPlane = 0.05f;
@@ -267,12 +278,10 @@ public static class AtolyeKurucu
         kamGo.transform.localPosition = kontrol.gogusKonumu; kamGo.transform.localRotation = Quaternion.Euler(kontrol.gogusEgimi, 0, 0);
         oyuncu.AddComponent<BodycamArayuz>();
         GorusModeliKur(oyuncu, kamGo.transform, kontrol);
-        var profil = AssetDatabase.LoadAssetAtPath<VolumeProfile>($"{KOK}/Settings/BodycamProfil.asset");
+        var profil = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilYolu);
         var hacim = new GameObject("BodycamHacim").AddComponent<Volume>(); hacim.isGlobal = true; hacim.sharedProfile = profil;
 
-        Directory.CreateDirectory($"{KOK}/Scenes");
-        EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), $"{KOK}/Scenes/Atolye.unity");
-        Debug.Log("TAMAM atölye kuruldu");
+        return oyuncu;
     }
 
     // ---------------- görüş modeli (eller + tabanca) ----------------
