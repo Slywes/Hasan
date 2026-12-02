@@ -52,7 +52,7 @@ public static class OyunKur
 
         // takım maçı: 5'e 5 bot (eski şüpheli görevi yerine)
         var mac = TakimKur.MacKur(oyuncu, kam, h.alevMalzeme, harita);
-        new GameObject("OtoTest").AddComponent<OtoTest>();
+        var ot = new GameObject("OtoTest"); ot.AddComponent<OtoTest>(); ot.AddComponent<VideoKayit>();
         kam.gameObject.AddComponent<YuzSansur>().kam = kam;   // bütün askerlerin yüzü sansürlü
 
         // ses
@@ -117,6 +117,15 @@ public static class OyunKur
         if (System.IO.Directory.Exists("Logs/ototest")) System.IO.Directory.Delete("Logs/ototest", true);
         System.IO.Directory.CreateDirectory("Logs/ototest");
         PlayerPrefs.SetInt("ototest", 1); PlayerPrefs.SetInt("ototest_taraf", 0); PlayerPrefs.SetFloat("ototest_sure", 45f); PlayerPrefs.Save();
+        EditorApplication.isPlaying = true;
+    }
+
+    /// <summary>Tanıtım videosu: otopilot oyuncu + botlarla maç, kare kare Logs/video (sonra Araclar/video_yap.sh).</summary>
+    public static void VideoTest()
+    {
+        Kur();
+        PlayerPrefs.SetInt("ototest", 1); PlayerPrefs.SetInt("ototest_taraf", 0); PlayerPrefs.SetFloat("ototest_sure", 44f);
+        PlayerPrefs.SetInt("videokayit", 1); PlayerPrefs.Save();
         EditorApplication.isPlaying = true;
     }
 

@@ -54,18 +54,19 @@ public class OyunSes : MonoBehaviour
         return a;
     }
 
-    public void Cal(AudioClip c, float ses = 1f) { if (c) ikiBoyut.PlayOneShot(c, ses); }
+    public void Cal(AudioClip c, float ses = 1f) { if (c) { ikiBoyut.PlayOneShot(c, ses); VideoKayit.Olay("2B", c, ses, 1f, null); } }
     // perdeli çalma: PlayOneShot kaynağın perdesini anlık okur, bu yüzden her atış için havuzdan ayrı kaynak
     AudioSource[] havuz; int havuzI;
     public void CalPerde(AudioClip c, float ses, float perde)
     {
         if (!c) return;
         if (havuz == null) { havuz = new AudioSource[8]; for (int i = 0; i < havuz.Length; i++) { havuz[i] = gameObject.AddComponent<AudioSource>(); havuz[i].spatialBlend = 0; havuz[i].playOnAwake = false; } }
-        var a = havuz[havuzI = (havuzI + 1) % havuz.Length]; a.pitch = perde; a.PlayOneShot(c, ses);
+        var a = havuz[havuzI = (havuzI + 1) % havuz.Length]; a.pitch = perde; a.PlayOneShot(c, ses); VideoKayit.Olay("2B", c, ses, perde, null);
     }
     public void Cal3B(AudioClip c, Vector3 p, float ses = 1f)
     {
         if (!c) return;
+        VideoKayit.Olay("3B", c, ses, 1f, p);
         var go = new GameObject("Ses3B"); go.transform.position = p;
         var a = go.AddComponent<AudioSource>(); a.clip = c; a.spatialBlend = 1; a.volume = ses; a.minDistance = 2f; a.maxDistance = 40f; a.Play();
         Destroy(go, c.length + 0.1f);
