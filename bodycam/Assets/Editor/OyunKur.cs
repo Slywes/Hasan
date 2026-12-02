@@ -63,7 +63,9 @@ public static class OyunKur
         ses.atis = SS("tabanca9mm_0", "tabanca_0"); ses.adimBeton = SS("adim_bot_0", "adim_bot_1", "adim_bot_2", "adim_bot_3", "adim_bot_4", "adim_bot_5");
         ses.adimKaro = SS("adim_yol_0", "adim_yol_1", "adim_yol_2", "adim_yol_3", "adim_yol_4", "adim_yol_5"); ses.adimMerdiven = SS("adim_bot_1", "adim_bot_3", "adim_bot_5");
         ses.uzakAtis = S("uzak_atis_0"); ses.kovan = S("kovan"); ses.sarjor = S("sarjor"); ses.kapi = S("kapi_gicirti"); ses.dusme = S("dusme"); ses.isabet = S("isabet_et");
-        ses.ortam = S("ortam_dongu"); ses.floresan = S("floresan_dongu"); ses.nefes = S("nefes_dongu"); ses.kulak = S("kulak_cinlama"); ses.telsiz = S("telsiz");
+        ses.ortam = S("ortam_dongu");
+        // Fab ses paketleri (varsa): dış mekân atış kuyruğu
+        ses.kuyruk = Enumerable.Range(1, 4).Select(i => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Fab/Ses/Tabanca/Tail_Outside/Pistol_Tail_Outdoor_Normal_{i}.wav")).Where(c => c).ToArray(); ses.floresan = S("floresan_dongu"); ses.nefes = S("nefes_dongu"); ses.kulak = S("kulak_cinlama"); ses.telsiz = S("telsiz");
         ses.bagirPolis = S("bagir_polis"); ses.bagirDur = S("bagir_dur"); ses.bagirKipirdama = S("bagir_kipirdama"); ses.telsizAtes = S("telsiz_ates"); ses.merkezCevap = S("merkez_cevap");
 
         var ar = new GameObject("OyunArayuz").AddComponent<OyunArayuz>(); ar.fener = fener; ar.kam = kam; ar.supheliler = new SupheliYZ[0];

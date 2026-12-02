@@ -8,31 +8,26 @@ import sys, os, tarfile
 ATLA = {'.cs', '.dll', '.asmdef', '.asmref', '.js', '.boo', '.rsp', '.pdb', '.so', '.bundle', '.jslib'}
 
 def ac(paket, kok):
-    ogeler = {}
-    with tarfile.open(paket, 'r:gz') as t:
-        for u in t.getmembers():
-            if not u.isfile(): continue
-            parca = u.name.lstrip('./').split('/')
-            if len(parca) != 2: continue
-            guid, ad = parca
-            ogeler.setdefault(guid, {})[ad] = u
+    import tempfile, shutil, subprocess
+    gecici = tempfile.mkdtemp(prefix='upaket_', dir=os.environ.get('TMPDIR', '/tmp'))
+    try:
+        subprocess.run(['tar', '-xzf', paket, '-C', gecici], check=True)   # tek geçiş (rastgele erişim gz'de çok yavaş)
         yazilan = atlanan = 0
-        for guid, d in ogeler.items():
-            if 'pathname' not in d: continue
-            yol = t.extractfile(d['pathname']).read().decode('utf-8').splitlines()[0].strip()
+        for guid in os.listdir(gecici):
+            d = os.path.join(gecici, guid); pn = os.path.join(d, 'pathname')
+            if not os.path.isfile(pn): continue
+            yol = open(pn, encoding='utf-8').read().splitlines()[0].strip()
             if not yol.startswith('Assets/') or '..' in yol: continue
-            uz = os.path.splitext(yol)[1].lower()
-            if uz in ATLA: atlanan += 1; continue
+            if os.path.splitext(yol)[1].lower() in ATLA: atlanan += 1; continue
             hedef = os.path.join(kok, yol)
-            if 'asset' in d:
-                os.makedirs(os.path.dirname(hedef), exist_ok=True)
-                with open(hedef, 'wb') as f: f.write(t.extractfile(d['asset']).read())
-                yazilan += 1
+            if os.path.isfile(os.path.join(d, 'asset')):
+                os.makedirs(os.path.dirname(hedef), exist_ok=True); shutil.move(os.path.join(d, 'asset'), hedef); yazilan += 1
             else:
                 os.makedirs(hedef, exist_ok=True)
-            if 'asset.meta' in d:
-                with open(hedef + '.meta', 'wb') as f: f.write(t.extractfile(d['asset.meta']).read())
-    print(f"TAMAM {os.path.basename(paket)}: {yazilan} dosya, {atlanan} betik atlandı")
+            if os.path.isfile(os.path.join(d, 'asset.meta')): shutil.move(os.path.join(d, 'asset.meta'), hedef + '.meta')
+        print(f"TAMAM {os.path.basename(paket)}: {yazilan} dosya, {atlanan} betik atlandı")
+    finally:
+        shutil.rmtree(gecici, ignore_errors=True)
 
 if __name__ == '__main__':
     ac(sys.argv[1], sys.argv[2])

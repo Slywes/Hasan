@@ -179,7 +179,11 @@ public static class SilahKur
     public static SilahYonetici HepsiniKur(GameObject oyuncu, HazirSilah tabanca)
     {
         var liste = new List<HazirSilah> { Kur(oyuncu, TUFEK), tabanca, Kur(oyuncu, POMPALI), Kur(oyuncu, AK), BicakKur(oyuncu) };
-        tabanca.atisSesleri = new[] { "tabanca9mm_0", "tabanca_0" }.Select(s => AssetDatabase.LoadAssetAtPath<AudioClip>($"{SES}/{s}.wav")).Where(c => c).ToArray();
+        tabanca.atisSesleri = new[] { "02_Pistol_Type2", "05_Pistol_Type5", "12_Pistol_Type12", "14_Pistol_Type14", "16_Pistol_Type16" }
+            .Select(s => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Fab/Ses/Tabanca/Fire/{s}_Fire.wav")).Where(c => c).ToArray();
+        if (tabanca.atisSesleri.Length == 0)   // Fab paketi yoksa eski kayıtlar
+            tabanca.atisSesleri = new[] { "tabanca9mm_0", "tabanca_0" }.Select(s => AssetDatabase.LoadAssetAtPath<AudioClip>($"{SES}/{s}.wav")).Where(c => c).ToArray();
+        var tSarjor = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Fab/Ses/Tabanca/Reload/Type_1/Pistol_Reload_Type_1_Insert_Mag.wav"); if (tSarjor) tabanca.sarjorSesi = tSarjor;
         tabanca.ad = "Tabanca";
         var y = oyuncu.AddComponent<SilahYonetici>(); y.silahlar = liste.Where(x => x).ToArray(); y.aktif = 0;
         foreach (var s in y.silahlar) Katman(s.gameObject);

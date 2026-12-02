@@ -16,6 +16,7 @@ public class OyunSes : MonoBehaviour
     public HazirSilah[] silahlar;
     public AudioClip bicakSavur, bicakSaplama;
     public AudioClip bosTik, fisek;
+    public AudioClip[] kuyruk;      // atışın dış mekân yankı kuyruğu (ayrı katman: mekâna göre gürlük)
 
     AudioSource ikiBoyut, nefesKaynak;
     float oncekiFaz; float nefesHedef; float telsizSure = 18f;
@@ -57,7 +58,10 @@ public class OyunSes : MonoBehaviour
     {
         if (o == "ates")
         {
-            Cal(Rastgele(s.atisSesleri != null && s.atisSesleri.Length > 0 ? s.atisSesleri : atis), 1f); SilahSesiYay(transform.position);
+            var a = Rastgele(s.atisSesleri != null && s.atisSesleri.Length > 0 ? s.atisSesleri : atis);
+            ikiBoyut.pitch = UnityEngine.Random.Range(0.96f, 1.04f); Cal(a, 1f); ikiBoyut.pitch = 1f;   // her atış biraz farklı
+            if (kuyruk != null && kuyruk.Length > 0) Cal(Rastgele(kuyruk), 0.45f);
+            SilahSesiYay(transform.position);
             sonKovan = s.kovanSesi ? s.kovanSesi : kovan;
             Invoke(nameof(KovanCal), UnityEngine.Random.Range(0.45f, 0.6f));
             nefesHedef = 1f;
