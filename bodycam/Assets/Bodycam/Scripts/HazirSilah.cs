@@ -19,6 +19,9 @@ public class HazirSilah : MonoBehaviour
     public Vector3 pivot;                       // dönüşlerin merkezi: silahın kabzası (üst nesne uzayında)
     public Vector3 temelKonum; public Quaternion temelDonus = Quaternion.identity;
     public bool elle;
+    Quaternion sonDon = Quaternion.identity;
+    /// <summary>Namlunun dünya yönü (serbest nişan, tepme ve duruş dahil).</summary>
+    public Vector3 NamluYonu { get { var kam = transform.parent; return kam ? kam.rotation * (sonDon * Quaternion.Inverse(temelDonus) * Vector3.forward) : transform.forward; } }
     [Range(0, 1)] public float nisan = 0.3f;    // 0: alçak tutuş (namlu aşağı, sağ alt), 1: nişan (kollar uzanır, silah ortaya)
     float nisanYumusak = 0.3f;
     Quaternion oncekiKam; bool kamIlk = true;
@@ -169,11 +172,20 @@ public class HazirSilah : MonoBehaviour
         Vector3 bob = new Vector3(Mathf.Cos(faz * 0.5f) * 0.016f, -Mathf.Abs(Mathf.Sin(faz)) * 0.014f + 0.006f, 0) * bobG;
         Vector3 bobAci = new Vector3(Mathf.Abs(Mathf.Sin(faz)) * 1.6f, Mathf.Cos(faz * 0.5f) * 1.2f, Mathf.Cos(faz * 0.5f) * 2.4f) * bobG;
         // alçak tutuş ↔ nişan
-        Vector3 durusKonum = Vector3.Lerp(new Vector3(0.02f, -0.035f, -0.02f), new Vector3(-0.022f, -0.022f, 0.085f), n);
-        Vector3 durusAci = Vector3.Lerp(new Vector3(16f, -8f, -6f), new Vector3(-2.5f, 0f, 0f), n);
+        Vector3 durusKonum = Vector3.Lerp(new Vector3(0.035f, -0.075f, -0.01f), new Vector3(-0.022f, -0.01f, 0.085f), n);
+        Vector3 durusAci = Vector3.Lerp(new Vector3(24f, -10f, -9f), new Vector3(-2.5f, 0f, 0f), n);
         Vector3 ataletKonum = new Vector3(atalet.y * 0.0016f, -atalet.x * 0.0012f, 0);
-        var don = temelDonus * Quaternion.Euler(durusAci + bobAci + atalet + tepmeAci + new Vector3(salinim.y * 200f, -salinim.x * 250f, 0));
-        transform.localRotation = don;
+        // serbest nişan (silah ekranda dolaşır) + serbest bakışın tersi (baş dönerken silah gövdeyle kalır) + yorgunluk sallantısı
+        Quaternion ek = Quaternion.identity;
+        if (govdeKontrol)
+        {
+            var nk = govdeKontrol.NisanKayma; var bk = govdeKontrol.BasKayma;
+            float yorgun = 1f - govdeKontrol.Dayaniklilik, tz = Time.time;
+            var sallanti = new Vector3((Mathf.PerlinNoise(tz * 0.7f, 3.1f) - 0.5f), (Mathf.PerlinNoise(5.3f, tz * 0.6f) - 0.5f), 0) * (0.6f + yorgun * 4f);
+            ek = Quaternion.Euler(0, -bk.x, 0) * Quaternion.Euler(-bk.y, 0, 0) * Quaternion.Euler(-nk.y + sallanti.y, nk.x + sallanti.x, 0);
+        }
+        var don = ek * temelDonus * Quaternion.Euler(durusAci + bobAci + atalet + tepmeAci + new Vector3(salinim.y * 200f, -salinim.x * 250f, 0));
+        transform.localRotation = don; sonDon = don;
         // dönüşler kabza etrafında: kabzanın yeri yalnız öteleme ile değişir
         transform.localPosition = temelKonum + durusKonum + bob + ataletKonum + salinim * 0.5f + new Vector3(0, tepme.y, tepme.z) + temelDonus * pivot - don * pivot;
     }
@@ -208,7 +220,8 @@ public class HazirSilah : MonoBehaviour
             if (Application.isPlaying) Destroy(kv, 8f);
         }
         var c = Camera.main.transform;
-        if (Physics.Raycast(c.position, c.forward, out var hit, 200f))
+        var atisYon = Application.isPlaying ? NamluYonu : c.forward;
+        if (Physics.Raycast(c.position, atisYon, out var hit, 200f, ~0, QueryTriggerInteraction.Ignore))
         {
             var iz = GameObject.CreatePrimitive(PrimitiveType.Quad); Yok(iz.GetComponent<Collider>());
             iz.transform.position = hit.point + hit.normal * 0.002f; iz.transform.rotation = Quaternion.LookRotation(-hit.normal);

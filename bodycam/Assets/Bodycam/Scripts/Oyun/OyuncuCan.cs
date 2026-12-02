@@ -23,7 +23,7 @@ public class OyuncuCan : MonoBehaviour
         if (olu) return;
         can -= miktar; kirmizi = 1f;
         var k = GetComponent<BodycamKontrol>(); if (k) k.Sars(7f);
-        if (OyunSes.Ornek) OyunSes.Ornek.Cal(OyunSes.Ornek.isabet, 1f);
+        if (OyunSes.Ornek) { OyunSes.Ornek.Cal(OyunSes.Ornek.isabet, 1f); OyunSes.Ornek.Cal(OyunSes.Ornek.kulak, 0.5f); }
         if (can <= 0) Ol();
     }
 

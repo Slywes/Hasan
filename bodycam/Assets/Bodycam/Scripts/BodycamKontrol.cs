@@ -38,30 +38,86 @@ public class BodycamKontrol : MonoBehaviour
         sarsintiHiz += new Vector3(Random.Range(-1f, 1f), Random.Range(0.4f, 1f), Random.Range(-1f, 1f)) * guc;
     }
 
+    // ---- oyun kontrolü (Bodycam tarzı): serbest nişan, eğilme, serbest bakış, ivmeli hareket, dayanıklılık ----
+    public static bool Duraklatildi;
+    [Header("Oyun")]
+    public float fareCarpani = 1f;                      // menüden ayarlanır (PlayerPrefs "fare")
+    public float nisanAlaniYatay = 6f, nisanAlaniDikey = 4f, yatmaMesafe = 0.30f, yatmaAci = 13f;
+    public Vector2 NisanKayma { get; private set; }     // silahın ekranda serbest dolaşma açısı (derece)
+    public Vector2 BasKayma { get; private set; }       // serbest bakış (Alt): baş gövdeden bağımsız
+    public float Yatma { get; private set; }            // -1 sol, +1 sağ
+    public float Dayaniklilik { get; private set; } = 1f;
+    public bool NisanAliyor { get; private set; }
+    public bool YurumeAktif = true;
+    Vector3 yatayHizV; Vector2 fareYumusak; float yatmaHedef; bool fareUyarisi;
+
+    void Start() { fareCarpani = PlayerPrefs.GetFloat("fare", 1f); }
+
     void Update()
     {
         var k = Keyboard.current; var m = Mouse.current;
         float dt = Time.deltaTime;
-        // bakış
-        if (m != null)
+        if (m == null && !fareUyarisi) { fareUyarisi = true; Debug.LogWarning("GIRDI fare bulunamadı (Mouse.current boş)"); }
+        if (Duraklatildi) { KameraGuncelle(dt, new Vector3(cc.velocity.x, 0, cc.velocity.z).magnitude, false); return; }
+        if (m != null && m.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
+        NisanAliyor = m != null && m.rightButton.isPressed;
+
+        // --- fare: önce serbest nişan alanı, taşan kısım gövdeyi/eğimi döndürür; Alt basılıyken yalnız baş döner ---
+        Vector2 ham = Vector2.zero;
+        if (m != null) ham = m.delta.ReadValue();
+        else if (Pointer.current != null) ham = Pointer.current.delta.ReadValue();
+        fareYumusak = Vector2.Lerp(fareYumusak, ham, 1f - Mathf.Exp(-dt * 40f));
+        Vector2 d = fareYumusak * 0.09f * fareCarpani;
+        bool serbestBakis = k != null && (k.leftAltKey.isPressed || k.rightAltKey.isPressed);
+        float donusOnce = transform.eulerAngles.y;
+        if (serbestBakis)
         {
-            Vector2 d = m.delta.ReadValue() * hassasiyet;
-            transform.Rotate(0, d.x, 0);
-            egim = Mathf.Clamp(egim - d.y, -egimSiniri, egimSiniri);
+            BasKayma = new Vector2(Mathf.Clamp(BasKayma.x + d.x, -75f, 75f), Mathf.Clamp(BasKayma.y - d.y, -45f, 45f));
         }
-        // hareket
+        else
+        {
+            BasKayma = Vector2.Lerp(BasKayma, Vector2.zero, 1f - Mathf.Exp(-dt * 8f));
+            float alanX = NisanAliyor ? nisanAlaniYatay * 0.25f : nisanAlaniYatay, alanY = NisanAliyor ? nisanAlaniDikey * 0.25f : nisanAlaniDikey;
+            var n = NisanKayma + new Vector2(d.x, -d.y);
+            float tasX = n.x - Mathf.Clamp(n.x, -alanX, alanX), tasY = n.y - Mathf.Clamp(n.y, -alanY, alanY);
+            n = new Vector2(Mathf.Clamp(n.x, -alanX, alanX), Mathf.Clamp(n.y, -alanY, alanY));
+            // nişan alanı kendiliğinden yavaşça merkeze döner (gövde silahı takip eder)
+            var merkez = Vector2.Lerp(n, Vector2.zero, 1f - Mathf.Exp(-dt * 1.5f)); var fark = n - merkez;
+            NisanKayma = merkez;
+            transform.Rotate(0, tasX + fark.x, 0);
+            egim = Mathf.Clamp(egim + tasY + fark.y, -egimSiniri, egimSiniri);
+        }
+        Shader.SetGlobalFloat("_BodycamDonusHiz", Mathf.DeltaAngle(donusOnce, transform.eulerAngles.y) / Mathf.Max(dt, 1e-4f));
+
+        // --- eğilme (Q/E): kademeli, duvara girmez ---
+        yatmaHedef = 0;
+        if (k != null) { if (k.qKey.isPressed) yatmaHedef -= 1; if (k.eKey.isPressed) yatmaHedef += 1; }
+        if (yatmaHedef != 0)
+        {
+            var bas = transform.position + Vector3.up * 1.45f;
+            if (Physics.SphereCast(bas, 0.14f, transform.right * Mathf.Sign(yatmaHedef), out var duvar, yatmaMesafe + 0.1f, ~0, QueryTriggerInteraction.Ignore))
+                yatmaHedef *= Mathf.Clamp01((duvar.distance - 0.05f) / yatmaMesafe);
+        }
+        Yatma = Mathf.MoveTowards(Yatma, yatmaHedef, dt * 2.4f);
+
+        // --- hareket: ivmeli; koşu dayanıklılık harcar ---
         Vector2 g = Vector2.zero; bool kos = false, comel = false;
-        if (k != null)
+        if (k != null && YurumeAktif)
         {
             g.x = (k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0);
             g.y = (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0);
-            kos = k.leftShiftKey.isPressed && g.y > 0; comel = k.leftCtrlKey.isPressed || k.cKey.isPressed;
+            comel = k.leftCtrlKey.isPressed || k.cKey.isPressed;
+            kos = k.leftShiftKey.isPressed && g.y > 0 && !comel && !NisanAliyor && Dayaniklilik > 0.08f;
         }
-        float hiz = comel ? comelme : (kos ? kosu : yuruyus);
+        Dayaniklilik = Mathf.Clamp01(Dayaniklilik + (kos ? -0.17f : 0.10f) * dt);
+        float hiz = comel ? comelme : (kos ? kosu : (NisanAliyor ? yuruyus * 0.7f : yuruyus));
+        if (Mathf.Abs(Yatma) > 0.3f) hiz = Mathf.Min(hiz, yuruyus * 0.6f);
         Vector3 yon = (transform.right * g.x + transform.forward * g.y);
         if (yon.sqrMagnitude > 1) yon.Normalize();
+        float ivme = yon.sqrMagnitude > 0.01f ? 7f : 10f;
+        yatayHizV = Vector3.MoveTowards(yatayHizV, yon * hiz, ivme * dt);
         if (cc.isGrounded) dikeyHiz = -1f; else dikeyHiz -= yercekimi * dt;
-        cc.Move((yon * hiz + Vector3.up * dikeyHiz) * dt);
+        cc.Move((yatayHizV + Vector3.up * dikeyHiz) * dt);
         KameraGuncelle(dt, new Vector3(cc.velocity.x, 0, cc.velocity.z).magnitude, comel);
     }
 
@@ -98,11 +154,13 @@ public class BodycamKontrol : MonoBehaviour
         Vector3 bob = new Vector3(c * yanSallanti, -Mathf.Abs(s) * dikeySallanti * 2f + dikeySallanti, 0) * (hareket + kosuEk * 1.4f);
         bob *= 1f + merdiven * 0.7f;
         float basamak = -Mathf.Pow(Mathf.Abs(s), 10f) * 0.018f * merdiven;                 // ayak basamağa vurunca kısa sarsıntı
-        Vector3 konum = gogusKonumu + bob + new Vector3(0, nefes - comelOran * 0.45f + basamak, 0) + sarsinti * 0.02f;
+        nefes *= 1f + (1f - Dayaniklilik) * 2.5f; nx *= 1f + (1f - Dayaniklilik) * 1.8f; ny *= 1f + (1f - Dayaniklilik) * 1.8f;
+        Vector3 yatmaKonum = new Vector3(Yatma * yatmaMesafe, -Mathf.Abs(Yatma) * 0.05f, 0);
+        Vector3 konum = gogusKonumu + bob + yatmaKonum + new Vector3(0, nefes - comelOran * 0.45f + basamak, 0) + sarsinti * 0.02f;
         kamera.localPosition = konum;
         float roll = c * yuvarlanma * (hareket + kosuEk * 1.8f) + nx * 1.2f + sarsinti.x * 6f - donusYatma;
         float pitch = egim + gogusEgimi + Mathf.Abs(s) * 0.8f * hareket + ny * 1.0f - sarsinti.y * 8f + egimYay + basamak * 60f;
         float yaw = nx * 0.8f + sarsinti.z * 4f + bakisYaw;
-        kamera.localRotation = Quaternion.Euler(pitch, yaw, roll);
+        kamera.localRotation = Quaternion.Euler(pitch + BasKayma.y, yaw + BasKayma.x, roll - Yatma * yatmaAci);
     }
 }

@@ -9,13 +9,13 @@ public class OyunSes : MonoBehaviour
     public static event Action<Vector3> SilahSesi;
 
     public AudioClip[] atis, adimBeton, adimKaro, adimMerdiven;
-    public AudioClip uzakAtis, kovan, sarjor, kapi, dusme, isabet, ortam, floresan, nefes;
+    public AudioClip uzakAtis, kovan, sarjor, kapi, dusme, isabet, ortam, floresan, nefes, kulak, telsiz;
     public AudioClip bagirPolis, bagirDur, bagirKipirdama, telsizAtes, merkezCevap;
     public BodycamKontrol kontrol;
     public HazirSilah silah;
 
     AudioSource ikiBoyut, nefesKaynak;
-    float oncekiFaz; float nefesHedef;
+    float oncekiFaz; float nefesHedef; float telsizSure = 18f;
 
     void Awake() { Ornek = this; }
 
@@ -76,6 +76,8 @@ public class OyunSes : MonoBehaviour
             }
             oncekiFaz = faz;
         }
+        telsizSure -= Time.deltaTime;
+        if (telsizSure <= 0 && !BodycamKontrol.Duraklatildi) { telsizSure = UnityEngine.Random.Range(25f, 45f); Cal(telsiz, 0.35f); }   // omuz telsizinden uzak anonslar
         if (nefesKaynak) { nefesHedef = Mathf.MoveTowards(nefesHedef, 0, Time.deltaTime / 9f); nefesKaynak.volume = Mathf.Lerp(nefesKaynak.volume, nefesHedef * 0.35f, Time.deltaTime * 2f); }
     }
 }

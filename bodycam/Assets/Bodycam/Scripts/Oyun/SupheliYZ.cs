@@ -86,6 +86,7 @@ public class SupheliYZ : MonoBehaviour
     void Update()
     {
         float dt = Time.deltaTime;
+        if (OyunMenu.Acik) return;
         alevSure -= dt; if (alevSure <= 0 && namlu) { namlu.enabled = false; alev.SetActive(false); }
         if (kacti) return;
         if (s.vuruldu) { if (d != D.Bitti) { d = D.Bitti; if (OyunSes.Ornek) OyunSes.Ornek.Cal3B(OyunSes.Ornek.dusme, transform.position, 1f); } s.Adim(dt); return; }

@@ -15,7 +15,7 @@ public class OyunArayuz : MonoBehaviour
 
     void Start()
     {
-        Mesaj("GÖREV: Atölyeyi kontrol et, silahlı şüpheliyi etkisiz hale getir.\n\nWASD yürü · Shift koş · Ctrl çömel · Fare bak\nSol tık ateş · Sağ tık nişan · R şarjör · F fener · Esc çıkış", 9f);
+        // görev mesajı ana menüdeki OYNA ile gelir (OyunMenu)
     }
 
     public void Mesaj(string m, float sure) { mesaj = m; mesajSure = sure; }
@@ -26,7 +26,6 @@ public class OyunArayuz : MonoBehaviour
         if (k != null)
         {
             if (k.fKey.wasPressedThisFrame && fener) fener.enabled = !fener.enabled;
-            if (k.escapeKey.wasPressedThisFrame) Application.Quit();
         }
         mesajSure -= Time.deltaTime;
         if (!bitti && supheliler != null && supheliler.Length > 0)

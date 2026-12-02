@@ -13,6 +13,7 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
     public ClampedFloatParameter keskinlik = new ClampedFloatParameter(0.55f, 0f, 2f);
     public ClampedFloatParameter parazit = new ClampedFloatParameter(0.35f, 0f, 1f);
     public ClampedFloatParameter renkKaymasi = new ClampedFloatParameter(0.5f, 0f, 1f);
+    public ClampedFloatParameter lens = new ClampedFloatParameter(0.8f, 0f, 2f);       // balıkgözü bükülmesi
     Material mat;
 
     public bool IsActive() => mat != null && yogunluk.value > 0f;
@@ -29,7 +30,7 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
     {
         if (mat == null) return;
         mat.SetFloat("_Yogunluk", yogunluk.value); mat.SetFloat("_Blok", bloklanma.value);
-        mat.SetFloat("_Keskin", keskinlik.value); mat.SetFloat("_Parazit", parazit.value); mat.SetFloat("_Renk", renkKaymasi.value);
+        mat.SetFloat("_Keskin", keskinlik.value); mat.SetFloat("_Parazit", parazit.value); mat.SetFloat("_Renk", renkKaymasi.value); mat.SetFloat("_BodycamLens", lens.value);
         mat.SetTexture("_MainTex", source);
         HDUtils.DrawFullScreen(cmd, mat, destination, shaderPassId: 0);
     }

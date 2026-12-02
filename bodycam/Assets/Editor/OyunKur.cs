@@ -12,9 +12,9 @@ using UnityEngine.Rendering.HighDefinition;
 public static class OyunKur
 {
     const string SAHNE = "Assets/Bodycam/Scenes/Oyun.unity";
-    const string SES = "Assets/Bodycam/Ses/Oyun";
+    const string SES = "Assets/Bodycam/Ses/Oyun", GERCEK = "Assets/Bodycam/Ses/Gercek";
 
-    static AudioClip S(string ad) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{SES}/{ad}.wav");
+    static AudioClip S(string ad) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{GERCEK}/{ad}.wav") ?? AssetDatabase.LoadAssetAtPath<AudioClip>($"{SES}/{ad}.wav");
     static AudioClip[] SS(params string[] adlar) => adlar.Select(S).Where(c => c).ToArray();
 
     public static void Kur()
@@ -57,12 +57,15 @@ public static class OyunKur
         // ses
         var ses = oyuncu.AddComponent<OyunSes>();
         ses.kontrol = oyuncu.GetComponent<BodycamKontrol>(); ses.silah = h;
-        ses.atis = SS("atis_0", "atis_1", "atis_2"); ses.adimBeton = SS("adim_beton_0", "adim_beton_1"); ses.adimKaro = SS("adim_karo_0", "adim_karo_1"); ses.adimMerdiven = SS("adim_merdiven_0", "adim_merdiven_1");
-        ses.uzakAtis = S("uzak_atis"); ses.kovan = S("kovan"); ses.sarjor = S("sarjor_tam"); ses.kapi = S("kapi"); ses.dusme = S("dusme"); ses.isabet = S("isabet");
-        ses.ortam = S("ortam_dongu"); ses.floresan = S("floresan_dongu"); ses.nefes = S("nefes_hizli");
+        // gerçek kayıtlar (Freesound CC0) — bkz. Ses/Gercek/KAYNAKLAR.md
+        ses.atis = SS("tabanca9mm_0", "tabanca_0"); ses.adimBeton = SS("adim_bot_0", "adim_bot_1", "adim_bot_2", "adim_bot_3", "adim_bot_4", "adim_bot_5");
+        ses.adimKaro = SS("adim_yol_0", "adim_yol_1", "adim_yol_2", "adim_yol_3", "adim_yol_4", "adim_yol_5"); ses.adimMerdiven = SS("adim_bot_1", "adim_bot_3", "adim_bot_5");
+        ses.uzakAtis = S("uzak_atis_0"); ses.kovan = S("kovan"); ses.sarjor = S("sarjor"); ses.kapi = S("kapi_gicirti"); ses.dusme = S("dusme"); ses.isabet = S("isabet_et");
+        ses.ortam = S("ortam_dongu"); ses.floresan = S("floresan_dongu"); ses.nefes = S("nefes_dongu"); ses.kulak = S("kulak_cinlama"); ses.telsiz = S("telsiz");
         ses.bagirPolis = S("bagir_polis"); ses.bagirDur = S("bagir_dur"); ses.bagirKipirdama = S("bagir_kipirdama"); ses.telsizAtes = S("telsiz_ates"); ses.merkezCevap = S("merkez_cevap");
 
         var ar = new GameObject("OyunArayuz").AddComponent<OyunArayuz>(); ar.fener = fener; ar.kam = kam; ar.supheliler = new[] { yz1, yz2 };
+        var menu = new GameObject("OyunMenu").AddComponent<OyunMenu>(); menu.silah = h;
 
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), SAHNE);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(SAHNE, true) };
@@ -71,7 +74,7 @@ public static class OyunKur
 
     static void Ayarlar(BuildTarget hedef)
     {
-        PlayerSettings.companyName = "Hasan"; PlayerSettings.productName = "Bodycam Atolye";
+        PlayerSettings.companyName = "Hasan"; PlayerSettings.productName = "Saha Kaydi"; PlayerSettings.bundleVersion = "0.2";
         PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.hasan.bodycamatolye");
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
@@ -97,6 +100,7 @@ public static class OyunKur
         Kur();
         Ayarlar(hedef);
         Directory.CreateDirectory(Path.GetDirectoryName(yol));
+        EditorUserBuildSettings.overrideMaxTextureSize = 1024;   // indirme boyutu: 2K dokular derlemede 1K (sohbet sınırı 500 MB)
         var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { SAHNE }, locationPathName = yol, target = hedef, options = BuildOptions.None });
         var s = r.summary;
         Debug.Log($"DERLEME {s.result} boyut={s.totalSize / 1048576} MB sure={s.totalTime} hata={s.totalErrors} uyari={s.totalWarnings}");
@@ -106,6 +110,67 @@ public static class OyunKur
 
     public static void DerleMac() => Derle(BuildTarget.StandaloneOSX, Path.GetFullPath("Build/Mac/BodycamAtolye.app"));
     public static void DerleWindows() => Derle(BuildTarget.StandaloneWindows64, Path.GetFullPath("Build/Windows/BodycamAtolye.exe"));
+
+    /// <summary>Lens karşılaştırması: aynı karelerde eski (lens 0) ve yeni balıkgözü.</summary>
+    public static void LensTest()
+    {
+        ShaderUtil.allowAsyncCompilation = false;
+        Kur();
+        var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
+        var p = Object.FindFirstObjectByType<Volume>().sharedProfile;
+        p.TryGet<Exposure>(out var poz); poz.adaptationMode.Override(AdaptationMode.Fixed);
+        p.TryGet<BodycamSikistirma>(out var bs);
+        var h = oyuncu.GetComponentInChildren<HazirSilah>();
+        (Vector3 k, float y, float e, string ad)[] yer = { (new Vector3(-0.2f, 0f, 0.6f), 2, 3, "koridor"), (new Vector3(2.0f, 0f, 10f), 75, 5, "atolye"), (new Vector3(-0.6f, -3.2f, -6.0f), 4, -10, "merdiven") };
+        foreach (var (k, y, e, ad) in yer)
+            foreach (var l in new[] { 0f, 0.85f })
+            {
+                bs.lens.Override(l);
+                h.anim.GetClip(HazirSilah.Klip(h.anim, "FPS_Pistol_Idle")).SampleAnimation(h.gameObject, 0.2f); h.Uygula();
+                foreach (var smr in h.GetComponentsInChildren<SkinnedMeshRenderer>()) smr.forceMatrixRecalculationPerRender = true;
+                HaritaHazir.Cek(oyuncu, kam, k, y, e, $"lens_{ad}_{(l > 0 ? "yeni" : "duz")}");
+            }
+        foreach (var r in h.GetComponentsInChildren<Renderer>(true)) Debug.Log($"VM {r.name} en={r.enabled} aktif={r.gameObject.activeInHierarchy} sinir={r.bounds.center} boy={r.bounds.size} mat={r.sharedMaterial?.name}");
+        Debug.Log($"VM kok={h.transform.localPosition} don={h.transform.localEulerAngles} temel={h.temelKonum} pivot={h.pivot}");
+        foreach (var n in new[] { 0f, 1f })
+        {
+            h.nisan = n; var f = typeof(HazirSilah).GetField("nisanYumusak", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance); f.SetValue(h, n);
+            h.anim.GetClip(HazirSilah.Klip(h.anim, "FPS_Pistol_Idle")).SampleAnimation(h.gameObject, 0.2f); h.Uygula();
+            HaritaHazir.Cek(oyuncu, kam, new Vector3(2.0f, 0f, 10f), 75, 5, $"vm_test_{n}");
+        }
+        bs.lens.Override(0.85f);
+        Debug.Log("TAMAM lens test");
+    }
+
+    /// <summary>Menü görselleri: oyun görüntüsü + arayüz (siyah/beyaz zeminde çizilip birleştirilir).</summary>
+    public static void MenuGorsel()
+    {
+        ShaderUtil.allowAsyncCompilation = false;
+        Kur();
+        var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
+        var p = Object.FindFirstObjectByType<Volume>().sharedProfile; p.TryGet<Exposure>(out var poz); poz.adaptationMode.Override(AdaptationMode.Fixed);
+        var menu = Object.FindFirstObjectByType<OyunMenu>();
+        var bf = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        typeof(OyunMenu).GetMethod("Start", bf).Invoke(menu, null);
+        var tuval = menu.GetComponentInChildren<Canvas>();
+        var uiKam = new GameObject("UIKam").AddComponent<Camera>(); var hd = uiKam.gameObject.AddComponent<HDAdditionalCameraData>();
+        hd.clearColorMode = HDAdditionalCameraData.ClearColorMode.Color; hd.customRenderingSettings = true;
+        hd.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)FrameSettingsField.Postprocess] = true; hd.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.Postprocess, false);
+        hd.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)FrameSettingsField.ExposureControl] = true; hd.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.ExposureControl, false);
+        uiKam.gameObject.AddComponent<Volume>(); hd.volumeLayerMask = 0;
+        hd.fullscreenPassthrough = true;   // HDRP ışık/son işlem yok: yalnız arayüz
+        uiKam.cullingMask = 1 << 5; uiKam.transform.position = new Vector3(0, -50, 0);
+        foreach (var t in tuval.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 5;
+        tuval.renderMode = RenderMode.ScreenSpaceCamera; tuval.worldCamera = uiKam; tuval.planeDistance = 1;
+        kam.cullingMask &= ~(1 << 5);
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(2.0f, 0f, 10f), 70, 4, "menu_arka");
+        void UI(string ad, Color zemin) { hd.backgroundColorHDR = zemin; Canvas.ForceUpdateCanvases(); HaritaHazir.CekRT(uiKam, Path.GetFullPath($"Logs/{ad}.png"), 1280, 720, 2); }
+        UI("menu_ui_siyah", Color.black); UI("menu_ui_beyaz", Color.white);
+        var ayar = typeof(OyunMenu).GetField("ayarPanel", bf).GetValue(menu) as GameObject;
+        typeof(OyunMenu).GetMethod("Goster", bf).Invoke(menu, new object[] { ayar }); Time.timeScale = 1;
+        UI("menu_ayar_siyah", Color.black); UI("menu_ayar_beyaz", Color.white);
+        Debug.Log("TAMAM menü görsel");
+    }
 
     /// <summary>Derlemeden önce sahneyi editörde oynatma kipinde birkaç kare çalıştırıp hata var mı bakar.</summary>
     public static void SahneTest()

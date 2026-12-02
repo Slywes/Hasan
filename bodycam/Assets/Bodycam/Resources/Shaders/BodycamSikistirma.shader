@@ -54,7 +54,29 @@ Shader "Hidden/Bodycam/Sikistirma"
         return c * icerde + renk * halka * (0.03 + 0.28 * saturate(l * 1.5)) * icerde;
     }
 
-    float3 Ornek(float2 uv) { return SAMPLE_TEXTURE2D_X(_MainTex, s_linear_clamp_sampler, ClampAndScaleUVForBilinearPostProcessTexture(saturate(uv))).rgb; }
+    // ---- bodycam balıkgözü: merkez düz kalır, kenarlar sıkışır; köşe köşeye sabit (leke yok) ----
+    float _BodycamLens;          // bükülme gücü (0 düz, ~0.8 bodycam)
+    float _BodycamDonusHiz;      // gövde dönüş hızı (derece/sn) → dinamik bükülme + satır kayması
+    float2 Lens(float2 uv, float olcek)
+    {
+        float asp = _ScreenSize.x / _ScreenSize.y;
+        float2 p = (uv - 0.5) * float2(asp, 1.0);
+        float rmax2 = dot(float2(asp, 1.0) * 0.5, float2(asp, 1.0) * 0.5);
+        float donus = saturate(abs(_BodycamDonusHiz) / 240.0);
+        float k = _BodycamLens * (1.0 + 0.35 * donus);
+        float r2 = dot(p, p);
+        p *= (1.0 + k * r2 * olcek) / (1.0 + k * rmax2 * olcek);
+        float2 sonuc = p / float2(asp, 1.0) + 0.5;
+        sonuc.x += clamp(_BodycamDonusHiz, -400.0, 400.0) / 400.0 * (sonuc.y - 0.5) * 0.010;   // CMOS satır kayması
+        return sonuc;
+    }
+    float3 HamOrnek(float2 uv) { return SAMPLE_TEXTURE2D_X(_MainTex, s_linear_clamp_sampler, ClampAndScaleUVForBilinearPostProcessTexture(saturate(uv))).rgb; }
+    float3 Ornek(float2 uv)
+    {
+        if (_BodycamLens <= 0.0001) return HamOrnek(uv);
+        // kenarlarda hafif renk sapması: kırmızı ve mavi kanal biraz farklı bükülür
+        return float3(HamOrnek(Lens(uv, 1.0)).r, HamOrnek(Lens(uv, 0.985)).g, HamOrnek(Lens(uv, 0.97)).b);
+    }
     float Hash(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
     float3 ToYCoCg(float3 c) { return float3(dot(c, float3(0.25, 0.5, 0.25)), dot(c, float3(0.5, 0, -0.5)), dot(c, float3(-0.25, 0.5, -0.25))); }
     float3 FromYCoCg(float3 y) { return float3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z); }
@@ -95,7 +117,9 @@ Shader "Hidden/Bodycam/Sikistirma"
         c = lerp(c, floor(c * 96.0 + 0.5) / 96.0, _Blok);
 
         c = lerp(c0, max(c, 0), _Yogunluk);
-        c = Halka(c, uv);
+        // doğal lens kararması (çember yok): köşelere doğru yumuşak
+        float2 pv = (uv - 0.5) * float2(_ScreenSize.x / _ScreenSize.y, 1.0);
+        c *= 1.0 - 0.32 * smoothstep(0.45, 1.05, length(pv));
         c = Damga(c, uv);                       // kamera yazılımının damgası en üstte, sıkıştırmadan etkilenmez
         return float4(c, 1);
     }
