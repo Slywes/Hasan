@@ -76,7 +76,7 @@ public static class OyunKur
 
     static void Ayarlar(BuildTarget hedef)
     {
-        PlayerSettings.companyName = "Hasan"; PlayerSettings.productName = "Saha Kaydi"; PlayerSettings.bundleVersion = "0.6";
+        PlayerSettings.companyName = "Hasan"; PlayerSettings.productName = "Saha Kaydi"; PlayerSettings.bundleVersion = "0.7";
         PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.hasan.bodycamatolye");
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
