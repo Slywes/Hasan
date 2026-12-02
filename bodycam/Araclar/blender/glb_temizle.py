@@ -30,5 +30,5 @@ if toplam > hedef:
 for im in bpy.data.images:
     if im.size[0] > 2048 or im.size[1] > 2048:
         s = 2048 / max(im.size); im.scale(int(im.size[0] * s), int(im.size[1] * s))
-bpy.ops.export_scene.gltf(filepath=cikis, export_format='GLB', export_skins=False, export_animations=False, export_image_format='AUTO', export_texcoords=True, export_normals=True)
+bpy.ops.export_scene.gltf(filepath=cikis, export_format=('GLTF_SEPARATE' if cikis.endswith('.gltf') else 'GLB'), export_skins=False, export_animations=False, export_image_format='AUTO', export_texcoords=True, export_normals=True)
 print("TAMAM", cikis, toplam, "->", sum(len(o.data.polygons) for o in meshler))

@@ -1,0 +1,91 @@
+fileFormatVersion: 2
+guid: b28dc74c0f2ab35c7a0179bfe0bf2a1a
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 715df9372183c47e389bb6e19fbc3b52, type: 3}
+  editorImportSettings:
+    generateSecondaryUVSet: 0
+  importSettings:
+    nodeNameMethod: 1
+    animationMethod: 2
+    generateMipMaps: 1
+    texturesReadable: 0
+    defaultMinFilterMode: 9729
+    defaultMagFilterMode: 9729
+    anisotropicFilterLevel: 1
+  instantiationSettings:
+    mask: -1
+    layer: 0
+    skinUpdateWhenOffscreen: 1
+    lightIntensityFactor: 1
+    sceneObjectCreation: 2
+  assetDependencies:
+  - type: 0
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/cop_konteyneri.bin
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/cop_konteyneri.bin
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_2.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_2.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_3.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_3.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_0.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_0.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_1.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_1.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_6.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_6.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_7.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_7.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_4.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_4.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_5.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_5.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_10.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_10.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_11.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_11.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_8.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_8.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_9.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_9.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_14.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_14.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_15.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_15.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_12.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_12.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_13.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_13.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_18.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_18.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_19.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_19.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_16.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_16.png
+  - type: 1
+    originalUri: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_17.png
+    assetPath: Assets/Bodycam/Hazir/Sketchfab/cop_konteyneri/Image_17.png
+  reportItems: []

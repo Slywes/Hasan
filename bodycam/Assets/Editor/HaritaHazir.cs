@@ -36,7 +36,7 @@ public static class HaritaHazir
         Debug.Log("TAMAM teshis");
     }
 
-    static string Yol(string ad) => File.Exists($"{SF}/{ad}.glb") ? $"{SF}/{ad}.glb" : $"{PH}/{ad}/{ad}.gltf";
+    static string Yol(string ad) => File.Exists($"{SF}/{ad}/{ad}.gltf") ? $"{SF}/{ad}/{ad}.gltf" : (File.Exists($"{SF}/{ad}.glb") ? $"{SF}/{ad}.glb" : $"{PH}/{ad}/{ad}.gltf");   // ayrı dokulu gltf: Unity dokuları sıkıştırır
 
     static Bounds Kutu(GameObject g)
     {
