@@ -42,18 +42,9 @@ public static class OyunKur
         SupheliKur.PolisGovdeKur(oyuncu);
         var can = oyuncu.AddComponent<OyuncuCan>();
 
-        // şüpheliler
-        var sup = SupheliKur.Kur(new Vector3(6.4f, 0f, 11.3f), -100f, kam.transform);
-        var yz1 = sup.gameObject.AddComponent<SupheliYZ>(); yz1.tip = SupheliYZ.Tip.Silahli; yz1.oyuncuKam = kam.transform; yz1.can = can; yz1.alevMalzeme = h.alevMalzeme;
-        var kac = SupheliKur.Kur(new Vector3(12.4f, 0f, 10.1f), -110f, kam.transform, "Male_Adult_05", "m009", false);
-        var yz2 = kac.gameObject.AddComponent<SupheliYZ>(); yz2.tip = SupheliYZ.Tip.Kacan; yz2.oyuncuKam = kam.transform; yz2.can = can;
-        yz2.kacisYolu = new[] { new Vector3(12.4f, 0f, 10.1f), new Vector3(10.0f, 0f, 11.6f), new Vector3(9.9f, 0f, 15.0f), new Vector3(10.5f, 0f, 17.4f) };
-
-        // atölye kapısı: kapalı, yaklaşınca açılır
-        Transform kapi = null; float en = 9;
-        foreach (var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
-            if (tr.name.StartsWith("KapiKanadi")) { float d = Vector3.Distance(tr.position, new Vector3(1.1f, 0f, 10.42f)); if (d < en) { en = d; kapi = tr; } }
-        if (kapi) { kapi.gameObject.isStatic = false; foreach (var c in kapi.GetComponentsInChildren<Transform>()) c.gameObject.isStatic = false; var ok = kapi.gameObject.AddComponent<OtoKapi>(); ok.oyuncu = oyuncu.transform; }
+        // takım maçı: 5'e 5 bot (eski şüpheli görevi yerine)
+        var mac = TakimKur.MacKur(oyuncu, kam, h.alevMalzeme);
+        mac.gameObject.AddComponent<OtoTest>();
 
         // ses
         var ses = oyuncu.AddComponent<OyunSes>();
@@ -66,7 +57,7 @@ public static class OyunKur
         ses.ortam = S("ortam_dongu"); ses.floresan = S("floresan_dongu"); ses.nefes = S("nefes_dongu"); ses.kulak = S("kulak_cinlama"); ses.telsiz = S("telsiz");
         ses.bagirPolis = S("bagir_polis"); ses.bagirDur = S("bagir_dur"); ses.bagirKipirdama = S("bagir_kipirdama"); ses.telsizAtes = S("telsiz_ates"); ses.merkezCevap = S("merkez_cevap");
 
-        var ar = new GameObject("OyunArayuz").AddComponent<OyunArayuz>(); ar.fener = fener; ar.kam = kam; ar.supheliler = new[] { yz1, yz2 };
+        var ar = new GameObject("OyunArayuz").AddComponent<OyunArayuz>(); ar.fener = fener; ar.kam = kam; ar.supheliler = new SupheliYZ[0];
         var menu = new GameObject("OyunMenu").AddComponent<OyunMenu>(); menu.silah = yon.Aktif;
 
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), SAHNE);
@@ -96,6 +87,8 @@ public static class OyunKur
             }
         }
     }
+
+    public static void DerleLinux() => Derle(BuildTarget.StandaloneLinux64, "Build/Linux/SahaKaydi.x86_64");
 
     static void Derle(BuildTarget hedef, string yol)
     {

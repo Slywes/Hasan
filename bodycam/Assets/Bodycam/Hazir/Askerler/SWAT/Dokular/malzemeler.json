@@ -1,0 +1,79 @@
+{
+ "liste": [
+  {
+   "ad": "boots",
+   "renk": "",
+   "normal": "boots_normal.jpg"
+  },
+  {
+   "ad": "eyes",
+   "renk": "eyes_renk.png",
+   "normal": ""
+  },
+  {
+   "ad": "face",
+   "renk": "face_renk.jpg",
+   "normal": "face_normal.jpg"
+  },
+  {
+   "ad": "gloves",
+   "renk": "gloves_renk.jpg",
+   "normal": "gloves_normal.jpg"
+  },
+  {
+   "ad": "helmet",
+   "renk": "helmet_renk.jpg",
+   "normal": "helmet_normal.jpg"
+  },
+  {
+   "ad": "lambert1.003",
+   "renk": "lambert1_003_renk.jpg",
+   "normal": "lambert1_003_normal.jpg"
+  },
+  {
+   "ad": "mask",
+   "renk": "",
+   "normal": "mask_normal.jpg"
+  },
+  {
+   "ad": "material",
+   "renk": "material_renk.jpg",
+   "normal": "material_normal.jpg"
+  },
+  {
+   "ad": "material_11",
+   "renk": "material_11_renk.jpg",
+   "normal": "material_11_normal.jpg"
+  },
+  {
+   "ad": "material_12",
+   "renk": "material_12_renk.jpg",
+   "normal": "material_12_normal.jpg"
+  },
+  {
+   "ad": "material_13",
+   "renk": "material_13_renk.png",
+   "normal": "material_13_normal.jpg"
+  },
+  {
+   "ad": "night_vis_goggles",
+   "renk": "night_vis_goggles_renk.jpg",
+   "normal": "night_vis_goggles_normal.jpg"
+  },
+  {
+   "ad": "patch",
+   "renk": "patch_renk.jpg",
+   "normal": "patch_normal.jpg"
+  },
+  {
+   "ad": "pouch",
+   "renk": "",
+   "normal": "pouch_normal.jpg"
+  },
+  {
+   "ad": "uniform",
+   "renk": "",
+   "normal": "uniform_normal.png"
+  }
+ ]
+}

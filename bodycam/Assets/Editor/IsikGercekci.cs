@@ -20,7 +20,7 @@ public static class IsikGercekci
 
         var ao = Al<ScreenSpaceAmbientOcclusion>();
         ao.intensity.Override(1.8f); ao.directLightingStrength.Override(0.35f); ao.radius.Override(1.2f);
-        ao.temporalAccumulation.Override(false);                // kayıtta tek kare de doğru çıksın
+        ao.temporalAccumulation.Override(true);   // zamansal birikim: AO deseni piksel piksel karıncalanmasın
 
         var cs = Al<ContactShadows>();
         cs.enable.Override(true); cs.length.Override(0.35f); cs.opacity.Override(1f); cs.maxDistance.Override(30f); cs.fadeDistance.Override(5f);
@@ -35,7 +35,7 @@ public static class IsikGercekci
         fog.anisotropy.Override(0.6f);                          // ışık huzmesi yalnız ışığa bakınca görünür
 
         if (p.TryGet<ColorAdjustments>(out var ra)) { ra.contrast.Override(12f); ra.saturation.Override(-14f); ra.postExposure.Override(0f); }
-        if (p.TryGet<Bloom>(out var bl)) { bl.intensity.Override(0.08f); bl.threshold.Override(1.2f); }
+        if (p.TryGet<Bloom>(out var bl)) { bl.intensity.Override(0.05f); bl.threshold.Override(1.6f); }
         if (p.TryGet<Tonemapping>(out var tm)) tm.mode.Override(TonemappingMode.ACES);
         // pozlama: otomatik pozlama karanlık gece sahnesini EV 0'ın altına çekip her şeyi yassı ve "flaşlı" yapıyordu.
         // Bodycam sensörü gibi: en fazla EV ~0.8'e kadar açılır, karanlık yer karanlık kalır, fener ve lambalar öne çıkar.
@@ -63,8 +63,8 @@ public static class IsikGercekci
             if (l.name == "Fener")
             {
                 l.transform.localPosition = new Vector3(0.11f, -0.17f, 0.32f);     // silahın sağ altı: gölgeler fenerden kaçık düşer
-                l.intensity = 240f; l.spotAngle = 58f; l.innerSpotAngle = 16f;    // sıcak nokta küçük, kenar yumuşak
-                hd.shapeRadius = 0.012f; hd.volumetricDimmer = 0.04f; hd.shadowNearPlane = 0.05f; hd.innerSpotPercent = 22f;
+                l.intensity = 170f; l.spotAngle = 62f; l.innerSpotAngle = 30f;    // sıcak nokta küçük, kenar yumuşak
+                hd.shapeRadius = 0.012f; hd.volumetricDimmer = 0.04f; hd.shadowNearPlane = 0.05f; hd.innerSpotPercent = 55f;   // geniş, yumuşak huzme: yakın duvarda beyaz patlama yok
             }
             EditorUtility.SetDirty(l); EditorUtility.SetDirty(hd);
         }

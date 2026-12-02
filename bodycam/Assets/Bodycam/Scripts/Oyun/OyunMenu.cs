@@ -19,6 +19,8 @@ public class OyunMenu : MonoBehaviour
     bool oyunBasladi; int taraf; float kayitT;
     static readonly Color Turuncu = new Color(0.95f, 0.62f, 0.22f), Soluk = new Color(0.82f, 0.82f, 0.78f), Kirmizi = new Color(0.9f, 0.12f, 0.1f);
 
+    public static int SecilenTaraf;     // 0 Özel Harekât, 1 Silahlı Grup
+    public static bool MacSuruyor;      // raunt arası sahne yeniden yüklenir: menü tekrar açılmaz
     void Awake() { Ornek = this; }
 
     void Start()
@@ -30,7 +32,8 @@ public class OyunMenu : MonoBehaviour
         if (bodycam != null) bodycam.lens.value = PlayerPrefs.GetFloat("lens", 0.85f);
         QualitySettings.SetQualityLevel(PlayerPrefs.GetInt("kalite", QualitySettings.GetQualityLevel()), true);
         Kur();
-        Goster(anaPanel);
+        taraf = SecilenTaraf; TarafYaz();
+        if (MacSuruyor) Basla(); else Goster(anaPanel);
     }
 
     // ---------- kurulum ----------
@@ -43,9 +46,9 @@ public class OyunMenu : MonoBehaviour
         karartma = Kutu(go.transform, "Karartma", Vector2.zero, Vector2.one, new Color(0, 0, 0, 0.45f));
         var sol = Kutu(karartma.transform, "SolSerit", new Vector2(0, 0), new Vector2(0.36f, 1), new Color(0.02f, 0.02f, 0.025f, 0.78f));
         Yazi(sol.transform, "SAHA KAYDI", 86, new Vector2(0.08f, 0.70f), new Vector2(1, 0.86f), Color.white, FontStyle.Bold, TextAnchor.LowerLeft);
-        Yazi(sol.transform, "bodycam taktik çatışma  ·  deneme v0.2", 22, new Vector2(0.085f, 0.655f), new Vector2(1, 0.70f), Soluk, FontStyle.Normal, TextAnchor.UpperLeft);
+        Yazi(sol.transform, "bodycam taktik çatışma  ·  deneme v0.3", 22, new Vector2(0.085f, 0.655f), new Vector2(1, 0.70f), Soluk, FontStyle.Normal, TextAnchor.UpperLeft);
         kayit = Yazi(sol.transform, "●  KAYIT  00:00:00", 22, new Vector2(0.085f, 0.88f), new Vector2(1, 0.93f), Kirmizi, FontStyle.Bold, TextAnchor.MiddleLeft);
-        Yazi(sol.transform, "WASD hareket · Shift koş · Ctrl çömel · Q/E eğil · Alt serbest bakış\nSol tık ateş · Sağ tık nişan · R şarjör · F fener · Esc menü", 17,
+        Yazi(sol.transform, "WASD hareket · Shift koş · Ctrl çömel · Q/E eğil · Alt serbest bakış\nSol tık ateş · Sağ tık nişan · R şarjör · 1-5 silah · F fener · Esc menü", 17,
              new Vector2(0.085f, 0.03f), new Vector2(0.98f, 0.12f), new Color(0.65f, 0.65f, 0.62f), FontStyle.Normal, TextAnchor.LowerLeft);
 
         anaPanel = Panel(sol.transform, "Ana");
@@ -58,8 +61,8 @@ public class OyunMenu : MonoBehaviour
         durakPanel = Panel(sol.transform, "Durak");
         Dugme(durakPanel.transform, "DEVAM", 0, () => Devam());
         Dugme(durakPanel.transform, "AYARLAR", 1, () => Goster(ayarPanel));
-        Dugme(durakPanel.transform, "YENİDEN BAŞLA", 2, () => { Time.timeScale = 1; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); });
-        Dugme(durakPanel.transform, "ÇIKIŞ", 3, () => Application.Quit());
+        Dugme(durakPanel.transform, "YENİDEN BAŞLA", 2, () => { Time.timeScale = 1; TakimMaci.SkoruSifirla(); SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); });
+        Dugme(durakPanel.transform, "ANA MENÜ", 3, () => { Time.timeScale = 1; MacSuruyor = false; TakimMaci.SkoruSifirla(); SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); });
 
         ayarPanel = Panel(sol.transform, "Ayar");
         Kaydirici(ayarPanel.transform, "FARE HASSASİYETİ", 0, 0.2f, 3f, PlayerPrefs.GetFloat("fare", 1f), d => { PlayerPrefs.SetFloat("fare", d); var k = FindFirstObjectByType<BodycamKontrol>(); if (k) k.fareCarpani = d; });
@@ -134,13 +137,15 @@ public class OyunMenu : MonoBehaviour
     void Basla()
     {
         oyunBasladi = true; Goster(null);
-        if (OyunArayuz.Ornek) OyunArayuz.Ornek.Mesaj("GÖREV: Binaya gir, atölyeyi temizle.\nSilahlı şüpheliyi etkisiz hale getir.", 6f);
+        SecilenTaraf = taraf; MacSuruyor = true;
+        if (TakimMaci.Ornek) TakimMaci.Ornek.Basla(taraf);
+        else if (OyunArayuz.Ornek) OyunArayuz.Ornek.Mesaj("GÖREV: Binaya gir, atölyeyi temizle.\nSilahlı şüpheliyi etkisiz hale getir.", 6f);
     }
 
     void Devam() => Goster(null);
 
     void TarafDegistir() { taraf = 1 - taraf; TarafYaz(); }
-    void TarafYaz() => tarafYazi.text = taraf == 0 ? "TARAF:  ÖZEL HAREKÂT" : "TARAF:  SİLAHLI GRUP  (v0.3)";
+    void TarafYaz() => tarafYazi.text = taraf == 0 ? "TARAF:  ÖZEL HAREKÂT" : "TARAF:  SİLAHLI GRUP";
 
     void KaliteDegistir()
     {

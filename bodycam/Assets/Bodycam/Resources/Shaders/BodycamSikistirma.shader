@@ -84,36 +84,9 @@ Shader "Hidden/Bodycam/Sikistirma"
         UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
         float2 uv = input.texcoord;
         float2 px = 1.0 / _ScreenSize.xy;
-        float3 c0 = Ornek(uv);
-
-        // kamera aşırı keskinleştirmesi (bulanık maske, 1,5 piksel)
-        float3 bl = (Ornek(uv + float2(px.x * 1.5, 0)) + Ornek(uv - float2(px.x * 1.5, 0)) + Ornek(uv + float2(0, px.y * 1.5)) + Ornek(uv - float2(0, px.y * 1.5))) * 0.25;
-        float3 c = c0 + (c0 - bl) * _Keskin;
-
-        // renk alt örneklemesi: parlaklık tam çözünürlük, renk 4 pikselde bir (ve hafif kayık)
-        float2 cuv = (floor(uv * _ScreenSize.xy / 4.0) * 4.0 + 2.0 + float2(1.5 * _Renk, 0)) * px;
-        float3 yc = ToYCoCg(c); float3 ycc = ToYCoCg(Ornek(cuv));
-        c = FromYCoCg(float3(yc.x, lerp(yc.yz, ycc.yz, 0.85 * _Renk)));
-
-        // 8x8 blok: düşük ayrıntılı bloklar düzleşir (bit hızı açlığı), blok sınırları hafif belirir
-        float2 blokId = floor(uv * _ScreenSize.xy / 8.0);
-        float2 buv = (blokId * 8.0 + 4.0) * px;
-        float3 bc = Ornek(buv);
-        float detay = length(c0 - bc);
-        float duz = saturate(1.0 - detay * 6.0) * _Blok * (0.55 + 0.45 * Hash(blokId + floor(_Time.y * 6.0)));
-        c = lerp(c, lerp(c, bc, 0.65), duz);
-        float2 kenar = abs(frac(uv * _ScreenSize.xy / 8.0) - 0.5);
-        c *= 1.0 - 0.025 * _Blok * step(0.44, max(kenar.x, kenar.y));
-
-        // karanlıkta hafif sensör gürültüsü (titreyen satır/glitch yok)
-        float l = Luminance(c);
-        float n = (Hash(uv * _ScreenSize.xy + frac(_Time.y * 37.0) * 311.0) - 0.5);
-        c += n * _Parazit * 0.10 * (1.0 - smoothstep(0.0, 0.35, l));
-
-        // bantlaşma (düşük bit derinliği)
-        c = lerp(c, floor(c * 96.0 + 0.5) / 96.0, _Blok);
-
-        c = lerp(c0, max(c, 0), _Yogunluk);
+        // temiz görüntü: yalnız balıkgözü lens (çift doğrusal örnekleme) + kenarlarda çok hafif renk sapması.
+        // Keskinleştirme, renk alt örneklemesi, blok, gürültü ve bantlaşma kaldırıldı (piksellenme/glitch/gren yapıyordu).
+        float3 c = Ornek(uv);
         // doğal lens kararması (çember yok): köşelere doğru yumuşak
         float2 pv = (uv - 0.5) * float2(_ScreenSize.x / _ScreenSize.y, 1.0);
         c *= 1.0 - 0.32 * smoothstep(0.45, 1.05, length(pv));
