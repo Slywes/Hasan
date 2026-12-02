@@ -33,6 +33,9 @@ public class TakimMaci : MonoBehaviour
         yer.gameObject.SetActive(false);
         Isinlan(yer.transform.position, yer.transform.eulerAngles.y);
         var oh = oyuncu.GetComponent<OyuncuHedef>(); if (oh) oh.takim = taraf;
+        Istatistik.Sifirla();
+        foreach (var a in takim0.Concat(takim1)) if (a && a != yer) Istatistik.Al(a.ad, a.takim);
+        Istatistik.Al(Istatistik.OyuncuAdi, taraf, true);
         foreach (var s in oyuncu.GetComponentsInChildren<HazirSilah>(true)) s.takim = taraf;
         // yeniden doğma şablonları: botların henüz hiç oynamamış kopyaları (kapalı)
         foreach (var a in takim0.Concat(takim1))
@@ -163,5 +166,67 @@ public class TakimMaci : MonoBehaviour
         GUI.Label(new Rect(w * 0.33f, h * 0.012f, w * 0.34f, h * 0.035f), $"{AD[0]}   {skor0} : {skor1}   {AD[1]}", kucuk);
         GUI.Label(new Rect(w * 0.33f, h * 0.042f, w * 0.34f, h * 0.03f), $"{(int)(kalan / 60):00}:{(int)(kalan % 60):00}  ·  {HEDEF} ÖLDÜRME", kucuk);
         if (sonT > 0) { GUI.color = new Color(1, 1, 1, Mathf.Clamp01(sonT)); GUI.Label(new Rect(0, h * 0.30f, w, h * 0.14f), son, stil); GUI.color = Color.white; }
+        OldurmeAkisi(w, h);
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (bitti || (kb != null && kb.tabKey.isPressed && !OyunMenu.Acik)) SkorTablosu(w, h);
+    }
+
+    static readonly Color[] TR = { new Color(0.45f, 0.72f, 1f), new Color(1f, 0.55f, 0.42f) };
+    GUIStyle tSatir, tBaslik, tAkis;
+
+    void OldurmeAkisi(float w, float h)
+    {
+        if (tAkis == null) { tAkis = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(h / 60f), alignment = TextAnchor.MiddleRight, richText = true }; tAkis.normal.textColor = Color.white; }
+        float y = h * 0.1f; int n = 0;
+        for (int i = Istatistik.Akis.Count - 1; i >= 0 && n < 5; i--)
+        {
+            var a = Istatistik.Akis[i]; float yas = Time.time - a.t; if (yas > 6f) break;
+            string Renk(int t) => t < 0 ? "#BBBBBB" : (t == 0 ? "#73B8FF" : "#FF8C6B");
+            string metin = $"<color={Renk(a.katilTakim)}>{a.katil}</color>  {(a.kafa ? "⊕" : "›")}  <color={Renk(a.kurbanTakim)}>{a.kurban}</color>";
+            GUI.color = new Color(1, 1, 1, Mathf.Clamp01((6f - yas) * 2f));
+            GUI.color = new Color(0, 0, 0, 0.35f * GUI.color.a); GUI.DrawTexture(new Rect(w * 0.70f, y, w * 0.285f, h * 0.032f), Texture2D.whiteTexture);
+            GUI.color = new Color(1, 1, 1, Mathf.Clamp01((6f - yas) * 2f)); GUI.Label(new Rect(w * 0.70f, y, w * 0.28f, h * 0.032f), metin, tAkis);
+            y += h * 0.036f; n++;
+        }
+        GUI.color = Color.white;
+    }
+
+    /// <summary>TAB: iki takımın oyuncuları, öldürme / ölüm / asist; oyuncunun satırı vurgulu.</summary>
+    void SkorTablosu(float w, float h)
+    {
+        if (tSatir == null)
+        {
+            tSatir = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(h / 46f), alignment = TextAnchor.MiddleLeft }; tSatir.normal.textColor = new Color(0.92f, 0.92f, 0.9f);
+            tBaslik = new GUIStyle(tSatir) { fontStyle = FontStyle.Bold, fontSize = Mathf.RoundToInt(h / 38f) };
+        }
+        float pw = w * 0.62f, ph = h * 0.62f, px = (w - pw) / 2, py = h * 0.17f;
+        GUI.color = new Color(0.03f, 0.035f, 0.04f, 0.82f); GUI.DrawTexture(new Rect(px, py, pw, ph), Texture2D.whiteTexture); GUI.color = Color.white;
+        var orta = new GUIStyle(tBaslik) { alignment = TextAnchor.MiddleCenter };
+        GUI.Label(new Rect(px, py + h * 0.01f, pw, h * 0.05f), $"TAKIM ÖLÜM MAÇI   ·   {skor0} : {skor1}   ·   {(int)(kalan / 60):00}:{(int)(kalan % 60):00}", orta);
+        for (int t = 0; t < 2; t++)
+        {
+            float cx = px + pw * 0.03f + t * pw * 0.5f, cw = pw * 0.44f, y = py + h * 0.075f;
+            GUI.color = TR[t]; GUI.DrawTexture(new Rect(cx, y, cw, h * 0.004f), Texture2D.whiteTexture); GUI.color = Color.white;
+            var bs = new GUIStyle(tBaslik); bs.normal.textColor = TR[t];
+            GUI.Label(new Rect(cx, y + h * 0.008f, cw, h * 0.04f), $"{AD[t]}  ({(t == 0 ? skor0 : skor1)})", bs);
+            y += h * 0.05f;
+            var ks = new GUIStyle(tSatir) { alignment = TextAnchor.MiddleRight }; ks.normal.textColor = new Color(0.65f, 0.65f, 0.65f);
+            GUI.Label(new Rect(cx, y, cw * 0.52f, h * 0.035f), "OYUNCU", new GUIStyle(ks) { alignment = TextAnchor.MiddleLeft });
+            GUI.Label(new Rect(cx + cw * 0.52f, y, cw * 0.16f, h * 0.035f), "ÖLDÜRME", ks); GUI.Label(new Rect(cx + cw * 0.68f, y, cw * 0.16f, h * 0.035f), "ÖLÜM", ks); GUI.Label(new Rect(cx + cw * 0.84f, y, cw * 0.16f, h * 0.035f), "ASİST", ks);
+            y += h * 0.04f;
+            foreach (var k in Istatistik.Takim(t))
+            {
+                if (k.oyuncu) { GUI.color = new Color(1, 1, 1, 0.12f); GUI.DrawTexture(new Rect(cx - 4, y, cw + 8, h * 0.042f), Texture2D.whiteTexture); GUI.color = Color.white; }
+                var ss = new GUIStyle(tSatir); if (k.oyuncu) ss.fontStyle = FontStyle.Bold;
+                var sr = new GUIStyle(ss) { alignment = TextAnchor.MiddleRight };
+                GUI.Label(new Rect(cx, y, cw * 0.52f, h * 0.042f), (k.oyuncu ? "► " : "") + k.ad, ss);
+                GUI.Label(new Rect(cx + cw * 0.52f, y, cw * 0.16f, h * 0.042f), k.oldurme.ToString(), sr);
+                GUI.Label(new Rect(cx + cw * 0.68f, y, cw * 0.16f, h * 0.042f), k.olum.ToString(), sr);
+                GUI.Label(new Rect(cx + cw * 0.84f, y, cw * 0.16f, h * 0.042f), k.asist.ToString(), sr);
+                y += h * 0.046f;
+            }
+        }
+        var alt = new GUIStyle(tSatir) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(h / 64f) }; alt.normal.textColor = new Color(0.6f, 0.6f, 0.6f);
+        GUI.Label(new Rect(px, py + ph - h * 0.045f, pw, h * 0.04f), "Asist: ölümden önceki 10 sn içinde en az 25 hasar   ·   ⊕ kafadan", alt);
     }
 }

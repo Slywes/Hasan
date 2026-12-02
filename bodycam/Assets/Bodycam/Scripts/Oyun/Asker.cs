@@ -23,6 +23,12 @@ public class Asker : MonoBehaviour, IVurulabilir
     public enum Uzuv { Govde, Kafa, Kol, Bacak }
     public float bacakYarasi, kolYarasi;    // sn: bacaktan vurulan topallar/yavaşlar, koldan vurulanın nişanı bozulur
     float tepme;
+    // uzva göre tepkiler: kol sarkar (o koldan vurulunca), silah elden düşer, sendeleme (geri/yana itilme), topallama
+    float kolSarkma; int kolTaraf;            // -1 sol, +1 sağ
+    float sendeleme; Vector3 sendelemeYon;
+    Vector3 sonSilahYon = Vector3.forward; Transform kalca;
+    public bool Silahsiz { get; private set; }
+    public bool Sendeliyor => sendeleme > 0;
 
     public Transform Kafa => kafa;
     public Transform Gogus => gogus;
@@ -34,7 +40,7 @@ public class Asker : MonoBehaviour, IVurulabilir
         an = GetComponent<Animator>();
         sagEl = an.GetBoneTransform(HumanBodyBones.RightHand); solEl = an.GetBoneTransform(HumanBodyBones.LeftHand);
         gogus = an.GetBoneTransform(HumanBodyBones.UpperChest) ?? an.GetBoneTransform(HumanBodyBones.Chest);
-        omurga = an.GetBoneTransform(HumanBodyBones.Spine); kafa = an.GetBoneTransform(HumanBodyBones.Head);
+        omurga = an.GetBoneTransform(HumanBodyBones.Spine); kafa = an.GetBoneTransform(HumanBodyBones.Head); kalca = an.GetBoneTransform(HumanBodyBones.Hips);
         govdeler = GetComponentsInChildren<Rigidbody>();
         foreach (var r in govdeler) { r.isKinematic = true; }
         GrafKur();
@@ -99,8 +105,40 @@ public class Asker : MonoBehaviour, IVurulabilir
             if (irkilmeKemik && irkilmeKemik != gogus && irkilmeKemik != kafa) irkilmeKemik.rotation = Quaternion.AngleAxis(35f * k, eksen) * irkilmeKemik.rotation;
             if (irkilme > 0.3f) irkilme = -1;
         }
-        // bacak yarası: diz hafif bükük, gövde öne eğik
+        // bacak yarası: diz hafif bükük, gövde öne eğik; yürürken topallar (her adımda kalça çöker, gövde yana yatar)
         if (bacakYarasi > 0 && omurga) omurga.rotation = Quaternion.AngleAxis(10f * Mathf.Clamp01(bacakYarasi), transform.right) * omurga.rotation;
+        var ajan = GetComponent<UnityEngine.AI.NavMeshAgent>(); float yurHiz = ajan && ajan.enabled ? ajan.velocity.magnitude : 0f;
+        if (bacakYarasi > 0 && kalca && yurHiz > 0.2f)
+        {
+            float faz = Time.time * 7.5f, cokme = Mathf.Max(0, Mathf.Sin(faz));
+            kalca.position += Vector3.down * cokme * 0.06f * Mathf.Clamp01(bacakYarasi);
+            if (omurga) omurga.rotation = Quaternion.AngleAxis(cokme * 7f, transform.forward) * omurga.rotation;
+        }
+        // sendeleme: darbe yönünde gövde geriye/yana savrulur, birkaç adım geri itilir (0,55 sn)
+        if (sendeleme > 0)
+        {
+            sendeleme -= Time.deltaTime; float u = 1f - Mathf.Clamp01(sendeleme / 0.55f), egri = Mathf.Sin(u * Mathf.PI);
+            var eksen = Vector3.Cross(Vector3.up, sendelemeYon).normalized;
+            if (omurga) omurga.rotation = Quaternion.AngleAxis(16f * egri, eksen) * omurga.rotation;
+            if (kalca) kalca.position += sendelemeYon * 0.06f * egri;
+            if (ajan && ajan.enabled && ajan.isOnNavMesh && u < 0.5f) ajan.Move(sendelemeYon * Time.deltaTime * 1.3f * (1f - u * 2f));
+        }
+        // kol sarkması: vurulan kolun üst kolu aşağı düşer, ön kol gevşer
+        if (kolSarkma > 0 && an)
+        {
+            kolSarkma -= Time.deltaTime;
+            float w = Mathf.Clamp01((2.6f - kolSarkma) / 0.12f) * Mathf.Clamp01(kolSarkma / 0.5f);
+            var ust = an.GetBoneTransform(kolTaraf < 0 ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
+            var alt = an.GetBoneTransform(kolTaraf < 0 ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
+            if (ust && alt)
+            {
+                var simdi = (alt.position - ust.position).normalized;
+                var hedef = (Vector3.down + transform.forward * 0.15f + transform.right * kolTaraf * 0.1f).normalized;
+                ust.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(simdi, hedef), w * 0.9f) * ust.rotation;
+                var el = an.GetBoneTransform(kolTaraf < 0 ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+                if (el) { var s2 = (el.position - alt.position).normalized; alt.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(s2, hedef), w * 0.8f) * alt.rotation; }
+            }
+        }
         tepme = Mathf.MoveTowards(tepme, 0, Time.deltaTime * 12f);
         SilahYerlestir();
     }
@@ -112,6 +150,8 @@ public class Asker : MonoBehaviour, IVurulabilir
         var ileri = (solEl.position - sagEl.position);
         if (ileri.sqrMagnitude < 1e-4f) return;
         ileri.Normalize();
+        if (kolSarkma > 0) ileri = Vector3.Slerp(sonSilahYon, (transform.forward * 0.6f + Vector3.down * 0.8f).normalized, 0.5f).normalized;   // tek elle: namlu aşağı sarkar
+        else sonSilahYon = ileri;
         var yukari = Vector3.ProjectOnPlane(gogus ? gogus.up : Vector3.up, ileri).normalized;
         if (yukari.sqrMagnitude < 0.01f) yukari = Vector3.up;
         silah.rotation = Quaternion.AngleAxis(-tepme * 6f, Vector3.Cross(ileri, yukari)) * Quaternion.LookRotation(ileri, yukari);
@@ -139,21 +179,41 @@ public class Asker : MonoBehaviour, IVurulabilir
     {
         if (Olu || vuranTakim == takim) return;
         var (uzuv, kemik) = UzuvBul(nokta);
+        float onceki = can;
         switch (uzuv)
         {
             case Uzuv.Kafa: can = 0; break;                                                   // kafa: anında
-            case Uzuv.Bacak: can -= hasar * 0.7f; bacakYarasi = 6f; break;                    // topallar, yavaşlar
-            case Uzuv.Kol: can -= hasar * 0.6f; kolYarasi = 3f; break;                        // nişanı bozulur
-            default: can -= hasar; break;
+            case Uzuv.Bacak: can -= hasar * 0.7f; bacakYarasi = 6f; sendeleme = 0.55f; sendelemeYon = Duz(yon) * 0.6f + transform.forward * -0.2f; break;   // dizi çöker, topallar
+            case Uzuv.Kol:
+                can -= hasar * 0.6f; kolYarasi = 3f; kolSarkma = 2.6f;
+                kolTaraf = kemik && (kemik == an.GetBoneTransform(HumanBodyBones.LeftUpperArm) || kemik == an.GetBoneTransform(HumanBodyBones.LeftLowerArm)) ? -1 : 1;
+                if (can > 0 && Random.value < (kolTaraf > 0 ? 0.5f : 0.25f)) SilahDusur(yon);   // tetik eli vurulursa silah çoğu zaman düşer
+                break;
+            default: can -= hasar; sendeleme = 0.45f; sendelemeYon = Duz(yon); break;            // gövde: geri sendeler
         }
+        Istatistik.Hasar(ad, onceki - Mathf.Max(0, can)); if (can <= 0) Istatistik.KafaVurusu = uzuv == Uzuv.Kafa;
         if (BodycamEfekt.Ornek) { BodycamEfekt.Ornek.Kan(nokta, yon); if (uzuv == Uzuv.Kafa) BodycamEfekt.Ornek.Kan(nokta + yon * 0.1f, yon); }
         irkilme = 0; irkilmeYon = yon; irkilmeKemik = kemik; irkilmeGuc = uzuv == Uzuv.Kafa ? 1.6f : 1f;
         if (can <= 0) Ol(nokta, yon * (uzuv == Uzuv.Kafa ? 1.3f : 1f), vuranTakim);
     }
 
+    static Vector3 Duz(Vector3 v) { v.y = 0; return v.sqrMagnitude > 1e-4f ? v.normalized : Vector3.zero; }
+
+    /// <summary>Silah elden düşer (koldan vuruş): fizikli düşer, asker silahsız kalır (kaçar, ateş edemez).</summary>
+    void SilahDusur(Vector3 yon)
+    {
+        if (!silah || Silahsiz) return;
+        Silahsiz = true;
+        silah.SetParent(null, true); Destroy(silah.gameObject, 30f);
+        if (!silah.GetComponent<Collider>()) { var bc = silah.gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0, namluBoyu * 0.4f); bc.size = new Vector3(0.06f, 0.15f, namluBoyu * 1.6f); }
+        var rb = silah.gameObject.AddComponent<Rigidbody>(); rb.mass = 3.5f; rb.linearVelocity = yon * 1.2f + Vector3.up * 0.6f; rb.angularVelocity = Random.insideUnitSphere * 6f;
+        silah = null;
+        if (OyunSes.Ornek) OyunSes.Ornek.Cal3B(OyunSes.Ornek.dusme, transform.position, 0.5f);
+    }
+
     void Ol(Vector3 nokta, Vector3 yon, int vuranTakim)
     {
-        Olu = true; nisanAgirlik = 0;
+        Olu = true; nisanAgirlik = 0; Istatistik.Olum(ad, takim);
         if (grafVar) { graf.Destroy(); grafVar = false; }
         if (an) an.enabled = false;
         var ag = GetComponent<UnityEngine.AI.NavMeshAgent>(); if (ag) ag.enabled = false;

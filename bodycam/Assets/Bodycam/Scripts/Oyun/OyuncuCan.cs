@@ -34,6 +34,7 @@ public class OyuncuCan : MonoBehaviour
     public void Hasar(float miktar, Vector3 nereden)
     {
         if (olu || koruma > 0) return;
+        Istatistik.Hasar(Istatistik.OyuncuAdi, Mathf.Min(miktar, Mathf.Max(0, can)));
         can -= miktar; kirmizi = 1f; sonHasar = Time.time;
         var k = GetComponent<BodycamKontrol>(); if (k) k.Sars(7f);
         if (OyunSes.Ornek) { OyunSes.Ornek.Cal(OyunSes.Ornek.isabet, 1f); OyunSes.Ornek.Cal(OyunSes.Ornek.kulak, 0.5f); }
@@ -43,6 +44,7 @@ public class OyuncuCan : MonoBehaviour
     void Ol()
     {
         olu = true;
+        var oh = GetComponent<OyuncuHedef>(); Istatistik.Olum(Istatistik.OyuncuAdi, oh ? oh.takim : 0);
         var k = GetComponent<BodycamKontrol>(); if (k) k.enabled = false;
         foreach (var s in GetComponentsInChildren<HazirSilah>()) s.enabled = false;
         var y = GetComponent<SilahYonetici>(); if (y) y.enabled = false;

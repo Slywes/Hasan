@@ -70,6 +70,16 @@ public class Bot : MonoBehaviour
         float dt = Time.deltaTime;
         alevSure -= dt; if (alevSure <= 0) { namluIsik.enabled = false; alev.gameObject.SetActive(false); }
         if (!Aktif || OyunMenu.Acik) { if (ag && ag.isOnNavMesh) ag.isStopped = true; a.Durum("A_Rifle_Idle"); return; }
+        // vurulma tepkisi: sendelerken durur, ateş etmez; silahı düştüyse kendi tarafına kaçar
+        if (a.Sendeliyor) { if (ag && ag.isOnNavMesh) ag.isStopped = true; gorSure = Mathf.Min(gorSure, 0f); return; }
+        if (a.Silahsiz)
+        {
+            a.nisanAgirlik = 0; if (!ag.isOnNavMesh) return;
+            ag.isStopped = false; ag.speed = 3.4f;
+            if (rota != null && rota.Length > 0) ag.SetDestination(rota[0]);
+            a.Durum(ag.velocity.magnitude > 2.6f ? "A_Rifle_Run_1" : "A_Walk_With_Rifle", 0.2f);
+            return;
+        }
         taramaT -= dt;
         if (taramaT <= 0) { taramaT = 0.2f; bool gor = Tara(); if (gor) d = D.Catis; else if (d == D.Catis) { d = D.Ara; araSure = 6f; } }
 
@@ -126,8 +136,8 @@ public class Bot : MonoBehaviour
         {
             if (h.collider.transform.IsChildOf(transform)) continue;
             var v = h.collider.GetComponentInParent<IVurulabilir>();
-            if (v != null) { v.Vur(hasar, h.point, yon, a.takim); }
-            else if (BodycamEfekt.Ornek) { BodycamEfekt.Ornek.Vurus(h.point, h.normal); BodycamEfekt.Ornek.Delik(h); }
+            if (v != null) { Istatistik.Atan = a.ad; v.Vur(hasar, h.point, yon, a.takim); }
+            else if (BodycamEfekt.Ornek) { BodycamEfekt.Ornek.Vurus(h.point, h.normal, h.collider); BodycamEfekt.Ornek.Delik(h); }
             if (h.rigidbody && !h.rigidbody.isKinematic) h.rigidbody.AddForceAtPosition(yon * 9f, h.point, ForceMode.Impulse);
             break;
         }

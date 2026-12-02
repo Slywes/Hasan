@@ -164,6 +164,29 @@ public static class OyunKur
     }
 
     public static void DerleMac() => Derle(BuildTarget.StandaloneOSX, Path.GetFullPath("Build/Mac/SahaKaydi.app"));
+
+    /// <summary>1. süreç: sahneyi kur + dolaylı ışığı (APV) pişir. 2. süreç: DerleMacHazir (bellek: pişirme ve derleme ayrı).</summary>
+    public static void KurVePisir()
+    {
+        Kur();
+        EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single);
+        MetroKurucu.ApvPisir();
+        Debug.Log("TAMAM kur ve pişir");
+    }
+
+    public static void DerleMacHazir()
+    {
+        string yol = Path.GetFullPath("Build/Mac/SahaKaydi.app");
+        EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single);
+        Ayarlar(BuildTarget.StandaloneOSX); BoyutKucult();
+        Directory.CreateDirectory(Path.GetDirectoryName(yol));
+        EditorUserBuildSettings.overrideMaxTextureSize = 0;
+        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { SAHNE }, locationPathName = yol, target = BuildTarget.StandaloneOSX, options = BuildOptions.None });
+        var s = r.summary;
+        Debug.Log($"DERLEME {s.result} boyut={s.totalSize / 1048576} MB sure={s.totalTime} hata={s.totalErrors} uyari={s.totalWarnings}");
+        foreach (var st in r.steps) foreach (var m in st.messages) if (m.type == LogType.Error || m.type == LogType.Exception) Debug.Log("DERLEME HATA " + m.content);
+        if (s.result == BuildResult.Succeeded) Debug.Log("TAMAM derleme " + yol);
+    }
     public static void DerleWindows() => Derle(BuildTarget.StandaloneWindows64, Path.GetFullPath("Build/Windows/BodycamAtolye.exe"));
 
     /// <summary>Lens karşılaştırması: aynı karelerde eski (lens 0) ve yeni balıkgözü.</summary>

@@ -491,6 +491,97 @@ public static class MetroKurucu
         var k = g.AddComponent<BoxCollider>(); k.isTrigger = true; k.center = new Vector3(0, (CUKUR + TAVAN) / 2 - 0.5f, 0); k.size = new Vector3(2 * SX + 12, TAVAN - CUKUR + 1f, 2 * SZ);
     }
 
+    /// <summary>Önceden hesaplanmış dolaylı ışık (Adaptive Probe Volumes): lambaların ve güneşin duvardan/zeminden sekmesi.
+    /// Işıklar "Mixed" (doğrudan ışık gerçek zamanlı + gölge, sekme pişmiş). Ağlar ışık haritası değil prob kullanır (UV gerekmez).
+    /// Sahne kaydedilmiş olmalı. Dönüş: başarılı mı.</summary>
+    public static bool ApvPisir()
+    {
+        var sahne = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        if (string.IsNullOrEmpty(sahne.path)) { Debug.LogError("HATA APV: sahne kaydedilmemiş"); return false; }
+        var zaman = System.Diagnostics.Stopwatch.StartNew();
+        // 1) global prob hacmi
+        var pvGo = GameObject.Find("APV_Hacim") ?? new GameObject("APV_Hacim");
+        var pv = pvGo.GetComponent<ProbeVolume>() ?? pvGo.AddComponent<ProbeVolume>(); pv.mode = ProbeVolume.Mode.Global;
+        // 2) ışıklar Mixed, ağlar prob ile aydınlanır
+        foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+        {
+            if (l.name.StartsWith("Sekme")) { Object.DestroyImmediate(l.gameObject); continue; }   // sahte sekme dolguları artık gereksiz
+            if (l.name == "Fener" || l.name.Contains("Namlu") || l.name == "EfektIsik") continue;
+            l.lightmapBakeType = LightmapBakeType.Mixed;
+        }
+        foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+        {
+            if (!r.gameObject.isStatic) continue;
+            r.receiveGI = ReceiveGI.LightProbes;
+            GameObjectUtility.SetStaticEditorFlags(r.gameObject, GameObjectUtility.GetStaticEditorFlags(r.gameObject) | StaticEditorFlags.ContributeGI);
+        }
+        // 3) ışık ayarları
+        Lightmapping.TryGetLightingSettings(out var ls);
+        if (!ls || !AssetDatabase.Contains(ls))
+        {
+            string ly = KOK + "/Settings/MetroIsik.lighting";
+            ls = AssetDatabase.LoadAssetAtPath<LightingSettings>(ly);
+            if (!ls) { ls = new LightingSettings(); AssetDatabase.CreateAsset(ls, ly); }
+            Lightmapping.lightingSettings = ls;
+        }
+        ls.bakedGI = true; ls.realtimeGI = false; ls.mixedBakeMode = MixedLightingMode.IndirectOnly;
+        ls.lightmapper = LightingSettings.Lightmapper.ProgressiveGPU;
+        ls.directSampleCount = 16; ls.indirectSampleCount = 128; ls.environmentSampleCount = 128; ls.maxBounces = 3;
+        EditorUtility.SetDirty(ls);
+        // 4) pişirme seti: prob aralığı 1 m (geometri yakını) – 9 m (açık alan)
+        string sy = KOK + "/Settings/MetroAPV.asset";
+        var set = AssetDatabase.LoadAssetAtPath<ProbeVolumeBakingSet>(sy);
+        if (!set) { set = ScriptableObject.CreateInstance<ProbeVolumeBakingSet>(); AssetDatabase.CreateAsset(set, sy); }
+        set.minDistanceBetweenProbes = 1f; set.simplificationLevels = 2; set.minRendererVolumeSize = 0.25f; set.skyOcclusion = false;
+        string guid = AssetDatabase.AssetPathToGUID(sahne.path);
+        bool eklendi = set.TryAddScene(guid);
+        EditorUtility.SetDirty(set); AssetDatabase.SaveAssets();
+        EditorSceneManager.MarkSceneDirty(sahne); EditorSceneManager.SaveScene(sahne);
+        Debug.Log($"APV pişirme başlıyor (sahne eklendi={eklendi})");
+        bool ok = Lightmapping.Bake();
+        EditorSceneManager.SaveScene(sahne);
+        Debug.Log($"APV pişirme bitti ok={ok} süre={zaman.Elapsed.TotalSeconds:F0} sn");
+        return ok;
+    }
+
+    /// <summary>Pişmiş Metro sahnesini açıp görüntüler (pişirme ayrı süreçte; bellek).</summary>
+    public static void ApvGoruntule()
+    {
+        ShaderUtil.allowAsyncCompilation = false;
+        EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single);
+        var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
+        var eski = kam.transform.Find("GorusModeli"); if (eski) eski.gameObject.SetActive(false);
+        var gv = System.Array.Find(Object.FindObjectsByType<Volume>(FindObjectsSortMode.None), x => x.isGlobal);
+        gv.sharedProfile.TryGet<Exposure>(out var poz); poz.mode.Override(ExposureMode.Automatic); poz.adaptationMode.Override(AdaptationMode.Fixed);
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-15f, PERON, 0), 90, 3, "apv_1");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-10f, PERON, 4f), 60, 3, "apv_2");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-27f, CUKUR, -7.5f), 90, 3, "apv_3");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-28f, 0, 0), 90, 18, "apv_4");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-18f, 0, 12f), 110, 3, "apv_5");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(5f, PERON, -1f), -100, 3, "apv_6");
+        Debug.Log("TAMAM apv görüntü");
+    }
+
+    public static void ApvTest()
+    {
+        ShaderUtil.allowAsyncCompilation = false;
+        Kur();
+        var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
+        var eski = kam.transform.Find("GorusModeli"); if (eski) eski.gameObject.SetActive(false);
+        SupheliKur.GoruntuAyari(); YeraltiHacmi();
+        EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+        ApvPisir();
+        var gv = System.Array.Find(Object.FindObjectsByType<Volume>(FindObjectsSortMode.None), x => x.isGlobal);
+        gv.sharedProfile.TryGet<Exposure>(out var poz); poz.mode.Override(ExposureMode.Automatic); poz.adaptationMode.Override(AdaptationMode.Fixed);
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-15f, PERON, 0), 90, 3, "apv_1");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-10f, PERON, 4f), 60, 3, "apv_2");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-27f, CUKUR, -7.5f), 90, 3, "apv_3");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-28f, 0, 0), 90, 18, "apv_4");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-18f, 0, 12f), 110, 3, "apv_5");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(5f, PERON, -1f), -100, 3, "apv_6");
+        Debug.Log("TAMAM apv test");
+    }
+
     /// <summary>Görsel test: yüzeyden ve yeraltından bakışlar.</summary>
     public static void Goruntule()
     {

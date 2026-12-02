@@ -172,10 +172,10 @@ public class HazirSilah : MonoBehaviour
             if (kamIlk) { oncekiKam = kamT.rotation; kamIlk = false; }
             var fark = Quaternion.Inverse(oncekiKam) * kamT.rotation; oncekiKam = kamT.rotation;
             var e = fark.eulerAngles; Vector3 hizAci = new Vector3(Mathf.DeltaAngle(0, e.x), Mathf.DeltaAngle(0, e.y), 0) / Mathf.Max(dt, 1e-4f);
-            Vector3 hedefAtalet = Vector3.ClampMagnitude(new Vector3(-hizAci.x * 0.045f, -hizAci.y * 0.05f, -hizAci.y * 0.03f), 9f);
-            ataletHiz += ((hedefAtalet - atalet) * 140f - ataletHiz * 15f) * dt; atalet += ataletHiz * dt;
+            Vector3 hedefAtalet = Vector3.ClampMagnitude(new Vector3(-hizAci.x * 0.028f, -hizAci.y * 0.032f, -hizAci.y * 0.02f), 6f);
+            ataletHiz += ((hedefAtalet - atalet) * 230f - ataletHiz * 24f) * dt; atalet += ataletHiz * dt;   // hafif, çabuk toparlanan atalet
         }
-        nisanYumusak = Mathf.MoveTowards(nisanYumusak, nisan, dt * 3.2f);
+        nisanYumusak = Mathf.MoveTowards(nisanYumusak, nisan, dt * 5f);   // nişana ~0,2 sn
         Uygula();
     }
 
@@ -219,7 +219,7 @@ public class HazirSilah : MonoBehaviour
         // adım: kollar gövdeyle birlikte sallanır (nişandayken daha az)
         float bobG = hz * (1f - 0.55f * n);
         Vector3 bob = new Vector3(Mathf.Cos(faz * 0.5f) * 0.016f, -Mathf.Abs(Mathf.Sin(faz)) * 0.014f + 0.006f, 0) * bobG;
-        Vector3 bobAci = new Vector3(Mathf.Abs(Mathf.Sin(faz)) * 1.6f, Mathf.Cos(faz * 0.5f) * 1.2f, Mathf.Cos(faz * 0.5f) * 2.4f) * bobG;
+        Vector3 bobAci = new Vector3(Mathf.Abs(Mathf.Sin(faz)) * 1.0f, Mathf.Cos(faz * 0.5f) * 0.8f, Mathf.Cos(faz * 0.5f) * 1.4f) * bobG;
         // alçak tutuş ↔ nişan
         Vector3 durusKonum = Vector3.Lerp(alcakKonum, nisanKonum, n);
         Vector3 durusAci = Vector3.Lerp(alcakAci, nisanAci, n);
@@ -230,7 +230,7 @@ public class HazirSilah : MonoBehaviour
         {
             var nk = govdeKontrol.NisanKayma; var bk = govdeKontrol.BasKayma;
             float yorgun = 1f - govdeKontrol.Dayaniklilik, tz = Time.time;
-            var sallanti = new Vector3((Mathf.PerlinNoise(tz * 0.7f, 3.1f) - 0.5f), (Mathf.PerlinNoise(5.3f, tz * 0.6f) - 0.5f), 0) * (0.6f + yorgun * 4f);
+            var sallanti = new Vector3((Mathf.PerlinNoise(tz * 0.7f, 3.1f) - 0.5f), (Mathf.PerlinNoise(5.3f, tz * 0.6f) - 0.5f), 0) * (0.35f + yorgun * 3f);
             ek = Quaternion.Euler(0, -bk.x, 0) * Quaternion.Euler(-bk.y, 0, 0) * Quaternion.Euler(-nk.y + sallanti.y, nk.x + sallanti.x, 0);
         }
         // silah değiştirme: inen silah aşağı-sağa döner, gelen aşağıdan kalkar (indirme 0..1, SilahYonetici sürer)
@@ -281,12 +281,12 @@ public class HazirSilah : MonoBehaviour
         if (Physics.Raycast(c.position, atisYon, out var hit, 200f, ~0, QueryTriggerInteraction.Ignore))
         {
             var hedef = hit.collider.GetComponentInParent<IVurulabilir>();
-            if (hedef != null) { hedef.Vur(hasar, hit.point, atisYon, takim); if (hedef.Takim != takim) olay?.Invoke("isabet"); continue; }
+            if (hedef != null) { Istatistik.Atan = Istatistik.OyuncuAdi; hedef.Vur(hasar, hit.point, atisYon, takim); if (hedef.Takim != takim) olay?.Invoke("isabet"); continue; }
             var iz = GameObject.CreatePrimitive(PrimitiveType.Quad); Yok(iz.GetComponent<Collider>());
             iz.transform.position = hit.point + hit.normal * 0.002f; iz.transform.rotation = Quaternion.LookRotation(-hit.normal);
             iz.transform.localScale = Vector3.one * 0.03f; iz.GetComponent<Renderer>().sharedMaterial = mermiIziMalzeme;
             bool canli = hit.collider.GetComponentInParent<Supheli>() != null;
-            if (canli) Yok(iz); else if (BodycamEfekt.Ornek) BodycamEfekt.Ornek.Vurus(hit.point, hit.normal);
+            if (canli) Yok(iz); else if (BodycamEfekt.Ornek) BodycamEfekt.Ornek.Vurus(hit.point, hit.normal, hit.collider);
             hit.collider.SendMessageUpwards("Vurul", hit, SendMessageOptions.DontRequireReceiver);
             if (hit.rigidbody && !hit.rigidbody.isKinematic) { hit.rigidbody.AddForceAtPosition(atisYon * (sacma > 1 ? 4f : 10f), hit.point, ForceMode.Impulse); if (iz) iz.transform.SetParent(hit.collider.transform, true); }
         }
@@ -320,7 +320,7 @@ public class HazirSilah : MonoBehaviour
         if (Physics.SphereCast(c.position, 0.12f, c.forward, out var hit, yakinMenzil, ~0, QueryTriggerInteraction.Ignore))
         {
             var hedef = hit.collider.GetComponentInParent<IVurulabilir>();
-            if (hedef != null) { hedef.Vur(hasar, hit.point, c.forward, takim); olay?.Invoke("bicak_et"); }
+            if (hedef != null) { Istatistik.Atan = Istatistik.OyuncuAdi; hedef.Vur(hasar, hit.point, c.forward, takim); olay?.Invoke("bicak_et"); }
             else { olay?.Invoke("bicak_duvar"); if (BodycamEfekt.Ornek) BodycamEfekt.Ornek.Vurus(hit.point, hit.normal); }
         }
     }

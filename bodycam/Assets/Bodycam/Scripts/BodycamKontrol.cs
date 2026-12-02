@@ -55,7 +55,7 @@ public class BodycamKontrol : MonoBehaviour
     public static bool Duraklatildi;
     [Header("Oyun")]
     public float fareCarpani = 1f;                      // menüden ayarlanır (PlayerPrefs "fare")
-    public float nisanAlaniYatay = 3f, nisanAlaniDikey = 2f, yatmaMesafe = 0.30f, yatmaAci = 11f;   // serbest nişan: kalçada 3°×2°, nişanda kapalı
+    public float nisanAlaniYatay = 1.4f, nisanAlaniDikey = 0.9f, yatmaMesafe = 0.38f, yatmaAci = 13f;   // serbest nişan: kalçada 3°×2°, nişanda kapalı
     public Vector2 NisanKayma { get; private set; }     // silahın ekranda serbest dolaşma açısı (derece)
     public Vector2 BasKayma { get; private set; }       // serbest bakış (Alt): baş gövdeden bağımsız
     public float Yatma { get; private set; }            // -1 sol, +1 sağ
@@ -96,7 +96,8 @@ public class BodycamKontrol : MonoBehaviour
             float tasX = n.x - Mathf.Clamp(n.x, -alanX, alanX), tasY = n.y - Mathf.Clamp(n.y, -alanY, alanY);
             n = new Vector2(Mathf.Clamp(n.x, -alanX, alanX), Mathf.Clamp(n.y, -alanY, alanY));
             // nişan alanı kendiliğinden yavaşça merkeze döner (gövde silahı takip eder)
-            var merkez = Yay.Yaklas(n, Vector2.zero, NisanAliyor ? 0.06f : 0.45f, dt); var fark = n - merkez;
+            // kamera fareyi geciktirmeden izler (hantallık hissi buradan geliyordu)
+            var merkez = Yay.Yaklas(n, Vector2.zero, NisanAliyor ? 0.05f : 0.16f, dt); var fark = n - merkez;
             NisanKayma = merkez;
             transform.Rotate(0, tasX + fark.x, 0);
             egim = Mathf.Clamp(egim + tasY + fark.y, -egimSiniri, egimSiniri);
@@ -112,7 +113,7 @@ public class BodycamKontrol : MonoBehaviour
             if (Physics.SphereCast(bas, 0.14f, transform.right * Mathf.Sign(yatmaHedef), out var duvar, yatmaMesafe + 0.1f, ~0, QueryTriggerInteraction.Ignore))
                 yatmaHedef *= Mathf.Clamp01((duvar.distance - 0.05f) / yatmaMesafe);
         }
-        Yatma = Yay.Yaklas(Yatma, yatmaHedef, 0.06f, dt);   // eğilme ~0,2 sn, yumuşak başlayıp yumuşak biter
+        Yatma = Yay.Yaklas(Yatma, yatmaHedef, 0.045f, dt);   // eğilme ~0,2 sn, yumuşak başlayıp yumuşak biter
 
         // --- hareket: ivmeli; koşu dayanıklılık harcar ---
         Vector2 g = Vector2.zero; bool kos = false, comel = false;
@@ -126,10 +127,10 @@ public class BodycamKontrol : MonoBehaviour
         Kosuyor = kos;
         Dayaniklilik = Mathf.Clamp01(Dayaniklilik + (kos ? -0.17f : 0.10f) * dt);
         float hiz = comel ? comelme : (kos ? kosu : (NisanAliyor ? yuruyus * 0.62f : yuruyus));
-        if (Mathf.Abs(Yatma) > 0.3f) hiz = Mathf.Min(hiz, yuruyus * 0.6f);
+        if (Mathf.Abs(Yatma) > 0.3f) hiz = Mathf.Min(hiz, yuruyus * 0.75f);
         Vector3 yon = (transform.right * g.x + transform.forward * g.y);
         if (yon.sqrMagnitude > 1) yon.Normalize();
-        float ivme = yon.sqrMagnitude > 0.01f ? 15f : 20f;   // çevik: ~0,2 sn'de tam hız, ~0,15 sn'de durma
+        float ivme = yon.sqrMagnitude > 0.01f ? 24f : 30f;   // çevik: ~0,2 sn'de tam hız, ~0,15 sn'de durma
         yatayHizV = Vector3.MoveTowards(yatayHizV, yon * hiz, ivme * dt);
         if (cc.isGrounded) dikeyHiz = -1f; else dikeyHiz -= yercekimi * dt;
         cc.Move((yatayHizV + Vector3.up * dikeyHiz) * dt);

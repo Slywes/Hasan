@@ -38,6 +38,15 @@ public static class IsikGercekci
 
         var ms = Al<MicroShadowing>(); ms.enable.Override(true); ms.opacity.Override(1f);
 
+        var ssr = Al<ScreenSpaceReflection>();   // yansımalar: karo, metal, ıslak/cilalı yüzeyler
+        ssr.enabled.Override(true);
+        ssr.quality.overrideState = true; ssr.quality.levelAndOverride = (1, true);   // özel ayar: düşük pürüzsüzlükteki yüzeyler de yansıtsın
+        foreach (var (alan, deger) in new[] { ("m_MinSmoothness", 0.55f), ("m_SmoothnessFadeStart", 0.65f) })
+        {
+            var fi = typeof(ScreenSpaceReflection).GetField(alan, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            if (fi?.GetValue(ssr) is ClampedFloatParameter cp) cp.Override(deger);
+        }
+
         var sh = Al<HDShadowSettings>(); sh.maxShadowDistance.Override(45f);
 
         var fog = Al<Fog>();
@@ -123,6 +132,9 @@ public static class IsikGercekci
             I("dynamicResolutionSettings.upsampleFilter", (int)DynamicResUpscaleFilter.EdgeAdaptiveScalingUpres);
             I("hdShadowInitParams.punctualLightShadowAtlas.shadowAtlasResolution", 2048);
             I("hdShadowInitParams.areaLightShadowAtlas.shadowAtlasResolution", 1024);
+            B("supportSSR", true);                 // ekran uzayı yansımaları (karo, ıslak beton, metal)
+            I("lightProbeSystem", 1);              // Adaptive Probe Volumes (pişmiş dolaylı ışık)
+            B("supportWaterDecals", false); B("supportVolumetricClouds", false); B("supportWater", false);
             so.ApplyModifiedPropertiesWithoutUndo(); EditorUtility.SetDirty(a);
         }
         foreach (var kam in Object.FindObjectsByType<HDAdditionalCameraData>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { kam.allowDynamicResolution = true; EditorUtility.SetDirty(kam); }

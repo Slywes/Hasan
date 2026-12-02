@@ -63,6 +63,14 @@ public static class EfektKur
         e.parca = Mat("M_Parca", null, new Color(0.46f, 0.44f, 0.41f), 0.1f, false);
         e.kanDamla = Mat("M_KanDamla", null, new Color(0.25f, 0.01f, 0.01f), 0.75f, false);
         e.delik = AssetDatabase.LoadAssetAtPath<Material>("Assets/Bodycam/Malzemeler/M_MermiIzi.mat");
+        e.toprak = Mat("M_TozToprak", bulut, new Color(0.36f, 0.29f, 0.21f), 0.05f, true);
+        e.kiymik = Mat("M_Kiymik", null, new Color(0.55f, 0.40f, 0.24f), 0.15f, false);
+        {   // kıvılcım: kendinden ışıyan (pozlamaya duyarlı, gündüz soluk, karanlıkta parlak)
+            string ky = $"{D}/M_Kivilcim.mat"; var km = AssetDatabase.LoadAssetAtPath<Material>(ky);
+            if (!km) { km = new Material(Shader.Find("HDRP/Unlit")); AssetDatabase.CreateAsset(km, ky); }
+            km.SetColor("_UnlitColor", new Color(1f, 0.7f, 0.35f)); km.SetColor("_EmissiveColor", new Color(1f, 0.55f, 0.2f) * 2200f); km.SetFloat("_UseEmissiveIntensity", 0f);
+            HDMaterial.ValidateMaterial(km); EditorUtility.SetDirty(km); e.kivilcim = km;
+        }
         BodycamEfekt.Ornek = e;
         return e;
     }
