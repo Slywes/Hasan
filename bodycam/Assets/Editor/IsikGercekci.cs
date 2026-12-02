@@ -65,7 +65,7 @@ public static class IsikGercekci
         foreach (var l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             var hd = l.GetComponent<HDAdditionalLightData>(); if (!hd) continue;
-            bool sahte = l.name.Contains("Sekme") || l.name.Contains("Namlu") || l.name == "EfektIsik";
+            bool sahte = l.name.Contains("Sekme") || l.name.Contains("Namlu") || l.name == "EfektIsik" || l.name.StartsWith("Peron_Lamba");   // peron lambaları gölgesini kendisi ayarlar (hepsi gölgeli olursa FPS düşer)
             if (sahte) continue;
             // performans: nokta ışığı 6 gölge haritası çizer (spot 1) → nokta ışıklarda gölge yok; temas gölgesi yalnız güneş ve fenerde
             bool anaIsik = l.type == LightType.Directional || l.name == "Fener";

@@ -21,7 +21,7 @@ public static class OyunKur
     {
         Physics.simulationMode = SimulationMode.FixedUpdate;
         AssetDatabase.Refresh();
-        var harita = AvluKurucu.Kur();      // v0.5: gündüz fabrika avlusu (atölye: AtolyeKurucu.Kur + HaritaHazir.Kur)
+        var harita = MetroKurucu.Kur();     // v0.8: metro inşaatı (eski: AvluKurucu.Kur gündüz fabrika avlusu)
         var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
         var h = HazirSilahKur.Kur(oyuncu);
         var yon = SilahKur.HepsiniKur(oyuncu, h);   // 1 tüfek, 2 tabanca, 3 pompalı, 4 AK, 5 bıçak
@@ -71,6 +71,7 @@ public static class OyunKur
         var ar = new GameObject("OyunArayuz").AddComponent<OyunArayuz>(); ar.fener = fener; ar.kam = kam; ar.supheliler = new SupheliYZ[0];
         var menu = new GameObject("OyunMenu").AddComponent<OyunMenu>(); menu.silah = yon.Aktif;
 
+        MetroKurucu.YeraltiHacmi();         // en sonda: diğer kurulumlar ilk bulduğu hacmi genel hacim sanıyor
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), SAHNE);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(SAHNE, true) };
         Debug.Log("TAMAM oyun sahnesi kuruldu");
@@ -78,7 +79,7 @@ public static class OyunKur
 
     static void Ayarlar(BuildTarget hedef)
     {
-        PlayerSettings.companyName = "Hasan"; PlayerSettings.productName = "Saha Kaydi"; PlayerSettings.bundleVersion = "0.7";
+        PlayerSettings.companyName = "Hasan"; PlayerSettings.productName = "Saha Kaydi"; PlayerSettings.bundleVersion = "0.8";
         PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.hasan.bodycamatolye");
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;

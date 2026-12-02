@@ -34,6 +34,8 @@ for ad in DOKULAR:
     sm = r.point(lambda v: 255 - v)
     Image.merge("RGBA", (me, ao, Image.new("L", r.size, 255), sm)).save(os.path.join(hedef, f"{ad}_maske.png"))
     kayit.append(ad); print("tamam", ad, list(yollar))
+# kaynak listesi: klasördeki TÜM dokular (yalnız bu çalıştırmadakiler değil; eskiler silinmesin)
+hepsi = sorted(d for d in os.listdir(KOK) if os.path.isdir(os.path.join(KOK, d)))
 with open(os.path.join(KOK, "KAYNAKLAR.md"), "w") as f:
     f.write("# Doku kaynakları\n\nTüm dokular Poly Haven (https://polyhaven.com), lisans CC0 (kamu malı).\n\n")
-    for ad in kayit: f.write(f"- {ad}: https://polyhaven.com/a/{ad}\n")
+    for ad in hepsi: f.write(f"- {ad}: https://polyhaven.com/a/{ad}\n")

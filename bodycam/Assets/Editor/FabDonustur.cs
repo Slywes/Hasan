@@ -53,7 +53,7 @@ public static class FabDonustur
     public static bool Cevir(Material m)
     {
         if (m.shader && m.shader.name.StartsWith("HDRP/") && m.shader.name != "HDRP/Unlit") return false;
-        if (m.shader && (m.shader.name.Contains("Skybox") || m.shader.name.Contains("Particle") || m.shader.name.Contains("Sprite") || m.shader.name.Contains("UI/"))) return false;
+        if (m.shader && (m.shader.name.Contains("Skybox") || (m.shader.name.Contains("Particle") && m.shader.name != "Particles/Standard Surface") || m.shader.name.Contains("Sprite") || m.shader.name.Contains("UI/"))) return false;
         var so = new SerializedObject(m);
         var tex = new Dictionary<string, Texture>(); var col = new Dictionary<string, Color>(); var flt = new Dictionary<string, float>();
         var te = so.FindProperty("m_SavedProperties.m_TexEnvs");
