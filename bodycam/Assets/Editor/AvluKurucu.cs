@@ -63,10 +63,10 @@ public static class AvluKurucu
         A.kok = new GameObject("Mekan").transform; A.isiklar = new GameObject("Isiklar").transform; A.esyalar = new GameObject("Esyalar").transform;
         Malzemeler.DokuAyarla(); AssetDatabase.Refresh();
         Material asfalt = Mat("asphalt_02", 0.25f), beton = Mat("concrete_floor_worn_001", 0.35f), camur = Mat("brown_mud_leaves_01", 0.3f),
-                 tugla = Mat("red_brick_03", 0.5f), sac = Mat("corrugated_iron_02", 0.6f), siva = Mat("painted_plaster_wall", 0.5f),
+                 tugla = Mat("red_brick_03", 0.5f), sac = Renkli(Mat("corrugated_iron_02", 0.6f), "Sac_Acik", new Color(1.7f, 1.7f, 1.65f)), siva = Mat("painted_plaster_wall", 0.5f),
                  betonDuvar = Mat("concrete_wall_008", 0.4f);
-        Material pas = A.M["M_Metal"], konK = Renkli(sac, "Konteyner_Kirmizi", new Color(0.55f, 0.18f, 0.12f)), konM = Renkli(sac, "Konteyner_Mavi", new Color(0.16f, 0.27f, 0.42f)),
-                 konY = Renkli(sac, "Konteyner_Yesil", new Color(0.22f, 0.36f, 0.22f));
+        Material pas = A.M["M_Metal"], konK = Renkli(sac, "Konteyner_Kirmizi", new Color(1.5f, 0.5f, 0.32f)), konM = Renkli(sac, "Konteyner_Mavi", new Color(0.45f, 0.75f, 1.35f)),
+                 konY = Renkli(sac, "Konteyner_Yesil", new Color(0.62f, 1.0f, 0.55f));
 
         // --- zemin ---
         A.Kutu("Avlu_Zemin", new Vector3(-36, -0.3f, -26), new Vector3(36, 0, 26), asfalt);
@@ -111,8 +111,8 @@ public static class AvluKurucu
         Konteyner("Konteyner_4", new Vector3(12f, 0, -2.5f), 0, konK); Konteyner("Konteyner_4Ust", new Vector3(12f, 2.59f, -2.5f), 0, konY);
         Konteyner("Konteyner_5", new Vector3(-19f, 0, -6f), 90, konM); Konteyner("Konteyner_6", new Vector3(19f, 0, 6f), 90, konY);
         Koy("covered_car", new Vector3(0f, 0, 6.5f), 75, 4.3f, 'x');
-        foreach (var (p, y) in new[] { (new Vector3(-8f, 0, -8f), 0f), (new Vector3(-6f, 0, -8f), 0f), (new Vector3(8f, 0, 8f), 0f), (new Vector3(6f, 0, 8f), 0f), (new Vector3(-1f, 0, -1f), 90f), (new Vector3(1.5f, 0, 0.5f), 90f), (new Vector3(-22f, 0, 4f), 90f), (new Vector3(22f, 0, -4f), 90f) })
-            Koy(Random.value > 0.5f ? "concrete_road_barrier" : "concrete_road_barrier_02", p, y, 2.0f, 'x');
+        foreach (var (bp, y) in new[] { (new Vector3(-8f, 0, -8f), 0f), (new Vector3(-6f, 0, -8f), 0f), (new Vector3(8f, 0, 8f), 0f), (new Vector3(6f, 0, 8f), 0f), (new Vector3(-1f, 0, -1f), 90f), (new Vector3(1.5f, 0, 0.5f), 90f), (new Vector3(-22f, 0, 4f), 90f), (new Vector3(22f, 0, -4f), 90f) })
+            Koy(Random.value > 0.5f ? "concrete_road_barrier" : "concrete_road_barrier_02", bp, y, 2.0f, 'x');
         Koy("portable_generator", new Vector3(-8.5f, 0, 6f), 20, 0.9f, 'x'); Koy("propane_tank", new Vector3(8.6f, 0, -6f), 0, 1.4f);
         Koy("old_military_compressor", new Vector3(16f, 0, 1.5f), -30, 1.6f, 'x');
         for (int i = 0; i < 5; i++) Koy("old_tyre", new Vector3(-15f + (i % 2) * 0.4f, 0.26f * (i / 2), -1.5f + (i % 3) * 0.1f), i * 40, 0.75f, 'x');

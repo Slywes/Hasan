@@ -88,6 +88,16 @@ public static class OyunKur
         }
     }
 
+    /// <summary>Editör oyun modunda otomatik maç testi (Logs/ototest: oyuncu bakışı + yukarıdan harita kareleri).</summary>
+    public static void OynaTest()
+    {
+        Kur();
+        if (System.IO.Directory.Exists("Logs/ototest")) System.IO.Directory.Delete("Logs/ototest", true);
+        System.IO.Directory.CreateDirectory("Logs/ototest");
+        PlayerPrefs.SetInt("ototest", 1); PlayerPrefs.SetInt("ototest_taraf", 0); PlayerPrefs.SetFloat("ototest_sure", 45f); PlayerPrefs.Save();
+        EditorApplication.isPlaying = true;
+    }
+
     public static void DerleLinux() => Derle(BuildTarget.StandaloneLinux64, "Build/Linux/SahaKaydi.x86_64");
 
     static void Derle(BuildTarget hedef, string yol)

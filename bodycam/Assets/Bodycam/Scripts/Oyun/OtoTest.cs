@@ -13,7 +13,13 @@ public class OtoTest : MonoBehaviour
     void Awake()
     {
         var a = System.Environment.GetCommandLineArgs();
-        int i = System.Array.IndexOf(a, "-ototest"); if (i < 0) { enabled = false; return; }
+        int i = System.Array.IndexOf(a, "-ototest");
+        if (i < 0 && PlayerPrefs.GetInt("ototest", 0) == 1)
+        {   // editör oyun modu testi (OyunKur.OynaTest)
+            a = new[] { "-ototest", PlayerPrefs.GetInt("ototest_taraf", 0).ToString(), PlayerPrefs.GetFloat("ototest_sure", 50).ToString(System.Globalization.CultureInfo.InvariantCulture), "Logs/ototest" };
+            i = 0; PlayerPrefs.DeleteKey("ototest"); PlayerPrefs.Save();
+        }
+        if (i < 0) { enabled = false; return; }
         aktif = true;
         if (a.Length > i + 1 && int.TryParse(a[i + 1], out var tr)) OyunMenu.SecilenTaraf = tr;
         if (a.Length > i + 2 && float.TryParse(a[i + 2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var s)) sure = s;
@@ -28,7 +34,7 @@ public class OtoTest : MonoBehaviour
     {
         if (!aktif) return;
         t = Time.timeSinceLevelLoad;     // oyun zamanı (yavaş makinede de aynı akış)
-        if (t >= sonrakiCek) { sonrakiCek += aralik; ScreenCapture.CaptureScreenshot(Path.Combine(klasor, $"kare_{kare++:000}.png")); }
+        if (t >= sonrakiCek) { sonrakiCek += aralik; Cek(); }
         if (t >= sonrakiLog)
         {
             sonrakiLog += 2f;
@@ -36,6 +42,42 @@ public class OtoTest : MonoBehaviour
             if (m) Debug.Log($"OTOTEST t={t:F0} fps={1f / Mathf.Max(Time.unscaledDeltaTime, 1e-4f):F1} oh={m.takim0.Count(x => x && x.gameObject.activeInHierarchy && !x.Olu)} sg={m.takim1.Count(x => x && x.gameObject.activeInHierarchy && !x.Olu)} oyuncuOlu={(OyuncuHedef.Ornek && OyuncuHedef.Ornek.Olu)} " +
                 string.Join(" ", Bot.Hepsi.Take(3).Select(b => $"{b.name}:{b.transform.position.x:F1},{b.transform.position.z:F1}")));
         }
-        if (t >= sure) { Debug.Log("OTOTEST bitti"); Application.Quit(); }
+        if (t >= sure)
+        {
+            Debug.Log("OTOTEST bitti"); aktif = false;
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.Exit(0);
+#else
+            Application.Quit();
+#endif
+        }
+    }
+
+    Camera ust;
+    void Cek()
+    {
+        string ad = Path.Combine(klasor, $"kare_{kare:000}");
+        if (!Application.isBatchMode) ScreenCapture.CaptureScreenshot(ad + ".png");
+        else Yaz(Camera.main, ad + ".png", 960, 540);
+        // yukarıdan harita görünümü: botların konumu
+        if (!ust)
+        {
+            ust = new GameObject("OtoTestUst").AddComponent<Camera>(); ust.enabled = false; ust.orthographic = true; ust.orthographicSize = 28;
+            ust.gameObject.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
+            ust.transform.SetPositionAndRotation(new Vector3(0, 60, 0), Quaternion.Euler(90, 0, 0)); ust.farClipPlane = 120;
+        }
+        Yaz(ust, ad + "_ust.png", 800, 600);
+        kare++;
+    }
+
+    static void Yaz(Camera k, string yol, int w, int h)
+    {
+        if (!k) return;
+        var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32);
+        var eski = k.targetTexture; k.targetTexture = rt; k.Render(); k.targetTexture = eski;
+        var on = RenderTexture.active; RenderTexture.active = rt;
+        var tx = new Texture2D(w, h, TextureFormat.RGB24, false); tx.ReadPixels(new Rect(0, 0, w, h), 0, 0); tx.Apply();
+        RenderTexture.active = on; RenderTexture.ReleaseTemporary(rt);
+        File.WriteAllBytes(yol, tx.EncodeToPNG()); Destroy(tx);
     }
 }

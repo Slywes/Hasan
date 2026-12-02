@@ -28,5 +28,6 @@ export VK_LAYER_PATH="$KATMAN" VK_INSTANCE_LAYERS=VK_LAYER_CLAUDE_igpu VK_LOADER
 [ "$(cat /proc/sys/vm/max_map_count)" -lt 1000000 ] && sysctl -qw vm.max_map_count=1048576 2>/dev/null
 METOT="$1"; shift
 LOG="${UNITY_LOG:-$KOK/Logs/son_calisma.log}"
-xvfb-run -a -s "-screen 0 1920x1080x24" "$UNITY" -batchmode -quit -projectPath "$KOK" -executeMethod "$METOT" -force-vulkan -logFile "$LOG" "$@"
+CIK="-quit"; [ -n "${KALSIN:-}" ] && CIK=""
+xvfb-run -a -s "-screen 0 1920x1080x24" "$UNITY" -batchmode $CIK -projectPath "$KOK" -executeMethod "$METOT" -force-vulkan -logFile "$LOG" "$@"
 grep -E "error CS|Exception|HATA|TAMAM|GORUNTU" "$LOG" | grep -v "Start importing" | tail -20 || true

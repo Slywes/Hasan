@@ -29,6 +29,10 @@ public class Bot : MonoBehaviour
         var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(q.GetComponent<Collider>()); alev = q.transform; alev.localScale = Vector3.one * 0.25f;
         var r = q.GetComponent<Renderer>(); r.sharedMaterial = alevMalzeme; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; q.SetActive(false);
     }
+    void Start()
+    {
+        if (ag && !ag.enabled) { ag.enabled = true; if (UnityEngine.AI.NavMesh.SamplePosition(transform.position, out var h, 2f, ~0)) ag.Warp(h.position); }
+    }
     void OnEnable() { Hepsi.Add(this); OyunSes.SilahSesi += Duydu; }
     void OnDisable() { Hepsi.Remove(this); OyunSes.SilahSesi -= Duydu; }
 
