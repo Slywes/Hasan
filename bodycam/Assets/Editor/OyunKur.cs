@@ -64,6 +64,16 @@ public static class OyunKur
         ses.adimKaro = SS("adim_yol_0", "adim_yol_1", "adim_yol_2", "adim_yol_3", "adim_yol_4", "adim_yol_5"); ses.adimMerdiven = SS("adim_bot_1", "adim_bot_3", "adim_bot_5");
         ses.uzakAtis = S("uzak_atis_0"); ses.kovan = S("kovan"); ses.sarjor = S("sarjor"); ses.kapi = S("kapi_gicirti"); ses.dusme = S("dusme"); ses.isabet = S("isabet_et");
         ses.ortam = S("ortam_dongu");
+        // Fab sesleri: şantiye ortamı (yüzey), metro uğultusu (yeraltı), botlu ayak sesleri (beton / toprak / metal)
+        AudioClip F(string y) => AssetDatabase.LoadAssetAtPath<AudioClip>(y);
+        var santiye = F("Assets/Fab/Ses/Ortam/City/Ambience_Construction_SIte_1.wav"); if (santiye) ses.ortam = santiye;
+        ses.ortamYeralti = F("Assets/Fab/Ses/Ortam/City/Ambience_Urban_Trail_Station_Underground_Rumbling_1.wav");
+        ses.ortamSehir = F("Assets/Fab/Ses/Ortam/City/Ambience_Downtown_1.wav");
+        AudioClip[] Dizi(string tur) => Enumerable.Range(1, 8).Select(i => F($"Assets/Essential_Footsteps_SFX_SK/{tur}/Footsteps/Footstep_{tur}_Boots_Walk_{i}.wav")).Where(c => c).ToArray();
+        var beton = Dizi("Concrete"); var toprak = Dizi("Dirt"); var metal = Dizi("Metal");
+        if (beton.Length > 0) { ses.adimBeton = beton; ses.adimKaro = beton; }
+        if (toprak.Length > 0) ses.adimToprak = toprak;
+        if (metal.Length > 0) ses.adimMerdiven = metal;
         // Fab ses paketleri (varsa): dış mekân atış kuyruğu
         ses.kuyruk = Enumerable.Range(1, 4).Select(i => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Fab/Ses/Tabanca/Tail_Outside/Pistol_Tail_Outdoor_Normal_{i}.wav")).Where(c => c).ToArray(); ses.floresan = S("floresan_dongu"); ses.nefes = S("nefes_dongu"); ses.kulak = S("kulak_cinlama"); ses.telsiz = S("telsiz");
         ses.bagirPolis = S("bagir_polis"); ses.bagirDur = S("bagir_dur"); ses.bagirKipirdama = S("bagir_kipirdama"); ses.telsizAtes = S("telsiz_ates"); ses.merkezCevap = S("merkez_cevap");
@@ -113,17 +123,25 @@ public static class OyunKur
     public static void DerleLinux() => Derle(BuildTarget.StandaloneLinux64, "Build/Linux/SahaKaydi.x86_64");
 
     /// <summary>İndirme boyutu: sıkıştırılmamış dokuları sıkıştır, HDRI ve büyük dokuları sınırla.</summary>
+    /// <summary>Derlemeye giren dokular: renk 2K, normal/maske 1K; renk ve maskeler "crunch" sıkıştırmalı (zip 500 MB sınırı, keskinlik renkten gelir).</summary>
     static void BoyutKucult()
     {
         int n = 0;
-        foreach (var guid in AssetDatabase.FindAssets("t:Texture", new[] { "Assets/Bodycam" }))
+        foreach (var yol in AssetDatabase.GetDependencies(SAHNE, true))
         {
-            var yol = AssetDatabase.GUIDToAssetPath(guid);
             if (!(AssetImporter.GetAtPath(yol) is TextureImporter ti)) continue;
-            bool d = false; bool hdri = yol.EndsWith(".exr") || yol.EndsWith(".hdr");
-            int sinir = hdri ? 1024 : 2048;
+            string k = Path.GetFileNameWithoutExtension(yol).ToLower();
+            bool hdri = yol.EndsWith(".exr") || yol.EndsWith(".hdr");
+            bool normal = ti.textureType == TextureImporterType.NormalMap;
+            bool maske = !ti.sRGBTexture || k.EndsWith("_rma") || k.Contains("hdrpmask") || k.EndsWith("_ms") || k.EndsWith("_aor") || k.Contains("maske") || k.Contains("mask") || k.Contains("rough") || k.Contains("puruz") || k.EndsWith("_ao") || k.Contains("metal");
+            bool ui = ti.textureType == TextureImporterType.Sprite || ti.textureType == TextureImporterType.GUI;
+            if (ui) continue;
+            int sinir = hdri ? 1024 : (normal || maske) ? 1024 : 2048;
+            bool crunch = !hdri && !normal && ti.textureShape == TextureImporterShape.Texture2D;
+            bool d = false;
             if (ti.maxTextureSize > sinir) { ti.maxTextureSize = sinir; d = true; }
             if (ti.textureCompression == TextureImporterCompression.Uncompressed) { ti.textureCompression = TextureImporterCompression.Compressed; d = true; }
+            if (ti.crunchedCompression != crunch) { ti.crunchedCompression = crunch; ti.compressionQuality = maske ? 55 : 75; d = true; }
             if (d) { ti.SaveAndReimport(); n++; }
         }
         Debug.Log("DERLEME doku düzenlendi " + n);
@@ -135,7 +153,7 @@ public static class OyunKur
         Ayarlar(hedef);
         BoyutKucult();
         Directory.CreateDirectory(Path.GetDirectoryName(yol));
-        EditorUserBuildSettings.overrideMaxTextureSize = 1024;   // indirme boyutu: 2K dokular derlemede 1K (sohbet sınırı 500 MB)
+        EditorUserBuildSettings.overrideMaxTextureSize = 0;   // doku boyutu BoyutKucult içindeki tür bazlı ayarlardan
         var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { SAHNE }, locationPathName = yol, target = hedef, options = BuildOptions.None });
         var s = r.summary;
         Debug.Log($"DERLEME {s.result} boyut={s.totalSize / 1048576} MB sure={s.totalTime} hata={s.totalErrors} uyari={s.totalWarnings}");

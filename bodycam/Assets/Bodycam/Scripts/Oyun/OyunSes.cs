@@ -8,7 +8,8 @@ public class OyunSes : MonoBehaviour
     public static OyunSes Ornek;
     public static event Action<Vector3> SilahSesi;
 
-    public AudioClip[] atis, adimBeton, adimKaro, adimMerdiven;
+    public AudioClip[] atis, adimBeton, adimKaro, adimMerdiven, adimToprak;
+    public AudioClip ortamYeralti, ortamSehir;   // metro haritası: yeraltı uğultusu, yüzeyde uzak şehir
     public AudioClip uzakAtis, kovan, sarjor, kapi, dusme, isabet, ortam, floresan, nefes, kulak, telsiz;
     public AudioClip bagirPolis, bagirDur, bagirKipirdama, telsizAtes, merkezCevap;
     public BodycamKontrol kontrol;
@@ -18,7 +19,8 @@ public class OyunSes : MonoBehaviour
     public AudioClip bosTik, fisek;
     public AudioClip[] kuyruk;      // atışın dış mekân yankı kuyruğu (ayrı katman: mekâna göre gürlük)
 
-    AudioSource ikiBoyut, nefesKaynak;
+    AudioSource ikiBoyut, nefesKaynak, yuzeyKaynak, yeraltiKaynak, sehirKaynak;
+    AudioReverbFilter yanki; float yeraltiOran;
     float oncekiFaz; float nefesHedef; float telsizSure = 18f;
 
     void Awake() { Ornek = this; }
@@ -26,7 +28,17 @@ public class OyunSes : MonoBehaviour
     void Start()
     {
         ikiBoyut = gameObject.AddComponent<AudioSource>(); ikiBoyut.spatialBlend = 0; ikiBoyut.playOnAwake = false;
-        Dongu(ortam, 0.6f, null);
+        yuzeyKaynak = Dongu(ortam, 0.6f, null);
+        yeraltiKaynak = Dongu(ortamYeralti, 0f, null);
+        sehirKaynak = Dongu(ortamSehir, 0f, null);
+        // yankı: dinleyiciye (kamera) eklenir; yeraltında beton istasyon yankısı, yüzeyde kapalı
+        var dinleyici = FindFirstObjectByType<AudioListener>();
+        if (dinleyici && ortamYeralti)
+        {
+            yanki = dinleyici.GetComponent<AudioReverbFilter>(); if (!yanki) yanki = dinleyici.gameObject.AddComponent<AudioReverbFilter>();
+            yanki.reverbPreset = AudioReverbPreset.User; yanki.decayTime = 2.4f; yanki.decayHFRatio = 0.6f; yanki.reflectionsLevel = -400f; yanki.reverbLevel = 200f;
+            yanki.reverbDelay = 0.03f; yanki.reflectionsDelay = 0.012f; yanki.diffusion = 100f; yanki.density = 100f; yanki.roomHF = -600f; yanki.room = -10000f; yanki.dryLevel = 0f;
+        }
         nefesKaynak = Dongu(nefes, 0f, null);
         foreach (var f in FindObjectsByType<FloresanTitreme>(FindObjectsSortMode.None)) Dongu(floresan, 0.5f, f.transform);
         var liste = silahlar != null && silahlar.Length > 0 ? silahlar : (silah ? new[] { silah } : new HazirSilah[0]);
@@ -43,6 +55,14 @@ public class OyunSes : MonoBehaviour
     }
 
     public void Cal(AudioClip c, float ses = 1f) { if (c) ikiBoyut.PlayOneShot(c, ses); }
+    // perdeli çalma: PlayOneShot kaynağın perdesini anlık okur, bu yüzden her atış için havuzdan ayrı kaynak
+    AudioSource[] havuz; int havuzI;
+    public void CalPerde(AudioClip c, float ses, float perde)
+    {
+        if (!c) return;
+        if (havuz == null) { havuz = new AudioSource[8]; for (int i = 0; i < havuz.Length; i++) { havuz[i] = gameObject.AddComponent<AudioSource>(); havuz[i].spatialBlend = 0; havuz[i].playOnAwake = false; } }
+        var a = havuz[havuzI = (havuzI + 1) % havuz.Length]; a.pitch = perde; a.PlayOneShot(c, ses);
+    }
     public void Cal3B(AudioClip c, Vector3 p, float ses = 1f)
     {
         if (!c) return;
@@ -59,8 +79,12 @@ public class OyunSes : MonoBehaviour
         if (o == "ates")
         {
             var a = Rastgele(s.atisSesleri != null && s.atisSesleri.Length > 0 ? s.atisSesleri : atis);
-            ikiBoyut.pitch = UnityEngine.Random.Range(0.96f, 1.04f); Cal(a, 1f); ikiBoyut.pitch = 1f;   // her atış biraz farklı
-            if (kuyruk != null && kuyruk.Length > 0) Cal(Rastgele(kuyruk), 0.45f);
+            CalPerde(a, 1f, UnityEngine.Random.Range(0.95f, 1.05f));   // her atış biraz farklı
+            if (kuyruk != null && kuyruk.Length > 0 && yeraltiOran < 0.5f)   // dış mekân yankı kuyruğu yalnız yüzeyde (yeraltında yankı filtresi var)
+            {
+                bool uzun = s.ad != "Tabanca";                           // tüfek/pompalı: daha uzun, pes kuyruk
+                CalPerde(Rastgele(kuyruk), (uzun ? 0.6f : 0.42f) * (1f - yeraltiOran), uzun ? 0.85f : UnityEngine.Random.Range(0.97f, 1.03f));
+            }
             SilahSesiYay(transform.position);
             sonKovan = s.kovanSesi ? s.kovanSesi : kovan;
             Invoke(nameof(KovanCal), UnityEngine.Random.Range(0.45f, 0.6f));
@@ -87,10 +111,27 @@ public class OyunSes : MonoBehaviour
             if (Mathf.Floor(faz / Mathf.PI) > Mathf.Floor(oncekiFaz / Mathf.PI))
             {
                 var p = kontrol.transform.position;
-                var d = p.y < -0.05f ? adimMerdiven : (p.x < 1.0f && p.z < 14f && p.z > 0f) ? adimKaro : adimBeton;
+                AudioClip[] d;
+                if (ortamYeralti)   // metro haritası: zemin türü konuma göre
+                {
+                    bool merdiven = p.y < -0.3f && p.y > -5.6f && Mathf.Abs(p.z) < 2.2f && Mathf.Abs(p.x) > 15.5f && Mathf.Abs(p.x) < 26.5f;
+                    bool toprak = p.y > -0.5f && Mathf.Abs(p.x) < 16f && Mathf.Abs(p.z) < 18f;
+                    d = merdiven && adimMerdiven != null && adimMerdiven.Length > 0 ? adimMerdiven : p.y < -3f ? adimKaro : toprak && adimToprak != null && adimToprak.Length > 0 ? adimToprak : adimBeton;
+                }
+                else d = p.y < -0.05f ? adimMerdiven : (p.x < 1.0f && p.z < 14f && p.z > 0f) ? adimKaro : adimBeton;
                 Cal(Rastgele(d), 0.35f + 0.25f * Mathf.Clamp01(kontrol.Hareket));
             }
             oncekiFaz = faz;
+        }
+        // ortam geçişi: merdivenden inerken yüzey sesi kısılır, metro uğultusu ve yankı açılır
+        if (kontrol && ortamYeralti)
+        {
+            float y = kontrol.transform.position.y;
+            yeraltiOran = Mathf.MoveTowards(yeraltiOran, Mathf.InverseLerp(-1.2f, -4.8f, y), Time.deltaTime * 0.8f);
+            if (yuzeyKaynak) yuzeyKaynak.volume = 0.45f * (1f - yeraltiOran);
+            if (sehirKaynak) sehirKaynak.volume = 0.18f * (1f - yeraltiOran);
+            if (yeraltiKaynak) yeraltiKaynak.volume = 0.55f * yeraltiOran;
+            if (yanki) yanki.room = Mathf.Lerp(-10000f, -700f, yeraltiOran);
         }
         telsizSure -= Time.deltaTime;
         if (telsizSure <= 0 && !BodycamKontrol.Duraklatildi) { telsizSure = UnityEngine.Random.Range(25f, 45f); Cal(telsiz, 0.35f); }   // omuz telsizinden uzak anonslar
