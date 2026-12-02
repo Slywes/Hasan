@@ -268,7 +268,7 @@ public static class AtolyeKurucu
         var oyuncu = new GameObject("Oyuncu"); oyuncu.transform.SetPositionAndRotation(konum, Quaternion.Euler(0, yon, 0));
         var cc = oyuncu.AddComponent<CharacterController>(); cc.height = 1.8f; cc.center = new Vector3(0, 0.9f, 0); cc.radius = 0.3f; cc.stepOffset = 0.35f;
         var kamGo = new GameObject("BodycamKamera"); kamGo.transform.SetParent(oyuncu.transform, false); kamGo.tag = "MainCamera";
-        var kam = kamGo.AddComponent<Camera>(); kam.fieldOfView = 88f;   // dikey 88° → 16:9 ekranda yatay ~120° (bodycam geniş açı) kam.nearClipPlane = 0.05f;
+        var kam = kamGo.AddComponent<Camera>(); kam.fieldOfView = 88f; kam.nearClipPlane = 0.03f;   // dikey 88° → 16:9 ekranda yatay ~120° (bodycam geniş açı); yakın kesme 3 cm: eller ve silah kesilmesin
         var hd = kamGo.AddComponent<HDAdditionalCameraData>(); hd.antialiasing = HDAdditionalCameraData.AntialiasingMode.SubpixelMorphologicalAntiAliasing; hd.stopNaNs = true;
         kamGo.AddComponent<AudioListener>();
         var fener = Isik("Fener", LightType.Spot, Vector3.zero, Vector3.zero, 520, 6000, 25);

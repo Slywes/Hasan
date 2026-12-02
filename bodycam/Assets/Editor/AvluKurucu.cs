@@ -105,11 +105,12 @@ public static class AvluKurucu
         }
 
         // --- orta: açık avlu, konteynerler ve siperler ---
-        Konteyner("Konteyner_1", new Vector3(-12f, 0, 3f), 0, konK); Konteyner("Konteyner_1Ust", new Vector3(-12f, 2.59f, 3f), 0, konM);
-        Konteyner("Konteyner_2", new Vector3(-4.5f, 0, -3.5f), 90, konY);
-        Konteyner("Konteyner_3", new Vector3(5f, 0, 3.5f), 90, konM);
-        Konteyner("Konteyner_4", new Vector3(12f, 0, -2.5f), 0, konK); Konteyner("Konteyner_4Ust", new Vector3(12f, 2.59f, -2.5f), 0, konY);
-        Konteyner("Konteyner_5", new Vector3(-19f, 0, -6f), 90, konM); Konteyner("Konteyner_6", new Vector3(19f, 0, 6f), 90, konY);
+        // gerçek konteyner modelleri (Sketchfab CC BY): paslı ve boyalı 20 ft
+        Koy("konteyner_pasli", new Vector3(-12f, 0, 3f), 0, 6.06f, 'x'); Koy("konteyner", new Vector3(-12f, 2.6f, 3f), 0, 6.06f, 'x');
+        Koy("konteyner", new Vector3(-4.5f, 0, -3.5f), 90, 6.06f, 'x');
+        Koy("konteyner_pasli", new Vector3(5f, 0, 3.5f), 90, 6.06f, 'x');
+        Koy("konteyner", new Vector3(12f, 0, -2.5f), 0, 6.06f, 'x'); Koy("konteyner_pasli", new Vector3(12f, 2.6f, -2.5f), 0, 6.06f, 'x');
+        Koy("konteyner_pasli", new Vector3(-19f, 0, -6f), 90, 6.06f, 'x'); Koy("konteyner", new Vector3(19f, 0, 6f), 90, 6.06f, 'x');
         Koy("covered_car", new Vector3(0f, 0, 6.5f), 75, 4.3f, 'x');
         foreach (var (bp, y) in new[] { (new Vector3(-8f, 0, -8f), 0f), (new Vector3(-6f, 0, -8f), 0f), (new Vector3(8f, 0, 8f), 0f), (new Vector3(6f, 0, 8f), 0f), (new Vector3(-1f, 0, -1f), 90f), (new Vector3(1.5f, 0, 0.5f), 90f), (new Vector3(-22f, 0, 4f), 90f), (new Vector3(22f, 0, -4f), 90f) })
             Koy(Random.value > 0.5f ? "concrete_road_barrier" : "concrete_road_barrier_02", bp, y, 2.0f, 'x');
@@ -122,17 +123,33 @@ public static class AvluKurucu
         Koy("fire_hydrant", new Vector3(-16f, 0, 9f), 0, 0.85f);
 
         // --- güney: ofis bloğu (x -10..10, z -25..-15, 7 m, iki kat) + tel çit ---
-        A.Kutu("Ofis_Govde", new Vector3(-10f, 0, -25f), new Vector3(10f, 7f, -15f), siva);
-        A.Kutu("Ofis_Sacak", new Vector3(-10.3f, 7f, -25f), new Vector3(10.3f, 7.3f, -14.7f), betonDuvar);
-        A.Kutu("Ofis_Kat", new Vector3(-10.05f, 3.4f, -15.1f), new Vector3(10.05f, 3.6f, -14.9f), betonDuvar);
-        for (int i = 0; i < 6; i++) { Koy("rollershutter_window_01", new Vector3(-8f + i * 3.2f, 1.0f, -14.95f), 180, 1.6f, 'x'); Koy("rollershutter_window_01", new Vector3(-8f + i * 3.2f, 4.4f, -14.95f), 180, 1.6f, 'x'); }
-        Koy("modular_fire_escape", new Vector3(8f, 0, -14.4f), 180, 7f);
-        Koy("exterior_aircon_unit", new Vector3(-6f, 5.2f, -14.6f), 180, 0.9f, 'x'); Koy("exterior_aircon_unit", new Vector3(2f, 5.2f, -14.6f), 180, 0.9f, 'x');
+        // güney: paslı garaj/atölye sırası (gerçek model), arkası çevre duvarına yaslı
+        Koy("garaj_blok", new Vector3(0f, 0, -20f), 0, 20f, 'x');
         Koy("utility_box_01", new Vector3(-9.6f, 0, -14.6f), 180, 1.4f); Koy("security_light", new Vector3(0, 6.2f, -14.8f), 180, 0.5f, 'x');
         Koy("trashbag", new Vector3(-4f, 0, -14.4f), 0, 0.6f); Koy("trashbag", new Vector3(-3.5f, 0, -14.2f), 50, 0.55f);
         for (int i = 0; i < 6; i++) { float x = -12f + i * 4.4f; if (i == 2 || i == 4) continue; Koy("modular_chainlink_fence", new Vector3(x + 1.6f, 0, -10.8f), 0, 3.2f, 'x'); }
         Koy("cement_bag", new Vector3(-13f, 0, -13f), 0, 0.6f, 'x'); Koy("wooden_crate_01", new Vector3(13f, 0, -13.5f), 25, 1.1f);
         Koy("plastic_crate_01", new Vector3(-1f, 0, -13.5f), 0, 0.4f); Koy("barrel_03", new Vector3(5.5f, 0, -13.2f), 0, 0.95f);
+
+        // --- gerçekçi ayrıntı: çöp konteynerleri, direkler, paletler, moloz, raflar (Sketchfab taramaları) ---
+        Koy("cop_konteyneri", new Vector3(-24f, 0, 12f), 90, 2.0f, 'x'); Koy("cop_konteyneri", new Vector3(23.5f, 0, -12.5f), -90, 2.0f, 'x'); Koy("cop_konteyneri", new Vector3(-11f, 0, -13.6f), 0, 2.0f, 'x');
+        foreach (var x in new[] { -26f, -8f, 10f, 27f }) Koy("elektrik_diregi", new Vector3(x, 0, 24.3f), 0, 9f);
+        Koy("palet_varil", new Vector3(-20f, 0, 15f), 30, 3.2f, 'x'); Koy("palet_varil", new Vector3(21f, 0, -15f), 200, 3.2f, 'x');
+        Koy("lastik_yigini", new Vector3(-16f, 0, -2f), 0, 2.4f, 'x'); Koy("lastik_yigini", new Vector3(16.5f, 0, 10.5f), 120, 2.2f, 'x');
+        Koy("insaat_molozu", new Vector3(8f, 0, -9f), 40, 3.0f, 'x'); Koy("insaat_molozu", new Vector3(-27f, 0, -20f), 0, 3.5f, 'x');
+        Koy("karton_moloz", new Vector3(-6f, 0, 9f), 0, 1.6f, 'x'); Koy("karton_moloz", new Vector3(3f, 0.05f, 18.5f), 90, 1.6f, 'x');
+        Koy("insaat_paleti_tarama", new Vector3(-9.5f, 0, -6f), 15, 1.2f, 'x'); Koy("insaat_paleti_tarama", new Vector3(14f, 0, 2.5f), -20, 1.2f, 'x');
+        Koy("beton_moloz", new Vector3(24f, 0, 16f), 0, 2.5f, 'x'); Koy("cop_poselleri", new Vector3(-10f, 0, -12.5f), 0, 1.4f, 'x'); Koy("cop_yigini_tarama", new Vector3(22f, 0, -20f), 0, 3f, 'x');
+        for (int i = 0; i < 3; i++) Koy("depo_raf", new Vector3(-9f + i * 6.5f, 0.05f, 11.2f), 0, 4f, 'x');
+        Koy("palet", new Vector3(0.5f, 0.05f, 13.5f), 10, 1.2f, 'x'); Koy("palet", new Vector3(0.6f, 0.2f, 13.6f), 20, 1.2f, 'x');
+        // duvar dışı: arka planda binalar (avlu bir şehrin içinde dursun)
+        Koy("sovyet_apartman", new Vector3(-8f, 0, 40f), 180, 40f, 'x'); Koy("sovyet_apartman", new Vector3(48f, 0, 4f), -90, 40f, 'x');
+        Koy("endustri_bina", new Vector3(-50f, 0, 0f), 90, 22f, 'x'); Koy("depo_bina", new Vector3(10f, 0, -42f), 0, 30f, 'x');
+        // su birikintileri: koyu, çok pürüzsüz yamalar (gökyüzünü yansıtır)
+        var su = new Material(Shader.Find("HDRP/Lit")); su.name = "M_SuBirikintisi"; su.SetColor("_BaseColor", new Color(0.05f, 0.05f, 0.055f)); su.SetFloat("_Smoothness", 0.97f); su.SetFloat("_Metallic", 0f);
+        HDMaterial.ValidateMaterial(su); if (!File.Exists(KOK + "/Malzemeler/M_SuBirikintisi.mat")) AssetDatabase.CreateAsset(su, KOK + "/Malzemeler/M_SuBirikintisi.mat"); su = AssetDatabase.LoadAssetAtPath<Material>(KOK + "/Malzemeler/M_SuBirikintisi.mat");
+        foreach (var (x, z, w, d) in new[] { (-6f, 2f, 2.2f, 1.4f), (3f, -7.5f, 1.6f, 1.1f), (17f, 4f, 2.6f, 1.2f), (-20f, -9f, 1.8f, 1.3f), (9f, 9.5f, 1.2f, 0.9f) })
+        { var c = A.Kutu("Su", new Vector3(x - w / 2, 0.004f, z - d / 2), new Vector3(x + w / 2, 0.012f, z + d / 2), su); Object.DestroyImmediate(c.GetComponent<Collider>()); c.transform.rotation = Quaternion.Euler(0, x * 13f, 0); }
 
         // --- doğma bölgeleri (batı / doğu): siper ve projektör ---
         foreach (int sx in new[] { -1, 1 })

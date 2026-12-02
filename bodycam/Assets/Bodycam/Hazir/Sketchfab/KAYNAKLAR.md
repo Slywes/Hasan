@@ -15,3 +15,16 @@
 - cop_poselleri: "Trash bags" by Bohdan Lvov, CC BY 4.0, https://sketchfab.com/3d-models/cd134204748b4e28a9e3494638cc595f
 - beton_moloz: "Set of 4 Concrete rubble chunks" by matousekfoto, CC BY 4.0, https://sketchfab.com/3d-models/0d654a6e33624665ad20c5191f5d9d95
 - insaat_paleti_tarama: "Construction Pallet - Photoscan (Optimized)" by Coozy, CC BY 4.0, https://sketchfab.com/3d-models/ee1dc525a33d499bbad75c4e110050cd
+- konteyner_pasli: "Freight shipping container - Rusted" – Sousinho – CC Attribution – https://sketchfab.com/3d-models/freight-shipping-container-rusted-2b787d1a02174d0bbca9eac34eb3a486
+- konteyner: "Shipping Container" – Egor Gulyushkin – CC Attribution – https://sketchfab.com/3d-models/shipping-container-429e58a328374df4921b8a12bc142b28
+- endustri_bina: "Industrial Utility Building (Game-Ready)" – 𝖝𝖎𝖈𝖔𝖗 𝖉𝖊𝖛𝖘𝖙𝖆𝖗 ♕ – CC Attribution – https://sketchfab.com/3d-models/industrial-utility-building-game-ready-2b6d0e1a63dd4f23b48a5c2fa62b71fe
+- depo_bina: "Warehouse FBX Model Free" – Nicholas-3D – CC Attribution – https://sketchfab.com/3d-models/warehouse-fbx-model-free-daa7fd3ff88945298d00045ca40a4c03
+- garaj_blok: "Abandoned Garage Block Rusty Ruined Game-Ready" – olegolegperepelica – CC Attribution – https://sketchfab.com/3d-models/abandoned-garage-block-rusty-ruined-game-ready-a1959927a98e4752bdb01b6e1f7f7d26
+- palet_varil: "Pallets and plastic barrels" – HGowl – CC Attribution – https://sketchfab.com/3d-models/pallets-and-plastic-barrels-69a8bf23d8d841299045bf2f8001cf84
+- cop_konteyneri: "Dumpster (low-poly, game-ready)" – TampaJoey – CC Attribution – https://sketchfab.com/3d-models/dumpster-low-poly-game-ready-6caa33dd3ae6463ab4b60fb15e53e2e1
+- elektrik_diregi: "Utility Pole - 2048px²" – Mark Peters – CC Attribution – https://sketchfab.com/3d-models/utility-pole-2048px2-dbb782fcb99b4b4395ffc44b0bca7e92
+- depo_raf: "Warehouse Storage Racking FBX Low Poly FREE" – Lady Lion Studios – CC Attribution – https://sketchfab.com/3d-models/warehouse-storage-racking-fbx-low-poly-free-17cf3c10ae774006a0b93b79fbfdf109
+- lastik_yigini: "Pile of Old Tires" – Оrрндп ЯТG – CC Attribution – https://sketchfab.com/3d-models/pile-of-old-tires-3ee27bba4aa7400aac276fb07d47cb21
+- insaat_molozu: "Pile of construction waste [3D SCAN; 8K; PBR]" – MrUnity – CC Attribution – https://sketchfab.com/3d-models/pile-of-construction-waste-3d-scan-8k-pbr-dd40f5b267f84146ad7ec912cf12fbe8
+- karton_moloz: "Cardboard construction debris" – Оrрндп ЯТG – CC Attribution – https://sketchfab.com/3d-models/cardboard-construction-debris-1a7f44f9202e42c9bb11d5a53eee441e
+- sovyet_apartman: "LOW POLY - SOVIET  APARTMENT BUILDING 8K" – Colin.Greenall – CC Attribution – https://sketchfab.com/3d-models/low-poly-soviet-apartment-building-8k-05229ac1d1f94e6c8cacaad91110c602

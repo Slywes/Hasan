@@ -30,7 +30,8 @@ public static class IsikGercekci
 
         var ao = Al<ScreenSpaceAmbientOcclusion>();
         ao.intensity.Override(1.8f); ao.directLightingStrength.Override(0.35f); ao.radius.Override(1.2f);
-        ao.temporalAccumulation.Override(true);   // zamansal birikim: AO deseni piksel piksel karıncalanmasın
+        ao.temporalAccumulation.Override(true);
+        ao.layerMask.Override(~(1 << SilahKur.GORUS_KATMANI));   // eller/silah ortam gölgesiyle kararmasın   // zamansal birikim: AO deseni piksel piksel karıncalanmasın
 
         var cs = Al<ContactShadows>();
         cs.enable.Override(true); cs.length.Override(0.35f); cs.opacity.Override(1f); cs.maxDistance.Override(30f); cs.fadeDistance.Override(5f);

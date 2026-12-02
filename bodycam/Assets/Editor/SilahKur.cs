@@ -60,7 +60,7 @@ public static class SilahKur
         if (renk) m.SetTexture("_BaseColorMap", renk); if (nor) { m.SetTexture("_NormalMap", nor); m.SetFloat("_NormalScale", 1f); }
         if (mask) { m.SetTexture("_MaskMap", mask); m.SetFloat("_MetallicRemapMax", kol ? 0f : 0.9f); m.SetFloat("_SmoothnessRemapMax", kol ? 0.5f : 0.8f); m.SetFloat("_AORemapMax", 1f); }
         else { m.SetFloat("_Metallic", 0); m.SetFloat("_Smoothness", 0.3f); }
-        m.SetColor("_BaseColor", kol ? new Color(0.55f, 0.55f, 0.55f) : Color.white);
+        m.SetColor("_BaseColor", Color.white);
         if (ad == "Scope" || ad.Contains("Opacity")) { m.SetFloat("_AlphaCutoffEnable", 0); }
         HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
     }
@@ -126,8 +126,8 @@ public static class SilahKur
         h.silahParcalari = silahR.ToArray(); h.temelKonum = g.transform.localPosition; h.temelDonus = g.transform.localRotation;
         // dönüş merkezi: kolların ortası (omuz-el arası); tüfek alçak tutuşta namlu aşağı, dipçik omuzda kalır
         h.pivot = g.transform.localRotation * (kc * olc);
-        h.alcakKonum = new Vector3(0.02f, -0.045f, -0.02f); h.nisanKonum = new Vector3(-0.015f, 0.01f, 0.02f);
-        h.alcakAci = new Vector3(14f, -6f, -6f); h.nisanAci = new Vector3(-1f, 0f, 0f);
+        h.alcakKonum = new Vector3(0.02f, -0.02f, -0.03f); h.nisanKonum = new Vector3(-0.015f, 0.015f, 0.0f);
+        h.alcakAci = new Vector3(10f, -5f, -5f); h.nisanAci = new Vector3(-1f, 0f, 0f);
         h.kovanOrnegi = t.sacma > 1 ? null : GameObject.Find("KovanSablon");
         h.alevMalzeme = AssetDatabase.LoadAssetAtPath<Material>("Assets/Bodycam/Malzemeler/M_NamluAlevi.mat");
         h.mermiIziMalzeme = AssetDatabase.LoadAssetAtPath<Material>("Assets/Bodycam/Malzemeler/M_MermiIzi.mat");
@@ -170,6 +170,9 @@ public static class SilahKur
         return h;
     }
 
+    public const int GORUS_KATMANI = 6;   // ortam gölgesi (SSAO) ve temas gölgesi bu katmanı karartmaz
+    static void Katman(GameObject g) { foreach (var t in g.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = GORUS_KATMANI; }
+
     /// <summary>Oyuncuya tüm silahları kurar: 1 tüfek, 2 tabanca, 3 pompalı, 4 AK, 5 bıçak; SilahYonetici ekler.</summary>
     public static SilahYonetici HepsiniKur(GameObject oyuncu, HazirSilah tabanca)
     {
@@ -177,16 +180,18 @@ public static class SilahKur
         tabanca.atisSesleri = new[] { "tabanca9mm_0", "tabanca_0" }.Select(s => AssetDatabase.LoadAssetAtPath<AudioClip>($"{SES}/{s}.wav")).Where(c => c).ToArray();
         tabanca.ad = "Tabanca";
         var y = oyuncu.AddComponent<SilahYonetici>(); y.silahlar = liste.Where(x => x).ToArray(); y.aktif = 0;
+        foreach (var s in y.silahlar) Katman(s.gameObject);
         return y;
     }
 
     /// <summary>Görsel test: her silah için bekleme, ateş ve şarjör kareleri.</summary>
     public static void Goruntule() => Goruntule(false);
     public static void GoruntuleHam() => Goruntule(true);
-    static void Goruntule(bool ham)
+    public static void GoruntuleAvlu() => Goruntule(false, true);
+    static void Goruntule(bool ham, bool avlu = false)
     {
         ShaderUtil.allowAsyncCompilation = false;
-        AtolyeKurucu.Kur();
+        if (avlu) AvluKurucu.Kur(); else AtolyeKurucu.Kur();
         var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
         var tab = HazirSilahKur.Kur(oyuncu);
         var y = HepsiniKur(oyuncu, tab);
@@ -202,7 +207,7 @@ public static class SilahKur
                 foreach (var kg in h.GetComponentsInChildren<KolGizle>()) kg.Uygula();
                 if (!ham) { h.NisanAyarla(etiket == "ates" ? 1f : 0f); h.Uygula(); }
                 foreach (var smr in h.GetComponentsInChildren<SkinnedMeshRenderer>()) smr.forceMatrixRecalculationPerRender = true;
-                HaritaHazir.Cek(oyuncu, kam, new Vector3(2.0f, 0f, 10f), 70, 4, $"silah_{h.ad}_{etiket}");
+                HaritaHazir.Cek(oyuncu, kam, avlu ? new Vector3(-24f, 0f, 2f) : new Vector3(2.0f, 0f, 10f), avlu ? 100 : 70, 4, $"silah_{h.ad}_{etiket}");
             }
         }
         Debug.Log("TAMAM silah görüntüleri");

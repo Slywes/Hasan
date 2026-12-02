@@ -19,7 +19,7 @@ public static class HazirSilahKur
         m.SetTexture("_MaskMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{K}/Dokular/{mask}"));
         bool silahMi = ad.Contains("Silah");
         m.SetFloat("_MetallicRemapMax", silahMi ? 0.35f : 0f); m.SetFloat("_SmoothnessRemapMax", silahMi ? 0.62f : 0.22f); m.SetFloat("_AORemapMax", 1f);
-        m.SetColor("_BaseColor", silahMi ? Color.white : new Color(0.26f, 0.26f, 0.27f));   // Bodycam: siyah taktik eldiven ve koyu kol
+        m.SetColor("_BaseColor", silahMi ? Color.white : new Color(0.62f, 0.62f, 0.64f));   // koyu taktik eldiven, ama gündüzde siyah leke gibi görünmesin
         HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
     }
 
