@@ -31,7 +31,7 @@ public static class OyunKur
         {
             poz.mode.Override(ExposureMode.Automatic); poz.adaptationMode.Override(AdaptationMode.Progressive);
             poz.adaptationSpeedDarkToLight.Override(1.2f); poz.adaptationSpeedLightToDark.Override(1.8f);
-            poz.compensation.Override(-0.2f); poz.limitMin.Override(-2f); poz.limitMax.Override(9f);
+            poz.compensation.Override(0f); poz.limitMin.Override(0.8f); poz.limitMax.Override(14f);   // karanlık sahneyi aşırı açma (yassı, flaşlı görüntü)
             EditorUtility.SetDirty(hacim.sharedProfile); AssetDatabase.SaveAssets();
         }
         EfektKur.Kur();

@@ -13,6 +13,8 @@ public class OyunSes : MonoBehaviour
     public AudioClip bagirPolis, bagirDur, bagirKipirdama, telsizAtes, merkezCevap;
     public BodycamKontrol kontrol;
     public HazirSilah silah;
+    public HazirSilah[] silahlar;
+    public AudioClip bosTik, fisek;
 
     AudioSource ikiBoyut, nefesKaynak;
     float oncekiFaz; float nefesHedef; float telsizSure = 18f;
@@ -25,7 +27,8 @@ public class OyunSes : MonoBehaviour
         Dongu(ortam, 0.6f, null);
         nefesKaynak = Dongu(nefes, 0f, null);
         foreach (var f in FindObjectsByType<FloresanTitreme>(FindObjectsSortMode.None)) Dongu(floresan, 0.5f, f.transform);
-        if (silah) silah.olay += SilahOlayi;
+        var liste = silahlar != null && silahlar.Length > 0 ? silahlar : (silah ? new[] { silah } : new HazirSilah[0]);
+        foreach (var s in liste) { var s2 = s; s.olay += o => SilahOlayi(s2, o); }
     }
 
     AudioSource Dongu(AudioClip c, float ses, Transform yer)
@@ -49,17 +52,21 @@ public class OyunSes : MonoBehaviour
 
     public static void SilahSesiYay(Vector3 p) => SilahSesi?.Invoke(p);
 
-    void SilahOlayi(string o)
+    void SilahOlayi(HazirSilah s, string o)
     {
         if (o == "ates")
         {
-            Cal(Rastgele(atis), 1f); SilahSesiYay(transform.position);
+            Cal(Rastgele(s.atisSesleri != null && s.atisSesleri.Length > 0 ? s.atisSesleri : atis), 1f); SilahSesiYay(transform.position);
+            sonKovan = s.kovanSesi ? s.kovanSesi : kovan;
             Invoke(nameof(KovanCal), UnityEngine.Random.Range(0.45f, 0.6f));
             nefesHedef = 1f;
         }
-        else if (o.StartsWith("sarjor")) Cal(sarjor, 0.9f);
+        else if (o == "fisek") Cal(fisek ? fisek : sarjor, 0.6f);
+        else if (o.StartsWith("sarjor")) Cal(s.sarjorSesi ? s.sarjorSesi : sarjor, 0.9f);
     }
-    void KovanCal() => Cal(kovan, 0.5f);
+    AudioClip sonKovan;
+    void KovanCal() => Cal(sonKovan ? sonKovan : kovan, 0.5f);
+    public void Bos() => Cal(bosTik ? bosTik : kovan, 0.5f);
     public void MerkezCevap() => Cal(merkezCevap, 0.8f);
 
     void Update()

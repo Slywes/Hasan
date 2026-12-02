@@ -77,6 +77,7 @@ tek_atis("tufek", "tufek_0", 1, 1.2); tek_atis("tufek_seri", "tufek_1", 2, 0.5, 
 x = oku("makineli_0"); yaz("makineli_seri", yanki(kes(x, baslangiclar(x, 0.4)[0], min(1.6, len(x) / SR - 0.05), 0.15)))
 tek_atis("pompali", "pompali_3", 1, 1.6); tek_atis("pompali2", "pompali_1", 1, 1.6)
 tek_atis("uzak_atis", "uzak_atis_0", 2, 1.6)
+tek_atis("susturuculu", "tabanca_3", 1, 0.7)
 # mekanik
 for ad, kay, u in [("kovan", "kovan_1", 1.0), ("kovan2", "kovan_0", 1.0), ("sarjor", "sarjor_0", 2.6), ("pompa", "pompali_pompa_0", 0.8),
                    ("bicak_savur", "bicak_0", 0.6), ("bicak_saplama", "bicak_vurus_1", 0.7), ("isabet_et", "isabet_0", 0.45),

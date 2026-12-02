@@ -128,5 +128,7 @@ public static class SupheliKur
         EditorUtility.SetDirty(p); AssetDatabase.SaveAssets();
         var fener = GameObject.Find("Fener");
         if (fener) { var l = fener.GetComponent<Light>(); l.intensity = 330f; l.innerSpotAngle = 30f; }
+        if (!EskiIsik) IsikGercekci.Hepsi();
     }
+    public static bool EskiIsik;
 }

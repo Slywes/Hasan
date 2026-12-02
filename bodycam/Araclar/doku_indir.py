@@ -6,7 +6,9 @@ from PIL import Image
 KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Assets", "Bodycam", "Dokular")
 DOKULAR = ["concrete_floor_worn_001", "beige_wall_002", "concrete_wall_006", "damaged_plaster", "ceiling_interior",
            "green_metal_rust", "metal_plate", "corrugated_iron_02", "metal_grate_rusty", "old_planks_02",
-           "dark_wooden_planks", "distressed_painted_planks", "denim_fabric", "fabric_pattern_05", "dirty_tiles"]
+           "dark_wooden_planks", "distressed_painted_planks", "denim_fabric", "fabric_pattern_05", "dirty_tiles",
+           "asphalt_02", "red_brick_03", "concrete_wall_008", "rusty_metal_02", "brown_mud_leaves_01", "painted_plaster_wall"]
+if len(sys.argv) > 1: DOKULAR = sys.argv[1:]
 HARITA = {"Diffuse": "renk", "nor_gl": "normal", "Rough": "puruz", "AO": "ao", "Metal": "metal"}
 UA = {"User-Agent": "bodycam-doku-indirici/1.0"}
 

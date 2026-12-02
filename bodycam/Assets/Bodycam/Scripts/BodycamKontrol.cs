@@ -48,6 +48,7 @@ public class BodycamKontrol : MonoBehaviour
     public float Yatma { get; private set; }            // -1 sol, +1 sağ
     public float Dayaniklilik { get; private set; } = 1f;
     public bool NisanAliyor { get; private set; }
+    public bool Kosuyor { get; private set; }
     public bool YurumeAktif = true;
     Vector3 yatayHizV; Vector2 fareYumusak; float yatmaHedef; bool fareUyarisi;
 
@@ -109,6 +110,7 @@ public class BodycamKontrol : MonoBehaviour
             comel = k.leftCtrlKey.isPressed || k.cKey.isPressed;
             kos = k.leftShiftKey.isPressed && g.y > 0 && !comel && !NisanAliyor && Dayaniklilik > 0.08f;
         }
+        Kosuyor = kos;
         Dayaniklilik = Mathf.Clamp01(Dayaniklilik + (kos ? -0.17f : 0.10f) * dt);
         float hiz = comel ? comelme : (kos ? kosu : (NisanAliyor ? yuruyus * 0.7f : yuruyus));
         if (Mathf.Abs(Yatma) > 0.3f) hiz = Mathf.Min(hiz, yuruyus * 0.6f);

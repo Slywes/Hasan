@@ -253,6 +253,11 @@ MonoBehaviour:
   - {fileID: 1442897762677048363}
   - {fileID: -8824864546869151747}
   - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
 --- !u!114 &1029539187160216007
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -315,7 +320,7 @@ MonoBehaviour:
     m_Value: 0
   contrast:
     m_OverrideState: 1
-    m_Value: 18
+    m_Value: 12
   colorFilter:
     m_OverrideState: 1
     m_Value: {r: 1, g: 1, b: 1, a: 1}
@@ -324,7 +329,7 @@ MonoBehaviour:
     m_Value: 0
   saturation:
     m_OverrideState: 1
-    m_Value: -18
+    m_Value: -14
 --- !u!114 &3503877496562010714
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -438,10 +443,10 @@ MonoBehaviour:
     m_Value: 1
   threshold:
     m_OverrideState: 1
-    m_Value: 0
+    m_Value: 1.2
   intensity:
     m_OverrideState: 1
-    m_Value: 0.14
+    m_Value: 0.08
   scatter:
     m_OverrideState: 1
     m_Value: 0.65
@@ -481,7 +486,7 @@ MonoBehaviour:
   active: 1
   mode:
     m_OverrideState: 1
-    m_Value: 1
+    m_Value: 0
   meteringMode:
     m_OverrideState: 1
     m_Value: 2
@@ -490,16 +495,16 @@ MonoBehaviour:
     m_Value: 1
   fixedExposure:
     m_OverrideState: 1
-    m_Value: 3
+    m_Value: 1
   compensation:
     m_OverrideState: 1
-    m_Value: -0.2
+    m_Value: 0
   limitMin:
     m_OverrideState: 1
-    m_Value: -2
+    m_Value: 0.8
   limitMax:
     m_OverrideState: 1
-    m_Value: 9
+    m_Value: 14
   curveMap:
     m_OverrideState: 1
     m_Value:
@@ -665,13 +670,13 @@ MonoBehaviour:
     m_Value: 50
   meanFreePath:
     m_OverrideState: 1
-    m_Value: 80
+    m_Value: 70
   enableVolumetricFog:
     m_OverrideState: 1
     m_Value: 1
   albedo:
     m_OverrideState: 1
-    m_Value: {r: 0.8, g: 0.8, b: 0.78, a: 1}
+    m_Value: {r: 0.75, g: 0.75, b: 0.75, a: 1}
   globalLightProbeDimmer:
     m_OverrideState: 1
     m_Value: 1
@@ -683,7 +688,7 @@ MonoBehaviour:
     m_Value: 2
   anisotropy:
     m_OverrideState: 1
-    m_Value: 0
+    m_Value: 0.6
   sliceDistributionUniformity:
     m_OverrideState: 1
     m_Value: 0.75

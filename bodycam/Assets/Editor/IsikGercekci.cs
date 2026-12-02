@@ -1,0 +1,119 @@
+using UnityEngine;
+using UnityEditor;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
+
+// Gerçekçi ışık ve gölge (Bodycam görünümü):
+// - gökyüzünün iç mekânı eşit aydınlatması kapatılır (dolaylı ışık çarpanı düşük), karanlık köşeler karanlık kalır
+// - ortam gölgesi (SSAO), temas gölgesi, mikro gölge: nesnelerin yere ve duvara oturan gölgeleri
+// - bütün gerçek lambalar gölge atar (floresan dahil); fener silah üstünde, merkezden kaçık → nesne gölgeleri görünür
+// - sis sütlülüğü ve fenerin hacimsel parlaması azaltılır, renk/kontrast daha doğal
+public static class IsikGercekci
+{
+    public static void Uygula(VolumeProfile p)
+    {
+        T Al<T>() where T : VolumeComponent { if (!p.TryGet<T>(out var c)) c = p.Add<T>(true); c.active = true; return c; }
+
+        var il = Al<IndirectLightingController>();
+        il.indirectDiffuseLightingMultiplier.Override(0.18f);   // gece iç mekân: gökyüzü dolgusu yok denecek kadar az
+        il.reflectionLightingMultiplier.Override(0.25f);        // metal silahlar gökyüzünü yansıtıp beyaz parlamasın
+
+        var ao = Al<ScreenSpaceAmbientOcclusion>();
+        ao.intensity.Override(1.8f); ao.directLightingStrength.Override(0.35f); ao.radius.Override(1.2f);
+        ao.temporalAccumulation.Override(false);                // kayıtta tek kare de doğru çıksın
+
+        var cs = Al<ContactShadows>();
+        cs.enable.Override(true); cs.length.Override(0.35f); cs.opacity.Override(1f); cs.maxDistance.Override(30f); cs.fadeDistance.Override(5f);
+
+        var ms = Al<MicroShadowing>(); ms.enable.Override(true); ms.opacity.Override(1f);
+
+        var sh = Al<HDShadowSettings>(); sh.maxShadowDistance.Override(45f);
+
+        var fog = Al<Fog>();
+        fog.meanFreePath.Override(70f);                         // eskisi sütlü pus yapıyordu
+        fog.albedo.Override(new Color(0.75f, 0.75f, 0.75f));
+        fog.anisotropy.Override(0.6f);                          // ışık huzmesi yalnız ışığa bakınca görünür
+
+        if (p.TryGet<ColorAdjustments>(out var ra)) { ra.contrast.Override(12f); ra.saturation.Override(-14f); ra.postExposure.Override(0f); }
+        if (p.TryGet<Bloom>(out var bl)) { bl.intensity.Override(0.08f); bl.threshold.Override(1.2f); }
+        if (p.TryGet<Tonemapping>(out var tm)) tm.mode.Override(TonemappingMode.ACES);
+        // pozlama: otomatik pozlama karanlık gece sahnesini EV 0'ın altına çekip her şeyi yassı ve "flaşlı" yapıyordu.
+        // Bodycam sensörü gibi: en fazla EV ~0.8'e kadar açılır, karanlık yer karanlık kalır, fener ve lambalar öne çıkar.
+        if (p.TryGet<Exposure>(out var poz))
+        {
+            poz.compensation.Override(0f); poz.limitMin.Override(0.8f); poz.limitMax.Override(14f);
+            poz.meteringMode.Override(MeteringMode.CenterWeighted); poz.fixedExposure.Override(1.0f);
+        }
+        EditorUtility.SetDirty(p);
+    }
+
+    /// <summary>Sahnedeki ışıklar: gerçek lambalar gölgeli, fener silah üstü konumda.</summary>
+    public static void Isiklar()
+    {
+        foreach (var l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            var hd = l.GetComponent<HDAdditionalLightData>(); if (!hd) continue;
+            bool sahte = l.name.Contains("Sekme") || l.name.Contains("Namlu") || l.name == "EfektIsik";
+            if (sahte) continue;
+            l.shadows = LightShadows.Soft;
+            hd.shadowResolution.useOverride = true;
+            hd.shadowResolution.@override = l.type == LightType.Rectangle ? 1024 : 2048;
+            hd.useContactShadow.useOverride = true; hd.useContactShadow.@override = true;
+            if (l.type == LightType.Point || l.type == LightType.Spot) hd.shapeRadius = 0.03f;   // ampul: keskine yakın gölge
+            if (l.name == "Fener")
+            {
+                l.transform.localPosition = new Vector3(0.11f, -0.17f, 0.32f);     // silahın sağ altı: gölgeler fenerden kaçık düşer
+                l.intensity = 240f; l.spotAngle = 58f; l.innerSpotAngle = 16f;    // sıcak nokta küçük, kenar yumuşak
+                hd.shapeRadius = 0.012f; hd.volumetricDimmer = 0.04f; hd.shadowNearPlane = 0.05f; hd.innerSpotPercent = 22f;
+            }
+            EditorUtility.SetDirty(l); EditorUtility.SetDirty(hd);
+        }
+        // mekân malzemeleri: taranmış dokular beyaza yakın; gerçek beton/sıva yansıtması ~%25-35
+        var gorulen = new System.Collections.Generic.HashSet<Material>();
+        foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var m in r.sharedMaterials)
+            {
+                if (!m || !gorulen.Add(m) || m.shader.name != "HDRP/Lit") continue;
+                string yol = AssetDatabase.GetAssetPath(m);
+                if (yol.Contains("FPSSilahlar") || yol.Contains("Hazir/Rocketbox") || m.name.Contains("Floresan") || m.name.Contains("Cam") || m.name.Contains("Alev") || m.name.Contains("Iz")) continue;
+                var c = m.GetColor("_BaseColor"); float hedef = m.name.StartsWith("concrete") || m.name.Contains("tiles") || m.name.Contains("wall") || m.name.Contains("plaster") || m.name.Contains("ceiling") ? 0.58f : 0.78f;
+                if (c.r > hedef + 0.01f) { m.SetColor("_BaseColor", new Color(c.r * hedef, c.g * hedef, c.b * hedef, c.a)); EditorUtility.SetDirty(m); }
+            }
+    }
+
+    public static void Hepsi()
+    {
+        var v = Object.FindFirstObjectByType<Volume>();
+        if (v && v.sharedProfile) Uygula(v.sharedProfile);
+        Isiklar();
+        AssetDatabase.SaveAssets();
+    }
+
+    /// <summary>Görsel test: atölye, tabanca, üç bakış.</summary>
+    public static void TestEV()
+    {
+        ShaderUtil.allowAsyncCompilation = false;
+        AtolyeKurucu.Kur();
+        var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
+        var tab = HazirSilahKur.Kur(oyuncu); tab.NisanAyarla(0f); tab.Uygula();
+        SupheliKur.GoruntuAyari();
+        var p = Object.FindFirstObjectByType<Volume>().sharedProfile; p.TryGet<Exposure>(out var poz); poz.mode.Override(ExposureMode.Fixed);
+        foreach (var ev in new[] { 0.5f, 1f, 1.5f, 2f }) { poz.fixedExposure.Override(ev); HaritaHazir.Cek(oyuncu, kam, new Vector3(4.5f, 0f, 6.5f), 20, 8, "ev_" + ev, 640, 360); }
+        Debug.Log("TAMAM ev");
+    }
+    public static void TestEski() { SupheliKur.EskiIsik = true; Test("eski_"); }
+    public static void Test() => Test("");
+    static void Test(string on)
+    {
+        ShaderUtil.allowAsyncCompilation = false;
+        AtolyeKurucu.Kur();
+        var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
+        var tab = HazirSilahKur.Kur(oyuncu); tab.NisanAyarla(0f); tab.Uygula();
+        SupheliKur.GoruntuAyari();
+        var p = Object.FindFirstObjectByType<Volume>().sharedProfile; p.TryGet<Exposure>(out var poz); poz.mode.Override(ExposureMode.Automatic); poz.adaptationMode.Override(AdaptationMode.Fixed);
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(2.0f, 0f, 10f), 70, 4, on + "isik_1");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(4.5f, 0f, 6.5f), 20, 8, on + "isik_2");
+        HaritaHazir.Cek(oyuncu, kam, new Vector3(-0.6f, -3.2f, -5.0f), 0, 5, on + "isik_3");
+        Debug.Log("TAMAM ışık testi");
+    }
+}
