@@ -24,6 +24,7 @@ public static class OyunKur
         AtolyeKurucu.Kur(); HaritaHazir.Kur();
         var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
         var h = HazirSilahKur.Kur(oyuncu);
+        var yon = SilahKur.HepsiniKur(oyuncu, h);   // 1 tüfek, 2 tabanca, 3 pompalı, 4 AK, 5 bıçak
         SupheliKur.GoruntuAyari();
         // oyunda gerçek zamanlı otomatik pozlama (yavaş uyum: namlu alevi görüntüyü karartmaz)
         var hacim = Object.FindFirstObjectByType<Volume>();
@@ -56,7 +57,8 @@ public static class OyunKur
 
         // ses
         var ses = oyuncu.AddComponent<OyunSes>();
-        ses.kontrol = oyuncu.GetComponent<BodycamKontrol>(); ses.silah = h;
+        ses.kontrol = oyuncu.GetComponent<BodycamKontrol>(); ses.silah = h; ses.silahlar = yon.silahlar;
+        ses.bicakSavur = S("bicak_savur"); ses.bicakSaplama = S("bicak_saplama");
         // gerçek kayıtlar (Freesound CC0) — bkz. Ses/Gercek/KAYNAKLAR.md
         ses.atis = SS("tabanca9mm_0", "tabanca_0"); ses.adimBeton = SS("adim_bot_0", "adim_bot_1", "adim_bot_2", "adim_bot_3", "adim_bot_4", "adim_bot_5");
         ses.adimKaro = SS("adim_yol_0", "adim_yol_1", "adim_yol_2", "adim_yol_3", "adim_yol_4", "adim_yol_5"); ses.adimMerdiven = SS("adim_bot_1", "adim_bot_3", "adim_bot_5");
@@ -65,7 +67,7 @@ public static class OyunKur
         ses.bagirPolis = S("bagir_polis"); ses.bagirDur = S("bagir_dur"); ses.bagirKipirdama = S("bagir_kipirdama"); ses.telsizAtes = S("telsiz_ates"); ses.merkezCevap = S("merkez_cevap");
 
         var ar = new GameObject("OyunArayuz").AddComponent<OyunArayuz>(); ar.fener = fener; ar.kam = kam; ar.supheliler = new[] { yz1, yz2 };
-        var menu = new GameObject("OyunMenu").AddComponent<OyunMenu>(); menu.silah = h;
+        var menu = new GameObject("OyunMenu").AddComponent<OyunMenu>(); menu.silah = yon.Aktif;
 
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), SAHNE);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(SAHNE, true) };

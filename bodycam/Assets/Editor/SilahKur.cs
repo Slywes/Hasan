@@ -134,10 +134,46 @@ public static class SilahKur
         return h;
     }
 
-    /// <summary>Oyuncuya tüm silahları kurar: 1 tüfek, 2 tabanca, 3 pompalı, 4 AK; SilahYonetici ekler.</summary>
+    /// <summary>Bıçak: tabanca kolları (sol kol gizli), sağ elde taktik bıçak (Sketchfab, CC BY), saplama kodla.</summary>
+    public static HazirSilah BicakKur(GameObject oyuncu)
+    {
+        var h = HazirSilahKur.Kur(oyuncu); var g = h.gameObject; g.name = "Silah_Bicak";
+        var anim = h.anim; anim.GetClip(HazirSilah.Klip(anim, "FPS_Pistol_Idle")).SampleAnimation(g, 0f);
+        Transform Bul(string ad) => g.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == ad);
+        // tabancanın kabza noktası ve namlu yönü (bıçak aynı yere, bıçak ağzı namlu yönüne)
+        var tb = Kutu(h.silahParcalari); var kam = oyuncu.GetComponentInChildren<Camera>().transform;
+        foreach (var r in h.silahParcalari) r.enabled = false;
+        var kg = g.AddComponent<KolGizle>(); kg.kemikler = new[] { Bul("Arm_L"), Bul("IK_Hand_Cntrl_L") }.Where(x => x).ToArray(); kg.Uygula();
+        var el = Bul("Hand_R") ?? g.transform;
+        var kaynak = AssetDatabase.LoadAssetAtPath<GameObject>($"{K}/Bicak/Bicak.glb");
+        var b = new GameObject("Bicak"); var ic = (GameObject)Object.Instantiate(kaynak, b.transform, false); ic.name = "Model";
+        var rs = b.GetComponentsInChildren<Renderer>();
+        foreach (var r in rs) { var m = r.sharedMaterials; for (int i = 0; i < m.Length; i++) m[i] = HaritaHazir.Donustur(m[i], "Bicak"); r.sharedMaterials = m; r.shadowCastingMode = ShadowCastingMode.Off; }
+        // en uzun eksen = bıçak boyu; ağız ucu (sivri) kabzadan ince: hacmin az olduğu uç → ileri
+        var bb = Kutu(rs); var e = bb.size; int ia = e.x >= e.y && e.x >= e.z ? 0 : (e.y >= e.z ? 1 : 2);
+        var eksen = Vector3.zero; eksen[ia] = 1;
+        // uçların hangisi ağız: köşe noktalarının ortalaması kabza tarafına (kalın) kayar
+        var mf = b.GetComponentsInChildren<MeshFilter>(); Vector3 ort = Vector3.zero; int n = 0;
+        foreach (var f in mf) foreach (var v in f.sharedMesh.vertices) { ort += f.transform.TransformPoint(v); n++; }
+        if (n > 0) ort /= n;
+        if (Vector3.Dot(ort - bb.center, eksen) > 0) eksen = -eksen;     // ağız, ortalamanın tersi yönde
+        float boy = e[ia]; b.transform.localScale = Vector3.one * (0.30f / Mathf.Max(boy, 1e-4f));   // toplam 30 cm
+        b.transform.rotation = Quaternion.FromToRotation(eksen, kam.forward * 0.86f + kam.up * 0.5f);  // ağız ileri-yukarı (kavrama)
+        bb = Kutu(rs); var kabza = bb.center - (b.transform.rotation * eksen) * bb.extents.magnitude * 0.45f;
+        b.transform.position += tb.center - kabza + kam.up * -0.01f;
+        b.transform.SetParent(el, true);
+        h.silahParcalari = rs; h.yakin = true; h.ad = "Bicak"; h.hasar = 55f; h.atisAraligi = 0.55f; h.otomatik = false;
+        h.sarjorKapasite = h.mermi = 1; h.kovanOrnegi = null; h.atisSesleri = new AudioClip[0];
+        h.alcakKonum = new Vector3(0.03f, -0.06f, -0.02f); h.alcakAci = new Vector3(12f, -6f, -4f);
+        h.nisanKonum = new Vector3(0.0f, -0.02f, 0.04f); h.nisanAci = new Vector3(0f, 0f, 0f);
+        Debug.Log($"BICAK eksen={eksen} boy={boy:F3} el={el.name}");
+        return h;
+    }
+
+    /// <summary>Oyuncuya tüm silahları kurar: 1 tüfek, 2 tabanca, 3 pompalı, 4 AK, 5 bıçak; SilahYonetici ekler.</summary>
     public static SilahYonetici HepsiniKur(GameObject oyuncu, HazirSilah tabanca)
     {
-        var liste = new List<HazirSilah> { Kur(oyuncu, TUFEK), tabanca, Kur(oyuncu, POMPALI), Kur(oyuncu, AK) };
+        var liste = new List<HazirSilah> { Kur(oyuncu, TUFEK), tabanca, Kur(oyuncu, POMPALI), Kur(oyuncu, AK), BicakKur(oyuncu) };
         tabanca.atisSesleri = new[] { "tabanca9mm_0", "tabanca_0" }.Select(s => AssetDatabase.LoadAssetAtPath<AudioClip>($"{SES}/{s}.wav")).Where(c => c).ToArray();
         tabanca.ad = "Tabanca";
         var y = oyuncu.AddComponent<SilahYonetici>(); y.silahlar = liste.Where(x => x).ToArray(); y.aktif = 0;
@@ -163,6 +199,7 @@ public static class SilahKur
             {
                 var c = HazirSilah.Klip(h.anim, parca); if (c == null) continue;
                 var klip = h.anim.GetClip(c); klip.SampleAnimation(h.anim.gameObject, klip.length * oran);
+                foreach (var kg in h.GetComponentsInChildren<KolGizle>()) kg.Uygula();
                 if (!ham) { h.NisanAyarla(etiket == "ates" ? 1f : 0f); h.Uygula(); }
                 foreach (var smr in h.GetComponentsInChildren<SkinnedMeshRenderer>()) smr.forceMatrixRecalculationPerRender = true;
                 HaritaHazir.Cek(oyuncu, kam, new Vector3(2.0f, 0f, 10f), 70, 4, $"silah_{h.ad}_{etiket}");

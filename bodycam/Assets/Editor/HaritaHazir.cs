@@ -109,7 +109,7 @@ public static class HaritaHazir
         return AssetDatabase.LoadAssetAtPath<Texture2D>(yol);
     }
 
-    static Material Donustur(Material s, string onek)
+    public static Material Donustur(Material s, string onek)
     {
         if (s == null) return null;
         if (donusum.TryGetValue(s, out var d)) return d;

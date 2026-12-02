@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Silah değiştirme: 1 tüfek, 2 tabanca, 3 pompalı, 4 bıçak (varsa) · fare tekerleği ile sırayla.
+// Silah değiştirme: 1 tüfek, 2 tabanca, 3 pompalı, 4 AK, 5 bıçak · fare tekerleği ile sırayla.
 // Değiştirirken eski silah iner, yenisi çekme animasyonuyla gelir.
 public class SilahYonetici : MonoBehaviour
 {
@@ -36,6 +36,7 @@ public class SilahYonetici : MonoBehaviour
             if (k.digit2Key.wasPressedThisFrame) Sec(1);
             if (k.digit3Key.wasPressedThisFrame) Sec(2);
             if (k.digit4Key.wasPressedThisFrame) Sec(3);
+            if (k.digit5Key.wasPressedThisFrame) Sec(4);
         }
         if (m != null)
         {

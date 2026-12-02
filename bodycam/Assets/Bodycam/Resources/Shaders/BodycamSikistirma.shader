@@ -62,12 +62,10 @@ Shader "Hidden/Bodycam/Sikistirma"
         float asp = _ScreenSize.x / _ScreenSize.y;
         float2 p = (uv - 0.5) * float2(asp, 1.0);
         float rmax2 = dot(float2(asp, 1.0) * 0.5, float2(asp, 1.0) * 0.5);
-        float donus = saturate(abs(_BodycamDonusHiz) / 240.0);
-        float k = _BodycamLens * (1.0 + 0.35 * donus);
+        float k = _BodycamLens;   // sabit balıkgözü (dönüşte bükülme/satır kayması yok: glitch gibi duruyordu)
         float r2 = dot(p, p);
         p *= (1.0 + k * r2 * olcek) / (1.0 + k * rmax2 * olcek);
         float2 sonuc = p / float2(asp, 1.0) + 0.5;
-        sonuc.x += clamp(_BodycamDonusHiz, -400.0, 400.0) / 400.0 * (sonuc.y - 0.5) * 0.010;   // CMOS satır kayması
         return sonuc;
     }
     float3 HamOrnek(float2 uv) { return SAMPLE_TEXTURE2D_X(_MainTex, s_linear_clamp_sampler, ClampAndScaleUVForBilinearPostProcessTexture(saturate(uv))).rgb; }
@@ -107,11 +105,10 @@ Shader "Hidden/Bodycam/Sikistirma"
         float2 kenar = abs(frac(uv * _ScreenSize.xy / 8.0) - 0.5);
         c *= 1.0 - 0.025 * _Blok * step(0.44, max(kenar.x, kenar.y));
 
-        // karanlıkta parlaklık paraziti + zamanla titreyen satır gürültüsü
+        // karanlıkta hafif sensör gürültüsü (titreyen satır/glitch yok)
         float l = Luminance(c);
         float n = (Hash(uv * _ScreenSize.xy + frac(_Time.y * 37.0) * 311.0) - 0.5);
         c += n * _Parazit * 0.10 * (1.0 - smoothstep(0.0, 0.35, l));
-        c *= 1.0 + 0.012 * _Parazit * sin(uv.y * _ScreenSize.y * 0.5 + _Time.y * 40.0);
 
         // bantlaşma (düşük bit derinliği)
         c = lerp(c, floor(c * 96.0 + 0.5) / 96.0, _Blok);

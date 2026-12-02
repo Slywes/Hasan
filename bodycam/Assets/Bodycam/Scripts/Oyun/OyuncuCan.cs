@@ -31,7 +31,8 @@ public class OyuncuCan : MonoBehaviour
     {
         olu = true;
         var k = GetComponent<BodycamKontrol>(); if (k) k.enabled = false;
-        var s = GetComponentInChildren<HazirSilah>(); if (s) s.enabled = false;
+        foreach (var s in GetComponentsInChildren<HazirSilah>()) s.enabled = false;
+        var y = GetComponent<SilahYonetici>(); if (y) y.enabled = false;
         if (OyunArayuz.Ornek) OyunArayuz.Ornek.Mesaj("VURULDUN\nYeniden başlamak için R", 999f);
     }
 

@@ -20,6 +20,8 @@ public class HazirSilah : MonoBehaviour
     public string ad = "Tabanca";
     public string kBekle = "FPS_Pistol_Idle", kYuru = "FPS_Pistol_Walk", kKos = "", kAtes = "FPS_Pistol_Fire", kKolay = "Reload_easy", kTam = "Reload_full", kCek = "";
     public bool otomatik, tekTekDoldur;
+    public bool yakin;                          // bıçak: mermi yok, kısa menzilli saplama
+    public float yakinMenzil = 1.7f;
     public int sacma = 1;                       // pompalı: bir atışta birden çok saçma
     public float hasar = 45f, sapma = 0.6f, tepmeCarpani = 1f, sarsinti = 4.5f;
     public AudioClip[] atisSesleri;
@@ -237,6 +239,7 @@ public class HazirSilah : MonoBehaviour
 
     public void Ates()
     {
+        if (yakin) { Sapla(); return; }
         ates = atisAraligi; mermi--;
         Oynat(cAtes); olay?.Invoke("ates");
         tepmeHiz += new Vector3(Random.Range(-0.08f, 0.08f), 0.35f, -1.3f) * tepmeCarpani;                 // ~3,5 cm geri, ~1 cm yukarı
@@ -277,8 +280,26 @@ public class HazirSilah : MonoBehaviour
         }
     }
 
+    // bıçak: öne hamle + yana savurma (kodla), menzil içindeki hedefe hasar
+    void Sapla()
+    {
+        ates = atisAraligi; olay?.Invoke("bicak");
+        bool sag = Random.value > 0.5f;
+        tepmeHiz += new Vector3(sag ? -0.9f : 0.9f, 0.25f, 3.2f);                       // öne ~8 cm
+        tepmeAciHiz += new Vector3(Random.Range(380f, 460f), sag ? -520f : 520f, sag ? 380f : -380f);
+        if (govdeKontrol) govdeKontrol.Sars(1.2f);
+        var c = Camera.main.transform;
+        if (Physics.SphereCast(c.position, 0.12f, c.forward, out var hit, yakinMenzil, ~0, QueryTriggerInteraction.Ignore))
+        {
+            var hedef = hit.collider.GetComponentInParent<IVurulabilir>();
+            if (hedef != null) { hedef.Vur(hasar, hit.point, c.forward, takim); olay?.Invoke("bicak_et"); }
+            else { olay?.Invoke("bicak_duvar"); if (BodycamEfekt.Ornek) BodycamEfekt.Ornek.Vurus(hit.point, hit.normal); }
+        }
+    }
+
     public void SarjorDegistir()
     {
+        if (yakin) return;
         degistiriyor = true; bool bos = mermi == 0; var c = bos ? cTam : cKolay;
         Oynat(c); olay?.Invoke(bos ? "sarjor_tam" : "sarjor_kolay");
     }

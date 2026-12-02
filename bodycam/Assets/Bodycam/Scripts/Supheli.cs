@@ -5,7 +5,7 @@ using UnityEngine.Playables;
 
 // Şüpheli: bekleme animasyonu (Rocketbox, Legacy klip) + sağ kolla nişan (iki kemikli yönelim) + vurulunca ragdoll.
 // Ragdoll gövdeleri kemiklerin üzerinde, vurulana kadar kinematik (animasyonu izler).
-public class Supheli : MonoBehaviour
+public class Supheli : MonoBehaviour, IVurulabilir
 {
     public AnimationClip bekleme;               // eski (Legacy) yedek
     public AnimationClip[] klipler;             // Quaternius UAL (humanoid, CC0)
@@ -178,6 +178,9 @@ public class Supheli : MonoBehaviour
     }
 
     /// <summary>Polisin mermisi (HazirSilah raycast'i SendMessageUpwards ile çağırır).</summary>
+    public int takim = 1;
+    public int Takim => takim;
+    public void Vur(float hasar, Vector3 nokta, Vector3 yon, int vuranTakim) { if (vuranTakim != takim) Vur(nokta, yon); }
     public void Vurul(RaycastHit h) { Vur(h.point, (h.point - Camera.main.transform.position).normalized); }
 
     public void Vur(Vector3 nokta, Vector3 yon)

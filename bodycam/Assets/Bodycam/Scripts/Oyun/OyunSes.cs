@@ -14,6 +14,7 @@ public class OyunSes : MonoBehaviour
     public BodycamKontrol kontrol;
     public HazirSilah silah;
     public HazirSilah[] silahlar;
+    public AudioClip bicakSavur, bicakSaplama;
     public AudioClip bosTik, fisek;
 
     AudioSource ikiBoyut, nefesKaynak;
@@ -61,6 +62,9 @@ public class OyunSes : MonoBehaviour
             Invoke(nameof(KovanCal), UnityEngine.Random.Range(0.45f, 0.6f));
             nefesHedef = 1f;
         }
+        else if (o == "bicak") Cal(bicakSavur, 0.8f);
+        else if (o == "bicak_et") Cal(bicakSaplama ? bicakSaplama : isabet, 0.9f);
+        else if (o == "bicak_duvar") Cal(kovan, 0.6f);
         else if (o == "fisek") Cal(fisek ? fisek : sarjor, 0.6f);
         else if (o.StartsWith("sarjor")) Cal(s.sarjorSesi ? s.sarjorSesi : sarjor, 0.9f);
     }
