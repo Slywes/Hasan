@@ -159,7 +159,7 @@ public class GeceGorus : MonoBehaviour
         {
             efekt.gece.Override(inis); efekt.geceFosfor.Override(Fosfor);
             efekt.geceTup.Override(Tup == 0 ? 2f : (Tup == 1 ? 1f : 0f));
-            efekt.geceIsinma.Override(isinma * isinma); efekt.geceGriBeyaz.Override(griBeyaz); efekt.geceSis.Override(Mathf.Clamp01(Mathf.Max(sis, toz))); efekt.geceBeyazlat.Override(Mathf.Clamp01(yika));
+            efekt.geceIsinma.Override(isinma * isinma); efekt.geceGriBeyaz.Override(Mathf.Max(griBeyaz, isinma * isinma * 0.55));   // oturma sırasında soluk gri-turkuaz → kontrast gelir efekt.geceSis.Override(Mathf.Clamp01(Mathf.Max(sis, toz))); efekt.geceBeyazlat.Override(Mathf.Clamp01(yika));
             efekt.geceHedef.Override(0.3f * HaritaKazanc); efekt.geceKayma.Override(kayma);
             efekt.geceKalicilik.Override(GrafikAyar.OnAyar > 0 ? 0.08f : 0f);   // düşük ön ayarda iz kapalı (bir geçiş az)
             if (inis > 0.001f) efekt.yogunluk.Override(1f);

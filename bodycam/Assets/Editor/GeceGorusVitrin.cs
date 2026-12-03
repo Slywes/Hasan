@@ -193,7 +193,7 @@ public static class GeceGorusVitrin
         bc.gece.Override(0.5f); Cek("10b_takma_0.30sn", 2);
         bc.gece.Override(0.8f); Cek("10c_takma_0.48sn_halkalar", 2);
         bc.gece.Override(1f); bc.geceGriBeyaz.Override(1f); BodycamSikistirma.Sifirla = true; Cek("10d_takma_0.6sn_beyazlama", 2);
-        bc.geceGriBeyaz.Override(0f); bc.geceIsinma.Override(0.36f); Cek("10e_takma_1.2sn_kazanc_iniyor", 2);
+        bc.geceGriBeyaz.Override(0.36f * 0.55f); bc.geceIsinma.Override(0.36f); Cek("10e_takma_1.2sn_kazanc_iniyor", 2); bc.geceGriBeyaz.Override(0f);
         bc.geceIsinma.Override(0f); Cek("10f_takma_2.0sn_oturdu", 2);
         // toz/duman: kazanç düşer, görüntü yumuşar
         bc.geceSis.Override(0.75f); Cek("13_duman_toz", 4); bc.geceSis.Override(0f);

@@ -17,6 +17,7 @@ MonoBehaviour:
     - 1ce2c9f2d98c07eaa85bba5e9166f7fe
     - c4a5aafd5f60196e892c184c511a67df
     - 837b641ae91800bd988c7dd1208ed7a0
+    - 7dbfe820c0c4dc6af91c6a253f043d59
     m_Values:
     - hasProbeVolume: 1
       bakeScene: 1
@@ -33,6 +34,11 @@ MonoBehaviour:
       bounds:
         m_Center: {x: 0, y: 0, z: 0}
         m_Extent: {x: 54, y: 27, z: 27}
+    - hasProbeVolume: 1
+      bakeScene: 1
+      bounds:
+        m_Center: {x: 0, y: 0, z: 0}
+        m_Extent: {x: 54, y: 27, z: 54}
   singleSceneMode: 0
   dialogNoProbeVolumeInSetShown: 0
   settings:
@@ -56,6 +62,7 @@ MonoBehaviour:
   - 1ce2c9f2d98c07eaa85bba5e9166f7fe
   - c4a5aafd5f60196e892c184c511a67df
   - 837b641ae91800bd988c7dd1208ed7a0
+  - 7dbfe820c0c4dc6af91c6a253f043d59
   obsoleteScenesToNotBake: []
   m_LightingScenarios:
   - Default
