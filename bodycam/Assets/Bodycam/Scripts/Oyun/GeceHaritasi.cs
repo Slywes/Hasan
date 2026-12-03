@@ -5,5 +5,6 @@ using UnityEngine;
 public class GeceHaritasi : MonoBehaviour
 {
     public bool baslangictaAcik;
+    [Range(0.7f, 1.3f)] public float kazanc = 1f;   // harita kalibrasyonu: gözlük bu haritada fazla parlak/karanlıksa
     void Awake() { GeceGorus.Takili = true; }
 }

@@ -72,7 +72,7 @@ public class Lazer : MonoBehaviour
             if (h.distance >= enYakin || h.collider.transform.IsChildOf(transform.root)) continue;   // kendi gövdesi
             enYakin = h.distance; son = h.point; nokta.position = h.point + h.normal * 0.004f;
         }
-        cizgi.SetPosition(0, o); cizgi.SetPosition(1, son);
+        cizgi.SetPosition(0, o); cizgi.SetPosition(1, Vector3.Distance(o, son) > 30f ? o + d * 30f : son);   // ışın ~30 m'de havada kaybolur, nokta görünür
         float m = Vector3.Distance(bakan, nokta.position);
         nokta.localScale = Vector3.one * Mathf.Clamp(m * 0.0035f, 0.008f, 0.05f);   // uzakta da seçilebilir
     }

@@ -28,6 +28,7 @@ public class GirisSinematigi : MonoBehaviour
         var hd = g.AddComponent<HDAdditionalCameraData>(); hd.antialiasing = HDAdditionalCameraData.AntialiasingMode.SubpixelMorphologicalAntiAliasing;
         if (oyuncuKam) oyuncuKam.enabled = false;
         if (heli) heli.gameObject.SetActive(true);
+        if (heliIsik) heliIsik.enabled = true;
         if (arac) arac.position = aracBas;
         ses = gameObject.AddComponent<AudioSource>(); ses.spatialBlend = 0; ses.loop = true; ses.volume = 0.55f;
         if (heliSes) { ses.clip = heliSes; ses.Play(); }
@@ -90,6 +91,7 @@ public class GirisSinematigi : MonoBehaviour
         if (oyuncuKam) oyuncuKam.enabled = true;
         if (arac) arac.position = aracSon;
         if (heli) heli.gameObject.SetActive(false);
+        if (heliIsik) heliIsik.enabled = false;
         foreach (var a in GetComponents<AudioSource>()) Destroy(a);
         var b = bitince; bitince = null; b?.Invoke();
     }

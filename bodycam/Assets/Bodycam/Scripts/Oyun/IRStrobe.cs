@@ -1,12 +1,12 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Kızılötesi dost tanıma strobu: ekip arkadaşının sol omzunda, ~1,1 sn'de bir kısa çakan ışık.
+// Kızılötesi dost tanıma strobu: ekip arkadaşının sol omzunda, saniyede bir kısa çakan ışık.
 // Yalnız gece görüşü gözdeyken görünür; çakarken çevresini hafifçe aydınlatır.
 public class IRStrobe : MonoBehaviour
 {
     public Asker asker;
-    public float aralik = 1.1f, cakma = 0.07f;
+    public float aralik = 1.0f, cakma = 0.045f;   // 1 Hz, ~40 ms
     Transform kure; Light isik; float faz;
 
     void Start() { Kur(); faz = Random.value * aralik; }

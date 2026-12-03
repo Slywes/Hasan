@@ -19,17 +19,21 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
     public ClampedFloatParameter kararma = new ClampedFloatParameter(0.32f, 0f, 1f);   // köşe kararması
     public ClampedFloatParameter gece = new ClampedFloatParameter(0f, 0f, 1f);         // gece görüş tüpü: 0 kalkık, 1 gözde (iniş animasyonu)
     public ClampedFloatParameter geceBeyaz = new ClampedFloatParameter(0f, 0f, 1f);    // beyaz fosfor
-    public ClampedFloatParameter geceTup = new ClampedFloatParameter(1f, 0f, 1f);      // 1 çift tüp (binoküler), 0 tek tüp
+    public ClampedFloatParameter geceTup = new ClampedFloatParameter(1f, 0f, 2f);      // 1 çift tüp (binoküler), 0 tek tüp, 2 maskesiz
     public ClampedFloatParameter geceIsinma = new ClampedFloatParameter(0f, 0f, 1f);   // açılış parlaması
     public ClampedFloatParameter geceBeyazlat = new ClampedFloatParameter(0f, 0f, 1f); // dışarıdan beyazlama (flaş, fener)
-    public ClampedFloatParameter geceKalicilik = new ClampedFloatParameter(0.7f, 0f, 0.95f);   // önceki kare izinin karede kalan payı
-    public ClampedFloatParameter geceHedef = new ClampedFloatParameter(0.2f, 0.02f, 1f);       // kazancın hedeflediği ortalama
-    public ClampedFloatParameter geceKazancEnCok = new ClampedFloatParameter(60f, 2f, 300f);   // zifiride en çok yükseltme
+    public ClampedFloatParameter geceKalicilik = new ClampedFloatParameter(0.08f, 0f, 0.5f);   // önceki karenin karışan payı (gerçek P43/P45'te iz neredeyse yok)
+    public ClampedFloatParameter geceHedef = new ClampedFloatParameter(0.4f, 0.02f, 2f);       // kazancın hedeflediği ortalama (harita çarpanıyla)
+    public ClampedFloatParameter geceKazancEnAz = new ClampedFloatParameter(4f, 1f, 20f);      // en az ~+2 EV: gözlük her zaman çıplak gözden iyi
+    public ClampedFloatParameter geceKazancEnCok = new ClampedFloatParameter(120f, 2f, 600f);  // zifiride en çok yükseltme
+    public ClampedFloatParameter geceGren = new ClampedFloatParameter(1f, 0f, 1.5f);           // gren/sintilasyon çarpanı (erişilebilirlik)
+    public Vector2Parameter geceKayma = new Vector2Parameter(Vector2.zero);                    // tüp maskesinin kayması (baş hareketi gecikmesi)
     Material mat;
 
     public static float ZamanAdimi = -1f;   // editör vitrini: sabit kare süresi
     public static bool Sifirla;              // bir sonraki karede kazanç hemen hedefe otursun
-    RTHandle lum; readonly RTHandle[] kaz = new RTHandle[2], gec = new RTHandle[2]; int ki, gi; bool temiz = true;
+    public static float SonKazanc = 1f, SonBeyazlama;   // GPU'dan geri okunan kazanç (oto-gating sesi için)
+    RTHandle lum, parlak, halo; readonly RTHandle[] kaz = new RTHandle[2], gec = new RTHandle[2]; int ki, gi; bool temiz = true, okunuyor;
 
     public bool IsActive() => mat != null && yogunluk.value > 0f;
     public override CustomPostProcessInjectionPoint injectionPoint => CustomPostProcessInjectionPoint.AfterPostProcess;
@@ -45,6 +49,8 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
     {
         if (lum != null) return;
         lum = RTHandles.Alloc(64, 36, GraphicsFormat.R16G16B16A16_SFloat, filterMode: FilterMode.Bilinear, wrapMode: TextureWrapMode.Clamp, name: "NVG_Parlaklik");
+        parlak = RTHandles.Alloc(192, 108, GraphicsFormat.R16_SFloat, filterMode: FilterMode.Bilinear, wrapMode: TextureWrapMode.Clamp, name: "NVG_ParlakNokta");
+        halo = RTHandles.Alloc(192, 108, GraphicsFormat.R16_SFloat, filterMode: FilterMode.Bilinear, wrapMode: TextureWrapMode.Clamp, name: "NVG_Hale");
         for (int i = 0; i < 2; i++)
         {
             kaz[i] = RTHandles.Alloc(1, 1, GraphicsFormat.R16G16B16A16_SFloat, filterMode: FilterMode.Point, wrapMode: TextureWrapMode.Clamp, name: "NVG_Kazanc" + i);
@@ -70,17 +76,32 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
             }
             float dt = ZamanAdimi > 0 ? ZamanAdimi : Mathf.Clamp(Time.deltaTime, 0.001f, 0.1f);
             mat.SetFloat("_GeceTup", geceTup.value); mat.SetFloat("_GeceIsinma", geceIsinma.value); mat.SetFloat("_GeceBeyazlat", geceBeyazlat.value);
-            mat.SetFloat("_GeceHedef", geceHedef.value); mat.SetFloat("_GeceKazancMin", 0.8f); mat.SetFloat("_GeceKazancMax", geceKazancEnCok.value);
+            mat.SetFloat("_GeceHedef", geceHedef.value); mat.SetFloat("_GeceKazancMin", geceKazancEnAz.value); mat.SetFloat("_GeceKazancMax", geceKazancEnCok.value);
+            mat.SetFloat("_GeceGren", geceGren.value); mat.SetVector("_GeceKayma", geceKayma.value);
             mat.SetFloat("_GeceDt", dt); mat.SetFloat("_GeceSifirla", (Sifirla || temiz) ? 1f : 0f);
-            mat.SetFloat("_GeceKalicilik", temiz ? 0f : geceKalicilik.value * Mathf.Exp(-(dt - 1f / 60f) * 6f));
+            mat.SetFloat("_GeceKalicilik", temiz ? 0f : geceKalicilik.value);
+            mat.SetTexture("_LumDoku", lum); mat.SetTexture("_ParlakDoku", parlak); mat.SetTexture("_HaloDoku", halo); mat.SetTexture("_GecmisDoku", gec[gi]);
             if (oyun || temiz)
             {
+                // sıra: parlaklık (önceki kazançla) → yeni kazanç → parlak noktalar → hale → ana geçiş
+                mat.SetTexture("_OncekiKazanc", kaz[ki]); mat.SetTexture("_KazancDoku", kaz[1 - ki]);
                 HDUtils.DrawFullScreen(cmd, mat, lum, shaderPassId: 1);
-                mat.SetTexture("_OncekiKazanc", kaz[ki]);
                 HDUtils.DrawFullScreen(cmd, mat, kaz[1 - ki], shaderPassId: 2);
+                HDUtils.DrawFullScreen(cmd, mat, parlak, shaderPassId: 4);
+                HDUtils.DrawFullScreen(cmd, mat, halo, shaderPassId: 5);
                 ki = 1 - ki; Sifirla = false;
+                if (oyun && !okunuyor && SystemInfo.supportsAsyncGPUReadback)
+                {
+                    okunuyor = true;
+                    cmd.RequestAsyncReadback(kaz[ki].rt, r =>
+                    {
+                        okunuyor = false; if (r.hasError) return;
+                        var d = r.GetData<ushort>(); if (d.Length < 2) return;
+                        SonKazanc = Mathf.HalfToFloat(d[0]); SonBeyazlama = Mathf.HalfToFloat(d[1]);
+                    });
+                }
             }
-            mat.SetTexture("_LumDoku", lum); mat.SetTexture("_KazancDoku", kaz[ki]); mat.SetTexture("_GecmisDoku", gec[gi]);
+            else mat.SetTexture("_KazancDoku", kaz[ki]);
             temiz = false;
         }
         else temiz = true;   // gözlük çıkınca: tekrar takılınca kazanç ve iz sıfırdan başlar
@@ -96,7 +117,7 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
     public override void Cleanup()
     {
         CoreUtils.Destroy(mat);
-        lum?.Release(); lum = null;
+        lum?.Release(); lum = null; parlak?.Release(); parlak = null; halo?.Release(); halo = null;
         for (int i = 0; i < 2; i++) { kaz[i]?.Release(); kaz[i] = null; gec[i]?.Release(); gec[i] = null; }
     }
 }

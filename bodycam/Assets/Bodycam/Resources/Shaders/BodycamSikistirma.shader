@@ -25,12 +25,15 @@ Shader "Hidden/Bodycam/Sikistirma"
     float _Yogunluk, _Blok, _Keskin, _Parazit, _Renk, _Kararma, _Gece, _GeceBeyaz;
 
     // ---- gece görüşü (NVG) ----
-    TEXTURE2D(_LumDoku);         // 64x36: r ortalama parlaklık, g parlak kısım (hale), b en parlak
-    TEXTURE2D(_KazancDoku);      // 1x1: r kazanç, g beyazlama, b sahne ortalaması
+    TEXTURE2D(_LumDoku);         // 64x36: r ortalama parlaklık, g kazançla aşırı parlak pay, b en parlak
+    TEXTURE2D(_ParlakDoku);      // 192x108: kazançla doyan parlak noktalar (hale kaynağı)
+    TEXTURE2D(_HaloDoku);        // 192x108: parlak noktaların disk evrişimi (sert kenarlı hale)
+    TEXTURE2D(_KazancDoku);      // 1x1: r kazanç, g beyazlama, b sahne ortalaması, a perdeleme parlaması
     TEXTURE2D(_OncekiKazanc);    // 1x1: önceki karenin kazancı (geri besleme)
-    TEXTURE2D(_GecmisDoku);      // düşük çözünürlüklü önceki kare (fosfor kalıcılığı)
+    TEXTURE2D(_GecmisDoku);      // düşük çözünürlüklü önceki kare (çok hafif fosfor kalıcılığı)
     TEXTURE2D_X(_SonKare);       // bu karenin çıktısı (geçmişe yazılır)
-    float _GeceTup, _GeceIsinma, _GeceBeyazlat, _GeceKalicilik, _GeceHedef, _GeceKazancMin, _GeceKazancMax, _GeceSifirla, _GeceDt;
+    float _GeceTup, _GeceIsinma, _GeceBeyazlat, _GeceKalicilik, _GeceHedef, _GeceKazancMin, _GeceKazancMax, _GeceSifirla, _GeceDt, _GeceGren;
+    float4 _GeceKayma;           // xy: tüp maskesinin kayması (ekran yüksekliği biriminde; baş hareketi gecikmesi + yürüyüş)
 
     // OSD damgası: sağ üst köşe; beyaz yazı + koyu gölge (2 px). opak: gece görüşünde soluk
     float3 Damga(float3 c, float2 uv, float opak)
@@ -83,88 +86,88 @@ Shader "Hidden/Bodycam/Sikistirma"
         return max(dot(q, float2(0.5, 0.8660254)), q.x);
     }
 
-    // tüp geometrisi (p: y -0.5..0.5, x en-boy oranlı). Dönüş: normalize yarıçap (1 = tüp kenarı); kayma: mercek bükülmesi
-    float TupYaricap(float2 p, float yKay, out float2 kayma)
+    // tüp geometrisi (p: y -0.5..0.5, x en-boy oranlı). Dönüş: normalize yarıçap (1 = tüp kenarı); q: en yakın tüp merkezine göre konum
+    // _GeceTup: 1 çift tüp (binoküler, %75 örtüşme), 0 tek tüp (sağ göz), 2 maskesiz (erişilebilirlik)
+    float TupYaricap(float2 p, out float2 q)
     {
-        const float R1 = 0.475, R2 = 0.45, AYRIK = 0.235;
-        float rn;
-        if (_GeceTup < 0.5)
-        {
-            float2 q = p - float2(0, yKay); rn = length(q) / R1;
-            kayma = q * 0.07 * rn * rn;
-        }
-        else
-        {   // çift tüp: iki daire üst üste biner (binoküler), ortada üstte ve altta çentik
-            float2 qa = p - float2(-AYRIK, yKay), qb = p - float2(AYRIK, yKay);
-            float ra = length(qa) / R2, rb = length(qb) / R2;
-            rn = min(ra, rb);
-            kayma = lerp(qa * 0.07 * ra * ra, qb * 0.07 * rb * rb, smoothstep(-0.07, 0.07, p.x));   // ortada dikişsiz geçiş
-        }
-        return rn;
+        const float R = 0.46, AYRIK = 0.115;                               // dikey çap ekranın %92'si; merkezler arası çapın %25'i
+        if (_GeceTup > 1.5) { q = p * 0.0; return length(p / float2(_ScreenSize.x / _ScreenSize.y, 1.0)) * 1.25; }
+        if (_GeceTup < 0.5) { q = p - float2(0.16, 0); return length(q) / R; }
+        float2 qa = p - float2(-AYRIK, 0), qb = p - float2(AYRIK, 0);
+        float ra = length(qa), rb = length(qb);
+        q = lerp(qa, qb, smoothstep(-0.05, 0.05, p.x));                      // ortada dikişsiz geçiş
+        return min(ra, rb) / R;
     }
 
-    // gece görüş gözlüğü: tüp içinde ışık yükseltme + fosfor, dışında gövde gölgesi / çıplak göz
-    float3 GeceGorus(float2 uv, float3 cNormal)
+    // 3 noktalı fosfor gradyanı (sRGB): gölge → orta ton (0.45) → parlak
+    float3 Fosfor(float v)
+    {
+        float3 golge = lerp(float3(0.008, 0.039, 0.012), float3(0.020, 0.031, 0.047), _GeceBeyaz);
+        float3 orta  = lerp(float3(0.243, 0.604, 0.282), float3(0.486, 0.549, 0.596), _GeceBeyaz);
+        float3 acik  = lerp(float3(0.824, 1.000, 0.769), float3(0.933, 0.961, 1.000), _GeceBeyaz);
+        float3 c = v < 0.45 ? lerp(golge, orta, v / 0.45) : lerp(orta, acik, (v - 0.45) / 0.55);
+        return SRGBToLinear(c);
+    }
+
+    // gece görüş gözlüğü: tüp içinde ışık yükseltme + fosfor; dışarısı siyah (tek tüpte sol göz çıplak, soluk)
+    float3 GeceGorus(float2 uv, float3 cCiplak)
     {
         float asp = _ScreenSize.x / _ScreenSize.y;
         float2 p = (uv - 0.5) * float2(asp, 1.0);
         float inis = _Gece;
-        float yKay = (1.0 - inis) * (1.0 - inis) * 1.3;                        // tüp yukarıdan iner
-        float2 kayma; float rn = TupYaricap(p, yKay, kayma);
-        float kenar = smoothstep(1.0, 0.95, rn);
-        // dış: tüp gövdesi (siyah halka) ve montaj kolu; tüp inikken çevre neredeyse karanlık (çıplak göz)
-        float kopru = (p.y > yKay && p.y < yKay + 0.62) ? smoothstep(0.2, 0.17, abs(p.x)) : 0.0;   // tüpler arası köprü / montaj
-        float govde = max(smoothstep(1.24, 1.17, rn), kopru);
-        float3 disari = cNormal * lerp(1.0, 0.07, saturate(inis * 1.3 - 0.15)) * (1.0 - govde * 0.97);
-        if (kenar <= 0.0) return disari;
+        // takma: kask montajının gölgesi yukarıdan iner, sonunda ekran kararır ve tüp görüntüsü açılır
+        float yKenar = lerp(1.12, -0.12, smoothstep(0.0, 0.8, inis));
+        float3 taban = cCiplak * (1.0 - smoothstep(yKenar - 0.07, yKenar + 0.07, uv.y));
+        float gor = saturate((inis - 0.88) / 0.12);
+        float3 disari = _GeceTup < 0.5 ? cCiplak * 0.15 : (_GeceTup > 1.5 ? float3(0, 0, 0) : float3(0, 0, 0));
+        float3 dis = lerp(taban, disari, gor);
+        if (gor <= 0.0) return dis;
+
+        float2 q; float rn = TupYaricap(p - _GeceKayma.xy, q);
+        float kenar = _GeceTup > 1.5 ? 1.0 : smoothstep(1.0, 0.94, rn);       // kenarda %3 yumuşak geçiş
+        if (kenar <= 0.0) return dis;
 
         float olc = _ScreenSize.y / 1080.0;
-        float2 uvT = (p + kayma) / float2(asp, 1.0) + 0.5;
-        if (_BodycamLens > 0.0001) uvT = Lens(uvT, 1.0);
-        // merkez keskin, kenara doğru bulanık; hafif düşük çözünürlük hissi
-        float bul = lerp(0.75, 3.4, smoothstep(0.45, 1.0, rn)) * olc;
-        float2 o = bul / _ScreenSize.xy;
-        float3 s0 = HamOrnek(uvT);
-        float3 s1 = HamOrnek(uvT + float2(o.x, o.y * 0.5)) + HamOrnek(uvT - float2(o.x, o.y * 0.5)) + HamOrnek(uvT + float2(-o.x * 0.5, o.y)) + HamOrnek(uvT + float2(o.x * 0.5, -o.y));
-        float l = Luminance(s0 * 0.36 + s1 * 0.16);
+        float kb = smoothstep(0.85, 1.0, rn);                                   // tüpün son %15'i
+        float2 uvT = uv - (q * 0.04 * kb * kb) / float2(asp, 1.0);              // kenarda hafif yastık bozulması
+        // ~0.6 px yumuşaklık + hafif keskinleştirme; kenarda +1.5 px bulanıklık (bodycam balıkgözü tüp içinde yok: göz görüntüsü)
+        float2 o = lerp(0.75, 2.25, kb) * olc / _ScreenSize.xy;
+        float l0 = Luminance(HamOrnek(uvT));
+        float lb = Luminance(HamOrnek(uvT + float2(o.x, o.y * 0.5)) + HamOrnek(uvT - float2(o.x, o.y * 0.5)) + HamOrnek(uvT + float2(-o.x * 0.5, o.y)) + HamOrnek(uvT + float2(o.x * 0.5, -o.y))) * 0.25;
+        float ly = lerp(l0, lb, 0.55);
+        float l = max(0.0, ly + (ly - lb) * 0.25 * (1.0 - kb));
 
-        // otomatik kazanç (GPU geri beslemesi): karanlıkta yükselir, parlak ışıkta düşer
+        // otomatik kazanç (GPU geri beslemesi): v = 1 - e^-(kazanç·L), ekran uzayında
         float4 kz = SAMPLE_TEXTURE2D_LOD(_KazancDoku, s_point_clamp_sampler, float2(0.5, 0.5), 0);
-        float kazanc = max(kz.r, _GeceKazancMin) * (1.0 + _GeceIsinma * 1.5);
-        float kN = saturate(log2(max(kz.r, 1.0)) / log2(max(_GeceKazancMax, 2.0)));   // 0 aydınlık … 1 zifiri
-        float v = 1.0 - exp(-pow(l * kazanc, 0.85));                          // gölgeler biraz kalkar, parlaklar yumuşak doyar
+        float kazanc = max(kz.r, _GeceKazancMin) * (1.0 + _GeceIsinma * 0.4);
+        float kN = saturate((log2(max(kz.r, 1.0)) - log2(_GeceKazancMin)) / max(log2(_GeceKazancMax / _GeceKazancMin), 0.5));   // 0 aydınlık … 1 zifiri
+        float v = 1.0 - exp(-pow(l * kazanc, 0.85));
+        // hale: parlak noktaların çevresinde sabit yarıçaplı, belirgin kenarlı disk
+        float h = SAMPLE_TEXTURE2D_LOD(_HaloDoku, s_linear_clamp_sampler, uvT, 0).r;
+        v = 1.0 - (1.0 - v) * (1.0 - saturate(h));
+        // perdeleme parlaması (fener, güçlü ışık): kontrast düşer, görüntü yıkanır
+        v = v * (1.0 - 0.3 * kz.a) + 0.15 * kz.a;
+        // fosfor kalıcılığı: önceki karenin %8'i
+        if (_GeceKalicilik > 0.001) v = lerp(v, SAMPLE_TEXTURE2D_LOD(_GecmisDoku, s_linear_clamp_sampler, uv, 0).r, _GeceKalicilik);
 
-        // hale (blooming): parlak kaynakların çevresine taşan ışık
-        float2 lt = float2(1.0 / 64.0, 1.0 / 36.0);
-        float hl = SAMPLE_TEXTURE2D_LOD(_LumDoku, s_linear_clamp_sampler, uvT, 0).g * 0.36;
-        hl += (SAMPLE_TEXTURE2D_LOD(_LumDoku, s_linear_clamp_sampler, uvT + lt * float2(1.2, 0.8), 0).g + SAMPLE_TEXTURE2D_LOD(_LumDoku, s_linear_clamp_sampler, uvT - lt * float2(1.2, 0.8), 0).g
-             + SAMPLE_TEXTURE2D_LOD(_LumDoku, s_linear_clamp_sampler, uvT + lt * float2(-1.2, 0.8), 0).g + SAMPLE_TEXTURE2D_LOD(_LumDoku, s_linear_clamp_sampler, uvT + lt * float2(1.2, -0.8), 0).g) * 0.16;
-        v = saturate(v + hl * (0.9 + 1.6 * kN) * (1.0 - v * 0.6));
-
-        // fosfor kalıcılığı: önceki karenin parlak izleri hızla söner
-        if (_GeceKalicilik > 0.001) v = max(v, SAMPLE_TEXTURE2D_LOD(_GecmisDoku, s_linear_clamp_sampler, uv, 0).r * _GeceKalicilik);
-
-        // sintilasyon: her karede değişen fosfor gürültüsü + seyrek parıltılar (düşük ışıkta yoğun)
-        float2 hucre = floor(uv * _ScreenSize.xy / (1.5 * olc));
+        // gren (60 Hz, ~1,15 px): karanlıkta çok, aydınlıkta az; sintilasyon: düşük ışıkta seyrek parlak benekler
+        float2 hucre = floor(uv * _ScreenSize.xy / (1.15 * olc));
         float t = floor(_Time.y * 60.0);
         float n1 = Karma(hucre + frac(t * 0.6180339) * 917.0);
         float n2 = Karma(hucre.yx * 1.37 + frac(t * 0.4142135) * 613.0);
-        float gr = (n1 - 0.5) * ((0.03 + 0.08 * kN) * (0.35 + 0.65 * sqrt(v)) + 0.05 * kN * v + _GeceIsinma * 0.2);
-        float parilti = step(1.0 - (0.0004 + 0.0030 * kN), n2) * (0.35 + 0.65 * n1);
-        v = saturate(v + gr + parilti * 0.6);
+        float sigma = lerp(0.03, 0.11, kN) * _GeceGren;
+        v = saturate(v + (n1 - 0.5) * sigma * 3.46 * (0.45 + 0.55 * sqrt(saturate(v))));
+        if (n2 > 1.0 - lerp(0.0002, 0.0015, kN) * _GeceGren) v = max(v, 0.6 + 0.4 * n1);
 
-        // petek dokusu (çok hafif), tüp içi kararma, beyazlama, ısınma parlaması
-        v *= 1.0 - 0.07 * smoothstep(0.38, 0.5, Petek(uv * _ScreenSize.xy / (4.5 * olc)));
-        v *= 1.0 - 0.45 * pow(saturate(rn), 3.0);
-        v = lerp(v, 1.0, saturate(kz.g * 1.1 + _GeceBeyazlat) * 0.9);
-        v = lerp(v, 1.0, _GeceIsinma * 0.55);
-
-        // fosfor rengi: P43 yeşil / P45 beyaz (koyular tam siyah değil, parlaklar beyaza kaçar)
-        float3 koyu = lerp(float3(0.0, 0.016, 0.005), float3(0.006, 0.008, 0.012), _GeceBeyaz);
-        float3 orta = lerp(float3(0.20, 0.92, 0.30), float3(0.70, 0.80, 0.88), _GeceBeyaz);
-        float3 acik = lerp(float3(0.80, 1.0, 0.70), float3(0.98, 0.99, 1.0), _GeceBeyaz);
-        float3 nv = koyu + orta * v + (acik - orta) * (v * v * v);
-        return lerp(disari, nv, kenar);
+        // petek dokusu (yalnız parlakta, %1.5), tüp içi kararma (%70'ten kenara ×0.55), iç yüzey yansıması
+        v *= 1.0 - 0.015 * smoothstep(0.55, 0.8, v) * smoothstep(0.38, 0.5, Petek(uv * _ScreenSize.xy / (6.0 * olc)));
+        v *= lerp(1.0, 0.55, smoothstep(0.7, 1.0, rn));
+        float halka = smoothstep(0.93, 0.975, rn) * smoothstep(1.0, 0.975, rn);
+        v += halka * 0.06 * (1.0 - exp(-kz.b * kazanc)) * 4.0;
+        // beyazlama (ani parlama, flaş, ısınma) ve 0.015 siyah seviyesi gradyanda
+        v = lerp(v, 1.0, saturate(kz.g * 1.1 + _GeceBeyazlat) * 0.92);
+        float3 nv = Fosfor(saturate(v));
+        return lerp(dis, nv, kenar);
     }
 
     float4 Frag(Varyings input) : SV_Target
@@ -201,18 +204,20 @@ Shader "Hidden/Bodycam/Sikistirma"
         return float4(c, 1);
     }
 
-    // NVG 1: kaynak görüntüyü 64x36'ya indir (parlaklık ortalaması, parlak kısım, en parlak)
+    // NVG 1: kaynak görüntüyü 64x36'ya indir (parlaklık ortalaması, önceki kazançla aşırı parlak pay, en parlak)
     float4 FragLum(Varyings input) : SV_Target
     {
         UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
         float2 uv = input.texcoord;
         float2 d = float2(1.0 / 64.0, 1.0 / 36.0) * 0.25;
+        float k = SAMPLE_TEXTURE2D_LOD(_OncekiKazanc, s_point_clamp_sampler, float2(0.5, 0.5), 0).r;
+        k = (k >= _GeceKazancMin * 0.5 && k <= _GeceKazancMax * 2.0) ? k : 8.0;
         float top = 0, par = 0, enb = 0;
         [unroll] for (int y = 0; y < 4; y++)
         [unroll] for (int x = 0; x < 4; x++)
         {
             float l = Luminance(HamOrnek(uv + (float2(x, y) - 1.5) * d));
-            top += l; float pp = saturate((l - 0.45) * 1.8); par += pp * pp; enb = max(enb, l);
+            top += l; par += saturate((l * k - 3.0) / 3.0); enb = max(enb, l);
         }
         return float4(top / 16.0, par / 16.0, enb, 1);
     }
@@ -220,14 +225,14 @@ Shader "Hidden/Bodycam/Sikistirma"
     // NVG 2: otomatik kazanç (1x1). Düşüş hızlı, toparlanma yavaş; ani parlamada beyazlama
     float4 FragKazanc(Varyings input) : SV_Target
     {
-        float top = 0, agr = 0;
+        float top = 0, agr = 0, par = 0;
         [loop] for (int y = 0; y < 9; y++)
         [loop] for (int x = 0; x < 16; x++)
         {
             float2 uv = (float2(x, y) + 0.5) / float2(16.0, 9.0);
             float4 s = SAMPLE_TEXTURE2D_LOD(_LumDoku, s_linear_clamp_sampler, uv, 0);
-            float2 m = uv - 0.5; float w = 1.0 - saturate(dot(m, m) * 2.4);   // merkez ağırlıklı
-            top += (s.r + s.b * 0.15) * w; agr += w;
+            float2 m = (uv - 0.5) * float2(1.78, 1.0); float w = 1.0 - saturate(dot(m, m) * 3.0);   // tüp içi (merkez) ağırlıklı
+            top += (s.r + s.b * 0.15) * w; par += s.g * w; agr += w;
         }
         float ort = top / max(agr, 1e-4);
         float hedef = clamp(_GeceHedef / max(ort, 1e-5), _GeceKazancMin, _GeceKazancMax);
@@ -235,13 +240,14 @@ Shader "Hidden/Bodycam/Sikistirma"
         float k = onc.r;
         bool gecersiz = !(k >= _GeceKazancMin * 0.5 && k <= _GeceKazancMax * 2.0);
         if (gecersiz || _GeceSifirla > 0.5) k = hedef;                        // ilk kare / NaN / sıfırlama
-        float tau = hedef < k ? 0.08 : 0.85;
+        float tau = hedef < k ? 0.12 : 0.7;                                   // parlakta hızlı düşüş, karanlıkta yavaş artış
         float yeni = exp(lerp(log(k), log(hedef), 1.0 - exp(-_GeceDt / tau)));
         // önceki kazançla bu kare aşırı parlak (namlu alevi, fener, flaş) → kısa beyazlama
         float asim = saturate((ort * k / max(_GeceHedef, 1e-4) - 1.6) / 1.8);
         float yika = (gecersiz || _GeceSifirla > 0.5 || !(onc.g >= 0.0 && onc.g <= 1.0)) ? 0.0 : onc.g;
         yika = max(yika * exp(-_GeceDt / 0.22), asim);
-        return float4(yeni, yika, ort, 1);
+        float perde = saturate(par / max(agr, 1e-4) * 5.0);                 // görüntünün büyük kısmı aşırı parlak: perdeleme
+        return float4(yeni, yika, ort, perde);
     }
 
     // NVG 3: çıktıyı düşük çözünürlüklü geçmişe yaz (fosfor kalıcılığı için)
@@ -249,7 +255,46 @@ Shader "Hidden/Bodycam/Sikistirma"
     {
         UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
         float3 c = SAMPLE_TEXTURE2D_X_LOD(_SonKare, s_linear_clamp_sampler, ClampAndScaleUVForBilinearPostProcessTexture(input.texcoord), 0).rgb;
-        return float4(Max3(c.r, c.g, c.b), 0, 0, 1);
+        return float4(LinearToSRGB(Max3(c.r, c.g, c.b)), 0, 0, 1);
+    }
+
+    // NVG 4: parlak noktalar (192x108): kazançla aşırı doyan kaynaklar; küçük noktalar kaçmasın diye 3x3'ün en büyüğü
+    float4 FragParlak(Varyings input) : SV_Target
+    {
+        UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+        float2 uv = input.texcoord;
+        float k = SAMPLE_TEXTURE2D_LOD(_KazancDoku, s_point_clamp_sampler, float2(0.5, 0.5), 0).r;
+        float2 d = float2(1.0 / 192.0, 1.0 / 108.0) / 3.0;
+        float m = 0;
+        [unroll] for (int y = -1; y <= 1; y++)
+        [unroll] for (int x = -1; x <= 1; x++)
+            m = max(m, Luminance(HamOrnek(uv + float2(x, y) * d)));
+        return float4(saturate((m * k - 5.0) / 6.0), 0, 0, 1);
+    }
+
+    // NVG 5: hale = parlak noktaların disk evrişimi (yarıçap tüp çapının ~%3.5'i, sert kenar) + yarı ağırlıkla iki kat yarıçap
+    float4 FragHalo(Varyings input) : SV_Target
+    {
+        float2 uv = input.texcoord;
+        float2 r = float2(0.032 * _ScreenSize.y / _ScreenSize.x, 0.032);
+        float top = SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv, 0).r;
+        [unroll] for (int i = 0; i < 8; i++)
+        {
+            float a = i * 0.785398 + 0.39;
+            top += SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv + float2(cos(a), sin(a)) * r * 0.45, 0).r;
+        }
+        [unroll] for (int j = 0; j < 12; j++)
+        {
+            float a = j * 0.523599;
+            top += SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv + float2(cos(a), sin(a)) * r * 0.88, 0).r;
+        }
+        float genis = 0;
+        [unroll] for (int k = 0; k < 10; k++)
+        {
+            float a = k * 0.628319 + 0.2;
+            genis += SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv + float2(cos(a), sin(a)) * r * 1.8, 0).r;
+        }
+        return float4(saturate(top / 21.0 * 7.0) * 0.55 + saturate(genis / 10.0 * 3.0) * 0.2, 0, 0, 1);
     }
     ENDHLSL
 
@@ -290,6 +335,24 @@ Shader "Hidden/Bodycam/Sikistirma"
             HLSLPROGRAM
                 #pragma vertex Vert
                 #pragma fragment FragGecmis
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "GeceParlak"
+            ZWrite Off ZTest Always Blend Off Cull Off
+            HLSLPROGRAM
+                #pragma vertex Vert
+                #pragma fragment FragParlak
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "GeceHalo"
+            ZWrite Off ZTest Always Blend Off Cull Off
+            HLSLPROGRAM
+                #pragma vertex Vert
+                #pragma fragment FragHalo
             ENDHLSL
         }
     }

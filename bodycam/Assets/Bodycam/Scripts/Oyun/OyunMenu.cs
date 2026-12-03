@@ -148,7 +148,7 @@ public class OyunMenu : MonoBehaviour
         kamKeskin = Kaydirici(km, "KESKİNLEŞTİRME", 0.41f, 0f, 1f, KameraAyar.Keskin, d => { if (kamYukleniyor) return; KameraAyar.Keskin = d; KameraAyar.Uygula(); Yaz(); });
         kamDamgaYazi = SecenekIki(km, "KAYIT DAMGASI", 0.31f, y => { KameraAyar.Damga = !KameraAyar.Damga; KameraAyar.Uygula(); Yaz(); });
         nvgFosforYazi = SecenekIki(km, "GECE GÖRÜŞÜ FOSFOR", 0.225f, y => { GeceGorus.BeyazFosfor = !GeceGorus.BeyazFosfor; Yaz(); });
-        nvgTupYazi = SecenekIki(km, "GECE GÖRÜŞÜ TÜP", 0.145f, y => { GeceGorus.CiftTup = !GeceGorus.CiftTup; Yaz(); });
+        nvgTupYazi = SecenekIki(km, "GECE GÖRÜŞÜ TÜP", 0.145f, y => { GeceGorus.Tup = (GeceGorus.Tup + y + 3) % 3; Yaz(); });
         Yazi(km, "Vücut kamerası görüntüsü: balıkgözü, gölgede gren, keskinleştirme, köşe kararması ve tarih-saat damgası. Varsayılan temiz.", 16, new Vector2(0.27f, 0.02f), new Vector2(0.96f, 0.13f), Soluk, FontStyle.Normal, TextAnchor.UpperLeft);
         // GÖRÜNTÜ
         var gr = sekmeler[1].transform;
@@ -361,7 +361,7 @@ public class OyunMenu : MonoBehaviour
         if (kamHazirYazi) kamHazirYazi.text = KameraAyar.HAZIR[KameraAyar.Hazir];
         if (kamDamgaYazi) kamDamgaYazi.text = KameraAyar.Damga ? "AÇIK" : "KAPALI";
         if (nvgFosforYazi) nvgFosforYazi.text = GeceGorus.BeyazFosfor ? "BEYAZ" : "YEŞİL";
-        if (nvgTupYazi) nvgTupYazi.text = GeceGorus.CiftTup ? "ÇİFT (BİNOKÜLER)" : "TEK";
+        if (nvgTupYazi) nvgTupYazi.text = GeceGorus.TUP_AD[GeceGorus.Tup];
         if (haritaKart != null)
             for (int i = 0; i < haritaKart.Length; i++)
             {

@@ -12,6 +12,7 @@ public class CakarLamba : MonoBehaviour
         kTepe = System.Array.ConvertAll(kirmizi ?? new Light[0], l => l ? l.intensity : 0);
         mTepe = System.Array.ConvertAll(mavi ?? new Light[0], l => l ? l.intensity : 0);
         faz += Random.value;
+        foreach (var l in mavi ?? new Light[0]) if (l) l.enabled = true;
     }
 
     // 0.0–0.5 kırmızı (iki çakma), 0.5–1.0 mavi (iki çakma)
