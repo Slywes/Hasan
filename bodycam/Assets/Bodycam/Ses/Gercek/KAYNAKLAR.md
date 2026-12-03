@@ -72,3 +72,10 @@ Tüm kayıtlar Freesound'da CC0 lisanslıdır (sayfada doğrulandı). Kesme, yan
 - Plastic Hit 2.wav by bellick – https://freesound.org/people/bellick/sounds/151466/
 - A rifle being dry fired once by serøutōnin--deprivəd – https://freesound.org/people/serøutōnin--deprivəd/sounds/725402/
 - Mermi çatlaması N dalgası (crack_1), atış yankı kuyrukları (kuyruk_ic_*, kuyruk_dis_*: tabanca9mm_0'dan evrişimle) ve beton/toprak/ahşap perde çeşitlemeleri bu projede üretildi.
+- Creaking Wooden Floor [8] by SoundDesignForYou – https://freesound.org/people/SoundDesignForYou/sounds/646696/
+- Wood Creak Single V10 by Rudmer_Rotteveel – https://freesound.org/people/Rudmer_Rotteveel/sounds/506665/
+- Wood Floor Creak by sthran – https://freesound.org/people/sthran/sounds/572645/
+- Footsteps on Wooden Floor.aif by ftpalad – https://freesound.org/people/ftpalad/sounds/119914/
+- DoorKick2.wav by deoking – https://freesound.org/people/deoking/sounds/411694/
+- door wood old heavy kick open good impact 1 with rattle 1 without.wav by kyles – https://freesound.org/people/kyles/sounds/452609/
+- sus_tabanca_*, sus_tufek_*: susturuculu_0.wav'dan (yukarıdaki silenced pistol shot, CC0) perde/gövde işlemesiyle üretildi.

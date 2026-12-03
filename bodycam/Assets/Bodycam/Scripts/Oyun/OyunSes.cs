@@ -150,6 +150,7 @@ public class OyunSes : MonoBehaviour
             else Cal(s.sarjorSesi ? s.sarjorSesi : sarjor, 0.9f);
         }
         else if (o == "cek" && s.sesSurgu) StartCoroutine(Gecikmeli(s.sesSurgu, 0.12f, 0.45f));
+        else if (o == "susturucu") { StartCoroutine(Gecikmeli(s.sesTak ? s.sesTak : (fisek ? fisek : sarjor), 0.25f, 0.4f)); StartCoroutine(Gecikmeli(VurusSes.Rastgele("mekanik"), 0.5f, 0.35f)); }   // susturucuyu namluya vidalama
     }
     System.Collections.IEnumerator Gecikmeli(AudioClip c, float t, float ses) { yield return new WaitForSeconds(t); CalPerde(c, ses, UnityEngine.Random.Range(0.97f, 1.03f)); }
     AudioClip sonKovan; float sonCinlama = -99f, kisma, temelSes = -1f;

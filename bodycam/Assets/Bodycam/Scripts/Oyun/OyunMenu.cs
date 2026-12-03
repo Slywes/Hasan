@@ -176,7 +176,7 @@ public class OyunMenu : MonoBehaviour
         kontrolPanel = Kutu(karartma.transform, "Kontroller", new Vector2(0.37f, 0.12f), new Vector2(0.97f, 0.88f), Panel0);
         Yazi(kontrolPanel.transform, "KONTROLLER", 36, new Vector2(0.04f, 0.88f), new Vector2(0.96f, 0.97f), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
         string[,] tus = { { "W A S D", "Hareket" }, { "Shift", "Koş" }, { "Ctrl / C", "Çömel" }, { "Q / E", "Sola / sağa eğil" }, { "Alt", "Serbest bakış" },
-                          { "Sol tık / Sağ tık", "Ateş / nişan al" }, { "R", "Şarjör (bıçakta: incele)" }, { "1 – 5  ·  tekerlek", "Tüfek, tabanca, pompalı, AK, karambit" },
+                          { "Sol tık / Sağ tık", "Ateş / nişan al" }, { "R · T", "Şarjör (bıçakta: incele) · susturucu tak/çıkar" }, { "1 – 5  ·  tekerlek", "Tüfek, tabanca, pompalı, AK, karambit" },
                           { "G (basılı) · H", "Bomba fırlat (pişir) · tür değiştir" }, { "F", "Etkileşim: kapı, rehine, kelepçe, bomba · eşya al / bırak" }, { "Sol tık (eşya elde)", "Eşyayı fırlat: sersemletir, sesi dikkat dağıtır" }, { "V", "Tekme: kapı, eşya, düşman" },
                           { "B", "Teçhizat al (raunt başı)" }, { "L", "Fener" }, { "Tab · F3", "Skor tablosu · performans göstergesi" } };
         for (int i = 0; i < tus.GetLength(0); i++)
