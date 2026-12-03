@@ -14,10 +14,10 @@ Finalde saat bir kez daha el değiştirir.
 
 | # | Bölüm adı (global) | Türkçe karşılığı | Mekân | Saat / hava | Düşman | Büyük an |
 |---|---|---|---|---|---|---|
-| P | **OATH** | Yemin | Sınır dağ köyü (6 yıl önce) | Şafak, kum fırtınası | Silahlı milis | Helikopter tahliyesi, kum fırtınasında koşu |
-| 1 | **CINDERS** | Kül | Vellmar, Sedir Sokak — uyuşturucu evi | Gece 03:40, açık | Sokak çetesi | Elektrik kesilir; gece görüşüyle ev temizliği |
-| 2 | **SALT & IRON** | Tuz ve Demir | Konteyner limanı + kargo gemisi | Gece, sisli | Silah kaçakçıları + paralı korumalar | Vinçten sarkan konteynerde çatışma; gemi kaçarken bordaya atlama |
-| 3 | **SAFE HOUSE** | Güvenli Ev | Eski şehirde 6 katlı apartman | Gece, sağanak yağmur | Askerî geçmişli özel güvenlik | Kat çöker; Marcus'un fedakârlığı |
+| P | **STOPPED CLOCK** | Duran Saat | Sınır dağ köyü (6 yıl önce) | Şafak, kum fırtınası | Silahlı milis | Helikopter tahliyesi, kum fırtınasında koşu |
+| 1 | **CHAIN OF CUSTODY** | Delil Zinciri | Vellmar, Sedir Sokak — uyuşturucu evi | Gece 03:40, açık | Sokak çetesi | Elektrik kesilir; gece görüşüyle ev temizliği |
+| 2 | **DEAD WEIGHT** | Ölü Ağırlık | Konteyner limanı + kargo gemisi | Gece, sisli | Silah kaçakçıları + paralı korumalar | Vinçten sarkan konteynerde çatışma; gemi kaçarken bordaya atlama |
+| 3 | **BLOOD DEBT** | Kan Borcu | Eski şehirde 6 katlı apartman | Gece, sağanak yağmur | Askerî geçmişli özel güvenlik | Kat çöker; Marcus'un fedakârlığı |
 | 4 | **VANTABLACK** | Zifiri Siyah | Pier 9 (VANTA karargâhı) → Voss'un kıyı malikânesi | Gece → şafak | Kendi birliğimiz (VANTA) | Karargâhta ışıklar kesik, eski arkadaşlarla gece görüşlü kuşatma; malikânede son yüzleşme |
 
 **Akış kuralı (her bölümde):** ortada büyük "CHAPTER N" → sinematik → kontrol oyuncuda → ortada büyük **bölüm adı**
@@ -27,25 +27,25 @@ Finalde saat bir kez daha el değiştirir.
 
 ## BÖLÜM KİMLİKLERİ (görsel–işitsel)
 
-### PROLOG — OATH
+### PROLOG — STOPPED CLOCK
 - **Font:** Kalın, stencil (askerî şablon), hafif kum aşınmış.
 - **Renk:** Kum altını `#C9A15B` üzerine toz grisi.
 - **Müzik:** Tek bir uzun çello notası, rüzgâr, uzak dua sesi; çatışmada davul.
 - **His:** Sıcak, tozlu, kaotik, genç. Deniz henüz "inanan" biri.
 
-### CHAPTER 1 — CINDERS
+### CHAPTER 1 — CHAIN OF CUSTODY
 - **Font:** Dar, yoğun grotesk; harflerin kenarında közleşme parıltısı.
 - **Renk:** Kor turuncusu `#E0662B` siyah üzerinde; gece görüşü turkuazıyla kontrast.
 - **Müzik:** Düşük synth uğultusu, nabız gibi bas; baskın anında sessizlik, sadece nefes.
 - **His:** Soğuk gece, gerilim, "rutin" bir iş. Her şey doğru görünüyor.
 
-### CHAPTER 2 — SALT & IRON
+### CHAPTER 2 — DEAD WEIGHT
 - **Font:** Endüstriyel, geniş harfler; pas lekeli metal doku.
 - **Renk:** Pas `#9A4A2A` + çelik mavisi `#5E7C8F`.
 - **Müzik:** Metalik vuruşlar, gemi kornası örneklemeleri, dalga sesi; çatışmada ağır perküsyon.
 - **His:** Büyük, gürültülü, ıslak. İlk çatlak: bir şeyler tutmuyor.
 
-### CHAPTER 3 — SAFE HOUSE
+### CHAPTER 3 — BLOOD DEBT
 - **Font:** İnce, zarif serif; harfler yağmur camındaki gibi hafif akmış.
 - **Renk:** Sodyum sarısı `#E8B04A` + koyu lacivert.
 - **Müzik:** Piyano, yağmur, kırık bir ninni motifi (Leo'nun ölümü); final sahnesinde tam orkestra.
@@ -61,7 +61,7 @@ Finalde saat bir kez daha el değiştirir.
 
 ## ANA HİKÂYE OMURGASI
 
-### PROLOG — OATH (6 yıl önce)
+### PROLOG — STOPPED CLOCK (6 yıl önce)
 - **Durum:** Deniz, ordudan VANTA'ya geçişinin son sınavı olarak, ortak bir operasyonda sınır köyündeki bir yardım ekibini tahliye eden
   karma bir ekipte. Ekip lideri: Marcus Reyes.
 - **Oynanış:** Köy içi kısa çatışma (temel kontroller öğretilir: siper, eğilme, bağırma, kapı açma), rehineleri araca bindirme.
@@ -70,7 +70,7 @@ Finalde saat bir kez daha el değiştirir.
 - **Kapanış:** Helikopterde Marcus saati Deniz'in eline koyar: *"Saatin durdu, sen durmadın. Bundan sonra arkanı ben kollarım."*
 - **Geçiş:** Kararma → "6 YIL SONRA" → CHAPTER 1.
 
-### CHAPTER 1 — CINDERS
+### CHAPTER 1 — CHAIN OF CUSTODY
 - **Açılış sinematiği:** Pier 9 brifing odası. Direktör Kenan Ateş, "yukarıdan gelen istihbarat" ile Sedir Sokak'taki evi gösterir.
   Ekiple tanışma: Marcus'un babacanlığı, Selin'in alayı, Tomasz'ın sessizliği, Leo'nun heyecanı.
   Marcus Deniz'e tamir edilmiş saati hatırlatır (bağ).
@@ -81,7 +81,7 @@ Finalde saat bir kez daha el değiştirir.
   Bölüm sonu brifinginde açıklanan miktar daha küçük. Oyuncunun topladığı delil sayısı ekranda görünür — dikkatli oyuncu fark eder.
 - **Kapanış:** Basın önünde Kenan Ateş başarıyı açıklar. Arka planda Marcus telefonla kısa, gergin bir konuşma yapar (seslendirmesiz, sadece görüntü).
 
-### CHAPTER 2 — SALT & IRON
+### CHAPTER 2 — DEAD WEIGHT
 - **Açılış sinematiği:** Araç içi, liman yolunda. Tim şakalaşır. Selin, Bölüm 1'in delil kayıtlarında bir tutarsızlık gördüğünü
   yarı şaka Deniz'e fısıldar. Marcus duyar, konuyu değiştirir.
 - **Görev:** Limanda silah sevkiyatına baskın. Konteyner labirenti, vinçler, kargo gemisi. Gizlilikle girip gemiyi ele geçirmek
@@ -95,7 +95,7 @@ Finalde saat bir kez daha el değiştirir.
 - **Kapanış:** Hastanede Leo. Selin ve Deniz koridorda; Selin silinmiş kamera kayıtlarından bahseder. Deniz onu susturur:
   *"Marcus'a soracağım."* Sormaz.
 
-### CHAPTER 3 — SAFE HOUSE
+### CHAPTER 3 — BLOOD DEBT
 - **Açılış sinematiği:** Kenan Ateş acil brifing: eski şehirde bir apartmanda "terör hücresi", saldırı planı, rehine.
   Leo iyileşmiş, ısrarla göreve gelir. Marcus ilk kez tedirgin; Leo'yu geride bırakmaya çalışır ama Kenan izin verir.
 - **Görev:** 6 katlı apartmanda kat kat ilerleme, yağmurlu gece. Düşmanlar profesyonel: askerî geçmişli özel güvenlik.
@@ -133,10 +133,11 @@ Kenan, kanıtı ve tanıkları görür; silahını Voss'a çevirir: *"VANTA hata
 Voss tutuklanır, VANTA uluslararası soruşturmaya açılır. Son sahne: Deniz, Marcus'un kızı Lucía'nın kapısında; saati ona verir.
 Selin arabada bekler. Telsizde Nadia: *"Tower'dan Kestrel'e. Eve gel."*
 
-### SON B — "SILENCE" (Sessizlik)
-Kanıt yetersiz. Kenan kurumu korumayı seçer: Voss'u "kaza" ile ortadan kaldırtır, dosyayı gömer, Deniz'e bir seçenek sunar:
-susarsa "kahraman" olarak geri döner, konuşursa sonsuza kadar kaçak. Deniz saate bakar, cevap vermeden gider.
-Son sahne: başka bir ülkede bir liman. Telsiz cızırdar, Selin: *"Yeni bir iz buldum. Hâlâ inanıyor musun?"* — Deniz: *"Hayır. Ama gidiyoruz."*
+### SON B — "SILENCE" (Sessizlik) — Deniz ölür
+Kanıt yetersiz. Kenan kurumu korumayı seçer ve emri verir. Şafakta, malikânenin önündeki sahilde Deniz vurulur.
+Son kare: dalgalar, Deniz'in bileğindeki saat; saniye ibresi durur (prologdaki *"Saatin durdu, sen durmadın"* sözünün karşılığı).
+Haberlerde: "Kaçak VANTA operatörü etkisiz hâle getirildi." Voss bir galada kadeh kaldırır.
+Jenerik sonrası: Selin elinde Deniz'in saatiyle; telsizde Nadia'nın gizli frekansı cızırdar. Açık ama acı bir iz.
 
 ---
 
