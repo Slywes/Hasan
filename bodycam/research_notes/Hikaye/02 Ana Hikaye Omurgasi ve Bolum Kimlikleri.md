@@ -172,3 +172,11 @@ görev içi telsiz konuşmaları, seçim noktalarının diyalogları.
 | VANTABLACK | Josefin Sans 100 | beyaz + #C8102E | geniş harf aralığı, ortada kırmızı dikey çizgi |
 | Daktilo satırı | Special Elite | kırık beyaz | harf harf yazılır |
 Örnek kartlar: `kartlar/`
+
+### KARAR (güncel): Başlık gösterimi
+Tam ekran kart YOK. Sinematik bitip kontrol oyuncuya geçince bölüm adı **oyun sahnesinin üzerinde, ekranın tam ortasında**,
+VANTABLACK gibi yalnızca tipografi olarak belirir (hafif koyulaşan merkez + yazı gölgesi), 3–4 sn sonra solar.
+Her bölümün kendi fontu ve tek küçük vurgu öğesi: STOPPED CLOCK (Stardos Stencil, kum rengi, kısa altın çizgi) ·
+CHAIN OF CUSTODY (Bebas Neue, kırık beyaz, ortası kor renkli kopuk çizgi) · DEAD WEIGHT (Big Shoulders 800, çelik grisi, pas çizgi) ·
+BLOOD DEBT (Cormorant Garamond, sıcak beyaz, tek kan damlası) · VANTABLACK (Josefin Sans 100, beyaz, kırmızı dikey çizgi).
+Sol altta daktilo satırı. Örnek: `kartlar/baslik_sahne.jpg`
