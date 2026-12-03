@@ -91,12 +91,14 @@ public static class OyunKur
 
     static void Ayarlar(BuildTarget hedef)
     {
-        PlayerSettings.companyName = "Hasan"; PlayerSettings.productName = "Saha Kaydi"; PlayerSettings.bundleVersion = "0.9.1";
+        PlayerSettings.companyName = "Hasan"; PlayerSettings.productName = "Saha Kaydi"; PlayerSettings.bundleVersion = "0.10";
         PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.hasan.bodycamatolye");
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
         PlayerSettings.defaultScreenWidth = 1600; PlayerSettings.defaultScreenHeight = 900;
         PlayerSettings.runInBackground = false;
+        PlayerSettings.enableFrameTimingStats = true;   // performans kaydı: CPU/GPU kare süreleri (darboğaz tahmini)
+        PlayerSettings.resizableWindow = true; PlayerSettings.allowFullscreenSwitch = true;
         PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
         if (hedef == BuildTarget.StandaloneOSX)
         {

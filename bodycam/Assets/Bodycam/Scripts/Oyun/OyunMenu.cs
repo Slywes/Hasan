@@ -25,7 +25,10 @@ public class OyunMenu : MonoBehaviour
     public static int Zorluk = 1, Hedef = 50, SureDk = 10, Harita;
 
     Font yazi; Canvas tuval; GameObject anaPanel, macPanel, ayarPanel, kontrolPanel, durakPanel, karartma, notlar;
-    Text kayit, tarafYazi, zorlukYazi, hedefYazi, sureYazi, kaliteYazi; Image[] haritaKart; Text baslikAlt;
+    Text kayit, tarafYazi, zorlukYazi, hedefYazi, sureYazi; Image[] haritaKart; Text baslikAlt;
+    // ayarlar sekmeleri
+    GameObject[] sekmeler; Image[] sekmeDugme; int sekme;
+    Text onAyarYazi, cozYazi, kipYazi, vsyncYazi, fpsYazi, gostergeYazi; Slider olcekKaydirici; int cozI = -1;
     bool oyunBasladi; int taraf; float kayitT;
     static readonly Color Turuncu = new Color(0.95f, 0.62f, 0.22f), Soluk = new Color(0.78f, 0.78f, 0.74f), Kirmizi = new Color(0.9f, 0.12f, 0.1f), Panel0 = new Color(0.02f, 0.022f, 0.026f, 0.86f);
 
@@ -39,7 +42,6 @@ public class OyunMenu : MonoBehaviour
         catch (System.Exception e) { Debug.LogWarning("Hacim profili okunamadı: " + e.Message); }
         AudioListener.volume = PlayerPrefs.GetFloat("ses", 0.9f);
         if (bodycam != null) bodycam.lens.value = PlayerPrefs.GetFloat("lens2", 0f);
-        QualitySettings.SetQualityLevel(PlayerPrefs.GetInt("kalite", Mathf.Min(1, QualitySettings.names.Length - 1)), true);
         Zorluk = PlayerPrefs.GetInt("zorluk", 1); Hedef = PlayerPrefs.GetInt("hedef", 50); SureDk = PlayerPrefs.GetInt("sure", 10);
         var kam = Camera.main; if (kam) kam.fieldOfView = PlayerPrefs.GetFloat("fov", kam.fieldOfView);
         BulaniklikUygula(PlayerPrefs.GetFloat("bulaniklik", 0f));
@@ -103,18 +105,49 @@ public class OyunMenu : MonoBehaviour
         geri.AddComponent<Button>().onClick.AddListener(() => Goster(anaPanel));
         Yazi(geri.transform, "‹ GERİ", 26, Vector2.zero, Vector2.one, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
 
-        // ayarlar
+        // ayarlar: sekmeler (OYUN · GÖRÜNTÜ)
         ayarPanel = Kutu(karartma.transform, "Ayarlar", new Vector2(0.37f, 0.12f), new Vector2(0.97f, 0.88f), Panel0);
-        Yazi(ayarPanel.transform, "AYARLAR", 36, new Vector2(0.04f, 0.88f), new Vector2(0.96f, 0.97f), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
-        IsimAlani(ayarPanel.transform, 0.76f);
-        Kaydirici(ayarPanel.transform, "FARE HASSASİYETİ", 0.64f, 0.2f, 3f, PlayerPrefs.GetFloat("fare", 1f), d => { PlayerPrefs.SetFloat("fare", d); var k = FindFirstObjectByType<BodycamKontrol>(); if (k) k.fareCarpani = d; });
-        Kaydirici(ayarPanel.transform, "GÖRÜŞ AÇISI (DİKEY °)", 0.52f, 55f, 85f, Camera.main ? Camera.main.fieldOfView : 72f, d => { PlayerPrefs.SetFloat("fov", d); if (Camera.main) Camera.main.fieldOfView = d; });
-        Kaydirici(ayarPanel.transform, "ANA SES", 0.40f, 0f, 1f, AudioListener.volume, d => { PlayerPrefs.SetFloat("ses", d); AudioListener.volume = d; });
-        Kaydirici(ayarPanel.transform, "HAREKET BULANIKLIĞI", 0.28f, 0f, 1f, PlayerPrefs.GetFloat("bulaniklik", 0f), d => { PlayerPrefs.SetFloat("bulaniklik", d); BulaniklikUygula(d); });
-        kaliteYazi = Secenek(ayarPanel.transform, "GRAFİK KALİTESİ", 0.15f, () => KaliteDegistir());
+        Yazi(ayarPanel.transform, "AYARLAR", 36, new Vector2(0.04f, 0.88f), new Vector2(0.5f, 0.97f), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
+        string[] sekmeAd = { "OYUN", "GÖRÜNTÜ" };
+        sekmeler = new GameObject[sekmeAd.Length]; sekmeDugme = new Image[sekmeAd.Length];
+        for (int i = 0; i < sekmeAd.Length; i++)
+        {
+            int ii = i; float x0 = 0.04f + i * 0.2f;
+            var d = Kutu(ayarPanel.transform, "Sekme_" + sekmeAd[i], new Vector2(x0, 0.80f), new Vector2(x0 + 0.19f, 0.86f), new Color(1, 1, 1, 0.05f));
+            d.AddComponent<Button>().onClick.AddListener(() => SekmeSec(ii));
+            sekmeDugme[i] = d.GetComponent<Image>();
+            Yazi(d.transform, sekmeAd[i], 22, Vector2.zero, Vector2.one, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            var ic = new GameObject("Icerik_" + sekmeAd[i], typeof(RectTransform)); ic.transform.SetParent(ayarPanel.transform, false);
+            var rt = (RectTransform)ic.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+            sekmeler[i] = ic;
+        }
+        // OYUN
+        var oy = sekmeler[0].transform;
+        IsimAlani(oy, 0.69f);
+        Kaydirici(oy, "FARE HASSASİYETİ", 0.59f, 0.2f, 3f, PlayerPrefs.GetFloat("fare", 1f), d => { PlayerPrefs.SetFloat("fare", d); var k = FindFirstObjectByType<BodycamKontrol>(); if (k) k.fareCarpani = d; });
+        Kaydirici(oy, "GÖRÜŞ AÇISI (DİKEY °)", 0.49f, 55f, 85f, Camera.main ? Camera.main.fieldOfView : 72f, d => { PlayerPrefs.SetFloat("fov", d); if (Camera.main) Camera.main.fieldOfView = d; });
+        Kaydirici(oy, "ANA SES", 0.39f, 0f, 1f, AudioListener.volume, d => { PlayerPrefs.SetFloat("ses", d); AudioListener.volume = d; });
+        // GÖRÜNTÜ
+        var gr = sekmeler[1].transform;
+        onAyarYazi = SecenekIki(gr, "ÖN AYAR", 0.71f, y => { GrafikAyar.OnAyar = (GrafikAyar.OnAyar + y + 4) % 4; GrafikAyar.Uygula(); if (olcekKaydirici) olcekKaydirici.value = GrafikAyar.Olcek * 100f; Yaz(); });
+        olcekKaydirici = Kaydirici(gr, "İÇ ÇÖZÜNÜRLÜK (%)", 0.63f, 50f, 100f, GrafikAyar.Olcek * 100f, d => GrafikAyar.Olcek = Mathf.Round(d) / 100f);
+        cozYazi = SecenekIki(gr, "ÇÖZÜNÜRLÜK", 0.55f, y =>
+        {
+            var l = GrafikAyar.Cozunurlukler(); if (cozI < 0) cozI = MevcutCoz(l);
+            cozI = (cozI + y + l.Length) % l.Length; GrafikAyar.EkranAyarla(l[cozI].width, l[cozI].height, GrafikAyar.EkranKipI); Yaz();
+        });
+        kipYazi = SecenekIki(gr, "EKRAN", 0.47f, y => { int kip = (GrafikAyar.EkranKipI + y + 3) % 3; var l = GrafikAyar.Cozunurlukler(); var r = l[cozI >= 0 ? cozI : MevcutCoz(l)]; GrafikAyar.EkranAyarla(r.width, r.height, kip); Yaz(); });
+        vsyncYazi = SecenekIki(gr, "DİKEY EŞİTLEME", 0.39f, y => { GrafikAyar.DikeyEsitleme = !GrafikAyar.DikeyEsitleme; GrafikAyar.Uygula(); Yaz(); });
+        fpsYazi = SecenekIki(gr, "FPS SINIRI", 0.31f, y => { int n = GrafikAyar.FPS_SINIR.Length; GrafikAyar.FpsSinirI = (GrafikAyar.FpsSinirI + y + n) % n; GrafikAyar.Uygula(); Yaz(); });
+        Kaydirici(gr, "HAREKET BULANIKLIĞI", 0.23f, 0f, 1f, PlayerPrefs.GetFloat("bulaniklik", 0f), d => { PlayerPrefs.SetFloat("bulaniklik", d); BulaniklikUygula(d); });
+        gostergeYazi = SecenekIki(gr, "PERFORMANS GÖSTERGESİ", 0.15f, y => { GrafikAyar.Gosterge += y; Yaz(); });
+        var kay = Kutu(gr, "Kayitlar", new Vector2(0.56f, 0.03f), new Vector2(0.96f, 0.12f), new Color(1, 1, 1, 0.06f));
+        kay.AddComponent<Button>().onClick.AddListener(() => { if (Performans.Ornek) Performans.Ornek.Yaz(); Application.OpenURL("file://" + Performans.Klasor); });
+        Yazi(kay.transform, "PERFORMANS KAYITLARI ›", 22, Vector2.zero, Vector2.one, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
         var ag = Kutu(ayarPanel.transform, "Geri", new Vector2(0.04f, 0.03f), new Vector2(0.24f, 0.12f), new Color(1, 1, 1, 0.06f));
         ag.AddComponent<Button>().onClick.AddListener(() => Goster(oyunBasladi ? durakPanel : anaPanel));
         Yazi(ag.transform, "‹ GERİ", 26, Vector2.zero, Vector2.one, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+        SekmeSec(0);
 
         // kontroller
         kontrolPanel = Kutu(karartma.transform, "Kontroller", new Vector2(0.37f, 0.12f), new Vector2(0.97f, 0.88f), Panel0);
@@ -184,7 +217,7 @@ public class OyunMenu : MonoBehaviour
         return Yazi(g.transform, "", 26, new Vector2(0.04f, 0), new Vector2(0.85f, 1), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
     }
 
-    void Kaydirici(Transform eb, string ad, float y, float min, float max, float deger, System.Action<float> degisti)
+    Slider Kaydirici(Transform eb, string ad, float y, float min, float max, float deger, System.Action<float> degisti)
     {
         Yazi(eb, ad, 22, new Vector2(0.04f, y), new Vector2(0.4f, y + 0.07f), Soluk, FontStyle.Bold, TextAnchor.MiddleLeft);
         var arka = Kutu(eb, "Ray_" + ad, new Vector2(0.42f, y + 0.025f), new Vector2(0.84f, y + 0.045f), new Color(1, 1, 1, 0.15f));
@@ -195,6 +228,32 @@ public class OyunMenu : MonoBehaviour
         sl.minValue = min; sl.maxValue = max; sl.value = deger;
         var degerYazi = Yazi(eb, deger.ToString(max > 10 ? "0" : "0.00"), 22, new Vector2(0.86f, y), new Vector2(0.96f, y + 0.07f), Color.white, FontStyle.Normal, TextAnchor.MiddleLeft);
         sl.onValueChanged.AddListener(d => { degerYazi.text = d.ToString(max > 10 ? "0" : "0.00"); degisti(d); });
+        return sl;
+    }
+
+    /// <summary>İki oklu seçenek: sol yarı geri (‹), sağ yarı ileri (›).</summary>
+    Text SecenekIki(Transform eb, string etiket, float y, System.Action<int> degis)
+    {
+        Yazi(eb, etiket, 22, new Vector2(0.04f, y), new Vector2(0.42f, y + 0.065f), Soluk, FontStyle.Bold, TextAnchor.MiddleLeft);
+        var g = Kutu(eb, "Secenek_" + etiket, new Vector2(0.42f, y), new Vector2(0.96f, y + 0.065f), new Color(1, 1, 1, 0.05f));
+        var sol = Kutu(g.transform, "Geri", new Vector2(0, 0), new Vector2(0.15f, 1), new Color(1, 1, 1, 0.04f)); sol.AddComponent<Button>().onClick.AddListener(() => degis(-1));
+        Yazi(sol.transform, "‹", 30, Vector2.zero, Vector2.one, Turuncu, FontStyle.Bold, TextAnchor.MiddleCenter);
+        var sag = Kutu(g.transform, "Ileri", new Vector2(0.85f, 0), new Vector2(1, 1), new Color(1, 1, 1, 0.04f)); sag.AddComponent<Button>().onClick.AddListener(() => degis(1));
+        Yazi(sag.transform, "›", 30, Vector2.zero, Vector2.one, Turuncu, FontStyle.Bold, TextAnchor.MiddleCenter);
+        return Yazi(g.transform, "", 24, new Vector2(0.15f, 0), new Vector2(0.85f, 1), Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+    }
+
+    void SekmeSec(int i)
+    {
+        sekme = i;
+        for (int k = 0; k < sekmeler.Length; k++) { sekmeler[k].SetActive(k == i); sekmeDugme[k].color = k == i ? new Color(0.95f, 0.62f, 0.22f, 0.32f) : new Color(1, 1, 1, 0.05f); }
+        Yaz();
+    }
+
+    static int MevcutCoz(Resolution[] l)
+    {
+        for (int i = 0; i < l.Length; i++) if (l[i].width == Screen.width && l[i].height == Screen.height) return i;
+        return l.Length - 1;
     }
 
     void IsimAlani(Transform eb, float y)
@@ -244,7 +303,12 @@ public class OyunMenu : MonoBehaviour
         if (zorlukYazi) zorlukYazi.text = new[] { "KOLAY", "NORMAL", "ZOR" }[Mathf.Clamp(Zorluk, 0, 2)];
         if (hedefYazi) hedefYazi.text = Hedef + " ÖLDÜRME";
         if (sureYazi) sureYazi.text = SureDk + " DAKİKA";
-        if (kaliteYazi) kaliteYazi.text = QualitySettings.names[QualitySettings.GetQualityLevel()].ToUpperInvariant();
+        if (onAyarYazi) onAyarYazi.text = GrafikAyar.ON_AYAR[GrafikAyar.OnAyar];
+        if (cozYazi) cozYazi.text = $"{Screen.width} × {Screen.height}";
+        if (kipYazi) kipYazi.text = GrafikAyar.EKRAN_KIP[GrafikAyar.EkranKipI];
+        if (vsyncYazi) vsyncYazi.text = GrafikAyar.DikeyEsitleme ? "AÇIK" : "KAPALI";
+        if (fpsYazi) { int f = GrafikAyar.FPS_SINIR[GrafikAyar.FpsSinirI]; fpsYazi.text = f == 0 ? "SINIRSIZ" : f + " FPS"; }
+        if (gostergeYazi) gostergeYazi.text = new[] { "KAPALI", "FPS", "AYRINTILI" }[GrafikAyar.Gosterge];
         if (haritaKart != null)
             for (int i = 0; i < haritaKart.Length; i++)
             {
@@ -261,15 +325,10 @@ public class OyunMenu : MonoBehaviour
         mb.active = true; mb.intensity.Override(d * 0.6f);
     }
 
-    void KaliteDegistir()
-    {
-        int n = QualitySettings.names.Length, s = (QualitySettings.GetQualityLevel() + 1) % n;
-        QualitySettings.SetQualityLevel(s, true); PlayerPrefs.SetInt("kalite", s); Yaz();
-    }
-
     void Update()
     {
         kayitT += Time.unscaledDeltaTime;
+        if (ayarPanel && ayarPanel.activeSelf && Time.frameCount % 15 == 0) Yaz();   // çözünürlük değişikliği bir kare sonra görünür
         if (kayit) { int s = (int)kayitT; kayit.text = ((s % 2 == 0) ? "●" : "  ") + $"  KAYIT  {s / 3600:00}:{s / 60 % 60:00}:{s % 60:00}"; }
         // ana menüde arka plan: oyuncu kamerası yavaşça döner (canlı harita görüntüsü)
         if (Acik && !oyunBasladi) { var o = OyuncuHedef.Ornek; if (o) o.transform.Rotate(0, Time.unscaledDeltaTime * 4f, 0); }

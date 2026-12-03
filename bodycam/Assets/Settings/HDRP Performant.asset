@@ -391,10 +391,10 @@ MonoBehaviour:
       fsrOverrideSharpness: 0
       fsrSharpness: 0.92
       maxPercentage: 100
-      minPercentage: 67
+      minPercentage: 50
       dynResType: 1
       upsampleFilter: 4
-      forceResolution: 1
+      forceResolution: 0
       forcedPercentage: 85
       lowResTransparencyMinimumThreshold: 0
       rayTracingHalfResThreshold: 50

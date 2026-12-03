@@ -127,9 +127,9 @@ public static class IsikGercekci
             void F(string p, float v) { var x = so.FindProperty("m_RenderPipelineSettings." + p); if (x != null) x.floatValue = v; }
             void I(string p, int v) { var x = so.FindProperty("m_RenderPipelineSettings." + p); if (x != null) x.intValue = v; }
             B("dynamicResolutionSettings.enabled", true);
-            B("dynamicResolutionSettings.forceResolution", true);
-            F("dynamicResolutionSettings.forcedPercentage", 85f);   // %77 görüntüyü yumuşatıp kumlu gösteriyordu
-            F("dynamicResolutionSettings.minPercentage", 67f); F("dynamicResolutionSettings.maxPercentage", 100f);
+            B("dynamicResolutionSettings.forceResolution", false);   // iç çözünürlük oyun içinde ayarlanır (GrafikAyar.Olcek, %50–100)
+            F("dynamicResolutionSettings.forcedPercentage", 85f);
+            F("dynamicResolutionSettings.minPercentage", 50f); F("dynamicResolutionSettings.maxPercentage", 100f);
             I("dynamicResolutionSettings.upsampleFilter", (int)DynamicResUpscaleFilter.EdgeAdaptiveScalingUpres);
             I("hdShadowInitParams.punctualLightShadowAtlas.shadowAtlasResolution", 2048);
             I("hdShadowInitParams.areaLightShadowAtlas.shadowAtlasResolution", 1024);
