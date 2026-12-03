@@ -4,12 +4,13 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 
-// Gece görüş gözlüğü (N) — Ready or Not tarzı (özgün uygulama):
-//  • takma 0,45 sn: kask montajının gölgesi yukarıdan iner, ekran kararır, tüp görüntüsü ısınma parlamasıyla açılır; çıkarma 0,35 sn
-//  • tüp maskesi baş hareketine 0,08 sn gecikmeyle kayar (en çok ekranın %1,5'i), yürürken hafif sallanır; görüş açısı %12 daralır
+// Gece görüş gözlüğü (N). Varsayılan görünüm CoD MW (2019) gece baskını tarzı: tam ekran yeşil fosfor, hafif yuvarlak vinyet,
+// keskin ve okunaklı görüntü, ışıklarda belirgin hale, IR lazerler. Ayarlardan Ready or Not tarzı çift tüp ya da tek tüp seçilir (özgün uygulama):
+//  • takma 0,3 sn: vınlama sesi, montaj gölgesi iner, ekran kararır, görüntü ısınma parlamasıyla açılır; çıkarma 0,25 sn
+//  • tüplü kiplerde maske baş hareketine 0,08 sn gecikmeyle kayar, yürürken sallanır; görüş açısı %12 daralır; yakın nesneler bulanık
 //  • görüntü BodycamSikistirma gölgelendiricisinde: otomatik kazanç (hızlı düşüş / yavaş artış), sert kenarlı hale, perdeleme parlaması,
-//    gren + sintilasyon, beyaz (varsayılan) / yeşil fosfor, çift / tek / maskesiz tüp
-//  • oto-gating: kazanç bir anda düşünce kısa tık + titreme; açıkken çok kısık güç vızıltısı; yakın nesneler bulanık (alan derinliği)
+//    orta gren + sintilasyon, yeşil (varsayılan) / beyaz fosfor
+//  • oto-gating: kazanç bir anda düşünce kısa tık + titreme; açıkken çok kısık güç vızıltısı; fener + gözlük = ağır beyazlama
 // Kızılötesi teçhizat yalnız gözlük gözdeyken görünür: kask IR aydınlatıcısı, silah IR lazeri (oyuncu + takım 0 botları),
 // ekip omzunda IR strobe (1 Hz), atılabilir IR ışık çubuğu (K). Flaş bombası gözlükle daha uzun kör eder; fener açıkken perdeleme.
 // Yalnız gözlük takılı haritalarda: GeceGorus.Takili (baskın: BaskinGorevi.gece; diğer modlar: sahnede GeceHaritasi).
@@ -18,10 +19,12 @@ public class GeceGorus : MonoBehaviour
     public static GeceGorus Ornek;
     public static bool Takili;                    // görev gözlüğü veriyor mu
     public static float HaritaKazanc = 1f;        // harita kalibrasyonu (0,7–1,3)
-    public static bool BeyazFosfor { get => PlayerPrefs.GetInt("beyazfosfor", 1) == 1; set => PlayerPrefs.SetInt("beyazfosfor", value ? 1 : 0); }
-    /// <summary>0 çift tüp (binoküler), 1 tek tüp, 2 maskesiz (erişilebilirlik).</summary>
-    public static int Tup { get => Mathf.Clamp(PlayerPrefs.GetInt("nvgtupkip", 0), 0, 2); set => PlayerPrefs.SetInt("nvgtupkip", Mathf.Clamp(value, 0, 2)); }
-    public static readonly string[] TUP_AD = { "ÇİFT (BİNOKÜLER)", "TEK", "MASKESİZ" };
+    public static bool BeyazFosfor { get => PlayerPrefs.GetInt("beyazfosfor", 0) == 1; set => PlayerPrefs.SetInt("beyazfosfor", value ? 1 : 0); }
+    /// <summary>0 tam ekran (MW tarzı, varsayılan), 1 çift tüp (Ready or Not tarzı), 2 tek tüp.</summary>
+    public static int Tup { get => Mathf.Clamp(PlayerPrefs.GetInt("nvgkip", 0), 0, 2); set => PlayerPrefs.SetInt("nvgkip", Mathf.Clamp(value, 0, 2)); }
+    public static readonly string[] TUP_AD = { "TAM EKRAN", "ÇİFT TÜP", "TEK TÜP" };
+    /// <summary>Gözlük gözdeyken realizm: nişan/arayüz öğeleri gizlenebilir (arayüz betikleri bakar).</summary>
+    public static bool ArayuzGizli => Gorunur;
     /// <summary>Tüp gözde: kızılötesi ışıklar/lazerler görünür.</summary>
     public static bool Gorunur => Ornek && Ornek.inis > 0.88f;
     /// <summary>Flaş bombası çarpanı (gözlük ışığı yükseltir: daha güçlü ve uzun kör eder).</summary>
@@ -29,11 +32,11 @@ public class GeceGorus : MonoBehaviour
     public static float FlasGucu(float guc) => Gorunur ? Mathf.Clamp01(guc * 1.3f + 0.2f) : guc;
 
     public bool Acik { get; private set; }
-    public const float TAKMA_SURE = 0.45f, CIKARMA_SURE = 0.35f;
+    public const float TAKMA_SURE = 0.3f, CIKARMA_SURE = 0.25f;
     Light ir; float inis, isinma, parlama, beyazlat, beyazTut, beyazSure, taramaT, gatingT, titreT, temelFov = -1f;
     Vector2 kayma; Quaternion sonDon; float yurumeFaz;
-    BodycamSikistirma efekt; Volume hacim; DepthOfField odak; Camera kam;
-    AudioSource vizilti, tik; readonly float[] kazGecmis = new float[24]; readonly float[] kazZaman = new float[24]; int kazI;
+    BodycamSikistirma efekt; Volume hacim; DepthOfField odak; Bloom bloom; Camera kam;
+    AudioSource vizilti, tik, vinlama; readonly float[] kazGecmis = new float[24]; readonly float[] kazZaman = new float[24]; int kazI;
     int cubukKalan = 4;
 
     void Awake() { Ornek = this; }
@@ -62,10 +65,10 @@ public class GeceGorus : MonoBehaviour
         hacim = gameObject.AddComponent<Volume>(); hacim.isGlobal = true; hacim.priority = 30; hacim.weight = 0;
         var p = ScriptableObject.CreateInstance<VolumeProfile>(); hacim.sharedProfile = p;
         odak = p.Add<DepthOfField>(); odak.focusMode.Override(DepthOfFieldMode.Manual);
-        odak.nearFocusStart.Override(0.8f); odak.nearFocusEnd.Override(2.0f); odak.nearMaxBlur.Override(6f); odak.farFocusStart.Override(900f); odak.farFocusEnd.Override(1000f);
-        var bl = p.Add<Bloom>(); bl.intensity.Override(0.04f);
+        odak.nearFocusStart.Override(0.8f); odak.nearFocusEnd.Override(2.0f); odak.nearMaxBlur = 6f; odak.farFocusStart.Override(900f); odak.farFocusEnd.Override(1000f);
+        bloom = p.Add<Bloom>(); bloom.intensity.Override(0.2f);
         // sesler: güç vızıltısı (~10 kHz, çok kısık) ve oto-gating tıkı — kodla üretilir
-        vizilti = Kaynak("NVG_Vizilti", Vizilti(), true); tik = Kaynak("NVG_Tik", Tik(), false);
+        vizilti = Kaynak("NVG_Vizilti", Vizilti(), true); tik = Kaynak("NVG_Tik", Tik(), false); vinlama = Kaynak("NVG_Vinlama", Vinlama(), false);
         // oyuncunun silahına IR lazer
         var oh = OyuncuHedef.Ornek; var yon = oh ? oh.GetComponentInChildren<SilahYonetici>() : FindAnyObjectByType<SilahYonetici>();
         if (yon && !yon.GetComponent<Lazer>()) { var lz = yon.gameObject.AddComponent<Lazer>(); lz.yonetici = yon; lz.kizilotesi = true; }
@@ -113,34 +116,34 @@ public class GeceGorus : MonoBehaviour
 
         var ar = OyunArayuz.Ornek;
         bool fener = ar && ar.fener && ar.fener.enabled;
-        float yika = Mathf.Max(beyazlat, fener ? 0.06f : 0f, parlama * 0.35f) + (titreT > 0 ? 0.08f : 0f);
+        float yika = Mathf.Max(beyazlat, fener ? 0.45f : 0f, parlama * 0.35f) + (titreT > 0 ? 0.08f : 0f);   // fener NVG ile kullanılmaz: ağır beyazlama
 
         if (kam)
         {
             // tüp maskesi: baş dönüşüne gecikmeli kayma + yürüyüş sallanması
             var d = Quaternion.Inverse(sonDon) * kam.transform.rotation; sonDon = kam.transform.rotation;
             var e = d.eulerAngles; float yaw = Mathf.DeltaAngle(0, e.y) / Mathf.Max(dt, 1e-4f), pitch = Mathf.DeltaAngle(0, e.x) / Mathf.Max(dt, 1e-4f);
-            var hedef = Vector2.ClampMagnitude(new Vector2(-yaw, pitch) * 0.0001f, 0.015f);
+            var hedef = Tup == 0 ? Vector2.zero : Vector2.ClampMagnitude(new Vector2(-yaw, pitch) * 0.0001f, 0.015f);
             var cc = OyuncuHedef.Ornek ? OyuncuHedef.Ornek.GetComponent<CharacterController>() : null;
             float hiz = cc ? new Vector2(cc.velocity.x, cc.velocity.z).magnitude : 0f;
             yurumeFaz += dt * 1.8f * Mathf.PI * 2f;
-            hedef.y += Mathf.Sin(yurumeFaz) * 0.004f * Mathf.Clamp01(hiz / 4f);
+            if (Tup != 0) hedef.y += Mathf.Sin(yurumeFaz) * 0.004f * Mathf.Clamp01(hiz / 4f);
             kayma = Vector2.Lerp(kayma, hedef, 1f - Mathf.Exp(-dt / 0.08f));
-            // görüş açısı %12 daralır (menüdeki açı temel alınır)
+            // tüplü kiplerde görüş açısı %12 daralır (menüdeki açı temel alınır)
             if (inis <= 0f || temelFov < 0) temelFov = kam.fieldOfView;
-            if (inis > 0f) kam.fieldOfView = temelFov * Mathf.Lerp(1f, 0.88f, Gorunur ? 1f : 0f);
+            if (inis > 0f) kam.fieldOfView = temelFov * (Gorunur && Tup != 0 ? 0.88f : 1f);
         }
         if (efekt != null)
         {
             efekt.gece.Override(inis); efekt.geceBeyaz.Override(BeyazFosfor ? 1f : 0f);
-            efekt.geceTup.Override(Tup == 0 ? 1f : (Tup == 1 ? 0f : 2f));
+            efekt.geceTup.Override(Tup == 0 ? 2f : (Tup == 1 ? 1f : 0f));
             efekt.geceIsinma.Override(isinma); efekt.geceBeyazlat.Override(Mathf.Clamp01(yika));
             efekt.geceHedef.Override(0.4f * HaritaKazanc); efekt.geceKayma.Override(kayma);
             efekt.geceKalicilik.Override(GrafikAyar.OnAyar > 0 ? 0.08f : 0f);   // düşük ön ayarda iz kapalı (bir geçiş az)
             if (inis > 0.001f) efekt.yogunluk.Override(1f);
             else if (efekt.yogunluk.value > 0 && !KameraEfektiAcik()) efekt.yogunluk.Override(0f);
         }
-        if (hacim) hacim.weight = Gorunur ? 1f : 0f;
+        if (hacim) { hacim.weight = Gorunur ? 1f : 0f; odak.active = Tup != 0; bloom.intensity.Override(Tup == 0 ? 0.2f : 0.04f); }   // MW: belirgin bloom, keskin; tüp: yakın bulanık
         if (vizilti) { if (Gorunur && !vizilti.isPlaying) vizilti.Play(); else if (!Gorunur && vizilti.isPlaying) vizilti.Stop(); }
         if (ir) ir.enabled = Gorunur;
         // takım 0 botlarına IR lazer + omuz strobe (yarım saniyede bir tara)
@@ -163,6 +166,7 @@ public class GeceGorus : MonoBehaviour
     {
         Acik = !Acik;
         var s = OyunSes.Ornek; if (s) s.Cal(Acik ? s.geceAc : s.geceKapa, 0.6f);
+        if (Acik && vinlama) vinlama.PlayOneShot(vinlama.clip, 0.35f);   // gözlük güç alıyor: kısa yükselen vınlama
     }
 
     void CubukAt()
@@ -188,6 +192,16 @@ public class GeceGorus : MonoBehaviour
         for (int i = 0; i < n; i++) d[i] = Mathf.Sin(2f * Mathf.PI * 10500f * i / hz) * 0.6f + Mathf.Sin(2f * Mathf.PI * 11200f * i / hz) * 0.25f + ((float)r.NextDouble() - 0.5f) * 0.15f;
         var c = AudioClip.Create("NVG_Vizilti", n, 1, hz, false); c.SetData(d, 0); return c;
     }
+    static AudioClip Vinlama()
+    {
+        int hz = 44100, n = (int)(hz * 0.45f); var d = new float[n]; float faz = 0;
+        for (int i = 0; i < n; i++)
+        {
+            float t = (float)i / n; float f = Mathf.Lerp(6000f, 13500f, Mathf.Sqrt(t)); faz += 2f * Mathf.PI * f / hz;
+            d[i] = Mathf.Sin(faz) * 0.5f * Mathf.Clamp01(t * 12f) * (1f - t * 0.6f);
+        }
+        var c = AudioClip.Create("NVG_Vinlama", n, 1, hz, false); c.SetData(d, 0); return c;
+    }
     static AudioClip Tik()
     {
         int hz = 44100, n = hz / 25; var d = new float[n]; var r = new System.Random(3);
@@ -197,7 +211,7 @@ public class GeceGorus : MonoBehaviour
 
     // ---- kızılötesi malzemeleri (Resources/KizilOtesi; yoksa çalışma anında üretilir) ----
     static Material isinM, noktaM;
-    public static Material IsinMalzeme => isinM ? isinM : (isinM = Malzeme("M_IR_Isin", 0.05f));
+    public static Material IsinMalzeme => isinM ? isinM : (isinM = Malzeme("M_IR_Isin", 0.15f));
     public static Material NoktaMalzeme => noktaM ? noktaM : (noktaM = Malzeme("M_IR_Nokta", 1.2f));
     static Material Malzeme(string ad, float parlak)
     {

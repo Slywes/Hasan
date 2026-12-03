@@ -17,7 +17,7 @@ public static class GeceGorusVitrin
     public static void MalzemeKur()
     {
         Directory.CreateDirectory(IR);
-        Mat("M_IR_Isin", 0.05f); Mat("M_IR_Nokta", 1.2f);
+        Mat("M_IR_Isin", 0.15f); Mat("M_IR_Nokta", 1.2f);
         AssetDatabase.SaveAssets();
         Debug.Log("TAMAM IR malzemeleri");
     }
@@ -117,7 +117,9 @@ public static class GeceGorusVitrin
         profil.Add<Tonemapping>(true).mode.Override(TonemappingMode.ACES);
         var bc = profil.Add<BodycamSikistirma>(true);
         bc.yogunluk.Override(1f); bc.bloklanma.Override(0f); bc.keskinlik.Override(0f); bc.parazit.Override(0f); bc.renkKaymasi.Override(0f); bc.lens.Override(0f); bc.kararma.Override(0f);
-        bc.gece.Override(0f); bc.geceBeyaz.Override(0f); bc.geceTup.Override(1f); bc.geceIsinma.Override(0f); bc.geceBeyazlat.Override(0f); bc.geceKalicilik.Override(0.7f);
+        bc.gece.Override(0f); bc.geceBeyaz.Override(0f); bc.geceTup.Override(2f); bc.geceIsinma.Override(0f); bc.geceBeyazlat.Override(0f); bc.geceKalicilik.Override(0.08f);
+        var dof = profil.Add<DepthOfField>(true); dof.focusMode.Override(DepthOfFieldMode.Manual); dof.nearFocusStart.Override(0.8f); dof.nearFocusEnd.Override(2f); dof.nearMaxBlur = 6f;
+        dof.farFocusStart.Override(900f); dof.farFocusEnd.Override(1000f); dof.active = false;
 
         // ---- oyuncu kamerası: göğüs yüksekliği, OSD damgası, kask IR aydınlatıcısı, fener, namlu ışığı, IR lazer ----
         var kamGo = new GameObject("Kamera"); var kam = kamGo.AddComponent<Camera>(); kamGo.AddComponent<HDAdditionalCameraData>(); kamGo.tag = "MainCamera";
@@ -136,6 +138,8 @@ public static class GeceGorusVitrin
         var arkadas = Model("Assets/Bodycam/Hazir/Askerler/SWAT/SWAT.fbx", new Vector3(1.4f, 0f, 6.5f), -20f); arkadas.name = "EkipArkadasi";
         var strobe = arkadas.AddComponent<IRStrobe>(); strobe.Kur();
         var arkadasLazer = new GameObject("ArkadasLazer"); arkadasLazer.transform.SetParent(arkadas.transform, false); var al = arkadasLazer.AddComponent<Lazer>(); al.kizilotesi = true; al.Kur();
+        var arkadas2 = Model("Assets/Bodycam/Hazir/Askerler/SWAT/SWAT.fbx", new Vector3(-2.0f, 0f, 3.2f), 25f); arkadas2.name = "EkipArkadasi2";
+        var al2go = new GameObject("ArkadasLazer2"); al2go.transform.SetParent(arkadas2.transform, false); var al2 = al2go.AddComponent<Lazer>(); al2.kizilotesi = true; al2.Kur();
         var supheli = Model("Assets/Bodycam/Hazir/Askerler/Isyanci/Isyanci.fbx", new Vector3(-1.0f, 0f, 11.2f), 160f); supheli.name = "Supheli";
         // IR ışık çubuğu (kapı önüne atılmış)
         var cubuk = IRCubuk.Olustur(new Vector3(2.4f, 0.03f, 8.2f)); cubuk.transform.rotation = Quaternion.Euler(0, 30, 90); Object.DestroyImmediate(cubuk.GetComponent<Rigidbody>());
@@ -148,8 +152,10 @@ public static class GeceGorusVitrin
                 oyuncuLazer.Guncelle(silahUcu.position, (new Vector3(-0.9f, 1.2f, 11.2f) - silahUcu.position).normalized, kam.transform.position);
                 var o = arkadas.transform.position + Vector3.up * 1.35f + arkadas.transform.right * 0.2f + arkadas.transform.forward * 0.5f;
                 al.Guncelle(o, (new Vector3(-2.2f, 1.0f, 13.9f) - o).normalized, kam.transform.position);
+                var o2 = arkadas2.transform.position + Vector3.up * 1.35f + arkadas2.transform.right * 0.2f + arkadas2.transform.forward * 0.5f;
+                al2.Guncelle(o2, (new Vector3(2.9f, 1.3f, 8f) - o2).normalized, kam.transform.position);
             }
-            else { oyuncuLazer.Goster(false); al.Goster(false); }
+            else { oyuncuLazer.Goster(false); al.Goster(false); al2.Goster(false); }
             strobe.Zorla(acik); cubuk.GetComponent<IRCubuk>().Ayarla(acik);
         }
 
@@ -163,23 +169,29 @@ public static class GeceGorusVitrin
         IR(true);
         foreach (var lr in Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None)) Debug.Log($"NVG_LAZER cizgi {lr.name} en={lr.enabled} aktif={lr.gameObject.activeInHierarchy} mat={lr.sharedMaterial?.name} p0={kam.WorldToScreenPoint(lr.GetPosition(0))} p1={kam.WorldToScreenPoint(lr.GetPosition(1))} sinir={lr.bounds}");
         foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)) if (t.name == "LazerNokta") Debug.Log($"NVG_LAZER nokta aktif={t.gameObject.activeInHierarchy} ekran={kam.WorldToScreenPoint(t.position)} boy={t.localScale.x} mat={t.GetComponent<Renderer>().sharedMaterial?.name}");
-        bc.gece.Override(1f); BodycamSikistirma.Sifirla = true; Cek("02_nvg_yesil_cift", 20);
-        // 3) beyaz fosfor
-        bc.geceBeyaz.Override(1f); Cek("03_nvg_beyaz_cift", 4);
-        // 4) tek tüp (yeşil)
-        bc.geceBeyaz.Override(0f); bc.geceTup.Override(0f); Cek("04_nvg_yesil_tek", 4); bc.geceTup.Override(1f);
-        // 5) fener + gözlük: kazanç düşer, beyazlama
-        fener.enabled = true; bc.geceBeyazlat.Override(0.08f); Cek("05_nvg_fener", 24); fener.enabled = false; bc.geceBeyazlat.Override(0f);
-        // 6) namlu alevi anı: kazanç oturmuşken tek karelik parlama, sonra toparlanma
-        BodycamSikistirma.Sifirla = true; Cek("06a_nvg_namlu_once", 24);
-        namlu.enabled = true; Cek("06b_nvg_namlu_ani", 1); namlu.enabled = false;
-        Cek("06c_nvg_namlu_sonra_3kare", 3);
-        Cek("06d_nvg_namlu_sonra_15kare", 12);
-        // 7) tüp iniyor (yarım) ve ısınma parlaması
-        bc.gece.Override(0.5f); Cek("07_nvg_inis_yarim", 2);
-        bc.gece.Override(1f); bc.geceIsinma.Override(0.7f); BodycamSikistirma.Sifirla = true; Cek("08_nvg_isinma", 2); bc.geceIsinma.Override(0f);
-        // 8) beyaz fosfor + fener + IR lazer yakın plan (ekip arkadaşına bakış)
-        kam.transform.rotation = Quaternion.Euler(6, 22, 0); bc.geceBeyaz.Override(1f); BodycamSikistirma.Sifirla = true; Cek("09_nvg_beyaz_ekip", 20);
+        // 2) MW (2019) tarzı varsayılan: tam ekran yeşil, hafif vinyet, keskin; 3) Ready or Not tarzı çift tüp (yakın bulanıklık)
+        bc.gece.Override(1f); bc.geceBeyaz.Override(0f); bc.geceTup.Override(2f); BodycamSikistirma.Sifirla = true; Cek("02_mw_tam_ekran_yesil", 20);
+        dof.active = true; bc.geceTup.Override(1f); Cek("03_ron_cift_tup_yesil", 4);
+        bc.geceBeyaz.Override(1f); Cek("04_ron_cift_tup_beyaz", 4);
+        bc.geceTup.Override(0f); Cek("05_tek_tup_beyaz", 4);
+        dof.active = false; bc.geceTup.Override(2f); Cek("06_mw_tam_ekran_beyaz", 4); bc.geceBeyaz.Override(0f);
+        // fener + gözlük: ağır beyazlama, kazanç hızla düşer
+        fener.enabled = true; bc.geceBeyazlat.Override(0.45f); Cek("07_mw_fener_beyazlama", 24); fener.enabled = false; bc.geceBeyazlat.Override(0f);
+        // namlu alevi anı: kazanç oturmuşken tek karelik parlama, sonra toparlanma
+        BodycamSikistirma.Sifirla = true; Cek("08a_namlu_once", 24);
+        namlu.enabled = true; Cek("08b_namlu_ani", 1); namlu.enabled = false;
+        Cek("08c_namlu_sonra_3kare", 3);
+        Cek("08d_namlu_sonra_15kare", 12);
+        // takma (0,3 sn): montaj gölgesi iner, ekran kararır, görüntü ısınma parlamasıyla açılır
+        bc.gece.Override(0.3f); Cek("09a_takma_golge", 2);
+        bc.gece.Override(0.8f); Cek("09b_takma_karanlik", 2);
+        bc.gece.Override(1f); bc.geceIsinma.Override(1f); bc.geceBeyazlat.Override(0.35f); BodycamSikistirma.Sifirla = true; Cek("09c_takma_isinma", 2);
+        bc.geceIsinma.Override(0f); bc.geceBeyazlat.Override(0f);
+        // RoN tüp maskesi baş hareketiyle kayar
+        bc.geceTup.Override(1f); bc.geceKayma.Override(new Vector2(-0.015f, 0.004f)); Cek("10_ron_maske_kayma", 3); bc.geceKayma.Override(Vector2.zero); bc.geceTup.Override(2f);
+        // ekip: IR lazerler + omuz strobe
+        kam.transform.rotation = Quaternion.Euler(6, 22, 0); BodycamSikistirma.Sifirla = true; Cek("11_mw_ekip_ir_lazer", 20);
+        dof.active = true; bc.geceTup.Override(1f); Cek("12_ron_ekip_ir_lazer", 4); dof.active = false; bc.geceTup.Override(2f);
         BodycamSikistirma.ZamanAdimi = -1f;
         Debug.Log("TAMAM nvg vitrin " + klasor);
     }

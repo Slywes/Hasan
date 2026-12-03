@@ -18,6 +18,7 @@ public static class Yuzey
         if (Icerir(ad, "glass", "window", "pencere", " cam", "_cam", "cam_", "bottle", "sise", "şişe", "mirror", "ayna", "vitrin")) return Malzeme.Cam;
         if (Icerir(ad, "plastic", "plastik", "bucket", "kova", "trash", "cop_", "bidon", "cone", "koni")) return Malzeme.Plastik;
         if (Icerir(ad, "cardboard", "karton", "koli", "carton")) return Malzeme.Karton;
+        if (Icerir(ad, "ahsap", "ahşap", "parke", "parquet", "floorboard", "laminat", "tahta")) return Malzeme.Ahsap;
         switch (BodycamEfekt.Tur(c)) { case 1: return Malzeme.Metal; case 2: return Malzeme.Ahsap; case 3: return Malzeme.Toprak; default: return Malzeme.Beton; }
     }
 

@@ -564,6 +564,7 @@ public static class BaskinKurucu
         TakimKur.AnimHazirla();
         var veri = TakimKur.NavMeshPisir(oyuncu, hb.sinir);
         TaktikKur.Kur(oyuncu, null, hb, veri);   // kapılar + fırlatılabilirler (yol ağından sonra: kapı kanatları ağı kesmesin)
+        var esyaKok = GameObject.Find("Esyalar"); if (esyaKok) Debug.Log("BASKIN fiziksel eşya " + FizikKur.FizikselYap(esyaKok));   // yol ağından sonra: küçük eşyalar düşer, itilir, kırılır
         if (!oyuncu.GetComponent<OyuncuHedef>()) oyuncu.AddComponent<OyuncuHedef>();
 
         var sab = new GameObject("BaskinSablonlari").transform;

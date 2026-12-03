@@ -615,8 +615,11 @@ public class Bot : MonoBehaviour
             rb.linearVelocity = sag * Random.Range(1.8f, 2.6f) + Vector3.up * Random.Range(1f, 1.6f); rb.angularVelocity = Random.insideUnitSphere * 25f;
             Kovanlar++; Destroy(kv, 7f); Invoke(nameof(KovanAzalt), 7f);
         }
-        if (OyunSes.Ornek && atisSesleri != null && atisSesleri.Length > 0) OyunSes.Ornek.Cal3B(atisSesleri[Random.Range(0, atisSesleri.Length)], uc, 0.9f);
-        foreach (var b in Hepsi) if (b != this && b.a.takim != a.takim) b.Duydu(uc, 35f);
+        // baskında polis takımı susturuculu: tok, kısa ses; yalnız yakından duyulur
+        bool sus = Baskin && a.takim == 0; var ac = sus ? VurusSes.Rastgele("sus_tufek") : null;
+        if (!ac && atisSesleri != null && atisSesleri.Length > 0) ac = atisSesleri[Random.Range(0, atisSesleri.Length)];
+        if (OyunSes.Ornek && ac) OyunSes.Ornek.Cal3B(ac, uc, sus ? 0.75f : 0.9f);
+        foreach (var b in Hepsi) if (b != this && b.a.takim != a.takim) b.Duydu(uc, sus ? 12f : 35f);
     }
 }
 

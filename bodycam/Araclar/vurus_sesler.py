@@ -107,3 +107,13 @@ for i, gec in enumerate([(0.21, 0.47, 0.83), (0.34, 0.66, 1.1)]):
     for j, tt in enumerate(gec): o = int(tt * SR); y[o:o + len(a)] += a * (0.8 ** j)
     w = signal.fftconvolve(alcak(atis, 900), oda(2.2, [], 1200))[:len(y)]; y[:len(w)] += w * 0.6
     y[:int(0.12 * SR)] *= np.linspace(0, 1, int(0.12 * SR)); yaz(f"kuyruk_dis_{i}", alcak(y, 2500), -6)
+
+# ---------- gece baskını: ahşap zemin adımı + gıcırtı, ağır kapı tekmesi, susturuculu atış ----------
+if os.path.exists(os.path.join(KAYNAK, "119914.mp3")):
+    for i, sid in enumerate([646696, 506665, 572645]): yaz(f"gicirti_{i}", bas_kes(oku(sid), 0.8, 0.15, sonda=0.3, once=0.03), -4)
+    x = oku(119914); s = baslangiclar(x, 0.3, 0.3)
+    for i, b in enumerate(s[:6]): yaz(f"adim_ahsap_{i}", kes(x, b - int(0.01 * SR), 0.32, 0.12), -3)
+    yaz("tekme_kapi_0", bas_kes(oku(452609), 1.2, sonda=0.5)); yaz("tekme_kapi_1", bas_kes(oku(411694), 0.6, sonda=0.25))
+sus = bas_kes(oku(os.path.join(KOK, "susturuculu_0.wav")), 0.45, sonda=0.2)
+yaz("sus_tabanca_0", sus); yaz("sus_tabanca_1", perde(sus, 1.06), -1.5)
+t = perde(sus, 0.8); yaz("sus_tufek_0", t + 0.25 * alcak(t, 300)); yaz("sus_tufek_1", perde(sus, 0.86), -1)

@@ -120,7 +120,7 @@ public class Firlatma : MonoBehaviour
             float u = Mathf.Clamp01(korT / korSure), a = korGuc * Mathf.Clamp01(u * 1.6f);
             GUI.color = new Color(1, 1, 1, a); GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture); GUI.color = Color.white;
         }
-        if (OyunMenu.Acik || (oh && oh.Olu)) return;
+        if (OyunMenu.Acik || (oh && oh.Olu) || GeceGorus.ArayuzGizli) return;   // gece görüşünde arayüz yok (realizm)
         int top = adet[0] + adet[1] + adet[2]; if (top == 0) return;
         if (stil == null) { stil = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(h / 64f), alignment = TextAnchor.MiddleRight, richText = true }; stil.normal.textColor = new Color(0.9f, 0.9f, 0.88f); }
         var parca = new List<string>();

@@ -53,6 +53,12 @@ public class HazirSilah : MonoBehaviour
     /// <summary>Süren seride kaçıncı atış (1: ilk atış — en isabetli, en dolgun ses).</summary>
     public int Seri { get; private set; }
     float sonAtisT = -9f, seriYon = 1f, isikGuc;
+    [Header("Susturucu (T: tak / çıkar; baskında varsayılan takılı)")]
+    public bool susturucuTakilabilir = true;
+    bool? susturucu;
+    public bool SusturucuOlabilir => susturucuTakilabilir && !yakin && sacma <= 1;
+    /// <summary>Susturucu takılı mı: oyuncu seçmediyse polis baskınında takılı, takım maçında çıkarılmış.</summary>
+    public bool Susturuculu { get => SusturucuOlabilir && (susturucu ?? (Bot.Baskin || GorevKarne.Aktif)); set => susturucu = value; }
 
     string cBekle, cYuru, cAtes, cKolay, cTam, cKos, cCek;
     float ates; bool degistiriyor, hazir;
@@ -129,6 +135,12 @@ public class HazirSilah : MonoBehaviour
         if (m != null) nisan = m.rightButton.isPressed ? 1f : (govdeKontrol && govdeKontrol.Kosuyor ? 0f : (govdeKontrol && govdeKontrol.Hareket > 0.3f ? 0.05f : 0.12f));
         bool atesBas = !AtesYasak && !Tasima.Tasiyor && !Tasima.FMesgul && m != null && (otomatik ? m.leftButton.isPressed : m.leftButton.wasPressedThisFrame);
         if (atesBas && mermi <= 0 && m.leftButton.wasPressedThisFrame && OyunSes.Ornek) OyunSes.Ornek.Bos();
+        // T: susturucu tak / çıkar (kısa süre ateş edilemez)
+        if (k != null && k.tKey.wasPressedThisFrame && !AtesYasak && SusturucuOlabilir && !OzelOynuyor && !degistiriyor && !OyunMenu.Acik)
+        {
+            Susturuculu = !Susturuculu; ates = 0.7f; olay?.Invoke("susturucu");
+            if (OyunArayuz.Ornek) OyunArayuz.Ornek.Mesaj(Susturuculu ? "SUSTURUCU TAKILDI" : "SUSTURUCU ÇIKARILDI", 1.2f);
+        }
         Adim(Time.deltaTime, m != null ? m.delta.ReadValue() : Vector2.zero, atesBas, !AtesYasak && k != null && k.rKey.wasPressedThisFrame);
     }
 
@@ -275,18 +287,20 @@ public class HazirSilah : MonoBehaviour
         if (simdi - sonAtisT < atisAraligi * 1.9f + 0.05f) Seri++; else { Seri = 1; seriYon = Random.value < 0.5f ? -1f : 1f; }
         sonAtisT = simdi;
         float seriK = Mathf.Clamp01((Seri - 1) / 6f);
-        float tepK = Seri == 1 ? 1.1f : Mathf.Lerp(0.92f, 1.35f, seriK);
+        float tepK = (Seri == 1 ? 1.1f : Mathf.Lerp(0.92f, 1.35f, seriK)) * (Susturuculu ? 0.9f : 1f);
         Oynat(cAtes); olay?.Invoke("ates");
         tepmeHiz += new Vector3(Random.Range(-0.08f, 0.08f), 0.35f, -1.3f) * tepmeCarpani * tepK;                 // ~3,5 cm geri, ~1 cm yukarı
         tepmeAciHiz += new Vector3(-Random.Range(150f, 180f), Random.Range(-14f, 14f), Random.Range(-22f, 22f)) * tepmeCarpani * tepK;   // silahın kendi kalkışı (kameraya düşen pay ayrı)
         if (govdeKontrol)
         {
             govdeKontrol.Sars(sarsinti * (Seri == 1 ? 1.2f : 1f));
-            govdeKontrol.Tepme(kameraTepme * (nisanYumusak > 0.8f ? 0.8f : 1f) * tepK, kameraYatay * (1f + seriK * 0.8f), kameraToparlanma);
+            // kısa ve sert: kamera az kalkar, hızla toparlanır; kalıcı kayma az
+            govdeKontrol.Tepme(kameraTepme * (nisanYumusak > 0.8f ? 0.8f : 1f) * tepK, kameraYatay * (1f + seriK * 0.8f), kameraToparlanma * 0.75f, 0.22f);
             if (Seri > 1 && Application.isPlaying) govdeKontrol.transform.Rotate(0, seriYon * kameraYatay * 0.35f * seriK, 0);   // seri sürüklenmesi
         }
         var uc = NamluUcu(out var ileri);
-        isikGuc = Random.Range(200f, 340f) * (sacma > 1 ? 1.4f : 1f);
+        isikGuc = Random.Range(200f, 340f) * (sacma > 1 ? 1.4f : 1f) * (Susturuculu ? 0.15f : 1f);   // susturucu: alev ve parlama neredeyse yok
+        alev.localScale = Vector3.one * (Susturuculu ? 0.035f : 0.09f);
         namluIsik.transform.position = uc + ileri * 0.05f; namluIsik.enabled = true; namluIsik.intensity = isikGuc; namluIsik.range = Random.Range(4f, 6f);
         namluIsik.color = Color.Lerp(new Color(1f, 0.62f, 0.3f), new Color(1f, 0.78f, 0.48f), Random.value);
         alev.position = uc + ileri * 0.03f; alev.rotation = Quaternion.LookRotation(-ileri) * Quaternion.Euler(0, 0, Random.Range(0, 360f)); alevR.enabled = true;

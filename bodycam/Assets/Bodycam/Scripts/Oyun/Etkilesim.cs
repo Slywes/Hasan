@@ -85,7 +85,13 @@ public class Etkilesim : MonoBehaviour
         if (Physics.SphereCast(bas, 0.25f, yon, out var h, 1.5f, ~0, QueryTriggerInteraction.Ignore))
         {
             var kapi = h.collider.GetComponentInParent<Kapi>();
-            if (kapi) { kapi.Tekme(transform); return; }
+            if (kapi)
+            {   // ağır çarpma katmanı: tok gövde darbesi + omuza/göğse sarsıntı
+                kapi.Tekme(transform);
+                VurusSes.Havuz3B(VurusSes.Rastgele("tekme_kapi"), h.point, 1f, Random.Range(0.88f, 1f), 2f, 40f);
+                if (kontrol) kontrol.Sars(3.5f);
+                return;
+            }
             var a = h.collider.GetComponentInParent<Asker>();
             if (a && !a.Olu && a.takim != (oh ? oh.takim : 0))
             {

@@ -87,7 +87,7 @@ Shader "Hidden/Bodycam/Sikistirma"
     }
 
     // tüp geometrisi (p: y -0.5..0.5, x en-boy oranlı). Dönüş: normalize yarıçap (1 = tüp kenarı); q: en yakın tüp merkezine göre konum
-    // _GeceTup: 1 çift tüp (binoküler, %75 örtüşme), 0 tek tüp (sağ göz), 2 maskesiz (erişilebilirlik)
+    // _GeceTup: 2 tam ekran (MW tarzı, varsayılan: yalnız hafif yuvarlak vinyet), 1 çift tüp (RoN tarzı, %75 örtüşme), 0 tek tüp (sağ göz)
     float TupYaricap(float2 p, out float2 q)
     {
         const float R = 0.46, AYRIK = 0.115;                               // dikey çap ekranın %92'si; merkezler arası çapın %25'i
@@ -116,9 +116,9 @@ Shader "Hidden/Bodycam/Sikistirma"
         float2 p = (uv - 0.5) * float2(asp, 1.0);
         float inis = _Gece;
         // takma: kask montajının gölgesi yukarıdan iner, sonunda ekran kararır ve tüp görüntüsü açılır
-        float yKenar = lerp(1.12, -0.12, smoothstep(0.0, 0.8, inis));
+        float yKenar = lerp(1.12, -0.12, smoothstep(0.0, 0.5, inis));
         float3 taban = cCiplak * (1.0 - smoothstep(yKenar - 0.07, yKenar + 0.07, uv.y));
-        float gor = saturate((inis - 0.88) / 0.12);
+        float gor = saturate((inis - 0.9) / 0.1);                                // ~0,15 sn tam karanlık, sonra açılır
         float3 disari = _GeceTup < 0.5 ? cCiplak * 0.15 : (_GeceTup > 1.5 ? float3(0, 0, 0) : float3(0, 0, 0));
         float3 dis = lerp(taban, disari, gor);
         if (gor <= 0.0) return dis;
@@ -134,8 +134,9 @@ Shader "Hidden/Bodycam/Sikistirma"
         float2 o = lerp(0.75, 2.25, kb) * olc / _ScreenSize.xy;
         float l0 = Luminance(HamOrnek(uvT));
         float lb = Luminance(HamOrnek(uvT + float2(o.x, o.y * 0.5)) + HamOrnek(uvT - float2(o.x, o.y * 0.5)) + HamOrnek(uvT + float2(-o.x * 0.5, o.y)) + HamOrnek(uvT + float2(o.x * 0.5, -o.y))) * 0.25;
-        float ly = lerp(l0, lb, 0.55);
-        float l = max(0.0, ly + (ly - lb) * 0.25 * (1.0 - kb));
+        bool tam = _GeceTup > 1.5;                                              // tam ekran: daha keskin, okunaklı
+        float ly = lerp(l0, lb, tam ? 0.3 : 0.55);
+        float l = max(0.0, ly + (ly - lb) * (tam ? 0.4 : 0.25) * (1.0 - kb));
 
         // otomatik kazanç (GPU geri beslemesi): v = 1 - e^-(kazanç·L), ekran uzayında
         float4 kz = SAMPLE_TEXTURE2D_LOD(_KazancDoku, s_point_clamp_sampler, float2(0.5, 0.5), 0);
@@ -155,7 +156,7 @@ Shader "Hidden/Bodycam/Sikistirma"
         float t = floor(_Time.y * 60.0);
         float n1 = Karma(hucre + frac(t * 0.6180339) * 917.0);
         float n2 = Karma(hucre.yx * 1.37 + frac(t * 0.4142135) * 613.0);
-        float sigma = lerp(0.03, 0.11, kN) * _GeceGren;
+        float sigma = lerp(0.025, 0.08, kN) * _GeceGren;                        // orta gren
         v = saturate(v + (n1 - 0.5) * sigma * 3.46 * (0.45 + 0.55 * sqrt(saturate(v))));
         if (n2 > 1.0 - lerp(0.0002, 0.0015, kN) * _GeceGren) v = max(v, 0.6 + 0.4 * n1);
 
@@ -199,8 +200,8 @@ Shader "Hidden/Bodycam/Sikistirma"
         // doğal lens kararması (çember yok): köşelere doğru yumuşak
         float2 pv = (uv - 0.5) * float2(_ScreenSize.x / _ScreenSize.y, 1.0);
         c *= 1.0 - _Kararma * smoothstep(0.45, 1.05, length(pv));
-        // kamera yazılımının damgası en üstte; gözlük takılıyken soluk (göz NVG'ye bakıyor, kayıt damgası arka planda)
-        c = Damga(c, uv, lerp(1.0, 0.5, saturate(_Gece)));
+        // kamera yazılımının damgası en üstte; gözlük takılıyken çok soluk (göz NVG'ye bakıyor, kayıt damgası arka planda)
+        c = Damga(c, uv, lerp(1.0, 0.15, saturate(_Gece)));
         return float4(c, 1);
     }
 
@@ -269,7 +270,7 @@ Shader "Hidden/Bodycam/Sikistirma"
         [unroll] for (int y = -1; y <= 1; y++)
         [unroll] for (int x = -1; x <= 1; x++)
             m = max(m, Luminance(HamOrnek(uv + float2(x, y) * d)));
-        return float4(saturate((m * k - 5.0) / 6.0), 0, 0, 1);
+        return float4(saturate((m * k - 4.0) / 5.0), 0, 0, 1);
     }
 
     // NVG 5: hale = parlak noktaların disk evrişimi (yarıçap tüp çapının ~%3.5'i, sert kenar) + yarı ağırlıkla iki kat yarıçap
@@ -294,7 +295,7 @@ Shader "Hidden/Bodycam/Sikistirma"
             float a = k * 0.628319 + 0.2;
             genis += SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv + float2(cos(a), sin(a)) * r * 1.8, 0).r;
         }
-        return float4(saturate(top / 21.0 * 7.0) * 0.55 + saturate(genis / 10.0 * 3.0) * 0.2, 0, 0, 1);
+        return float4(saturate(top / 21.0 * 7.0) * 0.75 + saturate(genis / 10.0 * 3.0) * 0.35, 0, 0, 1);
     }
     ENDHLSL
 
