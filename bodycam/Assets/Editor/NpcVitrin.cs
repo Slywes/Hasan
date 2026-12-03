@@ -19,6 +19,7 @@ public static class NpcVitrin
     {
         public string avatar, ad; public Sivil.Rol rol; public Yuz.Ifade i1, i2; public float g2;
         public NpcBeden.Kol kol; public NpcBeden.Bacak bacak; public bool oturak;
+        public int elStili = -1; public float tarama, kambur; public int ozel;      // ozel: 1 koruyan anne (+çocuk), 2 çay içen şüpheli (tüfek sırtta)
     }
 
     static readonly Kur[] DIZI =
@@ -27,7 +28,9 @@ public static class NpcVitrin
         new Kur { avatar = "Male_Adult_02", ad = "bagirma_ofke", rol = Sivil.Rol.Ofke, i1 = Yuz.Ifade.Bagir, i2 = Yuz.Ifade.Ofke, g2 = 0.5f },
         new Kur { avatar = "Female_Adult_03", ad = "aglama_dizcok_ellerbasta", rol = Sivil.Rol.DizCok, i1 = Yuz.Ifade.Aglama, i2 = Yuz.Ifade.Korku, g2 = 0.4f, kol = NpcBeden.Kol.Basta, bacak = NpcBeden.Bacak.DizCok },
         new Kur { avatar = "Male_Adult_18", ad = "teslim_ellerhavada", rol = Sivil.Rol.ElKaldir, i1 = Yuz.Ifade.Korku, i2 = Yuz.Ifade.Yalvar, g2 = 0.8f, kol = NpcBeden.Kol.Havada },
-        new Kur { avatar = "Female_Adult_11", ad = "saskin", rol = Sivil.Rol.Saskin, i1 = Yuz.Ifade.Saskin, i2 = Yuz.Ifade.Korku, g2 = 0.2f, kol = NpcBeden.Kol.Savun },
+        new Kur { avatar = "Female_Adult_11", ad = "teslim_kale_diregi", rol = Sivil.Rol.ElKaldir, i1 = Yuz.Ifade.Dehset, i2 = Yuz.Ifade.Yalvar, g2 = 0.6f, kol = NpcBeden.Kol.Havada, elStili = 1, tarama = 0.55f },
+        new Kur { avatar = "Female_Adult_04", ad = "koruyan_anne", rol = Sivil.Rol.DizCok, i1 = Yuz.Ifade.Yalvar, i2 = Yuz.Ifade.Dehset, g2 = 0.7f, kol = NpcBeden.Kol.KorurDur, bacak = NpcBeden.Bacak.DizCok, kambur = 0.3f, ozel = 1 },
+        new Kur { avatar = "Male_Adult_04", ad = "supheli_cay", rol = Sivil.Rol.Aktivite, i1 = Yuz.Ifade.Gulumseme, i2 = Yuz.Ifade.Kucumseme, g2 = 0.3f, kol = NpcBeden.Kol.Cay, ozel = 2 },
         new Kur { avatar = "Male_Adult_06", ad = "yarali_kivranma", rol = Sivil.Rol.Bekle, i1 = Yuz.Ifade.Aci, i2 = Yuz.Ifade.Aglama, g2 = 0.4f, kol = NpcBeden.Kol.KarinTut, bacak = NpcBeden.Bacak.Kivran },
         new Kur { avatar = "Business_Male_02", ad = "uyuklama_oturan", rol = Sivil.Rol.Uyu, i1 = Yuz.Ifade.Uyku, i2 = Yuz.Ifade.Notr, g2 = 0f, bacak = NpcBeden.Bacak.Uyu, oturak = true },
         new Kur { avatar = "Male_Adult_17", ad = "kelepceli_kucumseme", rol = Sivil.Rol.Kelepceli, i1 = Yuz.Ifade.Kucumseme, i2 = Yuz.Ifade.Supheli, g2 = 0.5f, kol = NpcBeden.Kol.Arkada, bacak = NpcBeden.Bacak.DizCok },
@@ -59,13 +62,24 @@ public static class NpcVitrin
         kam.gameObject.tag = "MainCamera";
 
         // ---- NPC'ler ----
-        var npcler = new List<(GameObject g, Kur k)>();
+        var npcler = new List<(GameObject g, Kur k)>(); GameObject cocuk = null;
         for (int i = 0; i < DIZI.Length; i++)
         {
             var k = DIZI[i];
-            var p = NpcKurucu.SivilSablonu(k.avatar, Sivil.Tip.Donar, 300 + i); if (!p) continue;
+            var p = k.ozel == 2 ? NpcKurucu.SupheliSablonu(k.avatar, SupheliDavranis.Arketip.Saldirgan, 300 + i) : NpcKurucu.SivilSablonu(k.avatar, k.ozel == 1 ? Sivil.Tip.KorurAnne : Sivil.Tip.Donar, 300 + i); if (!p) continue;
             var g = (GameObject)PrefabUtility.InstantiatePrefab(p);
-            g.transform.position = new Vector3(-5.25f + i * 1.5f, 0, 0); g.transform.rotation = Quaternion.Euler(0, 180, 0);
+            g.transform.position = new Vector3(-(DIZI.Length - 1) * 0.75f + i * 1.5f, 0, 0); g.transform.rotation = Quaternion.Euler(0, 180, 0);
+            var bd0 = g.GetComponent<NpcBeden>(); var kis0 = g.GetComponent<NpcKisilik>();
+            if (k.elStili >= 0) { kis0.elStili = k.elStili; bd0.elStili = k.elStili; }
+            bd0.kambur = k.kambur; bd0.titreme = 0.6f;
+            if (k.ozel == 2 && kis0.cay) kis0.cay.gameObject.SetActive(true);
+            if (k.ozel == 1)
+            {   // çocuk: annenin yanında çömelmiş, ona sokulmuş
+                var cp = NpcKurucu.CocukSablonu("Male_Adult_01", 77);
+                var c = (GameObject)PrefabUtility.InstantiatePrefab(cp);
+                c.transform.position = g.transform.position + g.transform.right * 0.42f + g.transform.forward * 0.18f; c.transform.rotation = Quaternion.Euler(0, 200, 0);
+                cocuk = c; bd0.sarilHedef = c.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Chest);
+            }
             if (k.oturak)
             {   // sandalye yerine kutu
                 var s = GameObject.CreatePrimitive(PrimitiveType.Cube); s.transform.position = g.transform.position + new Vector3(0, 0.22f, 0.12f); s.transform.localScale = new Vector3(0.5f, 0.44f, 0.5f);
@@ -75,13 +89,14 @@ public static class NpcVitrin
         }
         var hedef = kam.transform;
         // ---- poz + ifade oturt (2,5 sn simülasyon) ----
-        void Oturt(GameObject g, Sivil.Rol rol, Yuz.Ifade i1, Yuz.Ifade i2, float g2, NpcBeden.Kol kol, NpcBeden.Bacak bacak, float sure)
+        void Oturt(GameObject g, Sivil.Rol rol, Yuz.Ifade i1, Yuz.Ifade i2, float g2, NpcBeden.Kol kol, NpcBeden.Bacak bacak, float sure, float tarama = 0f)
         {
             var an = g.GetComponent<Animator>(); var kis = g.GetComponent<NpcKisilik>();
             var c = kis ? kis.Klip(rol) : null;
             var yuz = g.GetComponent<Yuz>(); var bd = g.GetComponent<NpcBeden>();
             yuz.Hazirla(); bd.Hazirla();
             yuz.bakisHedefi = hedef; yuz.Karisim(i1, 1f, i2, g2); yuz.Stres = 0.3f; yuz.KirpmaErtele(99f);
+            yuz.basTarama = tarama;
             bd.kol = kol; bd.bacak = bacak; bd.titreme = 0f;
             PlayableGraph gr = default; AnimationClipPlayable cp = default;
             if (c)
@@ -98,10 +113,17 @@ public static class NpcVitrin
                 bd.Uygula(dt); yuz.Adim(dt);
             }
         }
-        foreach (var (g, k) in npcler) Oturt(g, k.rol, k.i1, k.i2, k.g2, k.kol, k.bacak, 2.6f);
+        foreach (var (g, k) in npcler) Oturt(g, k.rol, k.i1, k.i2, k.g2, k.kol, k.bacak, 2.6f, k.tarama);
+        if (cocuk) CocukOturt();
+        void CocukOturt()
+        {
+            Oturt(cocuk, Sivil.Rol.Saklan, Yuz.Ifade.Aglama, Yuz.Ifade.Korku, 0.7f, NpcBeden.Kol.Kucakla, NpcBeden.Bacak.Ayakta, 2f);
+        }
+        // sırtta tüfek (şüpheli sakin etkinlikte; SupheliDavranis.LateUpdate'in aynısı)
+        foreach (var (g, k) in npcler) if (k.ozel == 2) { var a = g.GetComponent<Asker>(); var ug = g.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.UpperChest) ?? g.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Chest); if (a && a.silah && ug) { var namlu = (Vector3.down * 0.75f + g.transform.right * 0.55f).normalized; a.silah.rotation = Quaternion.LookRotation(namlu, -g.transform.forward); a.silah.position = ug.position - g.transform.forward * 0.2f - namlu * 0.25f; } }
 
         // ---- genel kare ----
-        kam.transform.position = new Vector3(0, 1.25f, -7.2f); kam.transform.LookAt(new Vector3(0, 0.95f, 0));
+        kam.transform.position = new Vector3(0, 1.3f, -9.4f); kam.transform.LookAt(new Vector3(0, 0.95f, 0));
         Yaz(Cek(kam, 1920, 820), "00_genel.png");
         // ---- yakın planlar ----
         int sira = 1;
@@ -115,7 +137,7 @@ public static class NpcVitrin
             if (k.bacak == NpcBeden.Bacak.Kivran) kam.transform.position = yuzOn + Vector3.up * 0.85f + g.transform.forward * 0.35f;
             kam.transform.LookAt(yuzOn);
             // yakın planda gözler kameraya
-            foreach (var (g2, k2) in npcler) Oturt(g2, k2.rol, k2.i1, k2.i2, k2.g2, k2.kol, k2.bacak, g2 == g ? 0.4f : 0f);
+            foreach (var (g2, k2) in npcler) Oturt(g2, k2.rol, k2.i1, k2.i2, k2.g2, k2.kol, k2.bacak, g2 == g ? 0.4f : 0f, k2.tarama);
             Yaz(Cek(kam, 900, 900), $"{sira++:00}_yakin_{k.ad}.png");
             // tam boy
             kam.fieldOfView = 40;
@@ -124,6 +146,7 @@ public static class NpcVitrin
         }
         // ---- ifade katalogları: 18 ifade, bir kadın bir erkek yüz ----
         foreach (var (g, k) in npcler) g.SetActive(false);
+        if (cocuk) cocuk.SetActive(false);
         foreach (var avatar in new[] { "Female_Adult_04", "Male_Adult_09" })
         {
             var p = NpcKurucu.SivilSablonu(avatar, Sivil.Tip.Donar, 400 + avatar.Length);
@@ -149,6 +172,7 @@ public static class NpcVitrin
             Object.DestroyImmediate(g);
         }
         foreach (var (g, k) in npcler) g.SetActive(true);
+        if (cocuk) cocuk.SetActive(true);
         foreach (var (g, k) in npcler) Oturt(g, k.rol, k.i1, k.i2, k.g2, k.kol, k.bacak, 0.3f);
 
         // ---- gece görüşü: güneş yok, kameradan kızılötesi aydınlatıcı, yeşil fosfor ----

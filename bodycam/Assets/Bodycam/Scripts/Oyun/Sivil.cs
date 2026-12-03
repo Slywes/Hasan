@@ -10,6 +10,10 @@ using UnityEngine.Playables;
 //   tip Saklanir: siper alıp çömelir, sessizce bekler; polis yaklaşınca yalvarır
 //   tip Uyumsuz: bağırır, söylenir, öfke/tiksinti/küçümseme; polis bağırdıkça yumuşar
 //   tip Rehine: elleri arkada diz çökmüş başlar, kaçamaz; ağlar, polisi görünce yalvarır
+//   tip KorurAnne: polise sırtını döner, kambur kısa adımlarla çocuğuna (ya da korunan noktaya) koşar, çömelip ona sarılır,
+//                 sonra dönüp bir eliyle "dur" der, yalvarır ("Hayır, lütfen… çocuğum"). Çocuk (cocuk=true) annesi gelince ona sokulur.
+// Teslim: eller havada (çoğu "kale direği": kollar yana açık, avuçlar öne), yavaş öne/geri adım, başını sağa sola çevirir
+//         (kaçış arar), kollar titrer, omuzlar kalkık; ikinci emirde (ya da birkaç saniye sonra) diz çöker.
 // Başlangıç etkinliği (kişiliğe göre): ayakta bekleme, konuşma, oturma (TV), uyuklama, telefon, sigara, volta.
 // Bağırılınca: ırkilir → eller havada (stile göre) → diz çöker (ağırlık aktarımıyla) → eller başta. Kelepçe: diz çökmüş, eller arkada.
 // Flaş: elleri yüzünde sersemler. Vurulursa: ağırsa yere düşüp kıvranır (yaralı, güvenceye alınabilir), ölürse ragdoll.
@@ -18,12 +22,14 @@ using UnityEngine.Playables;
 public class Sivil : MonoBehaviour, IVurulabilir
 {
     public static readonly List<Sivil> Hepsi = new List<Sivil>();
-    public enum Tip { Donar, Kacar, Saklanir, Uyumsuz, Rehine }
+    public enum Tip { Donar, Kacar, Saklanir, Uyumsuz, Rehine, KorurAnne }
     public enum Rol { Bekle, Konus, Yuru, Kos, Sin, ElKaldir, DizCok, Kelepceli, Saskin, Yalvar, Vurulma, Oturma, Saklan, Uyu, Ofke, Aglama, Yarali, EtrafaBak, OturKorku, Aktivite }
     public Tip tip;
     [System.Serializable] public class RolKlip { public Rol rol; public AnimationClip[] klipler; }
     public RolKlip[] animasyonlar = new RolKlip[0];
     public float can = 100f;
+    public bool cocuk;                            // çocuk (küçük ölçek, ince ses); annesi (KorurAnne) onu korur
+    public Transform korunan;                     // KorurAnne'nin koşacağı yer/kişi (boşsa en yakın çocuk)
     public string replikOnek;                     // kişiye özel replik (ör. "sivil_sedir_gulay"): ilk panik, "_teslim", "_bulundu"; yoksa genel anahtarlar
     public int Takim => -2;
     public bool Olu { get; private set; }
@@ -32,9 +38,12 @@ public class Sivil : MonoBehaviour, IVurulabilir
     PlayableGraph graf; AnimationMixerPlayable mix; readonly List<AnimationClipPlayable> oyn = new List<AnimationClipPlayable>();
     readonly Dictionary<Rol, List<int>> rolIndeks = new Dictionary<Rol, List<int>>(); readonly Dictionary<Rol, int> secim = new Dictionary<Rol, int>();
     float[] ag = new float[0]; int aktif = -1; Rol aktifRol;
-    enum D { Sakin, Panik, Saklaniyor, Sinmis, Itiraz, Teslim, Kelepceli, Yarali, Sersem, Olu }
+    enum D { Sakin, Panik, Saklaniyor, Sinmis, Itiraz, Teslim, Kelepceli, Yarali, Sersem, Olu, Koruma }
     D d = D.Sakin, sersemOnce; float durT, sesT, tepkiGecikme, perde, varyantT, sersemSure, ifadeT; Vector3 tehdit; System.Random rnd;
-    bool ilkReplik, bulunduReplik;
+    bool ilkReplik, bulunduReplik, dizEmri; float adimT; int adimYon; Sivil korunanSivil;
+    /// <summary>Annesi tarafından korunuyor (çocuk sokulur).</summary>
+    public bool Korunuyor => Time.time - korunmaZamani < 0.4f;
+    float korunmaZamani = -9f; float[] tabanHiz = new float[0];
     NpcKisilik.Etkinlik etkinlik; bool tepkiBekliyor; Transform bas; Ifade3 itirazYuz;
     enum Ifade3 { Ofke, Tiksinti, Kucumseme }
 
@@ -103,7 +112,7 @@ public class Sivil : MonoBehaviour, IVurulabilir
         if (n == 0) return;
         graf = PlayableGraph.Create("Sivil_" + name); graf.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
         var o = AnimationPlayableOutput.Create(graf, "c", an);
-        mix = AnimationMixerPlayable.Create(graf, n); ag = new float[n];
+        mix = AnimationMixerPlayable.Create(graf, n); ag = new float[n]; tabanHiz = new float[n];
         float hiz = kis ? kis.hiz : 1f; int i = 0;
         var tekil = new Dictionary<AnimationClip, int>();
         foreach (var rk in tum)
@@ -115,7 +124,7 @@ public class Sivil : MonoBehaviour, IVurulabilir
                 if (!c) continue;
                 if (tekil.TryGetValue(c, out var var0)) { l.Add(var0); continue; }
                 var p = AnimationClipPlayable.Create(graf, c); p.SetApplyFootIK(true);
-                p.SetSpeed(hiz * (0.92f + R(0.16f))); p.SetTime(R(c.length));    // kişiye özgü hız ve faz
+                tabanHiz[i] = hiz * (0.92f + R(0.16f)); p.SetSpeed(tabanHiz[i]); p.SetTime(R(c.length));    // kişiye özgü hız ve faz
                 graf.Connect(p, 0, mix, i); oyn.Add(p); tekil[c] = i; l.Add(i); i++;
             }
         }
@@ -137,7 +146,7 @@ public class Sivil : MonoBehaviour, IVurulabilir
         for (int k = 0; k < 4 && !Var(r); k++) r = Yedek(r);
         if (!Var(r)) return;
         int i = secim[r]; aktifRol = r; if (i == aktif && !bastan) return;
-        aktif = i; varyantT = 6f + R(8f); if (bastan && i < oyn.Count) oyn[i].SetTime(0);
+        aktif = i; varyantT = 6f + R(8f); if (i < oyn.Count) { oyn[i].SetSpeed(tabanHiz[i]); if (bastan) oyn[i].SetTime(0); }
     }
     // aynı rolde başka bir varyanta geç (korku bekleme çeşitleri)
     void VaryantDegistir()
@@ -162,6 +171,7 @@ public class Sivil : MonoBehaviour, IVurulabilir
     {
         if (Olu || !uyum) return;
         tehdit = kaynak;
+        if (d == D.Teslim && durT > 0.8f) dizEmri = true;   // ikinci emir: diz çök
         if (beden) beden.Irkil(0.5f);
         if (d == D.Sakin) Tepki();
         bool teslim = uyum.Bagirildi(kaynak, bakan, tip == Tip.Uyumsuz ? 0.09f : 0.2f);
@@ -183,6 +193,7 @@ public class Sivil : MonoBehaviour, IVurulabilir
             case Tip.Donar: d = D.Sinmis; break;
             case Tip.Uyumsuz: d = D.Itiraz; IlkReplik("sivil_defol"); break;
             case Tip.Saklanir: d = D.Panik; KacisNoktasi(); break;
+            case Tip.KorurAnne: d = D.Panik; IlkReplik("sivil_yardim"); KorumaNoktasi(); break;
             default: d = D.Panik; IlkReplik("sivil_yardim"); KacisNoktasi(); break;
         }
     }
@@ -200,11 +211,28 @@ public class Sivil : MonoBehaviour, IVurulabilir
         if (tip == Tip.Saklanir && Siper.Ara(transform.position, tehdit + Vector3.up * 1.3f, 9f, out var s)) kacis = s.gizlen;
     }
 
+    // KorurAnne: çocuğa/korunana koş; yoksa tehditten uzak yakın bir siper/köşe
+    void KorumaNoktasi()
+    {
+        korunanSivil = null; Transform h = korunan;
+        if (!h) { float en = 15f; foreach (var s in Hepsi) if (s && s != this && s.cocuk && !s.Olu) { float m = Vector3.Distance(s.transform.position, transform.position); if (m < en) { en = m; korunanSivil = s; h = s.transform; } } }
+        else korunanSivil = h.GetComponent<Sivil>();
+        if (h)
+        {   // korunanın tehdide göre arkasına değil, önüne (polis ile çocuk arasına) diz çökecek nokta
+            var y = tehdit - h.position; y.y = 0; y = y.sqrMagnitude > 0.01f ? y.normalized : -h.forward;
+            kacis = h.position + y * 0.55f;
+            if (NavMesh.SamplePosition(kacis, out var nh, 1f, ~0)) kacis = nh.position;
+            var cg = korunanSivil && korunanSivil.an ? korunanSivil.an.GetBoneTransform(HumanBodyBones.Chest) : null;
+            if (beden) beden.sarilHedef = cg ? cg : h;
+        }
+        else { KacisNoktasi(); var u2 = kacis - transform.position; if (u2.magnitude > 4f) kacis = transform.position + u2.normalized * 4f; }
+    }
+
     void TeslimOl()
     {
         CancelInvoke(nameof(Tepki)); tepkiBekliyor = false;
         if (d == D.Yarali || Olu) return;
-        d = D.Teslim; durT = 0; if (ajan && ajan.isOnNavMesh) ajan.isStopped = true;
+        d = D.Teslim; durT = 0; dizEmri = false; adimT = 0.6f; adimYon = 0; if (ajan && ajan.isOnNavMesh) ajan.isStopped = true;
         if (kis && kis.telefon) kis.telefon.gameObject.SetActive(false);
         if (kis && kis.sigara) kis.sigara.gameObject.SetActive(false);
         Oynat(Rol.ElKaldir, true); Soyle(Rep("_teslim", R(1f) < 0.5f ? "rehine_tamam" : "rehine_yardim"), true);
@@ -247,8 +275,8 @@ public class Sivil : MonoBehaviour, IVurulabilir
         float stres = uyum ? uyum.stres : 0f;
         float titreme = kis ? kis.titreme : 0.5f;
         if (yuz) yuz.Stres = Mathf.Max(stres, d == D.Sakin ? 0f : 0.45f);
-        if (beden) { beden.titreme = 0f; beden.basEgme = 0f; }
-        if (yuz) yuz.basTakip = 0.45f;
+        if (beden) { beden.titreme = 0f; beden.basEgme = 0f; beden.kambur = 0f; }
+        if (yuz) { yuz.basTakip = 0.45f; yuz.basTarama = 0f; }
         switch (d)
         {
             case D.Sakin:
@@ -267,8 +295,15 @@ public class Sivil : MonoBehaviour, IVurulabilir
                 else if (PolisYakin(3.5f)) Tepki();
                 break;
             case D.Panik:
-                if (beden) { beden.kol = NpcBeden.Kol.Yok; beden.bacak = NpcBeden.Bacak.Ayakta; }
-                if (yuz) yuz.Karisim(Yuz.Ifade.Dehset, 0.85f, Yuz.Ifade.Panik, 0.7f);
+                if (beden) { beden.kol = NpcBeden.Kol.Yok; beden.bacak = NpcBeden.Bacak.Ayakta; beden.kambur = tip == Tip.KorurAnne ? 1f : 0.35f; }
+                if (yuz) { if (Time.time - sesT < 1.8f) yuz.Karisim(Yuz.Ifade.Bagir, 0.8f, Yuz.Ifade.Dehset, 0.8f); else yuz.Karisim(Yuz.Ifade.Dehset, 0.85f, Yuz.Ifade.Panik, 0.7f); yuz.basTarama = 0.5f; }
+                if (tip == Tip.KorurAnne && durT > 0.25f && ajan && ajan.isOnNavMesh)
+                {   // kısa, hızlı adımlarla (yürüme klibi hızlı oynar), sırtı polise dönük
+                    ajan.isStopped = false; ajan.speed = 2.3f; ajan.SetDestination(kacis);
+                    Oynat(Rol.Kos); if (aktif >= 0 && aktif < oyn.Count) oyn[aktif].SetSpeed(tabanHiz[aktif] * 1.15f);
+                    if (!ajan.pathPending && ajan.remainingDistance < 0.45f) { d = D.Koruma; durT = 0; ajan.isStopped = true; Bulundu(); }
+                    break;
+                }
                 if (durT < 0.6f + tepkiGecikme * 0.5f) break;   // şaşırma, etrafa bakma
                 if (ajan && ajan.isOnNavMesh)
                 {
@@ -282,7 +317,8 @@ public class Sivil : MonoBehaviour, IVurulabilir
             case D.Saklaniyor:
                 if (ajan && ajan.isOnNavMesh) ajan.isStopped = true;
                 Oynat(Rol.Saklan); Bak(tehdit);
-                if (beden) { beden.kol = (kis ? kis.tohum : 0) % 2 == 0 ? NpcBeden.Kol.Kucakla : NpcBeden.Kol.Yok; beden.titreme = titreme * 0.6f; }
+                if (beden) { beden.kol = (kis ? kis.tohum : 0) % 2 == 0 || Korunuyor ? NpcBeden.Kol.Kucakla : NpcBeden.Kol.Yok; beden.titreme = titreme * 0.6f; beden.kambur = Korunuyor ? 0.5f : 0f; }
+                if (Korunuyor && yuz) { yuz.Karisim(Yuz.Ifade.Aglama, 0.9f, Yuz.Ifade.Korku, 0.7f); yuz.basTakip = 0.15f; break; }
                 if (PolisYakin(4.5f))
                 {   // yakalandı: yalvarır
                     Bulundu(); Oynat(Rol.Yalvar); if (beden) beden.kol = NpcBeden.Kol.Savun;
@@ -325,8 +361,23 @@ public class Sivil : MonoBehaviour, IVurulabilir
             case D.Teslim:
                 {
                     if (ajan && ajan.isOnNavMesh) ajan.isStopped = true;
-                    float elSure = tip == Tip.Rehine ? 0f : 1.1f + (kis ? (1f - kis.cesaret) * 0.8f + kis.tepkiGecikmesi : 0.5f);
-                    if (durT < elSure) { Oynat(Rol.ElKaldir); if (beden) { beden.kol = NpcBeden.Kol.Havada; beden.bacak = NpcBeden.Bacak.Ayakta; } }
+                    // ayakta eller havada: ikinci emre (ya da 5–9 sn) kadar; yavaş öne/geri adımlar, kaçış arayan bakışlar
+                    float elSure = tip == Tip.Rehine ? 0f : (dizEmri ? Mathf.Min(durT, 1.2f) : 5f + (kis ? (1f - kis.cesaret) * 4f : 2f));
+                    if (durT < elSure)
+                    {
+                        if (beden) { beden.kol = NpcBeden.Kol.Havada; beden.bacak = NpcBeden.Bacak.Ayakta; }
+                        if (yuz) yuz.basTarama = 0.55f;
+                        adimT -= dt;
+                        if (adimT <= 0) { adimYon = adimYon != 0 ? 0 : (R(1f) < (kis ? 0.3f + kis.cesaret * 0.5f : 0.5f) ? 1 : -1); adimT = adimYon == 0 ? 1.2f + R(1.5f) : 0.9f + R(0.8f); }
+                        if (adimYon != 0 && tip != Tip.KorurAnne && ajan && ajan.isOnNavMesh)
+                        {
+                            var yon = tehdit - transform.position; yon.y = 0; yon = yon.sqrMagnitude > 0.01f ? yon.normalized : transform.forward;
+                            if (adimYon > 0 && Vector3.Distance(tehdit, transform.position) < 2.2f) adimYon = 0;
+                            if (adimYon > 0) { ajan.Move(yon * 0.3f * dt); Oynat(Rol.Yuru); if (aktif >= 0 && aktif < oyn.Count) oyn[aktif].SetSpeed(tabanHiz[aktif] * 0.42f); }
+                            else { ajan.Move(-yon * 0.14f * dt); Oynat(Rol.ElKaldir); }      // geri geri sürünerek çekilir
+                        }
+                        else Oynat(Rol.ElKaldir);
+                    }
                     else
                     {
                         Oynat(Rol.DizCok);
@@ -339,6 +390,7 @@ public class Sivil : MonoBehaviour, IVurulabilir
                     {
                         if (tip == Tip.Rehine && PolisYakin(6f)) { Bulundu(); yuz.Karisim(Yuz.Ifade.Yalvar, 0.9f, Yuz.Ifade.Rahatlama, 0.4f, Yuz.Ifade.Aglama, 0.5f); }
                         else if (agla) yuz.Karisim(Yuz.Ifade.Aglama, 0.8f, Yuz.Ifade.Korku, 0.5f);
+                        else if (durT < elSure) yuz.Karisim(Yuz.Ifade.Dehset, 0.75f, Yuz.Ifade.Yalvar, 0.6f);   // gözler kocaman, kaşlar yukarı-içe, ağız açık
                         else yuz.Karisim(Yuz.Ifade.Korku, 0.8f, Yuz.Ifade.Yalvar, 0.75f);
                         yuz.basTakip = 0.3f;
                     }
@@ -363,6 +415,24 @@ public class Sivil : MonoBehaviour, IVurulabilir
                 if (beden) { beden.bacak = NpcBeden.Bacak.Kivran; beden.kol = NpcBeden.Kol.KarinTut; beden.titreme = 0.5f; }
                 if (yuz) { yuz.Karisim(Yuz.Ifade.Aci, 1f, Yuz.Ifade.Aglama, 0.5f); yuz.Stres = 0.9f; yuz.basTakip = 0.3f; }
                 if (R(1f) < dt * 0.12f) Soyle("rehine_yardim");
+                break;
+            case D.Koruma:
+                {   // çömelip çocuğuna sarılır; polis yaklaşınca (ya da 2,5 sn sonra) dönüp "dur" der, yalvarır
+                    if (ajan && ajan.isOnNavMesh) ajan.isStopped = true;
+                    if (korunanSivil) korunanSivil.korunmaZamani = Time.time;
+                    bool donuk = durT > 2.5f || PolisYakin(4.5f);
+                    var hedefKonum = korunanSivil ? korunanSivil.transform.position : (beden && beden.sarilHedef ? beden.sarilHedef.position : transform.position + transform.forward);
+                    if (!donuk) Bak(hedefKonum); else Bak(tehdit);
+                    Oynat(donuk ? Rol.DizCok : Rol.Saklan);
+                    if (beden) { beden.bacak = donuk ? NpcBeden.Bacak.DizCok : NpcBeden.Bacak.Ayakta; beden.kol = donuk ? NpcBeden.Kol.KorurDur : NpcBeden.Kol.Saril; beden.kambur = donuk ? 0.3f : 0.8f; beden.titreme = titreme; }
+                    if (yuz)
+                    {
+                        if (Time.time - sesT < 1.8f) yuz.Karisim(Yuz.Ifade.Yalvar, 0.9f, Yuz.Ifade.Bagir, 0.6f, Yuz.Ifade.Aglama, 0.4f);
+                        else yuz.Karisim(Yuz.Ifade.Dehset, 0.7f, Yuz.Ifade.Yalvar, donuk ? 0.9f : 0.3f, Yuz.Ifade.Aglama, kis ? kis.aglamaEgilimi : 0.4f);
+                        yuz.basTakip = donuk ? 0.6f : 0.1f;
+                    }
+                    if (donuk && R(1f) < dt * 0.3f) Soyle(Rep("_yalvar", "rehine_yardim"));
+                }
                 break;
             case D.Sersem:
                 if (ajan && ajan.isOnNavMesh) ajan.isStopped = true;

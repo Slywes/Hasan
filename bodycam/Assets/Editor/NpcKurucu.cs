@@ -256,6 +256,12 @@ public static class NpcKurucu
         var koz = Kutu("Koz", sig, new Vector3(0.0085f, 0.004f, 0.0085f), Mat("M_NpcSigaraKoz", new Color(0.3f, 0.05f, 0.02f), 0.3f, new Color(6f, 1.2f, 0.2f) * 4f), PrimitiveType.Cylinder);
         koz.transform.localRotation = Quaternion.Euler(90, 0, 0); koz.transform.localPosition = new Vector3(0, 0, 0.042f);
         sig.gameObject.SetActive(false); k.sigara = sig;
+        // ince belli çay bardağı (avuçta)
+        var cay = new GameObject("Cay").transform; cay.SetParent(el, false);
+        cay.position = avuc + g.transform.forward * 0.02f; cay.rotation = Quaternion.LookRotation(g.transform.forward, Vector3.up);
+        var bardak = Kutu("Bardak", cay, new Vector3(0.048f, 0.045f, 0.048f), Mat("M_NpcCayBardak", new Color(0.55f, 0.22f, 0.06f), 0.92f), PrimitiveType.Cylinder);
+        bardak.transform.localPosition = new Vector3(0, 0.02f, 0);
+        cay.gameObject.SetActive(false); k.cay = cay;
     }
 
     static NpcKisilik Kisilik(GameObject g, string avatar, int tohum, bool supheli)
@@ -299,7 +305,7 @@ public static class NpcKurucu
         var k = Kisilik(g, avatarAdi, tohum, true);
         var asker = g.AddComponent<Asker>(); asker.takim = 1; asker.ad = "Şüpheli";
         var ek = new List<AnimationClip>(TakimKur.AskerKlipleri());
-        foreach (var rol in new[] { Sivil.Rol.ElKaldir, Sivil.Rol.DizCok, Sivil.Rol.Kelepceli })
+        foreach (var rol in new[] { Sivil.Rol.ElKaldir, Sivil.Rol.DizCok, Sivil.Rol.Kelepceli, Sivil.Rol.Bekle, Sivil.Rol.Konus, Sivil.Rol.Oturma, Sivil.Rol.Aktivite })
             foreach (var s in k.setler) if (s.rol == rol) foreach (var c in s.klipler) if (c && !ek.Contains(c)) ek.Add(c);
         asker.klipler = ek.ToArray();
         var (tf, nb) = TakimKur.Tufek("AKM", 0.88f); tf.SetParent(g.transform, true); asker.silah = tf; asker.namluBoyu = nb;
@@ -307,11 +313,28 @@ public static class NpcKurucu
         b.cesur = a == SupheliDavranis.Arketip.Delirmis || a == SupheliDavranis.Arketip.Saldirgan;
         b.alevMalzeme = AssetDatabase.LoadAssetAtPath<Material>("Assets/Bodycam/Malzemeler/M_NamluAlevi.mat");
         b.atisSesleri = new[] { "tufek_seri_0", "tufek_seri_1", "tufek_0" }.Select(n => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Bodycam/Ses/Gercek/{n}.wav")).Where(c => c).ToArray();
+        ElDonanimi(g, k);
         var u = g.AddComponent<Uyum>(); u.supheli = true;
         var y = g.AddComponent<Yuz>(); u.yuz = y;
         g.AddComponent<NpcBeden>();
         var d = g.AddComponent<SupheliDavranis>(); d.arketip = a;
         return Kaydet(g, $"Supheli_{avatarAdi}_{a}_{tohum}");
+    }
+
+    /// <summary>Çocuk şablonu: Rocketbox'ta çocuk yok — genç görünümlü yetişkin avatar %70 ölçekte, ince ses, yumuşak yüz, saklanan tip.
+    /// Annesi (Sivil.Tip.KorurAnne) tehditte ona koşar ve sarılır. Prefab varlığı döner.</summary>
+    public static GameObject CocukSablonu(string avatarAdi, int tohum)
+    {
+        var g = Govde(avatarAdi, $"Cocuk_{avatarAdi}"); if (!g) return null;
+        g.transform.localScale = Vector3.one * 0.7f;
+        var ag = g.GetComponent<NavMeshAgent>(); ag.speed = 2.8f; ag.avoidancePriority = 70;
+        var k = Kisilik(g, avatarAdi, tohum, false);
+        k.perde = 1.38f; k.ifadeYogunlugu = 1.2f; k.dinlenmeYuzu = 0.4f; k.cesaret = 0.1f; k.aglamaEgilimi = 0.9f; k.titreme = 0.8f; k.hiz = 1.1f;
+        var u = g.AddComponent<Uyum>(); u.supheli = false;
+        var y = g.AddComponent<Yuz>(); u.yuz = y;
+        g.AddComponent<NpcBeden>();
+        var s = g.AddComponent<Sivil>(); s.tip = Sivil.Tip.Saklanir; s.cocuk = true;
+        return Kaydet(g, $"Cocuk_{avatarAdi}_{tohum}");
     }
 
     /// <summary>Örnek prefab takımı: 8 sivil + 5 şüpheli (her biri farklı avatar/kişilik).</summary>

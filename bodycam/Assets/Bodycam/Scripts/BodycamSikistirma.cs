@@ -19,6 +19,7 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
     public ClampedFloatParameter kararma = new ClampedFloatParameter(0.32f, 0f, 1f);   // köşe kararması
     public ClampedFloatParameter gece = new ClampedFloatParameter(0f, 0f, 1f);         // gece görüş tüpü: 0 kalkık, 1 gözde (iniş animasyonu)
     public ClampedFloatParameter geceFosfor = new ClampedFloatParameter(0f, 0f, 2f);    // fosfor: 0 turkuaz (varsayılan), 1 yeşil, 2 beyaz
+    public ClampedFloatParameter geceBeyaz => geceFosfor;                              // eski ad (uyumluluk): fosfor seçimi
     public ClampedFloatParameter geceTup = new ClampedFloatParameter(1f, 0f, 2f);      // 1 çift tüp (binoküler), 0 tek tüp, 2 maskesiz
     public ClampedFloatParameter geceIsinma = new ClampedFloatParameter(0f, 0f, 1f);   // açılış parlaması
     public ClampedFloatParameter geceGriBeyaz = new ClampedFloatParameter(0f, 0f, 1f); // açılış gri-beyaz beyazlaması

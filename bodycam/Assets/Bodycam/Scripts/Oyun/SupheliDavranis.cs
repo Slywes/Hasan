@@ -7,6 +7,8 @@ using UnityEngine;
 // Kelepçe: diz çökmüş, eller arkada. Kliplere (NpcKisilik setleri) varsa Rocketbox korku/öfke beklemeleri altta oynar.
 // Sahte teslim: polis görmezse silahına davranır. İpucu: yüzünde küçümseme/şüphe kıpırtıları, gözleri bıraktığı silaha kayar.
 // Yüz: arketipe göre çatışmada bağırma/dehşet/öfke, alarmda şüphe; vurulunca acı; flaşta sersem; yerde yaralıyken acı + yalvarma.
+// Baskın öncesi (alarm yokken): kişiliğe göre oturup sohbet eder, çay içer, telefona bakar ya da ayakta konuşur; tüfek sırtta asılı.
+// Alarm/çatışma başlayınca etkinlik biter, tüfek ele geçer.
 // Moral: vurulunca, arkadaşı ölünce, flaşta, kapı kırılınca düşer; ateş ederken artar. Polise silah doğrultmak "tehdit" sayılır (ROE).
 [DefaultExecutionOrder(100)]
 public class SupheliDavranis : MonoBehaviour
@@ -18,12 +20,13 @@ public class SupheliDavranis : MonoBehaviour
     Transform bas;
     float teslimT, sesT, kelepceT, sersemT, sersemSure, sonCan, bakisT, ifadeT; Transform birakilanSilah; float perde; bool basladi;
     int ifadeSec; bool ilkReplik;
+    NpcKisilik.Etkinlik etkinlik; bool sakin = true; Transform ustGogus;
 
     void Awake()
     {
         a = GetComponent<Asker>(); b = GetComponent<Bot>(); u = GetComponent<Uyum>(); yuz = GetComponent<Yuz>(); an = GetComponent<Animator>(); kis = GetComponent<NpcKisilik>();
         beden = GetComponent<NpcBeden>(); if (!beden && an && an.isHuman) beden = gameObject.AddComponent<NpcBeden>();
-        if (an) bas = an.GetBoneTransform(HumanBodyBones.Head);
+        if (an) { bas = an.GetBoneTransform(HumanBodyBones.Head); ustGogus = an.GetBoneTransform(HumanBodyBones.UpperChest) ?? an.GetBoneTransform(HumanBodyBones.Chest); }
         perde = kis ? kis.perde : 0.88f + Random.value * 0.2f;
         if (u)
         {
@@ -55,10 +58,39 @@ public class SupheliDavranis : MonoBehaviour
             if (!kis) yuz.dinlenmeGulus = arketip == Arketip.Saldirgan ? -0.6f : arketip == Arketip.Delirmis ? 0.3f : -0.2f;
         }
         sonCan = a ? a.can : 100f; basladi = true;
+        // baskın öncesi etkinlik
+        etkinlik = kis ? kis.baslangic : NpcKisilik.Etkinlik.Rastgele;
+        if (etkinlik == NpcKisilik.Etkinlik.Rastgele)
+        {
+            float z = Random.value;
+            etkinlik = z < 0.3f ? NpcKisilik.Etkinlik.Konus : z < 0.5f ? NpcKisilik.Etkinlik.Telefon : z < 0.7f ? NpcKisilik.Etkinlik.Cay : z < 0.85f ? NpcKisilik.Etkinlik.Oturma : NpcKisilik.Etkinlik.Sigara;
+        }
+        if (etkinlik == NpcKisilik.Etkinlik.Oturma && !OturakVar()) etkinlik = NpcKisilik.Etkinlik.Konus;
+        Donanim();
     }
+
+    bool OturakVar()
+    {
+        var p = transform.position + Vector3.up * 0.9f - transform.forward * 0.1f;
+        if (Physics.Raycast(p, Vector3.down, out var h, 0.8f, ~0, QueryTriggerInteraction.Ignore) && !h.collider.transform.IsChildOf(transform))
+        { float y = h.point.y - transform.position.y; return y > 0.28f && y < 0.65f; }
+        return false;
+    }
+
+    // el donanımları yalnız sakin etkinlikte görünür
+    void Donanim()
+    {
+        if (!kis) return;
+        if (kis.telefon) kis.telefon.gameObject.SetActive(sakin && etkinlik == NpcKisilik.Etkinlik.Telefon);
+        if (kis.sigara) kis.sigara.gameObject.SetActive(sakin && etkinlik == NpcKisilik.Etkinlik.Sigara);
+        if (kis.cay) kis.cay.gameObject.SetActive(sakin && etkinlik == NpcKisilik.Etkinlik.Cay);
+    }
+
+    void SakinlikBitti() { if (!sakin) return; sakin = false; Donanim(); if (beden) beden.Irkil(0.8f); if (yuz) yuz.Tepki(Yuz.Ifade.Irkilme, 0.8f, 0.4f); }
 
     void Teslim()
     {
+        SakinlikBitti();
         teslimT = 0;
         if (b) b.enabled = false;
         var ag = GetComponent<UnityEngine.AI.NavMeshAgent>(); if (ag && ag.isOnNavMesh) ag.isStopped = true;
@@ -94,6 +126,16 @@ public class SupheliDavranis : MonoBehaviour
         if (yuz) yuz.SesBagla(null, 1.4f);
     }
 
+    // sakin etkinlikte tüfek sırtta asılı (Asker ele yerleştirdikten sonra üstüne yazar)
+    void LateUpdate()
+    {
+        if (!sakin || !a || !a.silah || !ustGogus || a.Olu) return;
+        var s = a.silah; var f = transform.forward; var r = transform.right;
+        var namlu = (Vector3.down * 0.75f + r * 0.55f).normalized;
+        s.rotation = Quaternion.LookRotation(namlu, -f);
+        s.position = ustGogus.position - f * 0.2f - namlu * 0.25f;
+    }
+
     // klip: kişiliğin setinden (Asker.klipler'de varsa), yoksa eski tüfek klibi
     void Klip(Sivil.Rol rol, string yedek, float gecis)
     {
@@ -125,6 +167,23 @@ public class SupheliDavranis : MonoBehaviour
         if (b && b.enabled && b.Catisiyor && Time.time - b.SonAtes < 1.5f) u.SonTehdit = Time.time;
         if (b && b.enabled && b.Catisiyor) u.MoralArt(dt * 0.01f);
 
+        // baskın öncesi etkinlik: alarm/çatışma/bağırma/vurulma gelene kadar
+        if (sakin && (u.hal != Uyum.Hal.Serbest || (b && (b.Alarmda || b.Catisiyor)) || u.stres > 0.25f || sersem || !a.silah)) SakinlikBitti();
+        if (sakin)
+        {
+            var rol = etkinlik switch { NpcKisilik.Etkinlik.Oturma => Sivil.Rol.Oturma, NpcKisilik.Etkinlik.Konus => Sivil.Rol.Konus, NpcKisilik.Etkinlik.Telefon or NpcKisilik.Etkinlik.Cay or NpcKisilik.Etkinlik.Sigara => Sivil.Rol.Aktivite, _ => Sivil.Rol.Bekle };
+            Klip(rol, "A_Rifle_Idle", 0.5f);
+            if (beden) { beden.kol = etkinlik == NpcKisilik.Etkinlik.Telefon ? NpcBeden.Kol.Telefon : etkinlik == NpcKisilik.Etkinlik.Cay ? NpcBeden.Kol.Cay : etkinlik == NpcKisilik.Etkinlik.Sigara ? NpcBeden.Kol.Sigara : NpcBeden.Kol.Yok; beden.bacak = NpcBeden.Bacak.Ayakta; beden.nefesOlcek = 1f; }
+            if (yuz)
+            {
+                bool konus = etkinlik == NpcKisilik.Etkinlik.Konus || etkinlik == NpcKisilik.Etkinlik.Oturma || etkinlik == NpcKisilik.Etkinlik.Cay;
+                yuz.konusma = konus && Mathf.PerlinNoise(Time.time * 0.45f, transform.position.x) > 0.5f ? 0.8f : 0f;
+                ifadeT -= dt; if (ifadeT <= 0) { ifadeT = 2.5f + Random.value * 4f; ifadeSec = Random.Range(0, 5); }
+                var e = ifadeSec == 0 ? Yuz.Ifade.Gulumseme : ifadeSec == 1 ? Yuz.Ifade.Kucumseme : ifadeSec == 2 && arketip == Arketip.Saldirgan ? Yuz.Ifade.Ofke : Yuz.Ifade.Notr;
+                yuz.Goster(e, e == Yuz.Ifade.Notr ? 0f : 0.45f); yuz.basTakip = etkinlik == NpcKisilik.Etkinlik.Telefon ? 0f : 0.15f; yuz.Stres = 0f;
+            }
+            return;
+        }
         if (u.hal == Uyum.Hal.Serbest)
         {
             if (!ilkReplik && b && (b.Catisiyor || b.Alarmda)) { ilkReplik = true; Soyle(Rep("", arketip == Arketip.Korkak ? "supheli_yaklasma" : "supheli_defol"), true); }

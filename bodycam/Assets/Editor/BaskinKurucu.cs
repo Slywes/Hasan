@@ -124,9 +124,22 @@ public static class BaskinKurucu
         if (carpis)
             foreach (var mf in g.GetComponentsInChildren<MeshFilter>(true))
                 if (mf.sharedMesh && !mf.GetComponent<Collider>()) mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
-        foreach (var r in g.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+        foreach (var r in g.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.On; r.sharedMaterials = r.sharedMaterials.Select(Opak).ToArray(); }
         foreach (var t in g.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
         return g;
+    }
+
+    // glTF saydam malzemeleri (perde, sıvı, cam) yazılımsal render'da çizgili/renkli bozuluyor ve gece pahalı: opak kopya
+    static readonly Dictionary<Material, Material> opakKopya = new Dictionary<Material, Material>();
+    static Material Opak(Material m)
+    {
+        if (!m || !m.HasProperty("_SurfaceType") || m.GetFloat("_SurfaceType") < 0.5f) return m;
+        if (opakKopya.TryGetValue(m, out var k)) return k;
+        Directory.CreateDirectory("Assets/Fab/Prefab/Opak");
+        string yol = $"Assets/Fab/Prefab/Opak/{m.name.Replace("/", "_")}_{m.GetInstanceID() & 0xffff}.mat";
+        k = AssetDatabase.LoadAssetAtPath<Material>(yol);
+        if (!k) { k = new Material(m); k.SetFloat("_SurfaceType", 0); if (k.HasProperty("_AlphaCutoffEnable")) k.SetFloat("_AlphaCutoffEnable", 0); var c = k.HasProperty("_BaseColor") ? k.GetColor("_BaseColor") : Color.white; if (k.HasProperty("_BaseColor")) k.SetColor("_BaseColor", new Color(c.r, c.g, c.b, 1)); HDMaterial.ValidateMaterial(k); AssetDatabase.CreateAsset(k, yol); }
+        opakKopya[m] = k; return k;
     }
 
     /// <summary>Üçgen prizma (çatı alınlığı): yz düzleminde üçgen, x0..x1 boyunca.</summary>
@@ -457,7 +470,7 @@ public static class BaskinKurucu
         Cakar(Koy("arac/polis_arabasi/polis_arabasi.glb", new Vector3(-13.5f, -0.05f, -12.8f), 75, 5.0f, eb: araclar), 1.65f);
         var bearcat = Koy("arac/bearcat_g3/bearcat_g3.glb", new Vector3(7.5f, -0.05f, -12.0f), -90, 6.4f, eb: araclar);
         Koy("arac/swat_minibus/swat_minibus.glb", new Vector3(17.0f, -0.05f, -12.4f), -90, 6.4f, eb: araclar);
-        if (bearcat) { var p = Isik("BearCat_Projektor", LightType.Spot, new Vector3(5.0f, 2.9f, -11.0f), Vector3.zero, 9000, 5600, 30, true); p.transform.LookAt(OnKapi); p.spotAngle = 34; p.innerSpotAngle = 14; }
+        if (bearcat) { var p = Isik("BearCat_Projektor", LightType.Spot, new Vector3(5.0f, 2.9f, -11.0f), Vector3.zero, 2400, 5600, 30, true); p.transform.LookAt(OnKapi); p.spotAngle = 34; p.innerSpotAngle = 14; }
         // komşu evler (sokağı çerçeveler): loş ya da karanlık pencereler
         void Komsu(string ad, float x0, float z0, float x1, float z1, float h, int tohum)
         {
@@ -734,7 +747,10 @@ public static class BaskinKurucu
     static Vector3 B(float x, float y, float h = 0f, float tavan = 2.9f)
     {
         var v = BU(x, y);
-        if (Physics.Raycast(new Vector3(v.x, tavan, v.z), Vector3.down, out var hit, 6f, ~0, QueryTriggerInteraction.Ignore)) v.y = hit.point.y + h; else v.y = 0.64f + h;
+        // gerçek zemin: aşağı ışının değdiği en alçak yüzey (masa/kanepe üstü değil)
+        var vur = Physics.RaycastAll(new Vector3(v.x, tavan, v.z), Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore);
+        float en = float.MaxValue; foreach (var hv in vur) if (hv.point.y > -0.6f && hv.point.y < en) en = hv.point.y;
+        v.y = (en < float.MaxValue ? en : 0.64f) + h;
         return v;
     }
     static float BYon(float derece) { var d = BU(Mathf.Sin(derece * Mathf.Deg2Rad), Mathf.Cos(derece * Mathf.Deg2Rad)) - BU(0, 0); return Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; }   // Blender planında "kuzeye göre derece" → Unity Y açısı
@@ -864,7 +880,7 @@ public static class BaskinKurucu
         var abajur = Isik("Yatak_Abajur", LightType.Point, P(6.3f, 13.4f, 1.15f), Vector3.zero, 90, 2400, 4.5f);
         var gece = Isik("Cocuk_GeceLambasi", LightType.Point, P(-5.9f, 10.1f, 0.35f), Vector3.zero, 25, 6500, 3, false, new Color(0.55f, 0.75f, 1f));
         var monL = Isik("Monitor_Isigi", LightType.Point, mon + Vector3.up * 0.2f + (P(1.5f, 9.4f) - mon).normalized * 0.3f, Vector3.zero, 40, 7500, 3, false, new Color(0.7f, 0.85f, 1f));
-        var veranda = Isik("Veranda_Lamba", LightType.Point, B(-4.4f, 6.4f, 2.3f, 3.0f), Vector3.zero, 650, 2900, 8, true);
+        var veranda = Isik("Veranda_Lamba", LightType.Point, B(-4.4f, 6.4f, 2.3f, 3.0f), Vector3.zero, 260, 2900, 6, true);
         var arka = Isik("Arka_Veranda_Lamba", LightType.Point, B(-1.6f, 16.4f, 2.3f, 3.0f), Vector3.zero, 450, 2900, 7, true);
         var garajArka = BU(6.5f, 10.7f);
         var pano = K("SigortaPanosu", 0, 0, 0, 1, 1, 1, metal);
