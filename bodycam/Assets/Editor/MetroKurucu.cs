@@ -767,6 +767,7 @@ public static class MetroKurucu
     /// <summary>Önceden hesaplanmış dolaylı ışık (Adaptive Probe Volumes): lambaların ve güneşin duvardan/zeminden sekmesi.
     /// Işıklar "Mixed" (doğrudan ışık gerçek zamanlı + gölge, sekme pişmiş). Ağlar ışık haritası değil prob kullanır (UV gerekmez).
     /// Sahne kaydedilmiş olmalı. Dönüş: başarılı mı.</summary>
+    public static readonly HashSet<string> ApvAtla = new HashSet<string>();
     public static bool ApvPisir()
     {
         var sahne = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
@@ -780,6 +781,7 @@ public static class MetroKurucu
         {
             if (l.name.StartsWith("Sekme")) { Object.DestroyImmediate(l.gameObject); continue; }   // sahte sekme dolguları artık gereksiz
             if (l.name == "Fener" || l.name.Contains("Namlu") || l.name == "EfektIsik") continue;
+            if (ApvAtla.Contains(l.name)) { l.lightmapBakeType = LightmapBakeType.Realtime; continue; }   // söndürülebilen iç lambalar (baskın sigortası): sekmesi pişmesin
             l.lightmapBakeType = LightmapBakeType.Mixed;
         }
         foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))

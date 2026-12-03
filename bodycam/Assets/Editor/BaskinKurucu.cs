@@ -95,7 +95,7 @@ public static class BaskinKurucu
         var l = A.Isik(ad, tip, p, euler, lumen, kelvin, menzil, golge);
         l.transform.SetParent(isik, true);
         if (renk.HasValue) { l.useColorTemperature = false; l.color = renk.Value; }
-        if (golge) { var hd = l.GetComponent<HDAdditionalLightData>(); hd.shadowResolution.useOverride = true; hd.shadowResolution.@override = 512; }
+        if (golge) { var hd = l.GetComponent<HDAdditionalLightData>(); hd.shadowResolution.useOverride = true; hd.shadowResolution.@override = 1024; hd.shadowUpdateMode = ShadowUpdateMode.EveryFrame; }
         return l;
     }
 
@@ -140,6 +140,78 @@ public static class BaskinKurucu
         k = AssetDatabase.LoadAssetAtPath<Material>(yol);
         if (!k) { k = new Material(m); k.SetFloat("_SurfaceType", 0); if (k.HasProperty("_AlphaCutoffEnable")) k.SetFloat("_AlphaCutoffEnable", 0); var c = k.HasProperty("_BaseColor") ? k.GetColor("_BaseColor") : Color.white; if (k.HasProperty("_BaseColor")) k.SetColor("_BaseColor", new Color(c.r, c.g, c.b, 1)); HDMaterial.ValidateMaterial(k); AssetDatabase.CreateAsset(k, yol); }
         opakKopya[m] = k; return k;
+    }
+
+    // ---------------- derinlik: dünya koordinatlı UV + parallax (yükseklik haritası) ----------------
+    /// <summary>Kutu ağının UV'lerini dünya koordinatından üretir (her yüz kendi düzleminde, metrede 'olcek' tekrar): doku ölçeği parça boyutundan bağımsız.</summary>
+    static void DunyaUV(GameObject g, float olcek)
+    {
+        var mf = g.GetComponent<MeshFilter>(); if (!mf || !mf.sharedMesh) return;
+        var m = Object.Instantiate(mf.sharedMesh); m.name = g.name + "_duv";
+        var v = m.vertices; var n = m.normals; var uv = new Vector2[v.Length];
+        for (int i = 0; i < v.Length; i++)
+        {
+            var w = g.transform.TransformPoint(v[i]); var nw = g.transform.TransformDirection(n[i]);
+            uv[i] = (Mathf.Abs(nw.y) > 0.5f ? new Vector2(w.x, w.z) : Mathf.Abs(nw.x) > 0.5f ? new Vector2(w.z, w.y) : new Vector2(w.x, w.y)) * olcek;
+        }
+        m.uv = uv; m.RecalculateTangents();
+        Directory.CreateDirectory(KOK + "/Modeller/Uretilen");
+        string yol = $"{KOK}/Modeller/Uretilen/{m.name}.asset"; AssetDatabase.DeleteAsset(yol); AssetDatabase.CreateAsset(m, yol);
+        mf.sharedMesh = m;
+    }
+    /// <summary>Parallax (piksel yer değiştirme) malzemesi: UV eşlemeli, yükseklik haritalı; genlik cm.</summary>
+    static Material Derin(string ad, string doku, Color ton, float genlikCm, float puruzsuz = -1f)
+    {
+        string yol = $"{KOK}/Malzemeler/Derin_{ad}.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
+        if (!m) { m = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(m, yol); }
+        string d = $"{KOK}/Dokular/{doku}/{doku}";
+        Texture2D T(string ek, bool normal = false, bool dogrusal = false)
+        {
+            var imp = AssetImporter.GetAtPath(d + ek) as TextureImporter; if (imp == null) return null;
+            bool c = false;
+            if (normal && imp.textureType != TextureImporterType.NormalMap) { imp.textureType = TextureImporterType.NormalMap; c = true; }
+            if (dogrusal && imp.sRGBTexture) { imp.sRGBTexture = false; c = true; }
+            if (c) imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(d + ek);
+        }
+        m.SetTexture("_BaseColorMap", T("_renk.jpg")); m.SetColor("_BaseColor", ton);
+        var nor = T("_normal.jpg", true); if (nor) { m.SetTexture("_NormalMap", nor); m.SetFloat("_NormalScale", 1.2f); }
+        var mask = T("_maske.png", false, true);
+        if (mask) { m.SetTexture("_MaskMap", mask); m.SetFloat("_MetallicRemapMin", 0); m.SetFloat("_MetallicRemapMax", 1); m.SetFloat("_AORemapMin", 0); m.SetFloat("_AORemapMax", 1);
+                    m.SetFloat("_SmoothnessRemapMin", puruzsuz >= 0 ? puruzsuz * 0.7f : 0f); m.SetFloat("_SmoothnessRemapMax", puruzsuz >= 0 ? Mathf.Min(1f, puruzsuz + 0.15f) : 1f); }
+        var yuk = T("_yukseklik.png", false, true);
+        m.SetFloat("_UVBase", 0f);
+        if (yuk)
+        {
+            m.SetTexture("_HeightMap", yuk);
+            m.SetFloat("_DisplacementMode", 2f);                   // piksel yer değiştirme (parallax occlusion)
+            m.SetFloat("_HeightMapParametrization", 1f);           // genlik
+            m.SetFloat("_HeightPoMAmplitude", genlikCm); m.SetFloat("_HeightCenter", 0.5f);
+            m.SetFloat("_PPDMinSamples", 6); m.SetFloat("_PPDMaxSamples", 20); m.SetFloat("_PPDLodThreshold", 6);
+            m.SetFloat("_DisplacementLockObjectScale", 0f);
+        }
+        HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m);
+        return m;
+    }
+    /// <summary>Dış zemin parçalarına derinlikli malzeme (dünya UV) uygular.</summary>
+    static void ZeminDerinlik()
+    {
+        var asfalt = Derin("IslakAsfalt", "asphalt_02", new Color(0.5f, 0.52f, 0.56f), 1.2f, 0.72f);
+        var kaldirim = Derin("Kaldirim", "concrete_floor_worn_001", new Color(0.6f, 0.61f, 0.62f), 0.8f, 0.6f);
+        var toprak = Derin("Toprak", "brown_mud_leaves_01", Color.white, 3.0f);
+        var tugla = Derin("Tugla", "red_brick_03", Color.white, 1.5f);
+        foreach (var t in A.kok.GetComponentsInChildren<Transform>(true).ToArray())
+        {
+            if (!t) continue; string n = t.name; var r = t.GetComponent<Renderer>(); if (!r) continue;
+            Material m = null; float o = 0.25f;
+            if (n == "Sokak" || n.StartsWith("ArkaSokak")) { m = asfalt; o = 0.22f; }
+            else if (n.StartsWith("Kaldirim") || n == "GarajYolu" || n == "BahceYolu") { m = kaldirim; o = 0.35f; }
+            else if (n == "Zemin_Alt" || n == "OnBahce" || n.StartsWith("ArkaBahce") || n == "YanYol_B") { m = toprak; o = 0.3f; }
+            else if (n.StartsWith("Komsu_") && !n.Contains("Pencere") && !n.Contains("Cati") && r.sharedMaterial && r.sharedMaterial.name.Contains("brick")) { m = tugla; o = 0.45f; }
+            if (!m) continue;
+            DunyaUV(t.gameObject, o); r.sharedMaterial = m;
+        }
     }
 
     /// <summary>Üçgen prizma (çatı alınlığı): yz düzleminde üçgen, x0..x1 boyunca.</summary>
@@ -562,6 +634,7 @@ public static class BaskinKurucu
         N(EkipN, -1.2f, 0, -11.8f, 0); N(EkipN, 1.2f, 0, -11.8f, 0); N(EkipN, 0, 0, -13.0f, 0);
 
         }
+        ZeminDerinlik();   // dış zemin: dünya UV + parallax derinlik
         Directory.CreateDirectory(KOK + "/Scenes");
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), SAHNE);
         Debug.Log($"BASKIN harita kuruldu kapı={kapilar.Count}");
@@ -926,6 +999,7 @@ public static class BaskinKurucu
         proj.transform.rotation = Quaternion.LookRotation(new Vector3(0, -0.6f, 1f)); proj.spotAngle = 95; proj.innerSpotAngle = 50;
         Koy("polyhaven/security_light/security_light_2k.gltf", proj.transform.position, 0, 0.4f, carpis: false);
         sp.isiklar = sp.isiklar.Concat(new[] { proj }).ToArray();
+        foreach (var l in sp.isiklar) if (l) MetroKurucu.ApvAtla.Add(l.name);   // pişirmede gerçek zamanlı kalsın (sigorta kesince sekme de söner)
 
         // ---- görev noktaları ----
         void S(List<(Vector3, float)> l, float x, float y, float yonB, float h = 0) => l.Add((B(x, y, h), BYon(yonB)));
@@ -1021,6 +1095,7 @@ public static class BaskinKurucu
 
     // ---------------- görsel denetim: haritayı kurup bakış noktalarından kare yakalar (Logs/baskin_harita) ----------------
     public static void KurVeGoruntule() { OyunKur.KurBaskin(); Goruntule(); }
+    public static void KurPisirGoruntule() { OyunKur.KurVePisirBaskin(); Goruntule(); }   // dolaylı ışık (APV) pişmiş hâliyle
     public static void Goruntule()
     {
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().path != SAHNE) EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single);
