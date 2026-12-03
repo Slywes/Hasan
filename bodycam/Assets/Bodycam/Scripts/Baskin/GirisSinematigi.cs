@@ -17,7 +17,7 @@ public class GirisSinematigi : MonoBehaviour
     public bool Oynuyor { get; private set; }
     public Camera Kamera => kam;
 
-    Camera kam, oyuncuKam; float t; Action bitince; GUIStyle bs, als; AudioSource ses;
+    Camera kam, oyuncuKam; float t; bool vurguCaldi; Action bitince; GUIStyle bs, als; AudioSource ses;
     public AudioClip heliSes, motorSes;
 
     public void Oynat(Action son)
@@ -31,6 +31,8 @@ public class GirisSinematigi : MonoBehaviour
         if (heli) heli.gameObject.SetActive(true);
         if (heliIsik) heliIsik.enabled = true;
         if (arac) arac.position = aracBas;
+        var hg = Resources.Load<AudioClip>("Ortam2/heli_gecis"); if (hg) heliSes = hg;   // gerçek helikopter kaydı (CC0)
+        vurguCaldi = false;
         ses = gameObject.AddComponent<AudioSource>(); ses.spatialBlend = 0; ses.loop = true; ses.volume = 0.55f;
         if (heliSes) { ses.clip = heliSes; ses.Play(); }
         if (motorSes) { var m = gameObject.AddComponent<AudioSource>(); m.clip = motorSes; m.spatialBlend = 0; m.volume = 0.35f; m.PlayDelayed(aracZaman.x); }
@@ -42,10 +44,11 @@ public class GirisSinematigi : MonoBehaviour
     void Update()
     {
         if (!Oynuyor) return;
-        t += Time.unscaledDeltaTime;
+        t += Mathf.Min(Time.unscaledDeltaTime, 0.34f);   // yükleme takılmasında (ilk kareler) sinematik atlanmasın
         var k = Keyboard.current;
         if (t > 0.5f && k != null && (k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame)) t = sure;
         if (t >= sure) { Bitir(); return; }
+        if (!vurguCaldi && t > sure - 4.6f) { vurguCaldi = true; Ambiyans.Vurgu("sinematik_vurgu", 0.7f); }
         Uygula();
     }
 

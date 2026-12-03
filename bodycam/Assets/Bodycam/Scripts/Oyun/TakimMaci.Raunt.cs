@@ -182,7 +182,7 @@ public partial class TakimMaci
     {
         bitti = true; bitisT = 9f; Bot.Aktif = false; Kilitle(true);
         int kazanan = skor0 > skor1 ? 0 : 1;
-        Duyur($"MAÇI {AD[kazanan]} KAZANDI\n{skor0} – {skor1}", 9f);
+        Duyur($"MAÇI {AD[kazanan]} KAZANDI\n{skor0} – {skor1}\n" + MacXp(kazanan == oyuncuTakim), 9f);
     }
 
     void RauntOldu(Asker a, int vuran)

@@ -759,6 +759,7 @@ public static class BaskinKurucu
             poz.mode.Override(ExposureMode.Automatic); poz.limitMin.Override(-1.2f); poz.limitMax.Override(9f); poz.compensation.Override(-0.4f);
             EditorUtility.SetDirty(hacim.sharedProfile); AssetDatabase.SaveAssets();
         }
+        HavaKur(hacim);
         Debug.Log($"BASKIN görev kuruldu şüpheli şablon={supheliler.Count} sivil şablon={siviller.Count} delil={deliller.Count} nokta ş={SupheliN.Count} s={SivilN.Count} d={DelilN.Count}");
         return gorev;
     }
@@ -818,6 +819,26 @@ public static class BaskinKurucu
 
     // =====================================================================
     // Gerçek ev modeli (Sketchfab "amerikan_ev", tek katlı çiftlik evi, bitişik garaj). Model koordinatları (Blender x,y; iç zemin z≈0,64)
+    // M4: yağmur + gündüz seçeneği (HavaDurumu; seçim brifingde)
+    static void HavaKur(Volume hacim)
+    {
+        const string DY = "Assets/Bodycam/Resources/Yagmur/damla.png", MY = "Assets/Bodycam/Resources/Yagmur/M_Damla.mat";
+        AssetDatabase.ImportAsset(DY);
+        if (AssetImporter.GetAtPath(DY) is TextureImporter ti && (!ti.alphaIsTransparency || ti.wrapMode != TextureWrapMode.Clamp)) { ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp; ti.mipmapEnabled = true; ti.SaveAndReimport(); }
+        var m = AssetDatabase.LoadAssetAtPath<Material>(MY);
+        if (!m) { m = new Material(Shader.Find("HDRP/Unlit")); AssetDatabase.CreateAsset(m, MY); }
+        m.SetFloat("_SurfaceType", 1); m.SetFloat("_BlendMode", 1);   // saydam, toplamalı
+        m.SetColor("_UnlitColor", new Color(0.42f, 0.45f, 0.5f, 0.55f)); m.SetTexture("_UnlitColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>(DY));
+        m.SetFloat("_ZWrite", 0); m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m);
+        string gy = KOK + "/Hazir/HDRI/factory_yard_2k.exr";
+        if (AssetImporter.GetAtPath(gy) is TextureImporter gi && gi.textureShape != TextureImporterShape.TextureCube) { gi.textureShape = TextureImporterShape.TextureCube; gi.generateCubemap = TextureImporterGenerateCubemap.AutoCubemap; gi.SaveAndReimport(); }
+        var h = new GameObject("HavaDurumu").AddComponent<HavaDurumu>();
+        h.damlaMalzeme = m; h.gunduzGok = AssetDatabase.LoadAssetAtPath<Cubemap>(gy); h.hacim = hacim;
+        h.ay = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(l => l.name == "Ay");
+        Debug.Log($"BASKIN hava kuruldu malzeme={m.shader.name} gunduzGok={(h.gunduzGok ? "var" : "YOK")} ay={(h.ay ? "var" : "YOK")}");
+    }
+
     // modeldeki kapı/pencerelerin Unity'deki gerçek yerinden hesaplanan dönüşümle Unity'ye çevrilir (eksen/ayna varsayımı yok).
     // Odalar (Blender): salon x[-5.1,-0.1] y[7.1,10.5] · oturma/yemek x[-5.1,-0.3] y[10.7,15.6] · mutfak x[-0.2,2.8] y[10.8,15.7] · giriş odası x[0.1,2.8] y[8.5,10.6]
     // sol kanat: çocuk odası x[-9,-5.3] y[7.1,10.5] · banyo x[-9,-6.6] y[10.6,14.1] · laboratuvar (yatak odası) x[-9,-5.3] y[14.1,18] · koridor x[-6.6,-5.3] y[10.6,14.1]

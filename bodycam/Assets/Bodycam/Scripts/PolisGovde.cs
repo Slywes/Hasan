@@ -15,6 +15,7 @@ public class PolisGovde : MonoBehaviour
     public Vector3 kayma = new Vector3(-0.02f, 0f, -0.14f);      // kamera göğsün önünde; beden biraz geride
     public Transform golge;                                       // aynı modelin yalnız-gölge kopyası
     PlayableGraph graf; AnimationMixerPlayable mix; AnimationClipPlayable[] c = new AnimationClipPlayable[5]; bool kurulu;
+    public bool gogusGizle;
     Transform kalca, omurga, gogus, bas, kolS, kolG; Transform[] kemik, golgeKemik;
     Renderer[] gorunum, golgeR;
     float wYuru, wKos, wComel, yonAci, yatma; bool gorunur = true;
@@ -95,6 +96,8 @@ public class PolisGovde : MonoBehaviour
         if (bas) bas.localScale = Vector3.one * 0.001f;
         if (kolS) kolS.localScale = Vector3.one * 0.001f;
         if (kolG) kolG.localScale = Vector3.one * 0.001f;
+        // göğüs kamerası yeleğin içinde kalır: zırhlı modellerde göğüs (yelek cepleri, şarjörler) de gizlenir, aşağı bakınca bel ve bacaklar görünür
+        if (gogusGizle && gogus) gogus.localScale = Vector3.one * 0.001f;
     }
 
     void OnDestroy() { if (kurulu) graf.Destroy(); }

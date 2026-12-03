@@ -148,7 +148,7 @@ public static class TaktikKur
             }
             var govde = Yap($"OyuncuGovde_{takim}", false); var golgeK = Yap($"OyuncuGovdeGolge_{takim}", true);
             var gan = golgeK.GetComponent<Animator>(); if (gan) gan.enabled = false;   // gölge kopyası pozu gövdeden alır
-            var p = govde.AddComponent<PolisGovde>(); p.kontrol = kontrol; p.takim = takim; p.golge = golgeK.transform;
+            var p = govde.AddComponent<PolisGovde>(); p.kontrol = kontrol; p.takim = takim; p.golge = golgeK.transform; p.gogusGizle = swatOperator && takim == 0;
             p.bekleme = TakimKur.Klip("A_Rifle_Idle"); p.yuru = TakimKur.Klip("A_Walk_With_Rifle"); p.kos = TakimKur.Klip("A_Rifle_Run_1");
             p.comelBekle = TakimKur.Klip("B_crouch_firing"); p.comelYuru = AnimasyonKur.Klip("Crouch_Fwd_Loop");
         }

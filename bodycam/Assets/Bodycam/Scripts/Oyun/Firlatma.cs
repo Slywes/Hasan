@@ -31,9 +31,9 @@ public class Firlatma : MonoBehaviour
         korT -= Time.deltaTime;
         if (OyunMenu.Acik || (oh && oh.Olu) || BodycamKontrol.Duraklatildi) { if (hazir && oh && oh.Olu) Birak(true); return; }
         var k = Keyboard.current; var m = Mouse.current; if (k == null) return;
-        if (k.hKey.wasPressedThisFrame) for (int i = 1; i <= 3; i++) { int s = (secili + i) % 3; if (adet[s] > 0) { secili = s; break; } }
+        if (Tuslar.Basildi("bombatur")) for (int i = 1; i <= 3; i++) { int s = (secili + i) % 3; if (adet[s] > 0) { secili = s; break; } }
         if (adet[secili] <= 0) for (int s = 0; s < 3; s++) if (adet[s] > 0) { secili = s; break; }
-        if (!hazir && k.gKey.wasPressedThisFrame && adet[secili] > 0 && !HazirSilah.AtesYasak)
+        if (!hazir && Tuslar.Basildi("bomba") && adet[secili] > 0 && !HazirSilah.AtesYasak)
         {
             hazir = true; hazirTur = (Tur)secili; pimT = 0;
             if (OyunSes.Ornek) OyunSes.Ornek.Cal(OyunSes.Ornek.pimCek, 0.7f);
@@ -42,7 +42,7 @@ public class Firlatma : MonoBehaviour
         {
             pimT += Time.deltaTime;
             if (hazirTur == Tur.ElBombasi && pimT >= 3.0f) { Birak(true); return; }   // elde patladı (fazla pişirdin)
-            if (!k.gKey.isPressed && pimT > 0.25f) Firlat(m != null && m.rightButton.isPressed);
+            if (!Tuslar.Basili("bomba") && pimT > 0.25f) Firlat(Tuslar.Nisan);
         }
     }
 

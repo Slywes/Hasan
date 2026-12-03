@@ -70,7 +70,7 @@ public class Kapi : MonoBehaviour, IEtkilesim
         // oyuncu: basılı tutma = yavaş aralama
         if (tutuyor)
         {
-            var k = Keyboard.current; bool bas = k != null && k.fKey.isPressed;
+            bool bas = Tuslar.Basili("etkiles");
             float sure = Time.time - basmaT;
             if (bas && sure > 0.22f)
             {

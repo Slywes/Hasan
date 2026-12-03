@@ -83,8 +83,8 @@ public class Tasima : MonoBehaviour
         if (!Tutulan || OyunMenu.Acik) return;
         var k = Keyboard.current; var m = Mouse.current;
         if (fKare == Time.frameCount) return;   // aynı basışta alıp bırakma
-        if (k != null && k.fKey.wasPressedThisFrame) { Birak(false); return; }
-        if (m != null && m.leftButton.wasPressedThisFrame) { Birak(true); return; }
+        if (Tuslar.Basildi("etkiles")) { Birak(false); return; }
+        if (Tuslar.AtesBasildi) { Birak(true); return; }
         // çok uzağa takıldıysa (kapıya, masaya sıkıştı) bırak
         var kam = Camera.main; if (kam && Vector3.Distance(Tutulan.Merkez, TutmaNoktasi(kam)) > 1.6f) Birak(false);
     }

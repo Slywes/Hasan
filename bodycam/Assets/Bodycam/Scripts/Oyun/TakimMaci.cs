@@ -183,8 +183,16 @@ public partial class TakimMaci : MonoBehaviour
     {
         if (bitti) return; bitti = true; bitisT = 8f; Bot.Aktif = false;
         int kazanan = skor0 == skor1 ? -1 : (skor0 > skor1 ? 0 : 1);
-        Duyur((kazanan < 0 ? "BERABERE" : "MAÇI " + AD[kazanan] + " KAZANDI") + $"\n{skor0} – {skor1}", 8f);
+        Duyur((kazanan < 0 ? "BERABERE" : "MAÇI " + AD[kazanan] + " KAZANDI") + $"\n{skor0} – {skor1}\n" + MacXp(kazanan == oyuncuTakim), 8f);
         if (OyunSes.Ornek) OyunSes.Ornek.Cal(kazanan == oyuncuTakim ? OyunSes.Ornek.telsizAtes : OyunSes.Ornek.telsiz, 0.8f);
+    }
+
+    /// <summary>Maç sonu deneyim (profil): öldürme ×12 + kazanma 150 / kaybetme 40.</summary>
+    public string MacXp(bool kazandi)
+    {
+        int ol = 0; foreach (var k in Istatistik.Takim(oyuncuTakim)) if (k.oyuncu) ol = k.oldurme;
+        var x = Profil.MacBitti(ol, kazandi);
+        return $"<size={Mathf.RoundToInt(Screen.height / 45f)}>+{x.xp} XP  ·  " + (x.rutbeAtladi ? $"TERFİ: {x.yeniRutbe.ToUpperInvariant()}" : Profil.Rutbe) + "</size>";
     }
 
     void Update()
@@ -238,7 +246,7 @@ public partial class TakimMaci : MonoBehaviour
         OldurmeAkisi(w, h);
         if (alimAcik) SatinAlmaPaneli(w, h);
         var kb = Keyboard.current;
-        if (bitti || (kb != null && kb.tabKey.isPressed && !OyunMenu.Acik)) SkorTablosu(w, h);
+        if (bitti || (Tuslar.Basili("skor") && !OyunMenu.Acik)) SkorTablosu(w, h);
     }
 
     static readonly Color[] TR = { new Color(0.45f, 0.72f, 1f), new Color(1f, 0.55f, 0.42f) };

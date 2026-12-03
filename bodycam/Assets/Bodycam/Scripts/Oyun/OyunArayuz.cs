@@ -25,7 +25,7 @@ public class OyunArayuz : MonoBehaviour
         var k = Keyboard.current;
         if (k != null)
         {
-            if (k.lKey.wasPressedThisFrame && fener) fener.enabled = !fener.enabled;
+            if (Tuslar.Basildi("fener") && fener) fener.enabled = !fener.enabled;
         }
         mesajSure -= Time.deltaTime;
         if (!bitti && supheliler != null && supheliler.Length > 0)

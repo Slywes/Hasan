@@ -27,7 +27,7 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
     public ClampedFloatParameter geceBeyazlat = new ClampedFloatParameter(0f, 0f, 1f); // dışarıdan beyazlama (flaş, fener)
     public ClampedFloatParameter geceKalicilik = new ClampedFloatParameter(0.08f, 0f, 0.5f);   // önceki karenin karışan payı (gerçek P43/P45'te iz neredeyse yok)
     public ClampedFloatParameter geceHedef = new ClampedFloatParameter(0.3f, 0.02f, 2f);       // kazancın hedeflediği ortalama (harita çarpanıyla)
-    public ClampedFloatParameter geceKazancEnAz = new ClampedFloatParameter(4f, 1f, 20f);      // en az ~+2 EV: gözlük her zaman çıplak gözden iyi
+    public ClampedFloatParameter geceKazancEnAz = new ClampedFloatParameter(0.35f, 0.1f, 20f);  // aydınlık odada otomatik kısma (auto-gating): kazanç 1'in altına iner, beyaza patlamaz
     public ClampedFloatParameter geceKazancEnCok = new ClampedFloatParameter(120f, 2f, 600f);  // zifiride en çok yükseltme
     public ClampedFloatParameter geceGren = new ClampedFloatParameter(1f, 0f, 1.5f);           // gren/sintilasyon çarpanı (erişilebilirlik)
     public Vector2Parameter geceKayma = new Vector2Parameter(Vector2.zero);                    // tüp maskesinin kayması (baş hareketi gecikmesi)

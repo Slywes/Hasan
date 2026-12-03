@@ -43,6 +43,7 @@ public class BaskinGorevi : MonoBehaviour
             if (sinematik) { sinematik.baslik = Veri.baslik.ToUpperInvariant(); sinematik.alt = $"{Veri.saat} · KOD ADI {Veri.kodAdi} · ARAMA VE GÖZALTI KARARI"; }
         }
         GeceGorus.Takili = gece;
+        if (!FindFirstObjectByType<Ambiyans>()) gameObject.AddComponent<Ambiyans>();   // ses ambiyansı + dinamik müzik
     }
 
     // teçhizat (brifingde seçilir, PlayerPrefs'te saklanır)
@@ -73,7 +74,9 @@ public class BaskinGorevi : MonoBehaviour
         var st = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(h / 55f), alignment = TextAnchor.MiddleLeft, richText = true };
         if (GUI.Button(new Rect(x, y, gs, h * 0.038f), $"  Ana silah:  <b>{SILAH_AD[SecSilah]}</b>", st)) SecSilah = (SecSilah + 1) % SILAH_AD.Length; y += h * 0.044f;
         if (GUI.Button(new Rect(x, y, gs, h * 0.038f), $"  Zırh:  <b>{ZIRH_AD[SecZirh]}</b>", st)) SecZirh = 1 - SecZirh; y += h * 0.044f;
-        if (GUI.Button(new Rect(x, y, gs, h * 0.038f), $"  Flaş bombası:  <b>{SecFlas}</b>   ·   sis 1   ·   tabanca G17", st)) SecFlas = SecFlas % 3 + 1;
+        if (GUI.Button(new Rect(x, y, gs, h * 0.038f), $"  Flaş bombası:  <b>{SecFlas}</b>   ·   sis 1   ·   tabanca G17", st)) SecFlas = SecFlas % 3 + 1; y += h * 0.044f;
+        if (GUI.Button(new Rect(x, y, gs * 0.49f, h * 0.038f), $"  Saat:  <b>{(HavaDurumu.Gunduz ? "GÜNDÜZ" : "GECE")}</b>", st)) HavaDurumu.Gunduz = !HavaDurumu.Gunduz;
+        if (GUI.Button(new Rect(x + gs * 0.51f, y, gs * 0.49f, h * 0.038f), $"  Hava:  <b>{(HavaDurumu.Yagmurlu ? "YAĞMURLU" : "AÇIK")}</b>", st)) HavaDurumu.Yagmurlu = !HavaDurumu.Yagmurlu;
     }
 
     public void Brifing() { SuFaz = Faz.Brifing; BodycamKontrol.Duraklatildi = true; Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
@@ -82,6 +85,7 @@ public class BaskinGorevi : MonoBehaviour
     {
         SuFaz = Faz.Baskin; BodycamKontrol.Duraklatildi = false; Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
         TechizatUygula();
+        if (HavaDurumu.Ornek) HavaDurumu.Ornek.Uygula();
         var oh = OyuncuHedef.Ornek; if (oh) { oh.takim = 0; foreach (var s in oh.GetComponentsInChildren<HazirSilah>(true)) s.takim = 0; }
         if (oyuncuBaslangic && oh)
         {
@@ -216,7 +220,7 @@ public class BaskinGorevi : MonoBehaviour
             if (OyunArayuz.Ornek) OyunArayuz.Ornek.Mesaj("BÖLGE GÜVENLİ · GÖREV TAMAMLANDI", 4f);
             if (Telsiz.Ornek) Telsiz.Ornek.Merkez("merkez_tamam");
         }
-        if (bitisT >= 0) { bitisT -= Time.deltaTime; if (bitisT <= 0) { SuFaz = Faz.Bitti; Bot.Aktif = false; BodycamKontrol.Duraklatildi = true; Cursor.lockState = CursorLockMode.None; Cursor.visible = true; } }
+        if (bitisT >= 0) { bitisT -= Time.deltaTime; if (bitisT <= 0) { SuFaz = Faz.Bitti; XpVer(); Bot.Aktif = false; BodycamKontrol.Duraklatildi = true; Cursor.lockState = CursorLockMode.None; Cursor.visible = true; } }
     }
 
     void Stiller()
@@ -242,9 +246,9 @@ public class BaskinGorevi : MonoBehaviour
             if (Veri != null && !string.IsNullOrEmpty(Veri.arkaPlan))
             {
                 GUI.Label(new Rect(x, y, gs, h * 0.04f), "<color=#F2A040>ARKA PLAN</color>", b2); y += h * 0.04f;
-                GUI.Label(new Rect(x, y, gs + w * 0.02f, h * 0.42f), Veri.arkaPlan, b3);
+                GUI.Label(new Rect(x, y, gs + w * 0.02f, h * 0.38f), Veri.arkaPlan, b3);
             }
-            TechizatGUI(x, h * 0.7f, gs, w, h);
+            TechizatGUI(x, h * 0.66f, gs, w, h);
             y = y0;
             GUI.Label(new Rect(sag, y, gs, h * 0.04f), "<color=#F2A040>TELSİZ · KULE</color>", b2); y += h * 0.04f;
             GUI.Label(new Rect(sag, y, gs, h * 0.24f), istihbarat, b3); y += h * 0.25f;
@@ -258,7 +262,7 @@ public class BaskinGorevi : MonoBehaviour
             GUI.Label(new Rect(x, h * 0.9f, w * 0.8f, h * 0.06f), "<color=#F2A040>Enter</color>  baskını başlat   ·   sinematik: Boşluk ile geç", b2);
             return;
         }
-        if (SuFaz == Faz.Baskin && Keyboard.current != null && Keyboard.current.tabKey.isPressed)
+        if (SuFaz == Faz.Baskin && Tuslar.Basili("skor"))
         {
             GUI.color = new Color(0, 0, 0, 0.75f); GUI.DrawTexture(new Rect(w * 0.25f, h * 0.2f, w * 0.5f, h * 0.45f), Texture2D.whiteTexture); GUI.color = Color.white;
             int tut = supheliler.Count(u => u && u.hal == Uyum.Hal.Kelepceli), etk = supheliler.Count(u => u && u.hal == Uyum.Hal.Etkisiz), gv = siviller.Count(u => u && u.hal == Uyum.Hal.Kelepceli);
@@ -267,6 +271,26 @@ public class BaskinGorevi : MonoBehaviour
                 $"Bildirilen: {Uyum.Hepsi.Count(u => u.Raporlandi)}   ·   Delil: {GorevKarne.Olaylar.Count(o => o.tur == GorevKarne.Tur.Delil)}\nSüre: {(int)(gecen / 60):00}:{(int)(gecen % 60):00}   ·   Puan: {GorevKarne.Puan}", b2);
         }
         if (SuFaz == Faz.Bitti) Karne(w, h);
+    }
+
+    Profil.Sonuc xp; bool xpVerildi;
+    void XpVer()
+    {
+        if (xpVerildi) return; xpVerildi = true;
+        int tut = supheliler.Count(u => u && u.hal == Uyum.Hal.Kelepceli), etk = supheliler.Count(u => u && u.hal == Uyum.Hal.Etkisiz);
+        xp = Profil.GorevBitti(Veri, GorevKarne.Puan, basarisiz ? "F" : GorevKarne.Not, !basarisiz && GorevKarne.Gecti,
+                               !GorevKarne.Olaylar.Any(o => o.tur == GorevKarne.Tur.PolisOldu), tut, etk);
+    }
+
+    void XpGUI(float x, float y, float gs, float h)
+    {
+        if (!xpVerildi) return;
+        GUI.Label(new Rect(x, y, gs, h * 0.04f), $"<color=#F2A040>DENEYİM</color>   <b>+{xp.xp} XP</b>   <color=#999>(puan · not +{xp.notXp} · görev +{xp.gecmeXp} · kayıpsız +{xp.temizXp})</color>", b3); y += h * 0.038f;
+        GUI.color = new Color(1, 1, 1, 0.12f); GUI.DrawTexture(new Rect(x, y, gs, h * 0.012f), Texture2D.whiteTexture);
+        GUI.color = new Color(0.95f, 0.63f, 0.25f, 1f); GUI.DrawTexture(new Rect(x, y, gs * Profil.Oran, h * 0.012f), Texture2D.whiteTexture); GUI.color = Color.white; y += h * 0.02f;
+        GUI.Label(new Rect(x, y, gs, h * 0.04f), xp.rutbeAtladi ? $"<color=#9BE58A><b>TERFİ: {xp.yeniRutbe.ToUpperInvariant()}</b></color>   ·   {Profil.XP} XP" : $"{Profil.Rutbe}   ·   {Profil.XP} / {Profil.SonrakiXp} XP", b3);
+        var son = GorevKatalogu.Sonraki(Veri);
+        if (son != null && Profil.Acik(son)) GUI.Label(new Rect(x, y + h * 0.032f, gs, h * 0.04f), $"<color=#9BE58A>Yeni görev açıldı:</color> {son.kodAdi} · {son.yer}", b3);
     }
 
     void Karne(float w, float h)
@@ -286,6 +310,7 @@ public class BaskinGorevi : MonoBehaviour
             y += h * 0.045f;
         }
         if (!GorevKarne.Olaylar.Any(o => o.tur == GorevKarne.Tur.PolisOldu)) { GUI.Label(new Rect(w * 0.06f, y, w * 0.5f, h * 0.04f), "Polis kaybı yok", b2); GUI.Label(new Rect(w * 0.46f, y, w * 0.1f, h * 0.04f), "<color=#9BE58A>+50</color>", new GUIStyle(b2) { alignment = TextAnchor.MiddleRight }); }
+        XpGUI(w * 0.06f, h * 0.7f, w * 0.5f, h);
         if (Veri != null)
         {
             string ozet = basarisiz || !GorevKarne.Gecti ? Veri.basarisizlikOzeti : Veri.basariOzeti;

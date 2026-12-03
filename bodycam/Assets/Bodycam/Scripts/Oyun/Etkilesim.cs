@@ -55,7 +55,7 @@ public class Etkilesim : MonoBehaviour
     void Update()
     {
         if (OyunMenu.Acik || (oh && oh.Olu)) { Birak(); hedef = null; return; }
-        var k = Keyboard.current; bool bas = k != null && k.fKey.isPressed, yeni = k != null && k.fKey.wasPressedThisFrame;
+        var k = Keyboard.current; bool bas = Tuslar.Basili("etkiles"), yeni = Tuslar.Basildi("etkiles");
         if (tutulan == null && Tasima.FMesgul) { hedef = null; return; }   // elde eşya var: F bırakır (Tasima)
         if (tutulan == null) hedef = Bul();
         if (tutulan != null)
@@ -66,7 +66,7 @@ public class Etkilesim : MonoBehaviour
             if (t >= tutulan.Sure) { var e = tutulan; Birak(); e.Tamam(transform); }
             return;
         }
-        if (k != null && k.vKey.wasPressedThisFrame && Time.time - tekmeT > 0.8f && !HazirSilah.AtesYasak) Tekmele();
+        if (Tuslar.Basildi("tekme") && Time.time - tekmeT > 0.8f && !HazirSilah.AtesYasak) Tekmele();
         if (yeni && hedef == null && GorevKarne.Aktif) { Bagirma.Oyuncu(transform); return; }
         if (yeni && hedef != null)
         {

@@ -132,16 +132,16 @@ public class HazirSilah : MonoBehaviour
         var m = Mouse.current; var k = Keyboard.current;
         // oyun: sağ tık nişan; yürürken alçak tutuş
         // Bodycam tarzı: boşta alçak tutuş (silah sağ altta, görüş açık), sağ tık tam nişan; koşarken daha da aşağı
-        if (m != null) nisan = m.rightButton.isPressed ? 1f : (govdeKontrol && govdeKontrol.Kosuyor ? 0f : (govdeKontrol && govdeKontrol.Hareket > 0.3f ? 0.05f : 0.12f));
-        bool atesBas = !AtesYasak && !Tasima.Tasiyor && !Tasima.FMesgul && m != null && (otomatik ? m.leftButton.isPressed : m.leftButton.wasPressedThisFrame);
-        if (atesBas && mermi <= 0 && m.leftButton.wasPressedThisFrame && OyunSes.Ornek) OyunSes.Ornek.Bos();
+        nisan = Tuslar.Nisan ? 1f : (govdeKontrol && govdeKontrol.Kosuyor ? 0f : (govdeKontrol && govdeKontrol.Hareket > 0.3f ? 0.05f : 0.12f));
+        bool atesBas = !AtesYasak && !Tasima.Tasiyor && !Tasima.FMesgul && (otomatik ? Tuslar.Ates : Tuslar.AtesBasildi);
+        if (atesBas && mermi <= 0 && Tuslar.AtesBasildi && OyunSes.Ornek) OyunSes.Ornek.Bos();
         // T: susturucu tak / çıkar (kısa süre ateş edilemez)
-        if (k != null && k.tKey.wasPressedThisFrame && !AtesYasak && SusturucuOlabilir && !OzelOynuyor && !degistiriyor && !OyunMenu.Acik)
+        if (Tuslar.Basildi("susturucu") && !AtesYasak && SusturucuOlabilir && !OzelOynuyor && !degistiriyor && !OyunMenu.Acik)
         {
             Susturuculu = !Susturuculu; ates = 0.7f; olay?.Invoke("susturucu");
             if (OyunArayuz.Ornek) OyunArayuz.Ornek.Mesaj(Susturuculu ? "SUSTURUCU TAKILDI" : "SUSTURUCU ÇIKARILDI", 1.2f);
         }
-        Adim(Time.deltaTime, m != null ? m.delta.ReadValue() : Vector2.zero, atesBas, !AtesYasak && k != null && k.rKey.wasPressedThisFrame);
+        Adim(Time.deltaTime, (m != null ? m.delta.ReadValue() : Vector2.zero) + Tuslar.KolBakis(Time.deltaTime), atesBas, !AtesYasak && Tuslar.Basildi("sarjor"));
     }
 
     public bool OzelOynuyor => elle ? ozel != null : (cAtes != null && anim.IsPlaying(cAtes)) || (cKolay != null && anim.IsPlaying(cKolay)) || (cTam != null && anim.IsPlaying(cTam)) || (cCek != null && anim.IsPlaying(cCek));

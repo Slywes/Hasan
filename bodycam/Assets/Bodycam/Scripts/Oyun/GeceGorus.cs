@@ -111,7 +111,7 @@ public class GeceGorus : MonoBehaviour
     {
         var k = Keyboard.current;
         bool olu = OyuncuHedef.Ornek && OyuncuHedef.Ornek.Olu;
-        if (Takili && k != null && k.nKey.wasPressedThisFrame && !OyunMenu.Acik && !olu) Degistir();
+        if (Takili && Tuslar.Basildi("gece") && !OyunMenu.Acik && !olu) Degistir();
         if ((!Takili || olu) && Acik) Degistir();
         if (Takili && k != null && k.kKey.wasPressedThisFrame && !OyunMenu.Acik && !olu && Acik && cubukKalan > 0) CubukAt();
         float dt = Time.deltaTime;
@@ -165,7 +165,7 @@ public class GeceGorus : MonoBehaviour
             efekt.gece.Override(inis); efekt.geceFosfor.Override(Fosfor);
             efekt.geceTup.Override(Tup == 0 ? 2f : (Tup == 1 ? 1f : 0f));
             efekt.geceIsinma.Override(isinma * isinma); efekt.geceGriBeyaz.Override(Mathf.Max(griBeyaz, isinma * isinma * 0.55f)); efekt.geceSis.Override(Mathf.Clamp01(Mathf.Max(sis, toz))); efekt.geceBeyazlat.Override(Mathf.Clamp01(yika));   // oturma sırasında soluk gri-turkuaz → kontrast gelir
-            efekt.geceHedef.Override(0.3f * HaritaKazanc); efekt.geceKayma.Override(kayma);
+            efekt.geceHedef.Override(0.3f * HaritaKazanc); efekt.geceKazancEnAz.Override(0.35f); efekt.geceKayma.Override(kayma);
             efekt.geceKalicilik.Override(GrafikAyar.OnAyar > 0 ? 0.08f : 0f);   // düşük ön ayarda iz kapalı (bir geçiş az)
             if (inis > 0.001f) efekt.yogunluk.Override(1f);
             else if (efekt.yogunluk.value > 0 && !KameraEfektiAcik()) efekt.yogunluk.Override(0f);
