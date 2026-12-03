@@ -47,8 +47,8 @@ public class BaskinGorevi : MonoBehaviour
     }
 
     // teçhizat (brifingde seçilir, PlayerPrefs'te saklanır)
-    public static readonly string[] SILAH_AD = { "M4 KARABİNA · 5.56", "KRISS VECTOR · .45 · holo", "MP5 · 9mm · kırmızı nokta", "POMPALI · 12 kalibre" };
-    static readonly int[] SILAH_NO = { 0, 5, 6, 2 };
+    public static readonly string[] SILAH_AD = { "M4 KARABİNA · 5.56 · holo", "POMPALI · 12 kalibre", "AK-74 · 5.45" };
+    static readonly int[] SILAH_NO = { 0, 2, 3 };
     public static readonly string[] ZIRH_AD = { "HAFİF ZIRH · çevik", "AĞIR ZIRH · plaka, yavaş" };
     public static int SecSilah { get => PlayerPrefs.GetInt("tec_silah", 0); set => PlayerPrefs.SetInt("tec_silah", value); }
     public static int SecZirh { get => PlayerPrefs.GetInt("tec_zirh", 0); set => PlayerPrefs.SetInt("tec_zirh", value); }
@@ -58,7 +58,7 @@ public class BaskinGorevi : MonoBehaviour
     {
         var oh = OyuncuHedef.Ornek; if (!oh) return;
         var sy = oh.GetComponentInChildren<SilahYonetici>(true);
-        if (sy && sy.silahlar != null) { int no = SILAH_NO[Mathf.Clamp(SecSilah, 0, 3)]; sy.Techizat(no < sy.silahlar.Length && sy.silahlar[no] ? no : 0); }
+        if (sy && sy.silahlar != null) { int no = SILAH_NO[Mathf.Clamp(SecSilah, 0, SILAH_NO.Length - 1)]; sy.Techizat(no < sy.silahlar.Length && sy.silahlar[no] ? no : 0); }
         var can = oh.GetComponentInChildren<OyuncuCan>(true); bool agir = SecZirh == 1;
         if (can) { can.zirh = agir ? 100f : 55f; can.kask = true; }
         var bk = oh.GetComponentInChildren<BodycamKontrol>(true);
@@ -72,7 +72,7 @@ public class BaskinGorevi : MonoBehaviour
     {
         GUI.Label(new Rect(x, y, gs, h * 0.04f), "<color=#F2A040>" + Dil.D("TEÇHİZAT", "LOADOUT") + "</color>   <color=#888>" + Dil.D("(tıkla)", "(click)") + "</color>", b2); y += h * 0.042f;
         var st = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(h / 55f), alignment = TextAnchor.MiddleLeft, richText = true };
-        if (GUI.Button(new Rect(x, y, gs, h * 0.038f), Dil.D("  Ana silah:  ", "  Primary:  ") + $"<b>{SILAH_AD[SecSilah]}</b>", st)) SecSilah = (SecSilah + 1) % SILAH_AD.Length; y += h * 0.044f;
+        if (GUI.Button(new Rect(x, y, gs, h * 0.038f), Dil.D("  Ana silah:  ", "  Primary:  ") + $"<b>{SILAH_AD[Mathf.Clamp(SecSilah, 0, SILAH_AD.Length - 1)]}</b>", st)) SecSilah = (SecSilah + 1) % SILAH_AD.Length; y += h * 0.044f;
         if (GUI.Button(new Rect(x, y, gs, h * 0.038f), Dil.D("  Zırh:  ", "  Armor:  ") + $"<b>{ZIRH_AD[SecZirh]}</b>", st)) SecZirh = 1 - SecZirh; y += h * 0.044f;
         if (GUI.Button(new Rect(x, y, gs, h * 0.038f), Dil.D("  Flaş bombası:  ", "  Flashbangs:  ") + $"<b>{SecFlas}</b>   ·   " + Dil.D("sis 1   ·   tabanca G17", "smoke 1   ·   sidearm G17"), st)) SecFlas = SecFlas % 3 + 1; y += h * 0.044f;
         if (GUI.Button(new Rect(x, y, gs * 0.49f, h * 0.038f), Dil.D("  Saat:  ", "  Time:  ") + $"<b>{(HavaDurumu.Gunduz ? Dil.D("GÜNDÜZ", "DAY") : Dil.D("GECE", "NIGHT"))}</b>", st)) HavaDurumu.Gunduz = !HavaDurumu.Gunduz;

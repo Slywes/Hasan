@@ -346,7 +346,7 @@ public static class SilahKur
     /// <summary>Oyuncuya tüm silahları kurar: 1 tüfek, 2 tabanca, 3 pompalı, 4 AK, 5 bıçak; SilahYonetici ekler.</summary>
     public static SilahYonetici HepsiniKur(GameObject oyuncu, HazirSilah tabanca)
     {
-        var liste = new List<HazirSilah> { Kur(oyuncu, TUFEK), tabanca, Kur(oyuncu, POMPALI), Kur(oyuncu, AK), KarambitKur.Var ? KarambitKur.Kur(oyuncu) : BicakKur(oyuncu), Kur(oyuncu, VECTOR), Kur(oyuncu, MP5) };   // 6 Vector, 7 MP5 (M2)
+        var liste = new List<HazirSilah> { Kur(oyuncu, TUFEK), tabanca, Kur(oyuncu, POMPALI), Kur(oyuncu, AK), KarambitKur.Var ? KarambitKur.Kur(oyuncu) : BicakKur(oyuncu) };   // Vector/MP5 (VECTOR, MP5 tanımları) hizalama düzelene kadar kapalı
         foreach (var s in liste) if (s && s.ad == "Tufek") NisangahCami(s);
         // mekanik sesler (Fab "Modern Weapon Pistol SFX" paketinin şarjör/sürgü kayıtları; silah başına farklı tür)
         AudioClip R(int tur, string parca) => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Fab/Ses/Tabanca/Reload/Type_{tur}/Pistol_Reload_Type_{tur}_{parca}.wav");
