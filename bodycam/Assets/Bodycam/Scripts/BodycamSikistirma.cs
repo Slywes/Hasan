@@ -23,7 +23,7 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
     public ClampedFloatParameter geceIsinma = new ClampedFloatParameter(0f, 0f, 1f);   // açılış parlaması
     public ClampedFloatParameter geceBeyazlat = new ClampedFloatParameter(0f, 0f, 1f); // dışarıdan beyazlama (flaş, fener)
     public ClampedFloatParameter geceKalicilik = new ClampedFloatParameter(0.08f, 0f, 0.5f);   // önceki karenin karışan payı (gerçek P43/P45'te iz neredeyse yok)
-    public ClampedFloatParameter geceHedef = new ClampedFloatParameter(0.4f, 0.02f, 2f);       // kazancın hedeflediği ortalama (harita çarpanıyla)
+    public ClampedFloatParameter geceHedef = new ClampedFloatParameter(0.7f, 0.02f, 2f);       // kazancın hedeflediği ortalama (harita çarpanıyla)
     public ClampedFloatParameter geceKazancEnAz = new ClampedFloatParameter(4f, 1f, 20f);      // en az ~+2 EV: gözlük her zaman çıplak gözden iyi
     public ClampedFloatParameter geceKazancEnCok = new ClampedFloatParameter(120f, 2f, 600f);  // zifiride en çok yükseltme
     public ClampedFloatParameter geceGren = new ClampedFloatParameter(1f, 0f, 1.5f);           // gren/sintilasyon çarpanı (erişilebilirlik)
@@ -49,8 +49,8 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
     {
         if (lum != null) return;
         lum = RTHandles.Alloc(64, 36, GraphicsFormat.R16G16B16A16_SFloat, filterMode: FilterMode.Bilinear, wrapMode: TextureWrapMode.Clamp, name: "NVG_Parlaklik");
-        parlak = RTHandles.Alloc(192, 108, GraphicsFormat.R16_SFloat, filterMode: FilterMode.Bilinear, wrapMode: TextureWrapMode.Clamp, name: "NVG_ParlakNokta");
-        halo = RTHandles.Alloc(192, 108, GraphicsFormat.R16_SFloat, filterMode: FilterMode.Bilinear, wrapMode: TextureWrapMode.Clamp, name: "NVG_Hale");
+        parlak = RTHandles.Alloc(96, 54, GraphicsFormat.R16_SFloat, filterMode: FilterMode.Bilinear, wrapMode: TextureWrapMode.Clamp, name: "NVG_ParlakNokta");
+        halo = RTHandles.Alloc(96, 54, GraphicsFormat.R16_SFloat, filterMode: FilterMode.Bilinear, wrapMode: TextureWrapMode.Clamp, name: "NVG_Hale");
         for (int i = 0; i < 2; i++)
         {
             kaz[i] = RTHandles.Alloc(1, 1, GraphicsFormat.R16G16B16A16_SFloat, filterMode: FilterMode.Point, wrapMode: TextureWrapMode.Clamp, name: "NVG_Kazanc" + i);

@@ -17,7 +17,7 @@ public static class GeceGorusVitrin
     public static void MalzemeKur()
     {
         Directory.CreateDirectory(IR);
-        Mat("M_IR_Isin", 0.15f); Mat("M_IR_Nokta", 1.2f);
+        Mat("M_IR_Isin", 0.3f); Mat("M_IR_Nokta", 1.2f);
         AssetDatabase.SaveAssets();
         Debug.Log("TAMAM IR malzemeleri");
     }
@@ -146,6 +146,7 @@ public static class GeceGorusVitrin
 
         void IR(bool acik)
         {
+            Physics.SyncTransforms();   // editörde yeni çarpıştırıcılar ışın testine girsin
             ir.enabled = acik;
             if (acik)
             {

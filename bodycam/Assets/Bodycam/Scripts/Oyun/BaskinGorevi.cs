@@ -107,6 +107,14 @@ public class BaskinGorevi : MonoBehaviour
         Bot.Aktif = true; Bot.Baskin = true; Bot.CanliBaslangic = Time.time;
         if (OyunSes.Ornek) OyunSes.Ornek.Cal(OyunSes.Ornek.telsiz, 0.5f);
         if (!GorevSesi("konumda") && Telsiz.Ornek) Telsiz.Ornek.Merkez("merkez_basla");
+        // başlık kartı (sol alt, daktilo): görev kod adı, tarih/saat, kişi, birlik, yer
+        var kart = gameObject.AddComponent<BaslikKarti>();
+        if (Veri != null)
+        {
+            kart.baslik = Veri.kodAdi;
+            string yerKisa = Veri.yer.Split('.')[0].Split(',')[0];
+            kart.satirlar = new[] { $"{System.DateTime.Now:dd MMM yyyy} · {Veri.saat}".ToUpperInvariant(), "Komiser Yrd. Demir-1", "Özel Harekât · Demir Timi", yerKisa };
+        }
     }
 
     /// <summary>Göreve özel telsiz satırı (merkez_<görev>_<anahtar>); varsa çalar, yoksa false. Her anahtar bir kez.</summary>

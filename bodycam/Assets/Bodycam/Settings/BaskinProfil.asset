@@ -136,9 +136,18 @@ MonoBehaviour:
   geceHedef:
     m_OverrideState: 0
     m_Value: 0.2
+  geceKazancEnAz:
+    m_OverrideState: 0
+    m_Value: 4
   geceKazancEnCok:
     m_OverrideState: 0
     m_Value: 60
+  geceGren:
+    m_OverrideState: 0
+    m_Value: 1
+  geceKayma:
+    m_OverrideState: 0
+    m_Value: {x: 0, y: 0}
 --- !u!114 &-8424418283906750948
 MonoBehaviour:
   m_ObjectHideFlags: 3

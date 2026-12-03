@@ -74,12 +74,12 @@ public class GeceGorus : MonoBehaviour
         if (yon && !yon.GetComponent<Lazer>()) { var lz = yon.gameObject.AddComponent<Lazer>(); lz.yonetici = yon; lz.kizilotesi = true; }
     }
 
-    /// <summary>Kask kızılötesi aydınlatıcısı (görünmez dolgu ışığı): 75°, ~14 m; yalnız gözlük gözdeyken yanar (çıplak gözle karanlık kalır).</summary>
+    /// <summary>Kask kızılötesi aydınlatıcısı: 85°, ~22 m; yalnız gözlük gözdeyken yanar (çıplak gözle karanlık kalır).</summary>
     public static Light IRAydinlaticiKur(Transform kam)
     {
         var l = new GameObject("KizilotesiAydinlatici").AddComponent<Light>(); l.transform.SetParent(kam, false); l.transform.localPosition = new Vector3(0.05f, 0.09f, 0.02f);
         l.gameObject.AddComponent<HDAdditionalLightData>();
-        l.type = LightType.Spot; l.lightUnit = LightUnit.Lumen; l.intensity = 30; l.spotAngle = 75; l.innerSpotAngle = 25; l.range = 14; l.color = new Color(0.92f, 0.95f, 1f); l.shadows = LightShadows.None; l.enabled = false;
+        l.type = LightType.Spot; l.lightUnit = LightUnit.Lumen; l.intensity = 110; l.spotAngle = 85; l.innerSpotAngle = 30; l.range = 22; l.color = new Color(0.92f, 0.95f, 1f); l.shadows = LightShadows.None; l.enabled = false;
         return l;
     }
 
@@ -138,7 +138,7 @@ public class GeceGorus : MonoBehaviour
             efekt.gece.Override(inis); efekt.geceBeyaz.Override(BeyazFosfor ? 1f : 0f);
             efekt.geceTup.Override(Tup == 0 ? 2f : (Tup == 1 ? 1f : 0f));
             efekt.geceIsinma.Override(isinma); efekt.geceBeyazlat.Override(Mathf.Clamp01(yika));
-            efekt.geceHedef.Override(0.4f * HaritaKazanc); efekt.geceKayma.Override(kayma);
+            efekt.geceHedef.Override(0.7f * HaritaKazanc); efekt.geceKayma.Override(kayma);
             efekt.geceKalicilik.Override(GrafikAyar.OnAyar > 0 ? 0.08f : 0f);   // düşük ön ayarda iz kapalı (bir geçiş az)
             if (inis > 0.001f) efekt.yogunluk.Override(1f);
             else if (efekt.yogunluk.value > 0 && !KameraEfektiAcik()) efekt.yogunluk.Override(0f);
@@ -211,7 +211,7 @@ public class GeceGorus : MonoBehaviour
 
     // ---- kızılötesi malzemeleri (Resources/KizilOtesi; yoksa çalışma anında üretilir) ----
     static Material isinM, noktaM;
-    public static Material IsinMalzeme => isinM ? isinM : (isinM = Malzeme("M_IR_Isin", 0.15f));
+    public static Material IsinMalzeme => isinM ? isinM : (isinM = Malzeme("M_IR_Isin", 0.3f));
     public static Material NoktaMalzeme => noktaM ? noktaM : (noktaM = Malzeme("M_IR_Nokta", 1.2f));
     static Material Malzeme(string ad, float parlak)
     {

@@ -173,7 +173,9 @@ public static class BaskinKurucu
         var tezgah = Ton(betonDuvar, "Baskin_Tezgah", new Color(0.22f, 0.22f, 0.23f));
         var dolap = Ton(boyaliTahta, "Baskin_Dolap", new Color(0.62f, 0.66f, 0.6f));
         var cit = Ton(boyaliTahta, "Baskin_Cit", new Color(0.55f, 0.45f, 0.36f));
-        var kaldirim = Ton(beton, "Baskin_Kaldirim", new Color(0.72f, 0.72f, 0.7f));
+        var kaldirim = Ton(beton, "Baskin_Kaldirim", new Color(0.62f, 0.63f, 0.64f));
+        asfalt = Ton(asfalt, "Baskin_IslakAsfalt", new Color(0.55f, 0.57f, 0.6f));
+        foreach (var im in new[] { kaldirim, asfalt }) { im.SetFloat("_Smoothness", 0.78f); if (im.HasProperty("_SmoothnessRemapMax")) { im.SetFloat("_SmoothnessRemapMin", 0.55f); im.SetFloat("_SmoothnessRemapMax", 0.9f); } EditorUtility.SetDirty(im); }   // yağmur sonrası ıslak zemin: ışıklar yansır
         camM = Renk("Baskin_CamOpak", new Color(0.02f, 0.025f, 0.03f), 0.97f, 0f);
         cerceveM = Renk("Baskin_Cerceve", new Color(0.85f, 0.84f, 0.8f), 0.4f);
         tahtaPencere = tahta; folyo = Renk("Baskin_Folyo", new Color(0.8f, 0.8f, 0.8f), 0.75f, 1f);
@@ -436,7 +438,8 @@ public static class BaskinKurucu
         foreach (float x in new[] { -13f, 3.5f, 20f })
         {
             Koy("polyhaven/street_lamp_01/street_lamp_01_2k.gltf", new Vector3(x, 0.1f, -7.0f), 0, 3.9f, yukseklik: true);
-            var sl = Isik("SokakLambasi", LightType.Spot, new Vector3(x, 3.75f, -7.2f), new Vector3(90, 0, 0), 4200, 2100, 16, x == 3.5f);
+            var sl = Isik("SokakLambasi", LightType.Spot, new Vector3(x, 3.75f, -7.2f), new Vector3(90, 0, 0), 4800, x == 3.5f ? 2400 : 6200, 18, x == 3.5f);   // referans: soğuk beyaz-mavi sokak ışığı (biri eski sodyum)
+            sl.GetComponent<HDAdditionalLightData>().volumetricDimmer = 2.2f;
             sl.spotAngle = 120; sl.innerSpotAngle = 60;
         }
         Koy("polyhaven/fire_hydrant/fire_hydrant_2k.gltf", new Vector3(-3.5f, 0.1f, -6.7f), 0, 0.7f, yukseklik: true);
@@ -479,7 +482,8 @@ public static class BaskinKurucu
         Komsu("Arka_1", -20, az, 0, az + 9, 5.5f, 6);
         Komsu("Arka_2", 3, az, 22, az + 9, 5.5f, 7);
         // arka sokakta tek lamba
-        var al = Isik("ArkaSokakLambasi", LightType.Spot, new Vector3(-6f, 3.6f, evVar ? 28.5f : 25.5f), new Vector3(90, 0, 0), 2200, 2100, 13);
+        var al = Isik("ArkaSokakLambasi", LightType.Spot, new Vector3(-6f, 3.6f, evVar ? 28.5f : 25.5f), new Vector3(90, 0, 0), 3600, 7000, 16);   // sisli arka ışık (referans sokak arası)
+        al.GetComponent<HDAdditionalLightData>().volumetricDimmer = 3f;
         al.spotAngle = 110;
 
         if (!evVar)
@@ -521,8 +525,8 @@ public static class BaskinKurucu
         sky.hdriSky.Override(AssetDatabase.LoadAssetAtPath<Cubemap>(hy)); sky.exposure.Override(0f); sky.multiplier.Override(1f); sky.rotation.Override(40f);
         var ve = IsikGercekci.Bilesen<VisualEnvironment>(prof); ve.skyType.Override((int)SkyType.HDRI); ve.skyAmbientMode.Override(SkyAmbientMode.Dynamic);
         if (prof.TryGet<GradientSky>(out var gs)) gs.active = false;
-        var sis = IsikGercekci.Bilesen<Fog>(prof); sis.enabled.Override(true); sis.enableVolumetricFog.Override(true); sis.meanFreePath.Override(70f);
-        sis.albedo.Override(new Color(0.75f, 0.78f, 0.85f)); sis.anisotropy.Override(0.6f); sis.baseHeight.Override(0f); sis.maximumHeight.Override(12f);
+        var sis = IsikGercekci.Bilesen<Fog>(prof); sis.enabled.Override(true); sis.enableVolumetricFog.Override(true); sis.meanFreePath.Override(38f);
+        sis.albedo.Override(new Color(0.7f, 0.76f, 0.88f)); sis.anisotropy.Override(0.6f); sis.baseHeight.Override(0f); sis.maximumHeight.Override(12f);
         EditorUtility.SetDirty(prof); AssetDatabase.SaveAssets();
         IsikGercekci.DisMekan = false;
 

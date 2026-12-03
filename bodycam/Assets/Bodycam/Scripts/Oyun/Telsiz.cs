@@ -66,7 +66,18 @@ public class Telsiz : MonoBehaviour
     }
 
     /// <summary>Rehine gibi telsizsiz konuşmalar (3B).</summary>
-    public static void Bagir(Vector3 p, string anahtar, float ses = 0.9f, float perde = 1f) { var c = Ornek ? Ornek.Sec(anahtar) : null; if (c && OyunSes.Ornek) OyunSes.Ornek.Cal3B(c, p, ses, perde, 2.5f, 28f); }
+    public static void Bagir(Vector3 p, string anahtar, float ses = 0.9f, float perde = 1f)
+    {
+        var c = Ornek ? Ornek.Sec(anahtar) : null; if (c && OyunSes.Ornek) OyunSes.Ornek.Cal3B(c, p, ses, perde, 2.5f, 28f);
+        // yüz yüze bağırış altyazısı: yakındaki konuşan (Uyum) ve oyuncu duyacak mesafedeyse
+        if (!Ornek || !c || !METIN.TryGetValue(anahtar, out var m)) return;
+        var oh = OyuncuHedef.Ornek; if (oh && (oh.transform.position - p).sqrMagnitude > 18f * 18f) return;
+        Uyum kim = null; float en = 2.2f * 2.2f;
+        foreach (var u in Uyum.Hepsi) { if (!u) continue; float d = (u.transform.position + Vector3.up * 1.5f - p).sqrMagnitude; if (d < en) { en = d; kim = u; } }
+        string ad = kim ? (kim.ad ?? "?") : (anahtar.StartsWith("polis") ? "Polis" : "?");
+        int tur = kim ? (kim.supheli ? 1 : 2) : 0;
+        Ornek.akis.Add((ad.Replace(" (şüpheli)", "").Replace(" (sivil)", ""), m, tur, Time.time)); if (Ornek.akis.Count > 6) Ornek.akis.RemoveAt(0);
+    }
 
     /// <summary>Merkez (operasyon odası) telsizden konuşur: 2B, yazılı akışta "MERKEZ".</summary>
     public void Merkez(string anahtar)
@@ -78,19 +89,32 @@ public class Telsiz : MonoBehaviour
     public bool Var(string k) => klip.ContainsKey(k);
     AudioClip Sec(string k) => klip.TryGetValue(k, out var l) && l.Count > 0 ? l[Random.Range(0, l.Count)] : null;
 
+    // altyazı (sinematik): alt ortada, konuşanın adı renkli — dost/merkez yeşil, sivil sarı, şüpheli kırmızı; metin beyaz, ince gölge
+    GUIStyle golge;
     void OnGUI()
     {
         if (akis.Count == 0 || OyunMenu.Acik) return;
         float w = Screen.width, h = Screen.height;
-        if (stil == null) { stil = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(h / 62f), richText = true, alignment = TextAnchor.MiddleLeft }; stil.normal.textColor = new Color(0.9f, 0.9f, 0.86f); }
-        float y = h * 0.68f;
-        for (int i = 0; i < akis.Count; i++)
+        if (stil == null)
         {
-            var (ad, metin, t, zaman) = akis[i]; float yas = Time.time - zaman; if (yas > 6f) continue;
-            GUI.color = new Color(1, 1, 1, Mathf.Clamp01((6f - yas) * 1.5f));
-            string renk = t == 0 ? "#73B8FF" : "#FF8C6B";
-            GUI.Label(new Rect(w * 0.02f, y, w * 0.4f, h * 0.03f), $"<color={renk}><b>{ad}</b></color>  <color=#9a9a94>(telsiz)</color>  {metin}", stil);
-            y += h * 0.03f;
+            stil = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(h / 46f), richText = true, alignment = TextAnchor.MiddleCenter }; stil.normal.textColor = new Color(0.95f, 0.95f, 0.93f);
+            golge = new GUIStyle(stil); golge.normal.textColor = new Color(0, 0, 0, 0.85f);
+        }
+        var gorunen = new List<(string ad, string metin, int t, float zaman)>();
+        foreach (var a in akis) if (Time.time - a.t < 5.5f + a.metin.Length * 0.03f) gorunen.Add(a);
+        if (gorunen.Count > 3) gorunen.RemoveRange(0, gorunen.Count - 3);
+        float satir = h * 0.034f, y = h * 0.86f - (gorunen.Count - 1) * satir;
+        foreach (var (ad, metin, t, zaman) in gorunen)
+        {
+            float yas = Time.time - zaman, omur = 5.5f + metin.Length * 0.03f;
+            float a = Mathf.Clamp01((omur - yas) * 2f) * Mathf.Clamp01(yas * 8f);
+            string renk = t == 0 ? "#79D86F" : t == 2 ? "#D2A84A" : "#E25A4C";
+            string duz = $"{ad}: {metin}";
+            var r = new Rect(w * 0.15f, y, w * 0.7f, satir);
+            GUI.color = new Color(1, 1, 1, a);
+            GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), duz, golge);
+            GUI.Label(r, $"<color={renk}>{ad}:</color> {metin}", stil);
+            y += satir;
         }
         GUI.color = Color.white;
     }

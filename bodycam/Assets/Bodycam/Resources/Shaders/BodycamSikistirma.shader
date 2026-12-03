@@ -26,8 +26,8 @@ Shader "Hidden/Bodycam/Sikistirma"
 
     // ---- gece görüşü (NVG) ----
     TEXTURE2D(_LumDoku);         // 64x36: r ortalama parlaklık, g kazançla aşırı parlak pay, b en parlak
-    TEXTURE2D(_ParlakDoku);      // 192x108: kazançla doyan parlak noktalar (hale kaynağı)
-    TEXTURE2D(_HaloDoku);        // 192x108: parlak noktaların disk evrişimi (sert kenarlı hale)
+    TEXTURE2D(_ParlakDoku);      // 96x54: kazançla doyan parlak noktalar (hale kaynağı)
+    TEXTURE2D(_HaloDoku);        // 96x54: parlak noktaların disk evrişimi (hale)
     TEXTURE2D(_KazancDoku);      // 1x1: r kazanç, g beyazlama, b sahne ortalaması, a perdeleme parlaması
     TEXTURE2D(_OncekiKazanc);    // 1x1: önceki karenin kazancı (geri besleme)
     TEXTURE2D(_GecmisDoku);      // düşük çözünürlüklü önceki kare (çok hafif fosfor kalıcılığı)
@@ -218,7 +218,7 @@ Shader "Hidden/Bodycam/Sikistirma"
         [unroll] for (int x = 0; x < 4; x++)
         {
             float l = Luminance(HamOrnek(uv + (float2(x, y) - 1.5) * d));
-            top += l; par += saturate((l * k - 3.0) / 3.0); enb = max(enb, l);
+            top += min(l, 0.3); par += saturate((l * k - 3.0) / 3.0); enb = max(enb, l);   // küçük lamba kazancı çökertmesin
         }
         return float4(top / 16.0, par / 16.0, enb, 1);
     }
@@ -259,17 +259,20 @@ Shader "Hidden/Bodycam/Sikistirma"
         return float4(LinearToSRGB(Max3(c.r, c.g, c.b)), 0, 0, 1);
     }
 
-    // NVG 4: parlak noktalar (192x108): kazançla aşırı doyan kaynaklar; küçük noktalar kaçmasın diye 3x3'ün en büyüğü
+    // NVG 4: parlak noktalar (96x54): kazançla aşırı doyan kaynaklar; küçük noktalar kaçmasın diye 4x4'ün en büyüğü
     float4 FragParlak(Varyings input) : SV_Target
     {
         UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
         float2 uv = input.texcoord;
         float k = SAMPLE_TEXTURE2D_LOD(_KazancDoku, s_point_clamp_sampler, float2(0.5, 0.5), 0).r;
-        float2 d = float2(1.0 / 192.0, 1.0 / 108.0) / 3.0;
-        float m = 0;
-        [unroll] for (int y = -1; y <= 1; y++)
-        [unroll] for (int x = -1; x <= 1; x++)
-            m = max(m, Luminance(HamOrnek(uv + float2(x, y) * d)));
+        float2 d = float2(1.0 / 96.0, 1.0 / 54.0) / 4.0;
+        float m = 0, top = 0;
+        [unroll] for (int y = 0; y < 4; y++)
+        [unroll] for (int x = 0; x < 4; x++)
+        {
+            float l = Luminance(HamOrnek(uv + (float2(x, y) - 1.5) * d)); m = max(m, l); top += l;
+        }
+        m = lerp(top / 16.0, m, 0.6);                                            // küçük nokta kaçmasın, ama tek piksel her şeyi yakmasın
         return float4(saturate((m * k - 4.0) / 5.0), 0, 0, 1);
     }
 
@@ -278,24 +281,25 @@ Shader "Hidden/Bodycam/Sikistirma"
     {
         float2 uv = input.texcoord;
         float2 r = float2(0.032 * _ScreenSize.y / _ScreenSize.x, 0.032);
-        float top = SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv, 0).r;
+        // doku hücresi (1/54) yarıçapla aynı ölçekte: örnekler çift doğrusal izlerle örtüşür, yaprak deseni çıkmaz
+        float top = SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv, 0).r * 2.0;
         [unroll] for (int i = 0; i < 8; i++)
         {
             float a = i * 0.785398 + 0.39;
-            top += SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv + float2(cos(a), sin(a)) * r * 0.45, 0).r;
+            top += SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv + float2(cos(a), sin(a)) * r * 0.5, 0).r * 1.5;
         }
         [unroll] for (int j = 0; j < 12; j++)
         {
             float a = j * 0.523599;
-            top += SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv + float2(cos(a), sin(a)) * r * 0.88, 0).r;
+            top += SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv + float2(cos(a), sin(a)) * r, 0).r;
         }
         float genis = 0;
-        [unroll] for (int k = 0; k < 10; k++)
+        [unroll] for (int k = 0; k < 12; k++)
         {
-            float a = k * 0.628319 + 0.2;
-            genis += SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv + float2(cos(a), sin(a)) * r * 1.8, 0).r;
+            float a = k * 0.523599 + 0.26;
+            genis += SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv + float2(cos(a), sin(a)) * r * 2.0, 0).r;
         }
-        return float4(saturate(top / 21.0 * 7.0) * 0.75 + saturate(genis / 10.0 * 3.0) * 0.35, 0, 0, 1);
+        return float4(saturate(top / 26.0 * 5.0) * 0.7 + saturate(genis / 12.0 * 2.5) * 0.3, 0, 0, 1);
     }
     ENDHLSL
 

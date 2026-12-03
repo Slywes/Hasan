@@ -22,7 +22,7 @@ public class Lazer : MonoBehaviour
         var cg = new GameObject("LazerIsin"); cg.transform.SetParent(transform, false);
         cizgi = cg.AddComponent<LineRenderer>();
         cizgi.sharedMaterial = malzeme; cizgi.positionCount = 2; cizgi.useWorldSpace = true;
-        cizgi.startWidth = 0.004f; cizgi.endWidth = 0.009f; cizgi.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; cizgi.receiveShadows = false;
+        cizgi.startWidth = 0.004f; cizgi.endWidth = 0.035f;   // uzakta da en az ~1 piksel (kesik kesik görünmesin) cizgi.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; cizgi.receiveShadows = false;
         cizgi.numCapVertices = 2; cizgi.enabled = false;
         var k = GameObject.CreatePrimitive(PrimitiveType.Sphere); Yok(k.GetComponent<Collider>()); k.name = "LazerNokta"; nokta = k.transform; nokta.localScale = Vector3.one * 0.018f;
         var r = k.GetComponent<Renderer>(); r.sharedMaterial = noktaMalzeme; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; k.SetActive(false);
@@ -73,6 +73,7 @@ public class Lazer : MonoBehaviour
             enYakin = h.distance; son = h.point; nokta.position = h.point + h.normal * 0.004f;
         }
         cizgi.SetPosition(0, o); cizgi.SetPosition(1, Vector3.Distance(o, son) > 30f ? o + d * 30f : son);   // ışın ~30 m'de havada kaybolur, nokta görünür
+        cizgi.endWidth = Mathf.Clamp(Mathf.Min(Vector3.Distance(o, son), 30f) * 0.0022f, 0.005f, 0.07f);   // uzak uç en az ~1 piksel
         float m = Vector3.Distance(bakan, nokta.position);
         nokta.localScale = Vector3.one * Mathf.Clamp(m * 0.0035f, 0.008f, 0.05f);   // uzakta da seçilebilir
     }
