@@ -81,8 +81,8 @@ public class BodycamKontrol : MonoBehaviour
         // --- fare: önce serbest nişan alanı, taşan kısım gövdeyi/eğimi döndürür; Alt basılıyken yalnız baş döner ---
         Vector2 ham = Vector2.zero;
         if (m != null) ham = m.delta.ReadValue();
-        ham += Tuslar.KolBakis(Time.unscaledDeltaTime);   // kumanda sağ çubuk
         else if (Pointer.current != null) ham = Pointer.current.delta.ReadValue();
+        ham += Tuslar.KolBakis(Time.unscaledDeltaTime);   // kumanda sağ çubuk
         fareYumusak = Yay.Yaklas(fareYumusak, ham, 0.012f, dt);   // çok hafif: gecikme hissettirmeden titreşimi alır
         Vector2 d = fareYumusak * 0.09f * fareCarpani;
         bool serbestBakis = k != null && (Tuslar.Basili("serbest") || k.rightAltKey.isPressed);

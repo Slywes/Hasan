@@ -70,13 +70,13 @@ public class BaskinGorevi : MonoBehaviour
     // brifing sol altı: teçhizat seçimi (tıklanabilir) — Q/W/E ile de değişir
     void TechizatGUI(float x, float y, float gs, float w, float h)
     {
-        GUI.Label(new Rect(x, y, gs, h * 0.04f), "<color=#F2A040>TEÇHİZAT</color>   <color=#888>(tıkla)</color>", b2); y += h * 0.042f;
+        GUI.Label(new Rect(x, y, gs, h * 0.04f), "<color=#F2A040>" + Dil.D("TEÇHİZAT", "LOADOUT") + "</color>   <color=#888>" + Dil.D("(tıkla)", "(click)") + "</color>", b2); y += h * 0.042f;
         var st = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(h / 55f), alignment = TextAnchor.MiddleLeft, richText = true };
-        if (GUI.Button(new Rect(x, y, gs, h * 0.038f), $"  Ana silah:  <b>{SILAH_AD[SecSilah]}</b>", st)) SecSilah = (SecSilah + 1) % SILAH_AD.Length; y += h * 0.044f;
-        if (GUI.Button(new Rect(x, y, gs, h * 0.038f), $"  Zırh:  <b>{ZIRH_AD[SecZirh]}</b>", st)) SecZirh = 1 - SecZirh; y += h * 0.044f;
-        if (GUI.Button(new Rect(x, y, gs, h * 0.038f), $"  Flaş bombası:  <b>{SecFlas}</b>   ·   sis 1   ·   tabanca G17", st)) SecFlas = SecFlas % 3 + 1; y += h * 0.044f;
-        if (GUI.Button(new Rect(x, y, gs * 0.49f, h * 0.038f), $"  Saat:  <b>{(HavaDurumu.Gunduz ? "GÜNDÜZ" : "GECE")}</b>", st)) HavaDurumu.Gunduz = !HavaDurumu.Gunduz;
-        if (GUI.Button(new Rect(x + gs * 0.51f, y, gs * 0.49f, h * 0.038f), $"  Hava:  <b>{(HavaDurumu.Yagmurlu ? "YAĞMURLU" : "AÇIK")}</b>", st)) HavaDurumu.Yagmurlu = !HavaDurumu.Yagmurlu;
+        if (GUI.Button(new Rect(x, y, gs, h * 0.038f), Dil.D("  Ana silah:  ", "  Primary:  ") + $"<b>{SILAH_AD[SecSilah]}</b>", st)) SecSilah = (SecSilah + 1) % SILAH_AD.Length; y += h * 0.044f;
+        if (GUI.Button(new Rect(x, y, gs, h * 0.038f), Dil.D("  Zırh:  ", "  Armor:  ") + $"<b>{ZIRH_AD[SecZirh]}</b>", st)) SecZirh = 1 - SecZirh; y += h * 0.044f;
+        if (GUI.Button(new Rect(x, y, gs, h * 0.038f), Dil.D("  Flaş bombası:  ", "  Flashbangs:  ") + $"<b>{SecFlas}</b>   ·   " + Dil.D("sis 1   ·   tabanca G17", "smoke 1   ·   sidearm G17"), st)) SecFlas = SecFlas % 3 + 1; y += h * 0.044f;
+        if (GUI.Button(new Rect(x, y, gs * 0.49f, h * 0.038f), Dil.D("  Saat:  ", "  Time:  ") + $"<b>{(HavaDurumu.Gunduz ? Dil.D("GÜNDÜZ", "DAY") : Dil.D("GECE", "NIGHT"))}</b>", st)) HavaDurumu.Gunduz = !HavaDurumu.Gunduz;
+        if (GUI.Button(new Rect(x + gs * 0.51f, y, gs * 0.49f, h * 0.038f), Dil.D("  Hava:  ", "  Weather:  ") + $"<b>{(HavaDurumu.Yagmurlu ? Dil.D("YAĞMURLU", "RAIN") : Dil.D("AÇIK", "CLEAR"))}</b>", st)) HavaDurumu.Yagmurlu = !HavaDurumu.Yagmurlu;
     }
 
     public void Brifing() { SuFaz = Faz.Brifing; BodycamKontrol.Duraklatildi = true; Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
@@ -240,26 +240,26 @@ public class BaskinGorevi : MonoBehaviour
         {
             GUI.color = new Color(0.02f, 0.025f, 0.03f, 0.93f); GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture); GUI.color = Color.white;
             float x = w * 0.07f, y = h * 0.07f, sag = w * 0.53f, gs = w * 0.4f;
-            GUI.Label(new Rect(x, y, w * 0.86f, h * 0.08f), "<color=#F2A040>BRİFİNG</color>  ·  " + baslik, b1); y += h * 0.085f;
+            GUI.Label(new Rect(x, y, w * 0.86f, h * 0.08f), "<color=#F2A040>" + Dil.D("BRİFİNG", "BRIEFING") + "</color>  ·  " + baslik, b1); y += h * 0.085f;
             GUI.Label(new Rect(x, y, w * 0.86f, h * 0.05f), $"{yer}   ·   Saat {saat}   ·   {(gece ? "gece, karanlık: gece görüşü N" : "gündüz")}", b2); y += h * 0.07f;
             float y0 = y;
             if (Veri != null && !string.IsNullOrEmpty(Veri.arkaPlan))
             {
-                GUI.Label(new Rect(x, y, gs, h * 0.04f), "<color=#F2A040>ARKA PLAN</color>", b2); y += h * 0.04f;
+                GUI.Label(new Rect(x, y, gs, h * 0.04f), "<color=#F2A040>" + Dil.D("ARKA PLAN", "BACKGROUND") + "</color>", b2); y += h * 0.04f;
                 GUI.Label(new Rect(x, y, gs + w * 0.02f, h * 0.38f), Veri.arkaPlan, b3);
             }
             TechizatGUI(x, h * 0.66f, gs, w, h);
             y = y0;
-            GUI.Label(new Rect(sag, y, gs, h * 0.04f), "<color=#F2A040>TELSİZ · KULE</color>", b2); y += h * 0.04f;
+            GUI.Label(new Rect(sag, y, gs, h * 0.04f), "<color=#F2A040>" + Dil.D("TELSİZ · KULE", "RADIO · TOWER") + "</color>", b2); y += h * 0.04f;
             GUI.Label(new Rect(sag, y, gs, h * 0.24f), istihbarat, b3); y += h * 0.25f;
             string hedef = Veri?.hedefler != null ? string.Join("\n", Veri.hedefler.Select(t => t.StartsWith("Zorunlu") ? "■ " + t.Substring(t.IndexOf(':') + 1).Trim() : "□ " + t.Substring(t.IndexOf(':') + 1).Trim())) : "";
-            GUI.Label(new Rect(sag, y, gs, h * 0.04f), "<color=#F2A040>HEDEFLER</color>", b2); y += h * 0.04f;
+            GUI.Label(new Rect(sag, y, gs, h * 0.04f), "<color=#F2A040>" + Dil.D("HEDEFLER", "OBJECTIVES") + "</color>", b2); y += h * 0.04f;
             GUI.Label(new Rect(sag, y, gs, h * 0.2f), hedef, b3); y += h * 0.2f;
             GUI.Label(new Rect(sag, y, gs, h * 0.16f),
                 $"Tahmini şüpheli {supheliAralik.x}–{supheliAralik.y} · olası sivil {sivilAralik.x}–{sivilAralik.y}\n" +
                 "Kurallar: ateş etmeden önce bağır (F). Silah doğrultan tehdittir. Teslim olana ve yaralıya ateş etme. " +
                 "Teslim olanı kelepçele (F basılı), Kule'ye bildir (F). Silahları delil olarak topla. Not: S · A+ · A · B · C · D · F", b3);
-            GUI.Label(new Rect(x, h * 0.9f, w * 0.8f, h * 0.06f), "<color=#F2A040>Enter</color>  baskını başlat   ·   sinematik: Boşluk ile geç", b2);
+            GUI.Label(new Rect(x, h * 0.9f, w * 0.8f, h * 0.06f), "<color=#F2A040>Enter</color>  " + Dil.D("baskını başlat   ·   sinematik: Boşluk ile geç", "start the raid   ·   cinematic: Space to skip"), b2);
             return;
         }
         if (SuFaz == Faz.Baskin && Tuslar.Basili("skor"))
@@ -285,7 +285,7 @@ public class BaskinGorevi : MonoBehaviour
     void XpGUI(float x, float y, float gs, float h)
     {
         if (!xpVerildi) return;
-        GUI.Label(new Rect(x, y, gs, h * 0.04f), $"<color=#F2A040>DENEYİM</color>   <b>+{xp.xp} XP</b>   <color=#999>(puan · not +{xp.notXp} · görev +{xp.gecmeXp} · kayıpsız +{xp.temizXp})</color>", b3); y += h * 0.038f;
+        GUI.Label(new Rect(x, y, gs, h * 0.04f), $"<color=#F2A040>" + Dil.D("DENEYİM", "EXPERIENCE") + $"</color>   <b>+{xp.xp} XP</b>   <color=#999>(puan · not +{xp.notXp} · görev +{xp.gecmeXp} · kayıpsız +{xp.temizXp})</color>", b3); y += h * 0.038f;
         GUI.color = new Color(1, 1, 1, 0.12f); GUI.DrawTexture(new Rect(x, y, gs, h * 0.012f), Texture2D.whiteTexture);
         GUI.color = new Color(0.95f, 0.63f, 0.25f, 1f); GUI.DrawTexture(new Rect(x, y, gs * Profil.Oran, h * 0.012f), Texture2D.whiteTexture); GUI.color = Color.white; y += h * 0.02f;
         GUI.Label(new Rect(x, y, gs, h * 0.04f), xp.rutbeAtladi ? $"<color=#9BE58A><b>TERFİ: {xp.yeniRutbe.ToUpperInvariant()}</b></color>   ·   {Profil.XP} XP" : $"{Profil.Rutbe}   ·   {Profil.XP} / {Profil.SonrakiXp} XP", b3);
@@ -298,7 +298,7 @@ public class BaskinGorevi : MonoBehaviour
         GUI.color = new Color(0.02f, 0.025f, 0.03f, 0.95f); GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture); GUI.color = Color.white;
         string not = basarisiz ? "F" : GorevKarne.Not;
         string renk = not == "S" || not.StartsWith("A") ? "#9BE58A" : (not == "B" || not == "C" ? "#F2D16B" : "#F27A6B");
-        GUI.Label(new Rect(w * 0.06f, h * 0.06f, w * 0.6f, h * 0.08f), basarisiz ? "<color=#F27A6B>GÖREV BAŞARISIZ</color>" : (GorevKarne.Gecti ? "GÖREV TAMAMLANDI" : "<color=#F2D16B>GÖREV TAMAMLANDI · YETERSİZ</color>"), b1);
+        GUI.Label(new Rect(w * 0.06f, h * 0.06f, w * 0.6f, h * 0.08f), basarisiz ? "<color=#F27A6B>" + Dil.D("GÖREV BAŞARISIZ", "MISSION FAILED") + "</color>" : (GorevKarne.Gecti ? Dil.D("GÖREV TAMAMLANDI", "MISSION COMPLETE") : "<color=#F2D16B>" + Dil.D("GÖREV TAMAMLANDI · YETERSİZ", "MISSION COMPLETE · INSUFFICIENT") + "</color>"), b1);
         GUI.Label(new Rect(w * 0.62f, h * 0.05f, w * 0.32f, h * 0.3f), $"<color={renk}>{not}</color>", b4);
         GUI.Label(new Rect(w * 0.62f, h * 0.33f, w * 0.32f, h * 0.05f), $"{GorevKarne.Puan} / {GorevKarne.EnYuksek} puan  ·  {(int)(gecen / 60):00}:{(int)(gecen % 60):00}", new GUIStyle(b2) { alignment = TextAnchor.MiddleCenter });
         float y = h * 0.17f;
@@ -317,7 +317,7 @@ public class BaskinGorevi : MonoBehaviour
             GUI.Label(new Rect(w * 0.62f, h * 0.4f, w * 0.32f, h * 0.28f), ozet, b3);
             if (!basarisiz && GorevKarne.Gecti && !string.IsNullOrEmpty(Veri.sonrakiIz)) GUI.Label(new Rect(w * 0.06f, h * 0.84f, w * 0.55f, h * 0.06f), "<color=#F2A040>SONRAKİ İZ</color>  " + Veri.sonrakiIz, b3);
         }
-        if (GUI.Button(new Rect(w * 0.62f, h * 0.72f, w * 0.15f, h * 0.07f), "TEKRAR")) { OyunMenu.MacSuruyor = true; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
-        if (GUI.Button(new Rect(w * 0.79f, h * 0.72f, w * 0.15f, h * 0.07f), "ANA MENÜ")) { OyunMenu.MacSuruyor = false; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
+        if (GUI.Button(new Rect(w * 0.62f, h * 0.72f, w * 0.15f, h * 0.07f), Dil.D("TEKRAR", "RETRY"))) { OyunMenu.MacSuruyor = true; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
+        if (GUI.Button(new Rect(w * 0.79f, h * 0.72f, w * 0.15f, h * 0.07f), Dil.D("ANA MENÜ", "MAIN MENU"))) { OyunMenu.MacSuruyor = false; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
     }
 }

@@ -1131,7 +1131,7 @@ public static class BaskinKurucu
 
     // ---------------- görsel denetim: haritayı kurup bakış noktalarından kare yakalar (Logs/baskin_harita) ----------------
     public static void KurVeGoruntule() { OyunKur.KurBaskin(); Goruntule(); }
-    public static void KurPisirGoruntule() { OyunKur.KurVePisirBaskin(); Goruntule(); }   // dolaylı ışık (APV) pişmiş hâliyle
+    public static void KurPisirGoruntule() { OyunKur.KurVePisirBaskin(); Goruntule(); if (Application.isBatchMode) EditorApplication.Exit(0); }   // kapanışta takılmasın   // dolaylı ışık (APV) pişmiş hâliyle
     public static void Goruntule()
     {
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().path != SAHNE) EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single);

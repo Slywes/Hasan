@@ -70,33 +70,36 @@ public class OyunMenu : MonoBehaviour
         Kutu(sol.transform, "Kenar", new Vector2(1, 0), new Vector2(1, 1), Turuncu).GetComponent<RectTransform>().sizeDelta = new Vector2(3, 0);
         kayit = Yazi(sol.transform, "●  KAYIT  00:00:00", 20, new Vector2(0.09f, 0.90f), new Vector2(1, 0.94f), Kirmizi, FontStyle.Bold, TextAnchor.MiddleLeft);
         Yazi(sol.transform, "SAHA KAYDI", 92, new Vector2(0.085f, 0.74f), new Vector2(1, 0.89f), Color.white, FontStyle.Bold, TextAnchor.LowerLeft);
-        baslikAlt = Yazi(sol.transform, "bodycam taktik çatışma  ·  v0.10", 22, new Vector2(0.09f, 0.70f), new Vector2(1, 0.74f), Soluk, FontStyle.Normal, TextAnchor.UpperLeft);
-        Yazi(sol.transform, "Esc: geri  ·  Tab: skor tablosu", 16, new Vector2(0.09f, 0.025f), new Vector2(1, 0.06f), new Color(0.5f, 0.5f, 0.48f), FontStyle.Normal, TextAnchor.LowerLeft);
+        baslikAlt = Yazi(sol.transform, Dil.D("bodycam taktik çatışma  ·  v0.11", "bodycam tactical shooter  ·  v0.11"), 22, new Vector2(0.09f, 0.70f), new Vector2(1, 0.74f), Soluk, FontStyle.Normal, TextAnchor.UpperLeft);
+        Yazi(sol.transform, Dil.D("Esc: geri  ·  Tab: skor tablosu", "Esc: back  ·  Tab: scoreboard"), 16, new Vector2(0.09f, 0.025f), new Vector2(1, 0.06f), new Color(0.5f, 0.5f, 0.48f), FontStyle.Normal, TextAnchor.LowerLeft);
 
         profilYazi = Yazi(sol.transform, Profil.Ozet, 17, new Vector2(0.09f, 0.62f), new Vector2(0.97f, 0.69f), Turuncu, FontStyle.Normal, TextAnchor.UpperLeft);
         anaPanel = Panel(sol.transform, "Ana");
-        Dugme(anaPanel.transform, "OYNA", 0, () => Goster(macPanel), true);
-        Dugme(anaPanel.transform, "AYARLAR", 1, () => Goster(ayarPanel));
-        Dugme(anaPanel.transform, "KONTROLLER", 2, () => Goster(kontrolPanel));
-        Dugme(anaPanel.transform, "EMEĞİ GEÇENLER", 3, () => Goster(kredPanel));
-        Dugme(anaPanel.transform, "ÇIKIŞ", 4, () => Application.Quit());
+        Dugme(anaPanel.transform, Dil.D("OYNA", "PLAY"), 0, () => Goster(macPanel), true);
+        Dugme(anaPanel.transform, Dil.D("AYARLAR", "SETTINGS"), 1, () => Goster(ayarPanel));
+        Dugme(anaPanel.transform, Dil.D("KONTROLLER", "CONTROLS"), 2, () => Goster(kontrolPanel));
+        Dugme(anaPanel.transform, Dil.D("EMEĞİ GEÇENLER", "CREDITS"), 3, () => Goster(kredPanel));
+        Dugme(anaPanel.transform, Dil.D("ÇIKIŞ", "QUIT"), 4, () => Application.Quit());
 
+        var dd = Kutu(sol.transform, "Dil", new Vector2(0.09f, 0.075f), new Vector2(0.5f, 0.115f), new Color(1, 1, 1, 0.05f));
+        dd.AddComponent<Button>().onClick.AddListener(() => { Dil.En = !Dil.En; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); });
+        Yazi(dd.transform, Dil.D("DİL: TÜRKÇE  ·  EN", "LANGUAGE: ENGLISH  ·  TR"), 16, Vector2.zero, Vector2.one, Soluk, FontStyle.Bold, TextAnchor.MiddleCenter);
         durakPanel = Panel(sol.transform, "Durak");
-        Dugme(durakPanel.transform, "DEVAM", 0, () => Devam(), true);
-        Dugme(durakPanel.transform, "AYARLAR", 1, () => Goster(ayarPanel));
-        Dugme(durakPanel.transform, "KONTROLLER", 2, () => Goster(kontrolPanel));
-        Dugme(durakPanel.transform, "YENİ MAÇ", 3, () => SahneYukle(Harita, true));
-        Dugme(durakPanel.transform, "ANA MENÜ", 4, () => SahneYukle(Harita, false));
+        Dugme(durakPanel.transform, Dil.D("DEVAM", "RESUME"), 0, () => Devam(), true);
+        Dugme(durakPanel.transform, Dil.D("AYARLAR", "SETTINGS"), 1, () => Goster(ayarPanel));
+        Dugme(durakPanel.transform, Dil.D("KONTROLLER", "CONTROLS"), 2, () => Goster(kontrolPanel));
+        Dugme(durakPanel.transform, Dil.D("YENİ MAÇ", "NEW MATCH"), 3, () => SahneYukle(Harita, true));
+        Dugme(durakPanel.transform, Dil.D("ANA MENÜ", "MAIN MENU"), 4, () => SahneYukle(Harita, false));
 
         // sağ büyük panel: maç kur
         macPanel = Kutu(karartma.transform, "MacKur", new Vector2(0.37f, 0.12f), new Vector2(0.97f, 0.88f), Panel0);
-        Yazi(macPanel.transform, "MAÇ KUR", 36, new Vector2(0.04f, 0.88f), new Vector2(0.96f, 0.97f), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
-        Yazi(macPanel.transform, "HARİTA", 20, new Vector2(0.04f, 0.80f), new Vector2(0.5f, 0.86f), Turuncu, FontStyle.Bold, TextAnchor.MiddleLeft);
+        Yazi(macPanel.transform, Dil.D("MAÇ KUR", "SET UP MATCH"), 36, new Vector2(0.04f, 0.88f), new Vector2(0.96f, 0.97f), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
+        Yazi(macPanel.transform, Dil.D("HARİTA", "MAP"), 20, new Vector2(0.04f, 0.80f), new Vector2(0.5f, 0.86f), Turuncu, FontStyle.Bold, TextAnchor.MiddleLeft);
         haritaKart = new Image[HARITALAR.Length];
         for (int i = 0; i < HARITALAR.Length; i++)
         {
-            int ii = i; float kg = 0.92f / HARITALAR.Length; float x0 = 0.04f + i * kg;
-            var kart = Kutu(macPanel.transform, "Kart_" + i, new Vector2(x0, 0.53f), new Vector2(x0 + kg - 0.02f, 0.79f), new Color(1, 1, 1, 0.05f));
+            int ii = i; float kgen = 0.92f / HARITALAR.Length; float x0 = 0.04f + i * kgen;
+            var kart = Kutu(macPanel.transform, "Kart_" + i, new Vector2(x0, 0.53f), new Vector2(x0 + kgen - 0.02f, 0.79f), new Color(1, 1, 1, 0.05f));
             var b = kart.AddComponent<Button>(); b.onClick.AddListener(() => { Harita = ii; Yaz(); });
             haritaKart[i] = kart.GetComponent<Image>();
             Yazi(kart.transform, HARITALAR[i].ad, HARITALAR.Length > 2 ? 24 : 30, new Vector2(0.05f, 0.55f), new Vector2(0.95f, 0.9f), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
@@ -140,10 +143,10 @@ public class OyunMenu : MonoBehaviour
         // OYUN
         var oy = sekmeler[0].transform;
         IsimAlani(oy, 0.69f);
-        Kaydirici(oy, "FARE HASSASİYETİ", 0.59f, 0.2f, 3f, PlayerPrefs.GetFloat("fare", 1f), d => { PlayerPrefs.SetFloat("fare", d); var k = FindFirstObjectByType<BodycamKontrol>(); if (k) k.fareCarpani = d; });
-        Kaydirici(oy, "GÖRÜŞ AÇISI (DİKEY °)", 0.49f, 55f, 85f, Camera.main ? Camera.main.fieldOfView : 72f, d => { PlayerPrefs.SetFloat("fov", d); if (Camera.main) Camera.main.fieldOfView = d; });
-        Kaydirici(oy, "ANA SES", 0.39f, 0f, 1f, AudioListener.volume, d => { PlayerPrefs.SetFloat("ses", d); AudioListener.volume = d; });
-        Kaydirici(oy, "MÜZİK", 0.19f, 0f, 1f, PlayerPrefs.GetFloat("muzik", 0.8f), d => { PlayerPrefs.SetFloat("muzik", d); if (menuMuzik) menuMuzik.volume = 0.35f * d; });
+        Kaydirici(oy, Dil.D("FARE HASSASİYETİ", "MOUSE SENSITIVITY"), 0.59f, 0.2f, 3f, PlayerPrefs.GetFloat("fare", 1f), d => { PlayerPrefs.SetFloat("fare", d); var k = FindFirstObjectByType<BodycamKontrol>(); if (k) k.fareCarpani = d; });
+        Kaydirici(oy, Dil.D("GÖRÜŞ AÇISI (DİKEY °)", "FIELD OF VIEW (VERTICAL °)"), 0.49f, 55f, 85f, Camera.main ? Camera.main.fieldOfView : 72f, d => { PlayerPrefs.SetFloat("fov", d); if (Camera.main) Camera.main.fieldOfView = d; });
+        Kaydirici(oy, Dil.D("ANA SES", "MASTER VOLUME"), 0.39f, 0f, 1f, AudioListener.volume, d => { PlayerPrefs.SetFloat("ses", d); AudioListener.volume = d; });
+        Kaydirici(oy, Dil.D("MÜZİK", "MUSIC"), 0.19f, 0f, 1f, PlayerPrefs.GetFloat("muzik", 0.8f), d => { PlayerPrefs.SetFloat("muzik", d); if (menuMuzik) menuMuzik.volume = 0.35f * d; });
         isabetYazi = SecenekIki(oy, "İSABET GÖSTERGESİ", 0.29f, y => { IsabetGostergesi.Acik = !IsabetGostergesi.Acik; Yaz(); });
         // KAMERA: vücut kamerası efektleri (varsayılan kapalı)
         var km = sekmeler[2].transform;
@@ -179,14 +182,14 @@ public class OyunMenu : MonoBehaviour
 
         // kontroller
         kontrolPanel = Kutu(karartma.transform, "Kontroller", new Vector2(0.37f, 0.12f), new Vector2(0.97f, 0.88f), Panel0);
-        Yazi(kontrolPanel.transform, "KONTROLLER", 36, new Vector2(0.04f, 0.88f), new Vector2(0.96f, 0.97f), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
+        Yazi(kontrolPanel.transform, Dil.D("KONTROLLER", "CONTROLS"), 36, new Vector2(0.04f, 0.88f), new Vector2(0.96f, 0.97f), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
         // M6: tıkla → yeni tuşa bas (Esc iptal). İki sütun; altta sabit fare/sayı tuşları ve kumanda düzeni.
-        Yazi(kontrolPanel.transform, "Değiştirmek için tıkla, sonra yeni tuşa bas (Esc: iptal)", 17, new Vector2(0.04f, 0.84f), new Vector2(0.96f, 0.88f), Soluk, FontStyle.Normal, TextAnchor.MiddleLeft);
+        Yazi(kontrolPanel.transform, Dil.D("Değiştirmek için tıkla, sonra yeni tuşa bas (Esc: iptal)", "Click to rebind, then press the new key (Esc: cancel)"), 17, new Vector2(0.04f, 0.84f), new Vector2(0.96f, 0.88f), Soluk, FontStyle.Normal, TextAnchor.MiddleLeft);
         tusYazilari = new Text[Tuslar.HEPSI.Length];
         for (int i = 0; i < Tuslar.HEPSI.Length; i++)
         {
             int ii = i, sut = i / 10, sat = i % 10; float x0 = 0.04f + sut * 0.47f, y1 = 0.83f - sat * 0.058f;
-            Yazi(kontrolPanel.transform, Tuslar.HEPSI[i].ad, 19, new Vector2(x0, y1 - 0.05f), new Vector2(x0 + 0.25f, y1), Color.white, FontStyle.Normal, TextAnchor.MiddleLeft);
+            Yazi(kontrolPanel.transform, Dil.D(Tuslar.HEPSI[i].ad, Tuslar.HEPSI[i].adEn), 19, new Vector2(x0, y1 - 0.05f), new Vector2(x0 + 0.25f, y1), Color.white, FontStyle.Normal, TextAnchor.MiddleLeft);
             var kd = Kutu(kontrolPanel.transform, "Tus_" + i, new Vector2(x0 + 0.26f, y1 - 0.05f), new Vector2(x0 + 0.44f, y1 - 0.005f), new Color(1, 1, 1, 0.06f));
             kd.AddComponent<Button>().onClick.AddListener(() => { bekleyenTus = ii; TusYaz(); });
             tusYazilari[i] = Yazi(kd.transform, "", 19, Vector2.zero, Vector2.one, Turuncu, FontStyle.Bold, TextAnchor.MiddleCenter);
@@ -196,7 +199,7 @@ public class OyunMenu : MonoBehaviour
              16, new Vector2(0.04f, 0.1f), new Vector2(0.96f, 0.24f), Soluk, FontStyle.Normal, TextAnchor.UpperLeft);
         var sf = Kutu(kontrolPanel.transform, "Sifirla", new Vector2(0.04f, 0.02f), new Vector2(0.3f, 0.08f), new Color(1, 1, 1, 0.06f));
         sf.AddComponent<Button>().onClick.AddListener(() => { Tuslar.Sifirla(); bekleyenTus = -1; TusYaz(); });
-        Yazi(sf.transform, "VARSAYILANA DÖN", 18, Vector2.zero, Vector2.one, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+        Yazi(sf.transform, Dil.D("VARSAYILANA DÖN", "RESET DEFAULTS"), 18, Vector2.zero, Vector2.one, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
         TusYaz();
         // emeği geçenler (CC BY atıfları zorunlu): Resources/krediler.txt
         kredPanel = Kutu(karartma.transform, "Krediler", new Vector2(0.37f, 0.06f), new Vector2(0.97f, 0.94f), Panel0);
