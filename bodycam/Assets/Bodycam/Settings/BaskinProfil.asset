@@ -118,13 +118,19 @@ MonoBehaviour:
   gece:
     m_OverrideState: 0
     m_Value: 0
-  geceBeyaz:
+  geceFosfor:
     m_OverrideState: 0
     m_Value: 0
   geceTup:
     m_OverrideState: 0
     m_Value: 1
   geceIsinma:
+    m_OverrideState: 0
+    m_Value: 0
+  geceGriBeyaz:
+    m_OverrideState: 0
+    m_Value: 0
+  geceSis:
     m_OverrideState: 0
     m_Value: 0
   geceBeyazlat:
@@ -1022,13 +1028,13 @@ MonoBehaviour:
     m_Value: 1
   compensation:
     m_OverrideState: 1
-    m_Value: -0.4
+    m_Value: 0
   limitMin:
     m_OverrideState: 1
-    m_Value: -1.2
+    m_Value: 0.8
   limitMax:
     m_OverrideState: 1
-    m_Value: 9
+    m_Value: 16
   curveMap:
     m_OverrideState: 1
     m_Value:
