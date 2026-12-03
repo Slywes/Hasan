@@ -80,6 +80,7 @@ public class OtoTest : MonoBehaviour
             var p = DURAKLAR[baskinDurak]; var ileri = baskinDurak + 1 < DURAKLAR.Length ? DURAKLAR[baskinDurak + 1] - p : Vector3.forward; ileri.y = 0;
             oh.transform.SetPositionAndRotation(p, Quaternion.LookRotation(ileri.sqrMagnitude > 0.01f ? ileri : Vector3.forward)); if (cc) cc.enabled = true;
         }
+        if (baskinDurak == 1 && GeceGorus.Ornek && !GeceGorus.Ornek.Acik) { GeceGorus.Ornek.Degistir(); Debug.Log("OTOTEST gece gorusu acildi"); }   // evin içinde NVG
         Bagirma.Oyuncu(oh.transform);
         Debug.Log($"OTOTEST baskin durak={baskinDurak} {BaskinDurum()}");
     }
