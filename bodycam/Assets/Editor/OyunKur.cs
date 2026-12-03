@@ -76,6 +76,11 @@ public static class OyunKur
         // Fab ses paketleri (varsa): dış mekân atış kuyruğu
         ses.kuyruk = Enumerable.Range(1, 4).Select(i => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Fab/Ses/Tabanca/Tail_Outside/Pistol_Tail_Outdoor_Normal_{i}.wav")).Where(c => c).ToArray(); ses.floresan = S("floresan_dongu"); ses.nefes = S("nefes_dongu"); ses.kulak = S("kulak_cinlama"); ses.telsiz = S("telsiz");
         ses.bagirPolis = S("bagir_polis"); ses.bagirDur = S("bagir_dur"); ses.bagirKipirdama = S("bagir_kipirdama"); ses.telsizAtes = S("telsiz_ates"); ses.merkezCevap = S("merkez_cevap");
+        // v0.10 taktik sesler (Ses/Gercek/KAYNAKLAR.md)
+        ses.patlama = S("patlama_0"); ses.patlamaUzak = S("patlama_uzak"); ses.flas = S("flas_0"); ses.sisTislama = S("sis_tislama"); ses.pimCek = S("pim_cek"); ses.kasik = S("kasik");
+        ses.kapiKapan = S("kapi_kapan"); ses.kapiCarp = S("kapi_carp"); ses.sekme = SS("sekme_0", "sekme_1", "sekme_2", "sekme_3"); ses.kapiTekme = SS("kapi_tekme_0", "kapi_tekme_1"); ses.vizilti = SS("vizilti_0", "vizilti_1");
+        ses.bombaBip = S("bomba_bip"); ses.bombaBipSon = S("bomba_bip_son"); ses.bombaTus = S("bomba_tus"); ses.bombaKuruldu = S("bomba_kuruldu"); ses.telKes = S("tel_kes"); ses.bombaCozuldu = S("bomba_cozuldu");
+        ses.isabetTik = S("isabet_tik"); ses.kafaTik = S("kafa_tik"); ses.oldurmeTik = S("oldurme_tik");
 
         var ar = new GameObject("OyunArayuz").AddComponent<OyunArayuz>(); ar.fener = fener; ar.kam = kam; ar.supheliler = new SupheliYZ[0];
         var menu = new GameObject("OyunMenu").AddComponent<OyunMenu>(); menu.silah = yon.Aktif;
@@ -117,15 +122,22 @@ public static class OyunKur
     /// <summary>Editör oyun modunda otomatik maç testi (Logs/ototest: oyuncu bakışı + yukarıdan harita kareleri).</summary>
     public static void OynaTestIstasyon() => OynaTest(1);
     public static void OynaTest() => OynaTest(0);
-    static void OynaTest(int harita)
+    // raunt kipleri: oyuncu savunan tarafta, yerinde durur (botlar oynar); 3 raunt
+    public static void OynaTestBomba() => OynaTest(0, 1, 0, 150f);
+    public static void OynaTestRehine() => OynaTest(0, 2, 1, 150f);
+    public static void OynaTestBombaIstasyon() => OynaTest(1, 1, 0, 150f);
+    public static void OynaTestRehineIstasyon() => OynaTest(1, 2, 1, 150f);
+    static void OynaTest(int harita) => OynaTest(harita, 0, 0, 45f);
+    static void OynaTest(int harita, int mod, int taraf, float sure)
     {
         string pis = harita == 1 ? SAHNE2 : SAHNE;   // pişmiş sahne varsa onu aç (derlemedeki hali), yoksa kur
         if (File.Exists(pis) && File.Exists(Path.Combine(Path.GetDirectoryName(pis), Path.GetFileNameWithoutExtension(pis), "LightingData.asset"))) EditorSceneManager.OpenScene(pis, OpenSceneMode.Single);
         else Kur(harita);
-        PlayerPrefs.SetInt("silahtest", 1);
+        if (mod == 0) PlayerPrefs.SetInt("silahtest", 1);
+        PlayerPrefs.SetInt("ototest_mod", mod); PlayerPrefs.SetInt("raunthedef", 3);
         if (System.IO.Directory.Exists("Logs/ototest")) System.IO.Directory.Delete("Logs/ototest", true);
         System.IO.Directory.CreateDirectory("Logs/ototest");
-        PlayerPrefs.SetInt("ototest", 1); PlayerPrefs.SetInt("ototest_taraf", 0); PlayerPrefs.SetFloat("ototest_sure", 45f); PlayerPrefs.Save();
+        PlayerPrefs.SetInt("ototest", 1); PlayerPrefs.SetInt("ototest_taraf", taraf); PlayerPrefs.SetFloat("ototest_sure", sure); PlayerPrefs.Save();
         EditorApplication.isPlaying = true;
     }
 
@@ -134,7 +146,7 @@ public static class OyunKur
     {
         if (File.Exists(SAHNE) && File.Exists("Assets/Bodycam/Scenes/Oyun/LightingData.asset")) EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single);   // pişmiş sahne
         else Kur();
-        PlayerPrefs.SetInt("ototest", 1); PlayerPrefs.SetInt("ototest_taraf", 0); PlayerPrefs.SetFloat("ototest_sure", 44f);
+        PlayerPrefs.SetInt("ototest", 1); PlayerPrefs.SetInt("ototest_taraf", 0); PlayerPrefs.SetFloat("ototest_sure", 44f); PlayerPrefs.SetInt("ototest_mod", 0);
         PlayerPrefs.SetInt("videokayit", 1); PlayerPrefs.Save();
         EditorApplication.isPlaying = true;
     }

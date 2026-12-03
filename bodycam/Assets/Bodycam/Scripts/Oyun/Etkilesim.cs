@@ -65,10 +65,33 @@ public class Etkilesim : MonoBehaviour
             if (t >= tutulan.Sure) { var e = tutulan; Birak(); e.Tamam(transform); }
             return;
         }
+        if (k != null && k.vKey.wasPressedThisFrame && Time.time - tekmeT > 0.8f && !HazirSilah.AtesYasak) Tekmele();
         if (yeni && hedef != null)
         {
             if (hedef.Sure <= 0f) hedef.Tamam(transform);
             else { tutulan = hedef; t = 0; Basili = true; if (kontrol) kontrol.YurumeAktif = false; HazirSilah.AtesYasak = true; }
+        }
+    }
+
+    float tekmeT;
+    /// <summary>V: önündeki kapıyı ya da düşmanı tekmeler.</summary>
+    void Tekmele()
+    {
+        tekmeT = Time.time; if (!kam) kam = Camera.main; if (!kam) return;
+        if (kontrol) kontrol.Sars(2.2f);
+        var bas = kam.transform.position - Vector3.up * 0.5f; var yon = Vector3.ProjectOnPlane(kam.transform.forward, Vector3.up).normalized;
+        if (Physics.SphereCast(bas, 0.25f, yon, out var h, 1.5f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            var kapi = h.collider.GetComponentInParent<Kapi>();
+            if (kapi) { kapi.Tekme(transform); return; }
+            var a = h.collider.GetComponentInParent<Asker>();
+            if (a && !a.Olu && a.takim != (oh ? oh.takim : 0))
+            {
+                Istatistik.Atan = Istatistik.OyuncuAdi; a.Itil(yon, 12f);
+                if (OyunSes.Ornek) OyunSes.Ornek.Cal3B(OyunSes.Ornek.isabet, h.point, 0.7f);
+                return;
+            }
+            if (OyunSes.Ornek && OyunSes.Ornek.kapiTekme != null && OyunSes.Ornek.kapiTekme.Length > 0) OyunSes.Ornek.Cal3B(OyunSes.Ornek.kapiTekme[0], h.point, 0.35f, 1.3f, 2f, 20f);
         }
     }
 

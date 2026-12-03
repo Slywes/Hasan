@@ -83,6 +83,43 @@ public static class TestTakimi
             Sonuc(dolu.Count == 0, "Doğma noktaları boş ve yol ağında", dolu.Count > 0 ? string.Join("; ", dolu) : $"{(mac.dogma0?.Length ?? 0) + (mac.dogma1?.Length ?? 0)} nokta");
         }
 
+        // 3b) raunt kipleri: bomba bölgeleri, rehine noktaları, kurtarma bölgesi iki doğmadan da yürünebilir; şablonlar kurulu
+        if (mac && y && y.veri)
+        {
+            var sorun = new List<string>();
+            if (mac.bombaBolge == null || mac.bombaBolge.Length < 2) sorun.Add("bomba bölgesi < 2");
+            if (mac.rehineNokta == null || mac.rehineNokta.Length == 0) sorun.Add("rehine noktası yok");
+            if (!mac.bomba) sorun.Add("bomba nesnesi yok");
+            if (!mac.rehineSablon || !mac.rehineSablon.GetComponent<Rehine>()) sorun.Add("rehine şablonu yok");
+            var p = new NavMeshPath();
+            bool Yol(Vector3 a, Vector3 b)
+            {
+                if (!NavMesh.SamplePosition(a, out var ha, 2f, ~0) || !NavMesh.SamplePosition(b, out var hb, 2f, ~0)) return false;
+                return NavMesh.CalculatePath(ha.position, hb.position, ~0, p) && p.status == NavMeshPathStatus.PathComplete;
+            }
+            var hedefler = new List<(string ad, Vector3 p)>();
+            for (int i = 0; i < (mac.bombaBolge?.Length ?? 0); i++) hedefler.Add(($"bölge {(i == 0 ? "A" : "B")}", mac.bombaBolge[i]));
+            for (int i = 0; i < (mac.rehineNokta?.Length ?? 0); i++) hedefler.Add(($"rehine {i}", mac.rehineNokta[i]));
+            hedefler.Add(("kurtarma", mac.kurtarmaMerkez));
+            float uzun0 = 0, uzun1 = 0;
+            foreach (var (ad, hp) in hedefler)
+            {
+                if (!NavMesh.SamplePosition(hp, out _, 1.2f, ~0)) { sorun.Add($"{ad} {hp:F1} yol ağı dışında"); continue; }
+                foreach (var (t, d) in new[] { (0, mac.dogma0[0]), (1, mac.dogma1[0]) })
+                    if (!Yol(d, hp)) sorun.Add($"{ad}: T{t} doğmadan yol yok");
+                    else { float L = 0; for (int k = 1; k < p.corners.Length; k++) L += Vector3.Distance(p.corners[k - 1], p.corners[k]); if (ad.StartsWith("bölge")) { if (t == 0) uzun0 += L; else uzun1 += L; } }
+            }
+            Sonuc(sorun.Count == 0, "Raunt hedefleri (bölgeler, rehine, kurtarma) yürünebilir", sorun.Count > 0 ? string.Join("; ", sorun.Take(6)) : $"bölgelere ortalama yol: savunan ÖH {uzun0 / 2:F0} m, saldıran SG {uzun1 / 2:F0} m");
+            var kapilar = Object.FindObjectsByType<Kapi>(FindObjectsSortMode.None);
+            Sonuc(kapilar.All(k => k.kanat), "Kapılar kurulu", $"{kapilar.Length} kapı", true);
+            var fl = Object.FindFirstObjectByType<Firlatma>();
+            Sonuc(fl && fl.sablonlar != null && fl.sablonlar.Length == 3 && fl.sablonlar.All(x => x), "Fırlatılabilir modelleri (flaş, sis, el bombası)");
+            var es = Object.FindFirstObjectByType<OyunSes>();
+            var eksikTaktik = new List<string>();
+            if (es) { if (!es.patlama) eksikTaktik.Add("patlama"); if (!es.flas) eksikTaktik.Add("flaş"); if (!es.sisTislama) eksikTaktik.Add("sis"); if (!es.bombaBip) eksikTaktik.Add("bomba bip"); if (es.kapiTekme == null || es.kapiTekme.Length == 0) eksikTaktik.Add("kapı tekmesi"); if (!es.isabetTik) eksikTaktik.Add("isabet tıkı"); }
+            Sonuc(es && eksikTaktik.Count == 0, "Taktik sesler atanmış", eksikTaktik.Count > 0 ? "eksik: " + string.Join(", ", eksikTaktik) : "");
+        }
+
         // 4) silahlar
         var yon = Object.FindFirstObjectByType<SilahYonetici>();
         if (!yon || yon.silahlar == null) Sonuc(false, "Silah yöneticisi");

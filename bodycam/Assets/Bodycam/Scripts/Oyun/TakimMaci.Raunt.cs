@@ -161,9 +161,12 @@ public partial class TakimMaci
         return -1;
     }
 
+    public static readonly List<string> RauntSonuclari = new List<string>();
     void RauntBitir(int kazanan, string neden)
     {
         if (SuFaz == Faz.Bitis) return;
+        RauntSonuclari.Add($"R{Raunt}:{(kazanan == 0 ? "OH" : "SG")} {neden} ({canliGecen:F0} sn)");
+        Debug.Log($"RAUNT {Raunt} bitti kazanan={kazanan} neden={neden} sure={canliGecen:F0}");
         SuFaz = Faz.Bitis; fazT = BITIS; Bot.Aktif = false; AlimKapat();
         if (kazanan == 0) skor0++; else skor1++;
         bool kazandik = kazanan == oyuncuTakim;

@@ -233,6 +233,7 @@ public static class TakimKur
         var oh = oyuncu.GetComponent<OyuncuHedef>() ?? oyuncu.AddComponent<OyuncuHedef>();
         var mac = new GameObject("TakimMaci").AddComponent<TakimMaci>(); mac.takim0 = t0; mac.takim1 = t1; mac.oyuncu = oyuncu; mac.kam = kam;
         mac.dogma0 = hb.dog0; mac.dogma1 = hb.dog1; mac.yon0 = hb.yon0; mac.yon1 = hb.yon1;
+        TaktikKur.Kur(oyuncu, mac, hb, veri);   // kapılar, bomba bölgeleri, bomba, rehine, fırlatılabilirler (yol ağından sonra)
         return mac;
     }
 

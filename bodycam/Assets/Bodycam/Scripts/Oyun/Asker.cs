@@ -197,6 +197,14 @@ public class Asker : MonoBehaviour, IVurulabilir
         if (can <= 0) Ol(nokta, yon * (uzuv == Uzuv.Kafa ? 1.3f : 1f), vuranTakim);
     }
 
+    /// <summary>İtilme (tekme, kapı çarpması, yakın patlama): sendeler, gövde sarsılır; az hasar.</summary>
+    public void Itil(Vector3 yon, float hasar)
+    {
+        if (Olu) return;
+        sendeleme = 0.6f; sendelemeYon = Duz(yon); irkilme = 0; irkilmeYon = yon; irkilmeKemik = gogus; irkilmeGuc = 1.2f;
+        if (hasar > 0) { float onceki = can; can -= hasar; Istatistik.Hasar(ad, onceki - Mathf.Max(0, can)); if (can <= 0) Ol(transform.position + Vector3.up, yon, -1); }
+    }
+
     static Vector3 Duz(Vector3 v) { v.y = 0; return v.sqrMagnitude > 1e-4f ? v.normalized : Vector3.zero; }
 
     /// <summary>Silah elden düşer (koldan vuruş): fizikli düşer, asker silahsız kalır (kaçar, ateş edemez).</summary>

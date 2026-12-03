@@ -9,7 +9,7 @@ public static class SupheliKur
 {
     const string K = "Assets/Bodycam/Hazir/Rocketbox";
 
-    static Material Mat(string ad, string doku, bool kesik, string kl = "Male_Adult_07", Color? ton = null)
+    public static Material Mat(string ad, string doku, bool kesik, string kl = "Male_Adult_07", Color? ton = null)
     {
         string yol = $"{K}/{kl}/{ad}.mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(yol);

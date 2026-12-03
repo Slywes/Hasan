@@ -28,6 +28,7 @@ public class OtoTest : MonoBehaviour
         if (a.Length > i + 3) klasor = a[i + 3];
         Directory.CreateDirectory(klasor);
         OyunMenu.MacSuruyor = true;
+        int mod = PlayerPrefs.GetInt("ototest_mod", 0); PlayerPrefs.SetInt("mod", mod); PlayerPrefs.DeleteKey("ototest_mod");
         Time.maximumDeltaTime = 0.2f;   // yazılımsal GPU'da kare başına en çok 0,2 sn oyun zamanı
         silahTestiAcik = PlayerPrefs.GetInt("silahtest", 0) == 1; PlayerPrefs.DeleteKey("silahtest");
         Debug.Log($"OTOTEST basladi taraf={OyunMenu.SecilenTaraf} sure={sure} harita={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
@@ -69,7 +70,8 @@ public class OtoTest : MonoBehaviour
         {
             if (!b) continue;
             if (!sonHareket.TryGetValue(b, out var h) || (b.transform.position - h.p).sqrMagnitude > 1.5f * 1.5f) sonHareket[b] = (b.transform.position, Time.time);
-            else if (Time.time - h.t > 20f && !b.GetComponent<Asker>().Olu) takilanlar.Add(b.name + "@" + b.transform.position.ToString("F0"));
+            else if (Time.time - h.t > 20f && !b.GetComponent<Asker>().Olu && Bot.Aktif && !b.Duruyor) takilanlar.Add(b.name + "@" + b.transform.position.ToString("F0"));
+            if (b.Duruyor || !Bot.Aktif) sonHareket[b] = (b.transform.position, Time.time);
         }
         topSure += Time.deltaTime; t = topSure;   // oyun zamanı (raundlar boyunca birikir)
         if (t >= sonrakiCek) { sonrakiCek += aralik; Cek(); }
@@ -86,6 +88,7 @@ public class OtoTest : MonoBehaviour
             Debug.Log($"OTOTEST hata={hataSayisi} " + string.Join(" || ", hatalar));
             Debug.Log($"OTOTEST takilan={takilanlar.Count} " + string.Join(", ", takilanlar));
             Debug.Log($"OTOTEST oldurme_toplam={Istatistik.K.Values.Sum(k => k.oldurme)} olum_toplam={Istatistik.K.Values.Sum(k => k.olum)}");
+            if (TakimMaci.Ornek && TakimMaci.Ornek.RauntKipi) Debug.Log($"OTOTEST raunt mod={TakimMaci.Ornek.SecilenMod} oynanan={TakimMaci.Ornek.Raunt} sonuclar={string.Join(" | ", TakimMaci.RauntSonuclari)}");
             Debug.Log("OTOTEST bitti"); aktif = false;
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);

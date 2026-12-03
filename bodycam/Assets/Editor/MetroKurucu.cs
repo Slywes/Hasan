@@ -526,6 +526,12 @@ public static class MetroKurucu
         bilgi.rota0 = new[] { kuzey, alt, guney, servis, orta };
         var servis1 = new[] { V(29, 0, -8), V(12, 0, -12.5f), V(-11, 0, (KZ0 + KZ1) / 2), V(2.2f, CUKUR, -12.4f), V(1f, CUKUR, -8f), V(-0.5f, PERON, -3.5f), V(-15, PERON, 0f), V(-28, 0, 0) };   // kuyu yalnız batıda
         bilgi.rota1 = new[] { Ayna(kuzey), Ayna(alt), Ayna(guney), servis1, Ayna(orta) };
+        // raunt kipleri: A = yarım binanın kuzeybatı odası (yüzey), B = peronun batı yarısı, sandığın yanı (yeraltı)
+        bilgi.bomba = new[] { V(-4.5f, 0.15f, 10.6f), V(-8.5f, PERON, -1.2f) };
+        bilgi.rehine = new[] { V(5f, 0.15f, 11f), V(9.5f, PERON, -1.5f), V(14f, 0, -14f) };   // binanın doğu odası, peronun doğusu, güneydoğu kazı alanı
+        bilgi.kurtarma = V(-30.5f, 0, 0); bilgi.kurtarmaBoyut = new Vector3(8f, 4f, 17f);
+        bilgi.kapilar = new[] { (V(-7.2f, 0.15f, 8f), 0f, 1.25f, false), (V(0f, 0.15f, 9.6f), -90f, 1.3f, false),
+                                (V(0.95f, CUKUR, -SZ), 0f, 1.32f, true), (V(3.6f, CUKUR, -SZ), 180f, 1.32f, true) };   // bina iç kapıları, servis koridoru çift kanat
         // teşhis: HDRP'de çalışmayan (pembe) malzemeler
         foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             foreach (var m in r.sharedMaterials)
@@ -716,6 +722,10 @@ public static class MetroKurucu
         var cukur = new[] { V(-X - 2, G, 7.5f), V(-X + 2.5f, 0, -1.5f), V(-X + 1f, 0, -8f), V(-X + 7, C, -8f), V(0, C, -8f), V(X - 7, C, -8f), V(X - 1f, 0, -8f), V(X - 2.5f, 0, -1.5f), V(X - 2.5f, G, 7f) };
         bilgi.rota0 = new[] { peron, kuzeyGaleri, guneyGaleri, kopru, cukur };
         bilgi.rota1 = new[] { Ayna(peron), Ayna(kuzeyGaleri), Ayna(guneyGaleri), Ayna(kopru), Ayna(cukur) };
+        // raunt kipleri: A = peronun batı yarısı, B = kuzey galerinin batısı; rehine doğuda; kurtarma batı gişe katı
+        bilgi.bomba = new[] { V(-9f, 0, 1.5f), V(-13f, G, 9.3f) };
+        bilgi.rehine = new[] { V(9f, 0, -1.5f), V(13f, G, -9.3f), V(X - 4f, 0, -1.5f) };
+        bilgi.kurtarma = V(-X - 3f, G, 1.5f); bilgi.kurtarmaBoyut = new Vector3(9f, 3f, 20f);
         Debug.Log("TAMAM istasyon kuruldu");
         return bilgi;
     }

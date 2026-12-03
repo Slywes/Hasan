@@ -20,6 +20,9 @@ public static class AvluKurucu
         public Bounds sinir;
         public Vector3[] dog0, dog1; public float yon0, yon1;
         public Vector3[][] rota0, rota1;
+        // raunt kipleri (v0.10): bomba bölgeleri (A, B), rehine noktaları, kurtarma bölgesi, kapılar (menteşe, yön, genişlik, metal mi)
+        public Vector3[] bomba, rehine; public Vector3 kurtarma, kurtarmaBoyut = new Vector3(8, 4, 12);
+        public (Vector3 p, float yon, float gen, bool metal)[] kapilar;
     }
 
     static Material Mat(string ad, float olcek, Color? ton = null) => Malzemeler.Al(ad, olcek, true, ton);
