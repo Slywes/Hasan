@@ -25,7 +25,8 @@ Logosu: siyah zemin üzerinde bir ok ucu, ortasında dikey bir çizgi.
 
 ## BAŞROL
 
-### DENİZ AKSOY — çağrı adı "KESTREL"
+### DENİZ AKSOY — çağrı adı "DUSTY"
+- **Çağrı adının kökeni:** Prologda Marcus onu kum fırtınasında kumun içinden çıkarır; adı o gün koyar. Marcus son anında da ona "Dusty" diye seslenir.
 - **Yaş:** 34 · **Köken:** Türk, İzmir doğumlu; Vellmar'a 6 yıl önce VANTA için geldi.
 - **Geçmiş:** 8 yıl ordu (özel kuvvetler, keskin nişancı gözcüsü), ardından VANTA. Ne çaylak ne emektar:
   ekibin en güvenilir "ikinci adamı". Liderliğe aday gösteriliyor ama kabul etmiyor.
@@ -68,7 +69,7 @@ Logosu: siyah zemin üzerinde bir ok ucu, ortasında dikey bir çizgi.
 - **Yaş:** 41 · **Köken:** Polonyalı, eski sınır muhafız.
 - **Kişilik:** Neredeyse hiç konuşmaz. İnançlı, sabırlı, insanları izleyerek tanır. Konuştuğunda herkes susar.
 - **Hikâyedeki rolü:** Gri karakter. Bölüm 4'te VANTA'nın emriyle Deniz'i durdurmaya gönderilir; dürbününde Deniz varken
-  tetiği çekmez. "Ben senin yüzünü sekiz yıldır dürbünden görüyorum, Kestrel."
+  tetiği çekmez. "Ben senin yüzünü sekiz yıldır dürbünden görüyorum, Dusty."
 - **Ses tonu:** "Çatıda iki. Solundaki seni gördü. Şimdi."
 
 ### LEO CASTILLO — çağrı adı "ROOK" · Çaylak
@@ -137,7 +138,7 @@ Logosu: siyah zemin üzerinde bir ok ucu, ortasında dikey bir çizgi.
                  │
       ┌──────────┼──────────┬──────────┐
    DENİZ      SELİN       TOMASZ      LEO
-  KESTREL      HEX       PILGRIM     ROOK
+  DUSTY      HEX       PILGRIM     ROOK
   (biz)    (ilk şüphe)   (gri)    (ölür, Bölüm 3)
                  ▲
            NADIA "TOWER" (telsiz; Bölüm 4'te gizli müttefik)

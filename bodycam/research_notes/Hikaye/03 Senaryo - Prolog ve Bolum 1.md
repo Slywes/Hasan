@@ -4,7 +4,7 @@
 - `[SİN]` sinematik (oyuncu kontrolsüz), `[OYUN]` oyuncu kontrolde, `[TELSİZ]` görev içi telsiz,
   `[SEÇİM]` sonucu olan seçim, `[İPUCU]` ihanet ipucu (oyuncuya söylenmez).
 - Replikler Türkçe; İngilizce çeviri (oyunun ana dili) bir sonraki adımda eklenecek.
-- Telsiz çağrı adları: ANCHOR (Marcus), KESTREL (Deniz), HEX (Selin), PILGRIM (Tomasz), ROOK (Leo), TOWER (Nadia).
+- Telsiz çağrı adları: ANCHOR (Marcus), DUSTY (Deniz), HEX (Selin), PILGRIM (Tomasz), ROOK (Leo), TOWER (Nadia).
 
 ---
 
@@ -32,7 +32,7 @@ Gireriz, alırız, çıkarız. Kimse kahraman olmuyor bugün.
 
 ### P-2 [OYUN] Köy girişi — temel hareket
 - **Öğretilenler:** yürüme/koşma, çömelme, siper, sağa-sola eğilme (Q/E), nişan.
-- **[TELSİZ] MARCUS:** "Alçak dur, Kestrel. Duvarın arkası. Sol köşeye eğil, bak."
+- **[TELSİZ] MARCUS:** "Alçak dur, Dusty. Duvarın arkası. Sol köşeye eğil, bak."
 - Oyuncu eğilince: **MARCUS:** "İyi. Şimdi gördüğünü söyle."
 - **DENİZ (otomatik):** "Pazar yerinde iki silahlı. Kamyonetin arkası."
 - **MARCUS:** "Benim işaretimle. Üç... iki..." *(oyuncu erken ateş ederse)* "İşaret dedim! Neyse — iyi atış."
@@ -67,9 +67,9 @@ Gireriz, alırız, çıkarız. Kimse kahraman olmuyor bugün.
 *Kabin. Doktor ve yardım görevlileri güvende. Deniz sedyede. Marcus kırık saati Deniz'in avucuna koyar.*
 **MARCUS:** "Saatin durdu. Sen durmadın."
 **DENİZ:** *(zorla)* "Neden geri döndün? Emir vardı."
-**MARCUS:** "Emirler insanlar için. İnsanlar emirler için değil." *(durur)* "Bundan sonra arkanı ben kollarım, Kestrel."
-**DENİZ:** "Kestrel mi?"
-**MARCUS:** "Küçük şahin. Hep tepeden bakıyorsun, herkesi tartıyorsun. Ama sonunda birine güvenmen gerekecek."
+**MARCUS:** "Emirler insanlar için. İnsanlar emirler için değil." *(durur)* "Bundan sonra arkanı ben kollarım, Dusty."
+**DENİZ:** "Dusty mi?"
+**MARCUS:** *(kumla kaplı yüzüne bakıp güler)* "Seni o kumun içinden ben çıkardım. Bundan sonra adın bu. İtiraz eden olursa bana gelsin."
 *Saatin durmuş ibresine yakın plan.* → kararma.
 
 *(Sivil öldürüldüyse ek replik, Marcus kapıdan dışarı bakarken: "O çocuğu unutma. Ben hiçbirini unutmadım.")*
@@ -88,9 +88,9 @@ Gireriz, alırız, çıkarız. Kimse kahraman olmuyor bugün.
 **LEO:** Hex'e sütsüz, Pilgrim'e sade, Anchor'a üç şeker—
 **SELİN:** Üç mü? Marcus, kalbin.
 **MARCUS:** Kalbim on dört yıldır bu işin içinde. Üç şeker onu öldürmeyecek.
-**LEO:** Kestrel'e... ne içiyordu Kestrel?
+**LEO:** Dusty'e... ne içiyordu Dusty?
 **DENİZ:** Su.
-**SELİN:** Kestrel su içer, kimseye muhtaç değildir. Bunu tişörtüne yazdıracağım.
+**SELİN:** Dusty su içer, kimseye muhtaç değildir. Bunu tişörtüne yazdıracağım.
 *(Tomasz sessizce sandalyesini Deniz'e doğru kaydırıp masaya bir lokum bırakır. Deniz başıyla teşekkür eder. Konuşma yok.)*
 
 *Kapı açılır. Herkes doğrulur. KENAN ATEŞ (54) içeri girer; elinde ince bir dosya. Oturmaz.*
@@ -121,14 +121,14 @@ biri çocuk, biri... köpek olabilir.
 **SELİN:** Rook köpeklerden korkuyor.
 **LEO:** Saygı duyuyorum. Korkmuyorum.
 **TOWER:** Sigorta panosu garajın dış duvarında. Elektriği kesmek isterseniz.
-**MARCUS:** Kararı Kestrel versin. *(Deniz'e)* Karanlık mı, sessiz mi, hızlı mı?
+**MARCUS:** Kararı Dusty versin. *(Deniz'e)* Karanlık mı, sessiz mi, hızlı mı?
 → *Seçim burada sözlü değil, oyuncunun oyunda yapacaklarıyla belirlenir.*
 
 → Kontrol oyuncuya geçer. Ortada büyük: **CHAIN OF CUSTODY** (kor turuncusu, közleşmiş harfler).
 Sol altta daktilo: `VELLMAR · SEDİR SOKAK 14 · 03:40`
 
 ### 1-3 [OYUN] Sokak ve yaklaşma
-- **[TELSİZ] MARCUS:** "Hex, ön kapıya şarj. Pilgrim, karşı çatıya. Rook benimle arka bahçe. Kestrel — senin yolun."
+- **[TELSİZ] MARCUS:** "Hex, ön kapıya şarj. Pilgrim, karşı çatıya. Rook benimle arka bahçe. Dusty — senin yolun."
 - **Yollar:**
   1. **Karanlık:** Garajdaki sigorta panosu (F basılı tut). → **TOWER:** "Elektrik gitti. Gece görüşü sizde, onlarda yok." Şüpheliler paniğe kapılır, bazıları teslim olmaya daha yatkın.
   2. **Sessiz:** Arka bahçeden, açık mutfak penceresinden.
@@ -138,7 +138,7 @@ Sol altta daktilo: `VELLMAR · SEDİR SOKAK 14 · 03:40`
 ### 1-4 [OYUN] Ev içi — temizlik
 - Odalar: salon, paketleme masası, mutfak, koridor, laboratuvar (bodrum/kapalı oda), çocuk odası, ana yatak odası, banyo, garaj.
 - **Anne (Elif, 34)** çocuğa koşar, önüne siper olur. Bağırınca: **ELİF:** "Silah yok! Silah yok! Lütfen, o daha çocuk!"
-- **[TELSİZ] MARCUS:** (anne güvenceye alınınca) "Sivil güvende. İyi iş, Kestrel. Kelepçele, ama nazik ol."
+- **[TELSİZ] MARCUS:** (anne güvenceye alınınca) "Sivil güvende. İyi iş, Dusty. Kelepçele, ama nazik ol."
 - **Şüpheli tepkileri (mevcut sistem):** teslim, kaçma, ateş, saklanma, rol yapma.
 - **[TELSİZ] HEX:** (laboratuvarı bulunca) "Burada... Tanrım. Marcus, bunu görmen lazım. Bu bir ev değil, fabrika."
 
@@ -159,7 +159,7 @@ Sol altta daktilo: `VELLMAR · SEDİR SOKAK 14 · 03:40`
   **MARCUS:** "Tamam. Burası benim. Siz evi tamamlayın. Delil zincirini ben imzalarım."
   **SELİN:** "Hepsini tek başına mı taşıyacaksın? Yardım edeyim—"
   **MARCUS:** *(fazla hızlı)* "Hayır." *(yumuşar)* "Hayır, Hex. Kural bu. Tek imza, tek sorumlu. Git, Rook'a bak."
-  *Selin bir an bakar, gider. Deniz kapıda kalır. Marcus başını kaldırmadan:* "Bir şey mi var, Kestrel?"
+  *Selin bir an bakar, gider. Deniz kapıda kalır. Marcus başını kaldırmadan:* "Bir şey mi var, Dusty?"
   **DENİZ:** "Yok. Sadece... çok fazla."
   **MARCUS:** "Evet. Çok fazla."
 

@@ -116,7 +116,7 @@ Finalde saat bir kez daha el değiştirir.
 - **Bölüm 4A — Pier 9 (karargâh):** Marcus'un sakladığı kanıt (delil odası kayıtları, Voss'la yazışmalar) karargâh sunucusunda.
   Gece, ışıklar Selin tarafından kesilir. Karşımızda kendi birliğimiz: aynı teçhizat, gece görüşü, flaş, ikili hareket.
   Oyuncu eski meslektaşlarını öldürmeden etkisiz bırakmayı seçebilir (seçim puanı).
-  **Tomasz** çatıdan nişan alır, tetiği çekmez: *"Ben senin yüzünü altı yıldır dürbünden görüyorum, Kestrel."*
+  **Tomasz** çatıdan nişan alır, tetiği çekmez: *"Ben senin yüzünü altı yıldır dürbünden görüyorum, Dusty."*
 - **Bölüm 4B — Voss'un kıyı malikânesi (şafak):** Kanıtla birlikte Voss'a. Paralı korumalar, son yüzleşme.
   Voss: *"Siz kanunu uygulamıyorsunuz, Bay Aksoy. Siz trafiği yönetiyorsunuz. Ve çok iyi yönettiniz."*
 - **Kenan Ateş'in gelişi:** Malikâneye VANTA timiyle Kenan gelir. Son karar onun — ve oyuncunun geçmişteki seçimlerinin.
@@ -131,7 +131,7 @@ Mara canlı kurtarıldı (+1), bölümlerdeki istihbarat parçalarının ≥%70'
 ### SON A — "TRUTH" (Gerçek)
 Kenan, kanıtı ve tanıkları görür; silahını Voss'a çevirir: *"VANTA hata yapmaz dedim. Yanılmışım. İnsanlar yapar — ve ödeşir."*
 Voss tutuklanır, VANTA uluslararası soruşturmaya açılır. Son sahne: Deniz, Marcus'un kızı Lucía'nın kapısında; saati ona verir.
-Selin arabada bekler. Telsizde Nadia: *"Tower'dan Kestrel'e. Eve gel."*
+Selin arabada bekler. Telsizde Nadia: *"Tower'dan Dusty'e. Eve gel."*
 
 ### SON B — "SILENCE" (Sessizlik) — Deniz ölür
 Kanıt yetersiz. Kenan kurumu korumayı seçer ve emri verir. Şafakta, malikânenin önündeki sahilde Deniz vurulur.
