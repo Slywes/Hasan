@@ -134,7 +134,7 @@ public static class GeceGorusVitrin
         var silahUcu = new GameObject("SilahUcu").transform; silahUcu.SetParent(kam.transform, false); silahUcu.localPosition = new Vector3(0.13f, -0.17f, 0.6f);
         // görüş modeli: kalçadan tutulan tüfek (referanstaki gibi ön planda)
         var (tufek, namluBoy) = TakimKur.Tufek("M4A1", 0.84f); tufek.SetParent(kam.transform, false);
-        tufek.localPosition = new Vector3(0.16f, -0.23f, 0.22f); tufek.localRotation = Quaternion.Euler(1.5f, -4f, -6f);
+        tufek.localPosition = new Vector3(0.17f, -0.27f, 0.42f); tufek.localRotation = Quaternion.Euler(2f, -3f, -5f);
         silahUcu.position = tufek.TransformPoint(0, 0.03f, namluBoy);
         var oyuncuLazer = silahUcu.gameObject.AddComponent<Lazer>(); oyuncuLazer.kizilotesi = true; oyuncuLazer.Kur();
 

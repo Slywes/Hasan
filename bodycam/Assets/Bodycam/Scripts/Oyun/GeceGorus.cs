@@ -90,9 +90,9 @@ public class GeceGorus : MonoBehaviour
         l.gameObject.AddComponent<HDAdditionalLightData>();
         l.type = LightType.Spot; l.lightUnit = LightUnit.Lumen; l.intensity = 120; l.spotAngle = 50; l.innerSpotAngle = 4; l.range = 28; l.color = new Color(0.92f, 0.95f, 1f); l.shadows = LightShadows.None;
         // yakın dolgu: aydınlatıcının saçılması silahı ve elleri okunaklı yapar
-        var d = new GameObject("KizilotesiYakinDolgu").AddComponent<Light>(); d.transform.SetParent(l.transform.parent, false); d.transform.localPosition = new Vector3(0.05f, 0.02f, 0.15f);
+        var d = new GameObject("KizilotesiYakinDolgu").AddComponent<Light>(); d.transform.SetParent(l.transform.parent, false); d.transform.localPosition = new Vector3(0f, 0.08f, -0.08f);
         d.gameObject.AddComponent<HDAdditionalLightData>(); d.transform.SetParent(l.transform, true);
-        d.type = LightType.Point; d.lightUnit = LightUnit.Lumen; d.intensity = 4f; d.range = 1.4f; d.color = l.color; d.shadows = LightShadows.None;
+        d.type = LightType.Point; d.lightUnit = LightUnit.Lumen; d.intensity = 1.2f; d.range = 1.3f; d.color = l.color; d.shadows = LightShadows.None;
         l.gameObject.SetActive(false);
         return l;
     }
