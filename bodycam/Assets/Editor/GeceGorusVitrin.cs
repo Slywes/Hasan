@@ -160,13 +160,16 @@ public static class GeceGorusVitrin
         // 1) çıplak göz
         IR(false); Cek("01_ciplak_goz", 8);
         // 2) gözlük: yeşil fosfor, çift tüp
-        IR(true); bc.gece.Override(1f); BodycamSikistirma.Sifirla = true; Cek("02_nvg_yesil_cift", 20);
+        IR(true);
+        foreach (var lr in Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None)) Debug.Log($"NVG_LAZER cizgi {lr.name} en={lr.enabled} aktif={lr.gameObject.activeInHierarchy} mat={lr.sharedMaterial?.name} p0={kam.WorldToScreenPoint(lr.GetPosition(0))} p1={kam.WorldToScreenPoint(lr.GetPosition(1))} sinir={lr.bounds}");
+        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)) if (t.name == "LazerNokta") Debug.Log($"NVG_LAZER nokta aktif={t.gameObject.activeInHierarchy} ekran={kam.WorldToScreenPoint(t.position)} boy={t.localScale.x} mat={t.GetComponent<Renderer>().sharedMaterial?.name}");
+        bc.gece.Override(1f); BodycamSikistirma.Sifirla = true; Cek("02_nvg_yesil_cift", 20);
         // 3) beyaz fosfor
         bc.geceBeyaz.Override(1f); Cek("03_nvg_beyaz_cift", 4);
         // 4) tek tüp (yeşil)
         bc.geceBeyaz.Override(0f); bc.geceTup.Override(0f); Cek("04_nvg_yesil_tek", 4); bc.geceTup.Override(1f);
         // 5) fener + gözlük: kazanç düşer, beyazlama
-        fener.enabled = true; bc.geceBeyazlat.Override(0.16f); Cek("05_nvg_fener", 24); fener.enabled = false; bc.geceBeyazlat.Override(0f);
+        fener.enabled = true; bc.geceBeyazlat.Override(0.08f); Cek("05_nvg_fener", 24); fener.enabled = false; bc.geceBeyazlat.Override(0f);
         // 6) namlu alevi anı: kazanç oturmuşken tek karelik parlama, sonra toparlanma
         BodycamSikistirma.Sifirla = true; Cek("06a_nvg_namlu_once", 24);
         namlu.enabled = true; Cek("06b_nvg_namlu_ani", 1); namlu.enabled = false;

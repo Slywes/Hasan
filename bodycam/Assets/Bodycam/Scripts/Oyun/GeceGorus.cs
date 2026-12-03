@@ -55,7 +55,7 @@ public class GeceGorus : MonoBehaviour
     {
         var l = new GameObject("KizilotesiAydinlatici").AddComponent<Light>(); l.transform.SetParent(kam, false); l.transform.localPosition = new Vector3(0.05f, 0.09f, 0.02f);
         l.gameObject.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>();
-        l.type = LightType.Spot; l.lightUnit = LightUnit.Lumen; l.intensity = 12; l.spotAngle = 110; l.innerSpotAngle = 30; l.range = 30; l.color = new Color(0.92f, 0.95f, 1f); l.shadows = LightShadows.None; l.enabled = false;
+        l.type = LightType.Spot; l.lightUnit = LightUnit.Lumen; l.intensity = 40; l.spotAngle = 110; l.innerSpotAngle = 30; l.range = 30; l.color = new Color(0.92f, 0.95f, 1f); l.shadows = LightShadows.None; l.enabled = false;
         return l;
     }
 
@@ -81,7 +81,7 @@ public class GeceGorus : MonoBehaviour
         beyazlat = Mathf.MoveTowards(beyazlat, 0f, Time.deltaTime / Mathf.Max(beyazlatSure, 0.05f));
         var ar = OyunArayuz.Ornek;
         bool fener = ar && ar.fener && ar.fener.enabled;
-        float yika = Mathf.Max(beyazlat, fener ? 0.16f : 0f);   // fener + gözlük: görüntü yıkanır
+        float yika = Mathf.Max(beyazlat, fener ? 0.08f : 0f);   // fener + gözlük: görüntü yıkanır
 
         if (efekt != null)
         {

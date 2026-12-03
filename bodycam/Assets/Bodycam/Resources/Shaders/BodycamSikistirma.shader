@@ -132,7 +132,7 @@ Shader "Hidden/Bodycam/Sikistirma"
         float4 kz = SAMPLE_TEXTURE2D_LOD(_KazancDoku, s_point_clamp_sampler, float2(0.5, 0.5), 0);
         float kazanc = max(kz.r, _GeceKazancMin) * (1.0 + _GeceIsinma * 1.5);
         float kN = saturate(log2(max(kz.r, 1.0)) / log2(max(_GeceKazancMax, 2.0)));   // 0 aydınlık … 1 zifiri
-        float v = 1.0 - exp(-l * kazanc);
+        float v = 1.0 - exp(-pow(l * kazanc, 0.85));                          // gölgeler biraz kalkar, parlaklar yumuşak doyar
 
         // hale (blooming): parlak kaynakların çevresine taşan ışık
         float2 lt = float2(1.0 / 64.0, 1.0 / 36.0);
@@ -149,14 +149,14 @@ Shader "Hidden/Bodycam/Sikistirma"
         float t = floor(_Time.y * 60.0);
         float n1 = Karma(hucre + frac(t * 0.6180339) * 917.0);
         float n2 = Karma(hucre.yx * 1.37 + frac(t * 0.4142135) * 613.0);
-        float gr = (n1 - 0.5) * (0.07 + 0.30 * kN + _GeceIsinma * 0.25) * (0.3 + 0.7 * (1.0 - v));
-        float parilti = step(1.0 - (0.0005 + 0.0045 * kN), n2) * (0.45 + 0.55 * n1);
-        v = saturate(v + gr + parilti * 0.75);
+        float gr = (n1 - 0.5) * ((0.03 + 0.08 * kN) * (0.35 + 0.65 * sqrt(v)) + 0.05 * kN * v + _GeceIsinma * 0.2);
+        float parilti = step(1.0 - (0.0004 + 0.0030 * kN), n2) * (0.35 + 0.65 * n1);
+        v = saturate(v + gr + parilti * 0.6);
 
         // petek dokusu (çok hafif), tüp içi kararma, beyazlama, ısınma parlaması
         v *= 1.0 - 0.07 * smoothstep(0.38, 0.5, Petek(uv * _ScreenSize.xy / (4.5 * olc)));
         v *= 1.0 - 0.45 * pow(saturate(rn), 3.0);
-        v = lerp(v, 1.0, saturate(kz.g + _GeceBeyazlat) * 0.88);
+        v = lerp(v, 1.0, saturate(kz.g * 1.1 + _GeceBeyazlat) * 0.9);
         v = lerp(v, 1.0, _GeceIsinma * 0.55);
 
         // fosfor rengi: P43 yeşil / P45 beyaz (koyular tam siyah değil, parlaklar beyaza kaçar)
@@ -238,7 +238,7 @@ Shader "Hidden/Bodycam/Sikistirma"
         float tau = hedef < k ? 0.08 : 0.85;
         float yeni = exp(lerp(log(k), log(hedef), 1.0 - exp(-_GeceDt / tau)));
         // önceki kazançla bu kare aşırı parlak (namlu alevi, fener, flaş) → kısa beyazlama
-        float asim = saturate((ort * k / max(_GeceHedef, 1e-4) - 2.0) / 3.0);
+        float asim = saturate((ort * k / max(_GeceHedef, 1e-4) - 1.6) / 1.8);
         float yika = (gecersiz || _GeceSifirla > 0.5 || !(onc.g >= 0.0 && onc.g <= 1.0)) ? 0.0 : onc.g;
         yika = max(yika * exp(-_GeceDt / 0.22), asim);
         return float4(yeni, yika, ort, 1);
