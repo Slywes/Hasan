@@ -915,7 +915,7 @@ public static class BaskinKurucu
         Koy("polyhaven/wooden_bookshelf_worn/wooden_bookshelf_worn_2k.gltf", P(-5.0f, 11.6f), BYon(90), 1.3f);
         // mutfak (model): çöp kovası, terazi + çocuk çizimi buzdolabında
         Koy("polyhaven/metal_trash_can/metal_trash_can_2k.gltf", P(0.1f, 11.1f), 0, 0.42f);
-        Koy("polyhaven/vintage_microwave/vintage_microwave_2k.gltf", P(0.55f, 13.0f, 0.97f), BYon(90), 0.48f, carpis: false);
+        Koy("polyhaven/vintage_microwave/vintage_microwave_2k.gltf", P(0.55f, 13.0f), BYon(90), 0.48f, carpis: false);   // ada üstü (zemin ölçümü adanın üst yüzeyini bulur)
         // giriş odası: masa, kamera monitörü (ön kapı kamerası)
         Koy("polyhaven/metal_office_desk/metal_office_desk_2k.gltf", P(1.5f, 10.15f), BYon(180), 1.6f);
         var mon = P(1.5f, 10.25f, 0.79f); K("Monitor", mon.x - 0.25f, mon.y, mon.z - 0.03f, mon.x + 0.25f, mon.y + 0.32f, mon.z + 0.03f, siyah);
