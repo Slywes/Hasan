@@ -33,7 +33,7 @@ public class Bot : MonoBehaviour
 
     // ---- taktik durum ----
     enum S { Yok, Gidiyor, Siperde, Sariyor }
-    S siperDurum; Siper.Nokta siper; float siperAraT, bakT; bool bakiyor; Vector3 sarmaNokta; float sarmaT;
+    S siperDurum; Siper.Nokta siper; float siperAraT, bakT, siperdeT, ilerleT; bool bakiyor; Vector3 sarmaNokta; float sarmaT;
     int sarjor = 30; float doldurT;
     public float Baski { get; private set; }                       // baskı (yakından geçen mermi, isabet): 0..1
     float sonVurulma = -99f, sonGorme = -99f, bombaT, firlatmaT, duymaT, takviyeT, adimT;
@@ -266,9 +266,11 @@ public class Bot : MonoBehaviour
         if (siperDurum == S.Yok && siperAraT <= 0 && ag.isOnNavMesh)
         {
             siperAraT = 2.2f;
-            bool ister = Baski > (cesur ? 0.6f : 0.2f) || Time.time - sonVurulma < 2.5f || (!cesur && (m > 11f || a.can < 85f)) || doldurT > 0;
-            if (ister && Siper.Ara(transform.position, sonGorulen + Vector3.up * 1.3f, cesur ? 6f : 9f, out siper, BotTakim.DoluSiperler(this)))
-            { siperDurum = S.Gidiyor; yolT = 0; if (Random.value < 0.5f) Telsiz.Konus(a, "siper"); }
+            bool ister = ilerleT <= 0 && (Baski > (cesur ? 0.6f : 0.2f) || Time.time - sonVurulma < 2.5f || (!cesur && m > 11f && m < 30f) || (!cesur && a.can < 85f) || doldurT > 0);
+            // uzaktaysa siperi düşmana doğru 6 m ileride ara (siperden sipere ilerleme)
+            var merkez = m > 16f ? transform.position + (sonGorulen - transform.position).normalized * 6f : transform.position;
+            if (ister && NavMesh.SamplePosition(merkez, out var mh, 3f, ~0) && Siper.Ara(mh.position, sonGorulen + Vector3.up * 1.3f, cesur ? 6f : 8f, out siper, BotTakim.DoluSiperler(this)))
+            { siperDurum = S.Gidiyor; yolT = 0; siperdeT = 0; if (Random.value < 0.5f) Telsiz.Konus(a, "siper"); }
         }
         var fark = sonGorulen - transform.position; fark.y = 0;
         if (fark.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(fark), 1f - Mathf.Exp(-dt * 7f));
@@ -281,7 +283,8 @@ public class Bot : MonoBehaviour
         {
             ag.isStopped = false; ag.speed = 3.8f; yolT -= dt;
             if (yolT <= 0) { yolT = 0.4f; ag.SetDestination(siper.gizlen); }
-            if (Vector3.Distance(transform.position, siper.gizlen) < 0.7f) { siperDurum = S.Siperde; bakiyor = false; bakT = Random.Range(0.8f, 1.6f); }
+            if (Vector3.Distance(transform.position, siper.gizlen) < 0.7f) { siperDurum = S.Siperde; bakiyor = false; bakT = Random.Range(0.8f, 1.6f); siperdeT = 0; }
+            if (Vector3.Distance(transform.position, siper.gizlen) > 14f) siperDurum = S.Yok;   // ulaşılamayan siper
             a.Durum(hareket ? (atesSerbest ? "B_walking_firing" : "A_Rifle_Run_1") : "B_crouch_firing", 0.2f);
             if (atesSerbest) AtesDongusu(dt, m, true, false);
             return;
@@ -300,12 +303,17 @@ public class Bot : MonoBehaviour
             if (atesSerbest && bakiyor) AtesDongusu(dt, m, false, siper.alcak && !bakiyor);
             // düşman yanımıza geldi ya da siper artık işe yaramıyor: bırak
             if (goruyor && m < 4.5f || Time.time - sonGorme > 8f) siperDurum = S.Yok;
+            // uzun süre siperde, düşman hâlâ uzakta ve baskı yok: ileri atıl (daha yakın siper ya da açıkta birkaç saniye ilerle)
+            siperdeT += dt;
+            if (siperdeT > (cesur ? 6f : 9f) && m > 12f && Baski < 0.35f && doldurT <= 0) { siperDurum = S.Yok; ilerleT = 4f; siperAraT = 0; if (Random.value < 0.4f) Telsiz.Konus(a, "ilerle"); }
             return;
         }
-        // açıkta: yaklaş (uzaksa) ya da dur ve ateş et
+        // yandan dolaşan: düşman 14 m'ye gelene kadar dolaşmaya devam
+        if (siperDurum == S.Sariyor) { if (m < 14f) siperDurum = S.Yok; else { SarmaAdim(dt); if (atesSerbest && m < 25f) AtesDongusu(dt, m, true, false); return; } }
+        // açıkta: yaklaş (uzaksa ya da ileri atılıyorsa) ya da dur ve ateş et
         if (!goruyor) { siperDurum = S.Yok; d = D.Ara; araSure = 6f; return; }
-        yolT -= dt;
-        if (ag.isOnNavMesh) { ag.isStopped = m < 22f; if (!ag.isStopped && yolT <= 0) { yolT = 0.4f; ag.SetDestination(hedefT.position); } }   // her karede yeniden yol aramak ilerlemeyi durduruyordu
+        yolT -= dt; ilerleT -= dt;
+        if (ag.isOnNavMesh) { ag.isStopped = m < (ilerleT > 0 ? 9f : 20f); ag.speed = ilerleT > 0 ? 3.2f : 2.4f; if (!ag.isStopped && yolT <= 0) { yolT = 0.4f; ag.SetDestination(hedefT.position); } }   // her karede yeniden yol aramak ilerlemeyi durduruyordu
         a.Durum(doldurT > 0 ? "A_Rifle_Idle" : (hareket ? "B_walking_firing" : (comel ? "B_crouch_firing" : (seriKalan > 0 ? "B_standing_firing" : "A_Rifle_Aiming_Idle"))), 0.2f);
         if (atesSerbest) AtesDongusu(dt, m, hareket, comel);
     }

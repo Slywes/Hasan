@@ -39,23 +39,13 @@ public class Vitrin : MonoBehaviour
     {
         yield return null; yield return null;
         var menu = FindFirstObjectByType<OyunMenu>();
-        // 1) ana menü (tuval kameraya bağlanıp çizilir)
-        var tuval = menu ? menu.GetComponentInChildren<Canvas>(true) : null;
-        if (tuval) { tuval.renderMode = RenderMode.ScreenSpaceCamera; tuval.worldCamera = Kam; tuval.planeDistance = 0.4f; yield return Bekle(0.3f); Cek("01_ana_menu"); }
-        if (menu) menu.SendMessage("VitrinPanel", 1, SendMessageOptions.DontRequireReceiver);
-        yield return Bekle(0.2f); Cek("02_mac_kur");
-        if (menu) menu.SendMessage("VitrinPanel", 2, SendMessageOptions.DontRequireReceiver);
-        yield return Bekle(0.2f); Cek("03_ayarlar_goruntu");
-        if (menu) menu.SendMessage("VitrinPanel", 3, SendMessageOptions.DontRequireReceiver);
-        yield return Bekle(0.2f); Cek("04_ayarlar_kamera");
-        if (tuval) tuval.renderMode = RenderMode.ScreenSpaceOverlay;
         if (menu) menu.SendMessage("VitrinPanel", -1, SendMessageOptions.DontRequireReceiver);
         var mac = TakimMaci.Ornek;
         // 2) bomba bölgesi işareti
         if (mac && mac.bombaBolge.Length > 0)
         {
             var b = mac.bombaBolge[0];
-            Konum(b + new Vector3(-3.2f, 0, -2.2f), b); yield return Bekle(0.6f); Cek("05_bolge_A");
+            Konum(b + new Vector3(-3.2f, 0, -2.2f), b); yield return Bekle(4f); Cek("05_bolge_A");
             if (mac.bombaBolge.Length > 1) { var b2 = mac.bombaBolge[1]; Konum(b2 + new Vector3(-3.5f, 0, 1.5f), b2); yield return Bekle(0.6f); Cek("06_bolge_B"); }
         }
         // 3) kapı: kapalı, yavaşça aralık, tekmelenmiş
@@ -111,6 +101,19 @@ public class Vitrin : MonoBehaviour
             KameraAyar.Hazir = 2; KameraAyar.Uygula(); yield return Bekle(0.4f); Cek("17_kamera_gercekci");
             KameraAyar.Hazir = 0; KameraAyar.Uygula();
         }
+        // menü kareleri en sonda (tuval kameraya bağlanınca otomatik pozlama bozuluyordu)
+        // 1) ana menü (tuval kameraya bağlanıp çizilir)
+        if (menu) menu.SendMessage("VitrinPanel", 0, SendMessageOptions.DontRequireReceiver);
+        var tuval = menu ? menu.GetComponentInChildren<Canvas>(true) : null;
+        if (tuval) { tuval.renderMode = RenderMode.ScreenSpaceCamera; tuval.worldCamera = Kam; tuval.planeDistance = 0.4f; yield return Bekle(0.3f); Cek("01_ana_menu"); }
+        if (menu) menu.SendMessage("VitrinPanel", 1, SendMessageOptions.DontRequireReceiver);
+        yield return Bekle(0.2f); Cek("02_mac_kur");
+        if (menu) menu.SendMessage("VitrinPanel", 2, SendMessageOptions.DontRequireReceiver);
+        yield return Bekle(0.2f); Cek("03_ayarlar_goruntu");
+        if (menu) menu.SendMessage("VitrinPanel", 3, SendMessageOptions.DontRequireReceiver);
+        yield return Bekle(0.2f); Cek("04_ayarlar_kamera");
+        if (tuval) tuval.renderMode = RenderMode.ScreenSpaceOverlay;
+        if (menu) menu.SendMessage("VitrinPanel", -1, SendMessageOptions.DontRequireReceiver);
         Debug.Log("VITRIN bitti");
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.Exit(0);

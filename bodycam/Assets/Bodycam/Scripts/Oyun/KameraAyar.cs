@@ -44,7 +44,7 @@ public static class KameraAyar
             int t = OyuncuHedef.Ornek ? OyuncuHedef.Ornek.takim : 0;
             d.birim = t == 0 ? "OH BIRIM 4  K-1147" : "SG GRUP 2  K-2291";
             d.olcek = Mathf.Clamp(Mathf.RoundToInt(Screen.height / 360f), 2, 4);
-            d.enabled = true;
+            d.enabled = true; d.Yenile();
         }
         else if (d) d.enabled = false;
     }

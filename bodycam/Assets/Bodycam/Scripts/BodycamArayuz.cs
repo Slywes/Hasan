@@ -46,6 +46,7 @@ public class BodycamArayuz : MonoBehaviour
     }
 
     public void Ilerlet(float dt) { gecenSure += dt; Guncelle(); }
+    public void Yenile() { sonSaniye = -1; gecenSure = 0; Guncelle(); }
 
     void Guncelle()
     {
