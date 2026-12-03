@@ -20,7 +20,9 @@ public class Ambiyans : MonoBehaviour
 
     void OnEnable() => OyunSes.SilahSesi += SilahDuydu;
     void OnDisable() => OyunSes.SilahSesi -= SilahDuydu;
-    void SilahDuydu(Vector3 p) { if (BaskinGorevi.Ornek && BaskinGorevi.Ornek.SuFaz == BaskinGorevi.Faz.Baskin) catismaT = Time.time; }
+    void SilahDuydu(Vector3 p) { if (Aktif) catismaT = Time.time; }
+    bool baskinKip;   // baskın: tam ambiyans; takım maçı (metro haritaları): yalnız müzik, kalp, uzak siren
+    bool Aktif => baskinKip ? (BaskinGorevi.Ornek && BaskinGorevi.Ornek.SuFaz == BaskinGorevi.Faz.Baskin) : (TakimMaci.Ornek && !OyunMenu.Acik);
 
     AudioSource Kaynak(AudioClip c, float v, bool dongu = true, float uzaysal = 0f)
     {
@@ -40,11 +42,13 @@ public class Ambiyans : MonoBehaviour
 
     void Start()
     {
-        bool yagmur = HavaDurumu.Yagmurlu;
-        dis = Kaynak(Y(HavaDurumu.Gunduz ? "gece_ortam_2" : "gece_ortam_1"), yagmur ? 0.12f : 0.32f);
+        baskinKip = BaskinGorevi.Ornek != null;
+        bool yagmur = HavaDurumu.Yagmurlu && baskinKip;
+        if (baskinKip) dis = Kaynak(Y(HavaDurumu.Gunduz ? "gece_ortam_2" : "gece_ortam_1"), yagmur ? 0.12f : 0.32f);
         gerilim = Kaynak(Y("muzik_gerilim"), 0f); catisma = Kaynak(Y("muzik_catisma"), 0f); kalp = Kaynak(Y("kalp"), 0f);
         kopekler = new[] { Y("kopek_1"), Y("kopek_2"), Y("kopek_3") }; sirenler = new[] { Y("siren_1"), Y("siren_2") };
-        kopekT = Random.Range(6f, 15f); sirenT = Random.Range(25f, 50f);
+        kopekT = baskinKip ? Random.Range(6f, 15f) : float.MaxValue; sirenT = Random.Range(25f, 50f);
+        if (!baskinKip) return;
         // ev içi konumlu kaynaklar: buzdolabı ve TV (adla bulunur)
         foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
         {
@@ -64,9 +68,10 @@ public class Ambiyans : MonoBehaviour
     {
         if (!kam && Camera.main) kam = Camera.main.transform;
         float dt = Time.deltaTime;
-        bool baskin = BaskinGorevi.Ornek && BaskinGorevi.Ornek.SuFaz == BaskinGorevi.Faz.Baskin;
+        bool baskin = Aktif;
         bool ic = kam && Physics.Raycast(kam.position, Vector3.up, 25f, ~0, QueryTriggerInteraction.Ignore);
         if (dis) dis.volume = Mathf.MoveTowards(dis.volume, (HavaDurumu.Yagmurlu ? 0.12f : 0.32f) * (ic ? 0.35f : 1f), dt * 0.4f);
+        if (!baskinKip) sirenT = ic && sirenT < 5f ? 30f : sirenT;   // yeraltında siren duyulmaz
         // müzik katmanları
         bool cat = baskin && Time.time - catismaT < 18f;
         float hedefG = baskin ? (cat ? 0.05f : 0.16f) : 0f, hedefC = cat ? 0.34f : 0f;

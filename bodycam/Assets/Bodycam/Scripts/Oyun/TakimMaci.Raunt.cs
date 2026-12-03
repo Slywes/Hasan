@@ -238,6 +238,8 @@ public partial class TakimMaci
         {
             new Urun { ad = "TÜFEK (M4)", aciklama = "30 mermi · isabetli, dengeli", fiyat = 3100, uygun = () => sy && sy.Birincil != 0, al = () => sy.Ver(0) },
             new Urun { ad = "AK-74", aciklama = "30 mermi · güçlü, sert tepme", fiyat = 2700, uygun = () => sy && sy.Birincil != 3, al = () => sy.Ver(3) },
+            new Urun { ad = "KRISS VECTOR", aciklama = "30 mermi · çok hızlı ateş · holo", fiyat = 2500, uygun = () => sy && sy.silahlar.Length > 5 && sy.silahlar[5] && sy.Birincil != 5, al = () => sy.Ver(5) },
+            new Urun { ad = "MP5", aciklama = "30 mermi · kontrollü, sessiz", fiyat = 2100, uygun = () => sy && sy.silahlar.Length > 6 && sy.silahlar[6] && sy.Birincil != 6, al = () => sy.Ver(6) },
             new Urun { ad = "POMPALI", aciklama = "7 fişek · yakın mesafe", fiyat = 1200, uygun = () => sy && sy.Birincil != 2, al = () => sy.Ver(2) },
             new Urun { ad = "ZIRH + KASK", aciklama = "gövde hasarının yarısını emer", fiyat = 1000, uygun = () => can && (can.zirh < 99f || !can.kask), al = () => { can.zirh = 100; can.kask = true; } },
             new Urun { ad = "FLAŞ BOMBASI", aciklama = "kör eder, sağır eder · en çok 2", fiyat = 200, uygun = () => Firlatma.Ornek && Firlatma.Ornek.Alabilir(Firlatma.Tur.Flas), al = () => Firlatma.Ornek.Ekle(Firlatma.Tur.Flas) },
@@ -263,7 +265,7 @@ public partial class TakimMaci
         GUI.Label(new Rect(px + 24, py + h * 0.015f, pw, h * 0.05f), "TEÇHİZAT", aBaslik);
         var pr = new GUIStyle(aBaslik) { alignment = TextAnchor.MiddleRight }; pr.normal.textColor = new Color(0.6f, 0.95f, 0.55f);
         GUI.Label(new Rect(px, py + h * 0.015f, pw - 24, h * 0.05f), $"PARA {para}", pr);
-        float y = py + h * 0.08f, sh = h * 0.058f;
+        float y = py + h * 0.08f, sh = h * Mathf.Min(0.058f, 0.52f / Mathf.Max(1, Urunler().Length));
         foreach (var u in Urunler())
         {
             bool uygun = u.uygun(), yeter = para >= u.fiyat;

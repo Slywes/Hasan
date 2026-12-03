@@ -54,6 +54,7 @@ public partial class TakimMaci : MonoBehaviour
     bool oyuncuOncekiRauntOldu = true;
 
     void Awake() { Ornek = this; Bot.Aktif = false; HareketKilitli = AtesKilitli = false; HazirSilah.AtesYasak = false; OyuncuCan.CanYenilenir = true; }
+    void Start() { if (!FindFirstObjectByType<Ambiyans>()) new GameObject("Ambiyans").AddComponent<Ambiyans>(); }   // dinamik müzik, kalp, uzak siren (baskında BaskinGorevi ekler)
 
     void OnDestroy() { Bomba.Kuruldu -= BombaKuruldu; Bomba.Cozuldu -= BombaCozuldu; Bomba.Patladi -= BombaPatladi; Rehine.Oldu -= RehineOldu; HareketKilitli = AtesKilitli = false; HazirSilah.AtesYasak = false; }
 
