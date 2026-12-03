@@ -159,3 +159,16 @@ Jenerik sonrası: Selin elinde Deniz'in saatiyle; telsizde Nadia'nın gizli frek
 ## SIRADAKİ BELGE
 **03 — Senaryo (Prolog + Chapter 1):** sahne sahne; kamera, aksiyon ve her karakterin repliği (TR + EN),
 görev içi telsiz konuşmaları, seçim noktalarının diyalogları.
+
+---
+
+## BAŞLIK KARTI FONTLARI (Google Fonts, OFL — ticari kullanım serbest)
+| Bölüm | Font | Renk | Efekt |
+|---|---|---|---|
+| STOPPED CLOCK | Stardos Stencil Bold | #C9A15B kum altını | kum grenli zemin |
+| CHAIN OF CUSTODY | Bebas Neue | #F48C46 kor | dış parlama (kor), alt başlık turkuaz |
+| DEAD WEIGHT | Big Shoulders Display 900 | #9A4A2A pas + #5E7C8F çelik çizgi | gölge, tarama çizgileri |
+| BLOOD DEBT | Cormorant Garamond 300 | #E8B04A sodyum sarısı | yağmur çizgileri, harflerden akan iz |
+| VANTABLACK | Josefin Sans 100 | beyaz + #C8102E | geniş harf aralığı, ortada kırmızı dikey çizgi |
+| Daktilo satırı | Special Elite | kırık beyaz | harf harf yazılır |
+Örnek kartlar: `kartlar/`
