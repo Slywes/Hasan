@@ -50,7 +50,7 @@ public class BaskinGorevi : MonoBehaviour
     public static readonly string[] SILAH_AD = { "M4 KARABİNA · 5.56", "KRISS VECTOR · .45 · holo", "MP5 · 9mm · kırmızı nokta", "POMPALI · 12 kalibre" };
     static readonly int[] SILAH_NO = { 0, 5, 6, 2 };
     public static readonly string[] ZIRH_AD = { "HAFİF ZIRH · çevik", "AĞIR ZIRH · plaka, yavaş" };
-    public static int SecSilah { get => PlayerPrefs.GetInt("tec_silah", 1); set => PlayerPrefs.SetInt("tec_silah", value); }
+    public static int SecSilah { get => PlayerPrefs.GetInt("tec_silah", 0); set => PlayerPrefs.SetInt("tec_silah", value); }
     public static int SecZirh { get => PlayerPrefs.GetInt("tec_zirh", 0); set => PlayerPrefs.SetInt("tec_zirh", value); }
     public static int SecFlas { get => PlayerPrefs.GetInt("tec_flas", 2); set => PlayerPrefs.SetInt("tec_flas", value); }
 

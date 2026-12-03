@@ -542,7 +542,7 @@ public static class BaskinKurucu
         Cakar(Koy("arac/polis_arabasi/polis_arabasi.glb", new Vector3(-13.5f, -0.05f, -12.8f), 75, 5.0f, eb: araclar), 1.65f);
         var bearcat = Koy("arac/bearcat_g3/bearcat_g3.glb", new Vector3(7.5f, -0.05f, -12.0f), -90, 6.4f, eb: araclar);
         Koy("arac/swat_minibus/swat_minibus.glb", new Vector3(17.0f, -0.05f, -12.4f), -90, 6.4f, eb: araclar);
-        if (bearcat) { var p = Isik("BearCat_Projektor", LightType.Spot, new Vector3(5.0f, 2.9f, -11.0f), Vector3.zero, 2400, 5600, 30, true); p.transform.LookAt(OnKapi); p.spotAngle = 34; p.innerSpotAngle = 14; }
+        if (bearcat) { var p = Isik("BearCat_Projektor", LightType.Spot, new Vector3(5.0f, 2.9f, -11.0f), Vector3.zero, 1300, 5600, 30, true); p.transform.LookAt(OnKapi); p.spotAngle = 34; p.innerSpotAngle = 14; }
         // komşu evler (sokağı çerçeveler): loş ya da karanlık pencereler
         void Komsu(string ad, float x0, float z0, float x1, float z1, float h, int tohum)
         {
@@ -756,7 +756,7 @@ public static class BaskinKurucu
         var hacim = Object.FindObjectsByType<Volume>(FindObjectsSortMode.None).FirstOrDefault(v => v.isGlobal);
         if (hacim && hacim.sharedProfile.TryGet<Exposure>(out var poz))
         {
-            poz.mode.Override(ExposureMode.Automatic); poz.limitMin.Override(-1.2f); poz.limitMax.Override(9f); poz.compensation.Override(-0.4f);
+            poz.mode.Override(ExposureMode.AutomaticHistogram); poz.limitMin.Override(-1.2f); poz.limitMax.Override(9f); poz.compensation.Override(-0.6f); poz.histogramPercentages.Override(new Vector2(55f, 97f));   // parlak cephe/oda ölçüme girsin, beyaza patlamasın
             EditorUtility.SetDirty(hacim.sharedProfile); AssetDatabase.SaveAssets();
         }
         HavaKur(hacim);
