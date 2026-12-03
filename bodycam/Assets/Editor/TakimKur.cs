@@ -147,13 +147,15 @@ public static class TakimKur
                                          "B_throwing_nade", "A_Kicking", "B_death_from_front_headshot", "B_dying", "B_crouch_death" };
 
     /// <summary>Dünya tüfeği: kök kabzada, namlu +Z, üst +Y, boy metre. Dönüş: (kök, namlu uzunluğu).</summary>
-    public static (Transform, float) Tufek(string ad, float boy)
+    public static (Transform, float) Tufek(string ad, float boy) => TufekYol($"Assets/Bodycam/Hazir/DunyaSilah/{ad}.glb", boy, ad);
+    /// <summary>Herhangi bir silah modelini (glb/fbx) namlu +Z, kabza kökte olacak şekilde hazırlar; boy metre.</summary>
+    public static (Transform, float) TufekYol(string yol, float boy, string ad, Material ozelMalzeme = null)
     {
-        var kaynak = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Bodycam/Hazir/DunyaSilah/{ad}.glb");
+        var kaynak = AssetDatabase.LoadAssetAtPath<GameObject>(yol);
         var kok = new GameObject("Tufek_" + ad).transform;
         var ic = (GameObject)Object.Instantiate(kaynak); ic.name = "Model";
         var rs = ic.GetComponentsInChildren<Renderer>();
-        foreach (var r in rs) { var m = r.sharedMaterials; for (int i = 0; i < m.Length; i++) m[i] = HaritaHazir.Donustur(m[i], "DS_" + ad); r.sharedMaterials = m; r.shadowCastingMode = ShadowCastingMode.On; }
+        foreach (var r in rs) { var m = r.sharedMaterials; for (int i = 0; i < m.Length; i++) m[i] = ozelMalzeme ? ozelMalzeme : HaritaHazir.Donustur(m[i], "DS_" + ad); r.sharedMaterials = m; r.shadowCastingMode = ShadowCastingMode.On; }
         foreach (var c in ic.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
         // köşe noktaları dünya uzayında
         var nok = new System.Collections.Generic.List<Vector3>();

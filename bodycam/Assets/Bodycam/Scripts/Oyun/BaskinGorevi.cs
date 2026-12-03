@@ -45,11 +45,43 @@ public class BaskinGorevi : MonoBehaviour
         GeceGorus.Takili = gece;
     }
 
+    // teçhizat (brifingde seçilir, PlayerPrefs'te saklanır)
+    public static readonly string[] SILAH_AD = { "M4 KARABİNA · 5.56", "KRISS VECTOR · .45 · holo", "MP5 · 9mm · kırmızı nokta", "POMPALI · 12 kalibre" };
+    static readonly int[] SILAH_NO = { 0, 5, 6, 2 };
+    public static readonly string[] ZIRH_AD = { "HAFİF ZIRH · çevik", "AĞIR ZIRH · plaka, yavaş" };
+    public static int SecSilah { get => PlayerPrefs.GetInt("tec_silah", 1); set => PlayerPrefs.SetInt("tec_silah", value); }
+    public static int SecZirh { get => PlayerPrefs.GetInt("tec_zirh", 0); set => PlayerPrefs.SetInt("tec_zirh", value); }
+    public static int SecFlas { get => PlayerPrefs.GetInt("tec_flas", 2); set => PlayerPrefs.SetInt("tec_flas", value); }
+
+    void TechizatUygula()
+    {
+        var oh = OyuncuHedef.Ornek; if (!oh) return;
+        var sy = oh.GetComponentInChildren<SilahYonetici>(true);
+        if (sy && sy.silahlar != null) { int no = SILAH_NO[Mathf.Clamp(SecSilah, 0, 3)]; sy.Techizat(no < sy.silahlar.Length && sy.silahlar[no] ? no : 0); }
+        var can = oh.GetComponentInChildren<OyuncuCan>(true); bool agir = SecZirh == 1;
+        if (can) { can.zirh = agir ? 100f : 55f; can.kask = true; }
+        var bk = oh.GetComponentInChildren<BodycamKontrol>(true);
+        if (bk) { bk.yuruyus = agir ? 2.55f : 2.95f; bk.kosu = agir ? 4.4f : 5.3f; }
+        var fr = oh.GetComponentInChildren<Firlatma>(true);
+        if (fr) { fr.adet[0] = Mathf.Clamp(SecFlas, 0, 3); fr.adet[1] = 1; fr.adet[2] = 0; fr.secili = 0; }
+    }
+
+    // brifing sol altı: teçhizat seçimi (tıklanabilir) — Q/W/E ile de değişir
+    void TechizatGUI(float x, float y, float gs, float w, float h)
+    {
+        GUI.Label(new Rect(x, y, gs, h * 0.04f), "<color=#F2A040>TEÇHİZAT</color>   <color=#888>(tıkla)</color>", b2); y += h * 0.042f;
+        var st = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(h / 55f), alignment = TextAnchor.MiddleLeft, richText = true };
+        if (GUI.Button(new Rect(x, y, gs, h * 0.038f), $"  Ana silah:  <b>{SILAH_AD[SecSilah]}</b>", st)) SecSilah = (SecSilah + 1) % SILAH_AD.Length; y += h * 0.044f;
+        if (GUI.Button(new Rect(x, y, gs, h * 0.038f), $"  Zırh:  <b>{ZIRH_AD[SecZirh]}</b>", st)) SecZirh = 1 - SecZirh; y += h * 0.044f;
+        if (GUI.Button(new Rect(x, y, gs, h * 0.038f), $"  Flaş bombası:  <b>{SecFlas}</b>   ·   sis 1   ·   tabanca G17", st)) SecFlas = SecFlas % 3 + 1;
+    }
+
     public void Brifing() { SuFaz = Faz.Brifing; BodycamKontrol.Duraklatildi = true; Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
 
     public void Basla()
     {
         SuFaz = Faz.Baskin; BodycamKontrol.Duraklatildi = false; Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
+        TechizatUygula();
         var oh = OyuncuHedef.Ornek; if (oh) { oh.takim = 0; foreach (var s in oh.GetComponentsInChildren<HazirSilah>(true)) s.takim = 0; }
         if (oyuncuBaslangic && oh)
         {
@@ -210,8 +242,9 @@ public class BaskinGorevi : MonoBehaviour
             if (Veri != null && !string.IsNullOrEmpty(Veri.arkaPlan))
             {
                 GUI.Label(new Rect(x, y, gs, h * 0.04f), "<color=#F2A040>ARKA PLAN</color>", b2); y += h * 0.04f;
-                GUI.Label(new Rect(x, y, gs + w * 0.02f, h * 0.62f), Veri.arkaPlan, b3);
+                GUI.Label(new Rect(x, y, gs + w * 0.02f, h * 0.42f), Veri.arkaPlan, b3);
             }
+            TechizatGUI(x, h * 0.7f, gs, w, h);
             y = y0;
             GUI.Label(new Rect(sag, y, gs, h * 0.04f), "<color=#F2A040>TELSİZ · KULE</color>", b2); y += h * 0.04f;
             GUI.Label(new Rect(sag, y, gs, h * 0.24f), istihbarat, b3); y += h * 0.25f;

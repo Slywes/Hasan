@@ -328,25 +328,31 @@ public class HazirSilah : MonoBehaviour
         {
         var atisYon = Quaternion.AngleAxis(Random.Range(0f, sp), Quaternion.LookRotation(anaYon) * Quaternion.Euler(0, 0, Random.Range(0, 360f)) * Vector3.up) * anaYon;
         if (Application.isPlaying) atisYon = Miknatis(c.position, atisYon);
-        if (Physics.Raycast(c.position, atisYon, out var hit, 200f, ~0, QueryTriggerInteraction.Ignore))
+        // mermi delme: ince ahşap/alçı/cam/kapıdan hasar kaybederek geçer (en çok 2 kez); metal ve beton durdurur
+        var vurlar = Physics.RaycastAll(c.position, atisYon, 200f, ~0, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(vurlar, (x, y) => x.distance.CompareTo(y.distance));
+        float carpan = 1f; int delme = 0;
+        foreach (var hit in vurlar)
         {
+            if (hit.collider.transform.IsChildOf(transform.root)) continue;   // kendi gövdemiz
             var hedef = hit.collider.GetComponentInParent<IVurulabilir>();
             if (hedef != null)
             {
                 // ROE, vuruştan önceki hale göre (bu kurşunla yaralanan, "yaralıya ateş" sayılmasın)
                 var hk = hedef as Asker; var uy = hk ? hk.GetComponent<Uyum>() : null; var halOnce = uy ? uy.hal : Uyum.Hal.Serbest; bool oluOnce = hk && hk.Olu && !hk.Yarali;
-                Istatistik.Atan = Istatistik.OyuncuAdi; hedef.Vur(hasar, hit.point, atisYon, takim);
+                Istatistik.Atan = Istatistik.OyuncuAdi; hedef.Vur(hasar * carpan, hit.point, atisYon, takim);
                 if (hedef.Takim != takim && !oluOnce) { olay?.Invoke("isabet"); IsabetGostergesi.Isabet(hedef, hit.point); }
                 if (uy && !oluOnce) GorevKarne.Isabet(uy, hk.Olu && !hk.Yarali, halOnce);
                 else if (hedef.Takim == takim && hedef is Asker) GorevKarne.Olay(GorevKarne.Tur.DostAtes, null);
-                continue;
+                break;
             }
             if (Application.isPlaying)
             {   // yüzey: ses + parçacık + delik + itme / kırma
                 Baskila(c.position, atisYon, hit.distance);
                 hit.collider.SendMessageUpwards("Vurul", hit, SendMessageOptions.DontRequireReceiver);
                 Yuzey.Isabet(hit, atisYon, sacma > 1 ? 4f : 10f, true, mermiIziMalzeme);
-                continue;
+                if (Delinir(hit, atisYon, ref carpan, ref delme)) continue;
+                break;
             }
             var iz = GameObject.CreatePrimitive(PrimitiveType.Quad); Yok(iz.GetComponent<Collider>());
             iz.transform.position = hit.point + hit.normal * 0.002f; iz.transform.rotation = Quaternion.LookRotation(-hit.normal);
@@ -355,8 +361,23 @@ public class HazirSilah : MonoBehaviour
             if (canli) Yok(iz); else if (BodycamEfekt.Ornek) BodycamEfekt.Ornek.Vurus(hit.point, hit.normal, hit.collider);
             hit.collider.SendMessageUpwards("Vurul", hit, SendMessageOptions.DontRequireReceiver);
             if (hit.rigidbody && !hit.rigidbody.isKinematic) { hit.rigidbody.AddForceAtPosition(atisYon * (sacma > 1 ? 4f : 10f), hit.point, ForceMode.Impulse); if (iz) iz.transform.SetParent(hit.collider.transform, true); }
+            break;
         }
         }
+    }
+
+    static readonly string[] DELINIR = { "wood", "plank", "ahsap", "tahta", "door", "kapi", "plaster", "siva", "drywall", "glass", "cam", "panel", "karton", "cardboard" };
+    /// <summary>Delinebilir ince yüzey mi (ad + kalınlık &lt; 25 cm)? Delinirse hasar çarpanı %55'e düşer.</summary>
+    static bool Delinir(RaycastHit hit, Vector3 yon, ref float carpan, ref int delme)
+    {
+        if (delme >= 2) return false;
+        var r = hit.collider.GetComponent<Renderer>() ?? hit.collider.GetComponentInParent<Renderer>();
+        string ad = ((r && r.sharedMaterial ? r.sharedMaterial.name : "") + " " + hit.collider.name).ToLowerInvariant();
+        bool tur = false; foreach (var k in DELINIR) if (ad.Contains(k)) { tur = true; break; }
+        if (!tur) return false;
+        var bas = hit.point + yon * 0.35f;
+        if (hit.collider.Raycast(new Ray(bas, -yon), out var cikis, 0.35f) && 0.35f - cikis.distance > 0.25f) return false;   // kalın
+        delme++; carpan *= 0.55f; return true;
     }
 
     // bıçak: öne hamle + yana savurma (kodla), menzil içindeki hedefe hasar

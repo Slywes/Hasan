@@ -21,6 +21,8 @@ public static class SilahKur
         public bool otomatik, tekTek; public int kap = 30, sacma = 1; public float aralik = 0.1f, hasar = 34, sapma = 1f, tepme = 0.6f, sarsinti = 2.5f;
         public string[] sesler; public string sarjorSes;
         public float kamTepme = 1f, kamYatay = 0.3f, kamToparlanma = 0.07f;   // kameraya düşen namlu kalkışı (derece) ve geri gelme yarı ömrü
+        public string govde; public float govdeBoy = 0.65f; public string nisangah;   // paketin silah gövdesi yerine başka model (kollar/animasyon aynı) + üstte nişangâh
+        public Tanim Kopya() => (Tanim)MemberwiseClone();
     }
 
     public static readonly Tanim TUFEK = new Tanim
@@ -41,6 +43,62 @@ public static class SilahKur
         bekle = "M4_Idle", yuru = "M4_Walk", kos = "M4_Run", ates = "M4_Fire", kolay = "ReloadOne_type1", tam = "ReloadOne_type1", cek = "",
         otomatik = false, tekTek = true, kap = 7, sacma = 8, aralik = 0.3f, hasar = 20, sapma = 3.5f, tepme = 1.5f, sarsinti = 7f, sesler = new[] { "pompali2_0", "pompali_0" }, sarjorSes = "pompa", kamTepme = 6f, kamYatay = 1.2f, kamToparlanma = 0.12f
     };
+
+    // M2: tüfek kolları/animasyonlarıyla farklı gövdeler
+    public static readonly Tanim VECTOR = Turet(TUFEK, t => { t.ad = "Vector"; t.govde = "Assets/Fab/SWATOperator/Silah/Vector.fbx"; t.govdeBoy = 0.62f; t.nisangah = "eotech";
+        t.aralik = 0.055f; t.hasar = 25; t.sapma = 0.95f; t.tepme = 0.32f; t.sarsinti = 1.4f; t.kap = 30; t.kamTepme = 0.6f; t.kamYatay = 0.18f; });
+    public static readonly Tanim MP5 = Turet(TUFEK, t => { t.ad = "MP5"; t.govde = "Assets/Fab/Baskin/silah/mp5/mp5.glb"; t.govdeBoy = 0.68f; t.nisangah = "kirmizi";
+        t.aralik = 0.075f; t.hasar = 27; t.sapma = 1.0f; t.tepme = 0.38f; t.sarsinti = 1.6f; t.kap = 30; t.kamTepme = 0.7f; t.kamYatay = 0.2f; });
+    static Tanim Turet(Tanim k, System.Action<Tanim> f) { var t = k.Kopya(); f(t); return t; }
+
+    static Material VectorMalzeme()
+    {
+        const string D = "Assets/Fab/SWATOperator/Silah/Dokular/Siyah";
+        string yol = "Assets/Fab/SWATOperator/Silah/M_Vector.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(yol); if (!m) { m = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(m, yol); }
+        var renk = Doku($"{D}/KSVR_BaseColor.png", false, true); var nor = Doku($"{D}/KSVR_Normal.png", true, false); var mask = Doku($"{D}/KSVR_MaskMap.png", false, false);
+        if (renk) m.SetTexture("_BaseColorMap", renk); if (nor) m.SetTexture("_NormalMap", nor);
+        if (mask) { m.SetTexture("_MaskMap", mask); m.SetFloat("_MetallicRemapMax", 1f); m.SetFloat("_SmoothnessRemapMax", 1f); m.SetFloat("_AORemapMax", 1f); }
+        m.SetColor("_BaseColor", Color.white); HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
+    }
+
+    /// <summary>Paketin silah gövdesini gizler, yerine t.govde modelini silah kemiğine bağlar (animasyonla oynar); üstüne nişangâh.</summary>
+    static void GovdeDegistir(GameObject g, List<Renderer> silahR, Tanim t, Transform kam)
+    {
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(t.govde) == null) { Debug.LogWarning("GOVDE yok " + t.govde); return; }
+        var ana = silahR.OrderByDescending(r => r.bounds.size.magnitude).FirstOrDefault(); if (!ana) return;
+        var b = ana.bounds;
+        Vector3 L(Vector3 w) => kam.InverseTransformPoint(w);
+        // eski gövdenin kamera uzayındaki kutusu
+        Vector3 mn = Vector3.positiveInfinity, mx = Vector3.negativeInfinity;
+        foreach (var x in new[] { -1f, 1f }) foreach (var y in new[] { -1f, 1f }) foreach (var z in new[] { -1f, 1f }) { var p = L(b.center + Vector3.Scale(b.extents, new Vector3(x, y, z))); mn = Vector3.Min(mn, p); mx = Vector3.Max(mx, p); }
+        foreach (var r in silahR) r.enabled = false;
+        var (kok, nb) = TakimKur.TufekYol(t.govde, t.govdeBoy, t.ad, t.ad == "Vector" ? VectorMalzeme() : null);
+        kok.SetParent(kam, false); kok.localRotation = Quaternion.identity;
+        // dipçik (arka) eskisinin arka ucuna, yükseklik/yanal merkez eskisinin merkezine
+        var yb = Kutu(kok.GetComponentsInChildren<Renderer>()); Vector3 ymn = L(yb.min), ymx = L(yb.max);
+        var hedef = new Vector3((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f + 0.01f, mn.z + 0.04f);
+        var simdi = new Vector3((ymn.x + ymx.x) * 0.5f, (ymn.y + ymx.y) * 0.5f, ymn.z);
+        kok.localPosition += hedef - simdi;
+        var kemik = g.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == "ACRRifle") ?? ana.transform;
+        kok.SetParent(kemik, true);
+        foreach (var r in kok.GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }
+        // nişangâh: üst ray, gövdenin arka %40'ında
+        string ny = t.nisangah == "eotech" ? "Assets/Fab/Baskin/silah/eotech_exps3/eotech_exps3.glb" : t.nisangah == "kirmizi" ? "Assets/Fab/Baskin/silah/red_dot/red_dot.glb" : null;
+        if (ny != null && AssetDatabase.LoadAssetAtPath<GameObject>(ny))
+        {
+            var (nk, _) = TakimKur.TufekYol(ny, t.nisangah == "eotech" ? 0.1f : 0.07f, t.ad + "_Nisangah");
+            nk.SetParent(kam, false); nk.localRotation = Quaternion.identity;
+            var gb = Kutu(kok.GetComponentsInChildren<Renderer>()); Vector3 gmn = L(gb.min), gmx = L(gb.max);
+            var nb2 = Kutu(nk.GetComponentsInChildren<Renderer>()); Vector3 nmn = L(nb2.min), nmx = L(nb2.max);
+            var nh = new Vector3((gmn.x + gmx.x) * 0.5f, gmx.y, Mathf.Lerp(gmn.z, gmx.z, 0.42f));
+            var ns = new Vector3((nmn.x + nmx.x) * 0.5f, nmn.y, (nmn.z + nmx.z) * 0.5f);
+            nk.localPosition += nh - ns - new Vector3(0, 0.004f, 0);
+            nk.SetParent(kemik, true);
+            foreach (var r in nk.GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }
+        }
+        Debug.Log($"GOVDE {t.ad} değişti kemik={kemik.name} eski={mx - mn}");
+    }
 
     static Texture2D Doku(string yol, bool normal, bool srgb)
     {
@@ -125,6 +183,7 @@ public static class SilahKur
         h.otomatik = t.otomatik; h.tekTekDoldur = t.tekTek; h.sarjorKapasite = h.mermi = t.kap; h.sacma = t.sacma; h.atisAraligi = t.aralik; h.hasar = t.hasar; h.sapma = t.sapma; h.tepmeCarpani = t.tepme; h.sarsinti = t.sarsinti;
         h.atisSesleri = t.sesler.Select(s => AssetDatabase.LoadAssetAtPath<AudioClip>($"{SES}/{s}.wav")).Where(c => c).ToArray();
         h.sarjorSesi = AssetDatabase.LoadAssetAtPath<AudioClip>($"{SES}/{t.sarjorSes}.wav");
+        if (!string.IsNullOrEmpty(t.govde)) { GovdeDegistir(g, silahR, t, kam); silahR = g.GetComponentsInChildren<Renderer>().Where(r => r.enabled && !kolR.Contains(r)).ToList(); }
         h.silahParcalari = silahR.ToArray(); h.temelKonum = g.transform.localPosition; h.temelDonus = g.transform.localRotation;
         // dönüş merkezi: kolların ortası (omuz-el arası); tüfek alçak tutuşta namlu aşağı, dipçik omuzda kalır
         h.pivot = g.transform.localRotation * (kc * olc);
@@ -280,14 +339,14 @@ public static class SilahKur
     /// <summary>Oyuncuya tüm silahları kurar: 1 tüfek, 2 tabanca, 3 pompalı, 4 AK, 5 bıçak; SilahYonetici ekler.</summary>
     public static SilahYonetici HepsiniKur(GameObject oyuncu, HazirSilah tabanca)
     {
-        var liste = new List<HazirSilah> { Kur(oyuncu, TUFEK), tabanca, Kur(oyuncu, POMPALI), Kur(oyuncu, AK), KarambitKur.Var ? KarambitKur.Kur(oyuncu) : BicakKur(oyuncu) };
+        var liste = new List<HazirSilah> { Kur(oyuncu, TUFEK), tabanca, Kur(oyuncu, POMPALI), Kur(oyuncu, AK), KarambitKur.Var ? KarambitKur.Kur(oyuncu) : BicakKur(oyuncu), Kur(oyuncu, VECTOR), Kur(oyuncu, MP5) };   // 6 Vector, 7 MP5 (M2)
         foreach (var s in liste) if (s && s.ad == "Tufek") NisangahCami(s);
         // mekanik sesler (Fab "Modern Weapon Pistol SFX" paketinin şarjör/sürgü kayıtları; silah başına farklı tür)
         AudioClip R(int tur, string parca) => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Fab/Ses/Tabanca/Reload/Type_{tur}/Pistol_Reload_Type_{tur}_{parca}.wav");
         foreach (var s in liste)
         {
             if (!s || s.yakin) continue;
-            int tur = s.ad == "Tabanca" ? 1 : s.ad == "Tufek" ? 4 : s.ad == "AK74" ? 6 : 8;
+            int tur = s.ad == "Tabanca" ? 1 : (s.ad == "Tufek" || s.ad == "Vector" || s.ad == "MP5") ? 4 : s.ad == "AK74" ? 6 : 8;
             s.sesSurgu = R(tur, "Slide_2") ?? R(tur, "Slide_1");
             if (!s.tekTekDoldur) { s.sesCikar = R(tur, "Eject_Mag"); s.sesTak = R(tur, "Insert_Mag"); }   // pompalı fişekleri tek tek: "fisek" olayı
         }

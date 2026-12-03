@@ -14,7 +14,7 @@ public class SilahYonetici : MonoBehaviour
     // raunt kiplerinde sahiplik: tabanca (1) ve bıçak (4) her zaman; tüfek (0), pompalı (2), AK74 (3) satın alınır.
     // Takım ölüm maçında hepsi sahipli. Birincil silah aynı anda tek olur (yenisi eskisinin yerini alır).
     public bool[] sahip;
-    public static readonly int[] BIRINCIL = { 0, 2, 3 };
+    public static readonly int[] BIRINCIL = { 0, 2, 3, 5, 6 };   // 5 Vector, 6 MP5 (baskın teçhizatı)
     public bool Sahip(int i) => sahip == null || sahip.Length != silahlar.Length || sahip[i];
     public int Birincil { get { foreach (int i in BIRINCIL) if (i < silahlar.Length && Sahip(i)) return i; return -1; } }
 
@@ -34,6 +34,15 @@ public class SilahYonetici : MonoBehaviour
         if (System.Array.IndexOf(BIRINCIL, i) >= 0) foreach (int b in BIRINCIL) if (b < sahip.Length) sahip[b] = false;
         sahip[i] = true; if (silahlar[i]) silahlar[i].mermi = silahlar[i].sarjorKapasite;
         Sec(i);
+    }
+
+    /// <summary>Baskın teçhizatı: yalnız seçilen birincil + tabanca + bıçak; seçilen silah elde.</summary>
+    public void Techizat(int birincil)
+    {
+        sahip = new bool[silahlar.Length];
+        for (int i = 0; i < sahip.Length; i++) sahip[i] = i == 1 || i == 4 || i == birincil;
+        foreach (var s in silahlar) if (s) s.mermi = s.sarjorKapasite;
+        AnindaSec(birincil < silahlar.Length && silahlar[birincil] ? birincil : 1);
     }
 
     /// <summary>Geçiş animasyonu olmadan anında değiştir (raunt başı).</summary>
@@ -99,6 +108,8 @@ public class SilahYonetici : MonoBehaviour
             if (k.digit3Key.wasPressedThisFrame) Sec(2);
             if (k.digit4Key.wasPressedThisFrame) Sec(3);
             if (k.digit5Key.wasPressedThisFrame) Sec(4);
+            if (k.digit6Key.wasPressedThisFrame && silahlar.Length > 5 && Sahip(5)) Sec(5);
+            if (k.digit7Key.wasPressedThisFrame && silahlar.Length > 6 && Sahip(6)) Sec(6);
         }
         if (m != null)
         {
