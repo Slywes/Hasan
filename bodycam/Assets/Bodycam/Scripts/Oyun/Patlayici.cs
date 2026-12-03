@@ -14,7 +14,9 @@ public static class Patlayici
         {
             var kam = Camera.main ? Camera.main.transform.position : p;
             float m = Vector3.Distance(kam, p);
-            s.Cal3B(m < 25f ? s.patlama : s.patlamaUzak, p, 1f, Random.Range(0.94f, 1.04f), 6f, 140f);
+            s.Cal3B(m < 25f ? s.patlama : s.patlamaUzak, p, 1f, Random.Range(0.94f, 1.04f), 6f, 140f);   // gövde: alçak, ~2 sn sönüm
+            if (m < 25f && s.patlamaYakin) s.Cal3B(s.patlamaYakin, p, 0.55f, Random.Range(0.96f, 1.04f), 4f, 60f);   // yakın: parlak çatırtı
+            s.OrtamBastir(Mathf.Clamp01(1.2f - m / 40f));
         }
         OyunSes.SilahSesiYay(p);
         var merkez = p + Vector3.up * 0.35f;

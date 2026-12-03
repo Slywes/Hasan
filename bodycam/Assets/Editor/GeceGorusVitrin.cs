@@ -117,7 +117,7 @@ public static class GeceGorusVitrin
         profil.Add<Tonemapping>(true).mode.Override(TonemappingMode.ACES);
         var bc = profil.Add<BodycamSikistirma>(true);
         bc.yogunluk.Override(1f); bc.bloklanma.Override(0f); bc.keskinlik.Override(0f); bc.parazit.Override(0f); bc.renkKaymasi.Override(0f); bc.lens.Override(0f); bc.kararma.Override(0f);
-        bc.gece.Override(0f); bc.geceFosfor.Override(0f); bc.geceTup.Override(2f); bc.geceIsinma.Override(0f); bc.geceBeyazlat.Override(0f); bc.geceKalicilik.Override(0.08f);
+        bc.gece.Override(0f); bc.geceFosfor.Override(0f); bc.geceTup.Override(2f); bc.geceGriBeyaz.Override(0f); bc.geceSis.Override(0f); bc.geceIsinma.Override(0f); bc.geceBeyazlat.Override(0f); bc.geceKalicilik.Override(0.08f);
         var dof = profil.Add<DepthOfField>(true); dof.focusMode.Override(DepthOfFieldMode.Manual); dof.nearFocusStart.Override(0.8f); dof.nearFocusEnd.Override(2f); dof.nearMaxBlur = 6f;
         dof.farFocusStart.Override(900f); dof.farFocusEnd.Override(1000f); dof.active = false;
 
@@ -188,11 +188,15 @@ public static class GeceGorusVitrin
         namlu.enabled = true; Cek("09b_namlu_ani", 1); namlu.enabled = false;
         Cek("09c_namlu_sonra_3kare", 3);
         Cek("09d_namlu_sonra_15kare", 12);
-        // takma (0,3 sn): montaj gölgesi iner, ekran kararır, 1-2 kare beyazlama, sonra turkuaz
-        bc.gece.Override(0.3f); Cek("10a_takma_golge", 2);
-        bc.gece.Override(0.8f); Cek("10b_takma_karanlik", 2);
-        bc.gece.Override(1f); bc.geceIsinma.Override(1f); bc.geceBeyazlat.Override(1f); BodycamSikistirma.Sifirla = true; Cek("10c_takma_beyazlama", 2);
-        bc.geceBeyazlat.Override(0f); Cek("10d_takma_acildi", 2); bc.geceIsinma.Override(0f);
+        // takma dizisi (referans 1:13): 0,15 sn gölge iniyor, 0,3 sn gölge, 0,48 sn tüp halkaları + sıcak bulanık, 0,6 sn gri-beyaz, 1,2 sn kazanç iniyor, 2,0 sn oturdu
+        bc.gece.Override(0.25f); Cek("10a_takma_0.15sn_golge", 2);
+        bc.gece.Override(0.5f); Cek("10b_takma_0.30sn", 2);
+        bc.gece.Override(0.8f); Cek("10c_takma_0.48sn_halkalar", 2);
+        bc.gece.Override(1f); bc.geceGriBeyaz.Override(1f); BodycamSikistirma.Sifirla = true; Cek("10d_takma_0.6sn_beyazlama", 2);
+        bc.geceGriBeyaz.Override(0f); bc.geceIsinma.Override(0.36f); Cek("10e_takma_1.2sn_kazanc_iniyor", 2);
+        bc.geceIsinma.Override(0f); Cek("10f_takma_2.0sn_oturdu", 2);
+        // toz/duman: kazanç düşer, görüntü yumuşar
+        bc.geceSis.Override(0.75f); Cek("13_duman_toz", 4); bc.geceSis.Override(0f);
         // ekip: kask/omuz IR yamaları, soluk IR lazerler
         kam.transform.rotation = Quaternion.Euler(6, 22, 0); BodycamSikistirma.Sifirla = true; GeceArayuz.Guncelle(0.55f, 0.02604f, 97, true); Cek("11_ekip_ir_yamalar", 20);
         kam.transform.position = new Vector3(0.6f, 1.56f, 4.6f); kam.transform.rotation = Quaternion.Euler(4, 30, 0); BodycamSikistirma.Sifirla = true; GeceArayuz.Guncelle(0.7f, 0.03439f, 97, true); Cek("12_ekip_yakin", 20);

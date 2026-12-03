@@ -544,16 +544,41 @@ public class Bot : MonoBehaviour
         {
             Duruyor = false; ag.isStopped = false; ag.speed = mm > 6f ? 3.6f : (mm > 2.5f ? 2.6f : 1.6f);
             yolT -= dt; if (yolT <= 0) { yolT = 0.3f; ag.SetDestination(hedef); }
-            a.nisanAgirlik = Mathf.MoveTowards(a.nisanAgirlik, 0.5f, dt * 2f); a.nisanNoktasi = transform.position + k.forward * 10f + Vector3.up * 1.3f;
+            // yürürken silah kalkık (yakın mesafe): kendi sektörüne bakar
+            a.nisanAgirlik = Mathf.MoveTowards(a.nisanAgirlik, 0.8f, dt * 2f); a.nisanNoktasi = SektorBakis(k, dt) + Vector3.up * 1.3f;
             YurumeAnim();
         }
         else
         {
             Duruyor = true; ag.isStopped = true;
-            var bakis = k.position + k.forward * 8f; Bak(bakis);
-            a.nisanNoktasi = bakis + Vector3.up * 1.3f; a.nisanAgirlik = Mathf.MoveTowards(a.nisanAgirlik, 0.7f, dt * 2f);
+            var bakis = SektorBakis(k, dt); Bak(bakis);
+            a.nisanNoktasi = bakis + Vector3.up * 1.3f; a.nisanAgirlik = Mathf.MoveTowards(a.nisanAgirlik, 0.85f, dt * 2f);
             a.Durum(o.GetComponent<BodycamKontrol>() && o.GetComponent<BodycamKontrol>().ComelOran > 0.5f ? "B_crouch_firing" : "A_Rifle_Aiming_Idle", 0.3f);
         }
+    }
+
+    // ekip sektörü: 0 sol (-55°), 1 sağ (+55°), 2 arka (180°); yavaş tarama; yakında açık/aralık kapı varsa ona doğrultur
+    float taramaFaz = -1f; Kapi izlenenKapi; float kapiT;
+    Vector3 SektorBakis(Transform k, float dt)
+    {
+        if (taramaFaz < 0) taramaFaz = Random.value * 6.28f;
+        taramaFaz += dt * 0.6f;
+        kapiT -= dt;
+        if (kapiT <= 0)
+        {
+            kapiT = 0.7f; izlenenKapi = null; float en = 7f * 7f;
+            foreach (var kp in Kapi.Hepsi)
+            {
+                if (!kp) continue; var d = kp.transform.position - transform.position; d.y = 0; float m = d.sqrMagnitude; if (m > en || m < 0.8f) continue;
+                float aci = Vector3.SignedAngle(k.forward, d, Vector3.up);
+                bool sektorde = takipSira == 0 ? (aci < 20f && aci > -150f) : (takipSira == 1 ? (aci > -20f && aci < 150f) : Mathf.Abs(aci) > 100f);
+                if (sektorde && !Physics.Linecast(transform.position + Vector3.up * 1.5f, kp.transform.position + Vector3.up * 1.2f + kp.transform.right * (kp.genislik * 0.5f), ~0, QueryTriggerInteraction.Ignore)) { en = m; izlenenKapi = kp; }
+            }
+        }
+        if (izlenenKapi) return izlenenKapi.transform.position + izlenenKapi.transform.right * (izlenenKapi.genislik * 0.5f);
+        float taban = takipSira == 0 ? -55f : (takipSira == 1 ? 55f : 180f);
+        float yon = taban + Mathf.Sin(taramaFaz) * (takipSira == 2 ? 35f : 28f);
+        return transform.position + Quaternion.Euler(0, yon, 0) * k.forward * 7f;
     }
 
     bool BaskasiKelepceliyor(Uyum u) { foreach (var b in Hepsi) if (b != this && b.kelepceHedef == u) return true; return false; }

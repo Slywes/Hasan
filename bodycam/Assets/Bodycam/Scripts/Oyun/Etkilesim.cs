@@ -88,7 +88,8 @@ public class Etkilesim : MonoBehaviour
             if (kapi)
             {   // ağır çarpma katmanı: tok gövde darbesi + omuza/göğse sarsıntı
                 kapi.Tekme(transform);
-                VurusSes.Havuz3B(VurusSes.Rastgele("tekme_kapi"), h.point, 1f, Random.Range(0.88f, 1f), 2f, 40f);
+                VurusSes.Havuz3B(VurusSes.Rastgele("tekme_kapi"), h.point, 0.8f, Random.Range(0.88f, 1f), 2f, 40f);
+                if (OyunSes.Ornek) OyunSes.Ornek.OrtamBastir(0.7f);
                 if (kontrol) kontrol.Sars(3.5f);
                 return;
             }

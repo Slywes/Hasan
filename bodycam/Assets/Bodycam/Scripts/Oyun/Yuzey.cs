@@ -39,6 +39,9 @@ public static class Yuzey
         // görsel
         if (m == Malzeme.Cam) CamKirigi(h.point, h.normal, yon, Random.Range(5, 9), MalzemeAl(h.collider));
         else if (ef) { if (m == Malzeme.Plastik || m == Malzeme.Karton) ef.Vurus(h.point, h.normal); else ef.Vurus(h.point, h.normal, h.collider); }
+        // sıva/ahşap: belirgin toz bulutu ve uçuşan parçalar; kapalı mekânda birkaç atıştan sonra oda tozla dolar
+        if (ef && (m == Malzeme.Beton || m == Malzeme.Ahsap || m == Malzeme.Karton)) ef.Vurus(h.point, h.normal);
+        if (m != Malzeme.Metal && m != Malzeme.Cam) TozBirak(h.point + h.normal * 0.45f);
         if (ef && ef.delik) ef.Delik(h);
         else if (yedekIz)
         {
@@ -55,6 +58,18 @@ public static class Yuzey
         var f = h.collider.GetComponentInParent<FizikNesne>();
         if (f) f.MermiIsabet(h, yon, itme, oyuncu);
         else if (h.rigidbody && !h.rigidbody.isKinematic) h.rigidbody.AddForceAtPosition(yon * itme, h.point, ForceMode.Impulse);
+    }
+
+    static readonly System.Collections.Generic.Queue<float> tozlar = new System.Collections.Generic.Queue<float>();
+    static int tozSayac;
+    /// <summary>Asılı kalan toz: kapalı mekânda her ikinci isabette büyük, yavaş, uzun ömürlü bulut (en çok 14 aynı anda; gece görüşünde görünür).</summary>
+    static void TozBirak(Vector3 p)
+    {
+        var ef = BodycamEfekt.Ornek; if (!ef || OyunSes.Kapalilik < 0.4f) return;
+        while (tozlar.Count > 0 && Time.time - tozlar.Peek() > 13f) tozlar.Dequeue();
+        if (tozlar.Count >= 14 || (++tozSayac & 1) == 1) return;
+        ef.SisBulutu(p + Random.insideUnitSphere * 0.3f, Random.Range(9f, 13f));
+        tozlar.Enqueue(Time.time);
     }
 
     static Material MalzemeAl(Collider c) { var r = c.GetComponentInParent<Renderer>(); return r ? r.sharedMaterial : null; }

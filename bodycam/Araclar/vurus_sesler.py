@@ -117,3 +117,32 @@ if os.path.exists(os.path.join(KAYNAK, "119914.mp3")):
 sus = bas_kes(oku(os.path.join(KOK, "susturuculu_0.wav")), 0.45, sonda=0.2)
 yaz("sus_tabanca_0", sus); yaz("sus_tabanca_1", perde(sus, 1.06), -1.5)
 t = perde(sus, 0.8); yaz("sus_tufek_0", t + 0.25 * alcak(t, 300)); yaz("sus_tufek_1", perde(sus, 0.86), -1)
+
+# ---------- referans ölçümüne göre (CoD MW 2019 gece baskını, realism) ----------
+# susturuculu tekil atış: tok, spektral merkez 1–2 kHz, −20 dB'e 150–460 ms, tiz çatlama az
+def bant(x, a, b, d=2): bb, aa = signal.butter(d, [a / (SR / 2), b / (SR / 2)], "band"); return signal.lfilter(bb, aa, x)
+def kisa_oda(x, sure=0.35, karisim=0.18):
+    nn = int(sure * SR); ir = rng.standard_normal(nn) * np.exp(-np.arange(nn) / SR / (sure / 6)); ir = alcak(ir, 2500, 2); ir[:int(0.005 * SR)] = 0
+    ir /= np.sqrt(np.sum(ir ** 2)); y = np.concatenate([x, np.zeros(nn)]); return y + signal.fftconvolve(y, ir)[:len(y)] * karisim
+def tok(x, govde_hz=180, govde=0.6):
+    y = alcak(x, 2200, 2) * 0.8 + alcak(x, 900, 2) * 0.5
+    n = int(0.09 * SR); t = np.arange(n) / SR; g = np.sin(2 * np.pi * govde_hz * t * (1 - t * 2)) * np.exp(-t / 0.025)   # namlu gövdesi "küt"
+    y[:n] += g * govde * np.max(np.abs(y)); return y
+for ad, p, ghz in [("sus_tabanca_0", 1.0, 200), ("sus_tabanca_1", 1.06, 210), ("sus_tufek_0", 0.82, 150), ("sus_tufek_1", 0.88, 165)]:
+    yaz(ad, kisa_oda(tok(perde(sus, p), ghz)), -1)
+m = bas_kes(oku(725402), 0.14, sonda=0.06)
+yaz("sus_mekanik_0", bant(perde(m, 0.8), 600, 3000), -4); yaz("sus_mekanik_1", bant(perde(m, 0.7), 500, 2600), -4)
+# patlama / flaş / kapı kırma: alçak gövde (0,2–0,7 kHz), ≈2 sn sönüm
+def govdeli(x, kesim, sure, karisim):
+    nn = int(sure * SR); ir = rng.standard_normal(nn) * np.exp(-np.arange(nn) / SR / (sure / 6.9)); ir = alcak(ir, kesim, 2); ir[:int(0.01 * SR)] = 0
+    ir /= np.sqrt(np.sum(ir ** 2)); y = alcak(np.concatenate([x, np.zeros(nn)]), kesim, 4); return y + signal.fftconvolve(y, ir)[:len(y)] * karisim
+yaz("patlama_govde_0", govdeli(bas_kes(oku(os.path.join(KOK, "patlama_1.wav")), 1.4, sonda=0.6), 650, 2.4, 0.8))
+yaz("patlama_govde_1", govdeli(bas_kes(oku(os.path.join(KOK, "patlama_0.wav")), 1.4, sonda=0.6), 600, 2.4, 0.8))
+yaz("flas_govde_0", govdeli(bas_kes(oku(os.path.join(KOK, "flas_1.wav")), 1.2, sonda=0.5), 800, 2.2, 0.7))
+if os.path.exists(os.path.join(KAYNAK, "452609.mp3")):
+    yaz("kapi_kir_0", govdeli(bas_kes(oku(452609), 1.0, sonda=0.4), 700, 2.0, 0.6))
+    yaz("kapi_kir_1", govdeli(bas_kes(oku(os.path.join(KOK, "kapi_tekme_0.wav")), 0.9, sonda=0.4), 700, 2.0, 0.6))
+    # ahşap zemin: adım ve gıcırtı ağırlığı 120–400 Hz
+    x = oku(119914); s = baslangiclar(x, 0.3, 0.3)
+    for i, b in enumerate(s[:6]): yaz(f"adim_ahsap_{i}", yuksek(alcak(kes(x, b - int(0.01 * SR), 0.32, 0.12), 700, 2), 70, 2), -3)
+    for i, sid in enumerate([646696, 506665, 572645]): yaz(f"gicirti_{i}", yuksek(alcak(bas_kes(oku(sid), 0.8, 0.15, sonda=0.3, once=0.03), 420, 2), 90, 2), -4)

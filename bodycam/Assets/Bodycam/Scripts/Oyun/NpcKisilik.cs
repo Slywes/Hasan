@@ -6,7 +6,7 @@ using UnityEngine;
 //  • tepki gecikmesi, titreme, ifade yoğunluğu/asimetri, eller havada / diz çökme stili, ağlama eğilimi, başlangıç etkinliği
 public class NpcKisilik : MonoBehaviour
 {
-    public enum Etkinlik { Bekle, Konus, Oturma, Uyu, Telefon, Sigara, Volta, Rastgele }
+    public enum Etkinlik { Bekle, Konus, Oturma, Uyu, Telefon, Sigara, Volta, Rastgele, Cay }
     public int tohum;
     public Sivil.RolKlip[] setler = new Sivil.RolKlip[0];
     [Header("Zaman")]
@@ -28,7 +28,7 @@ public class NpcKisilik : MonoBehaviour
     [Range(0.8f, 1.25f)] public float perde = 1f;
     [Header("Başlangıç")]
     public Etkinlik baslangic = Etkinlik.Rastgele;
-    public Transform telefon, sigara;                          // el donanımları (NpcKurucu ekler, kapalı)
+    public Transform telefon, sigara, cay;                     // el donanımları (NpcKurucu ekler, kapalı)
 
     /// <summary>Tohumdan rastgele kişilik değerleri.</summary>
     public void Rastgele(int t, bool supheli)
@@ -36,7 +36,7 @@ public class NpcKisilik : MonoBehaviour
         tohum = t; var r = new System.Random(t * 7919 + 13);
         float R() => (float)r.NextDouble();
         hiz = 0.88f + R() * 0.24f; tepkiGecikmesi = 0.12f + R() * (supheli ? 0.4f : 0.8f);
-        titreme = supheli ? R() * 0.5f : 0.3f + R() * 0.7f; elStili = r.Next(3); dizStili = r.Next(3); basEgme = R();
+        titreme = supheli ? 0.2f + R() * 0.5f : 0.45f + R() * 0.55f; float es = R(); elStili = es < 0.6f ? 1 : (es < 0.8f ? 0 : 2);   // çoğunluk "kale direği" (kollar yana açık, avuçlar öne) dizStili = r.Next(3); basEgme = R();
         cesaret = supheli ? 0.4f + R() * 0.6f : R() * 0.7f; aglamaEgilimi = supheli ? R() * 0.25f : R() * 0.9f;
         ifadeYogunlugu = 0.8f + R() * 0.4f; asimetri = (R() - 0.5f) * 0.5f; kirpmaHizi = 0.75f + R() * 0.6f; dinlenmeYuzu = (R() - 0.5f) * 1.4f;
         perde = 0.9f + R() * 0.22f;

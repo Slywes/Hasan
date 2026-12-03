@@ -17,6 +17,7 @@ public class Yuz : MonoBehaviour
     [Range(0.5f, 1.5f)] public float yogunluk = 1f;    // kişiye özel ifade gücü
     [Range(-0.4f, 0.4f)] public float asimetri;        // + sol taraf güçlü, − sağ
     [Range(0f, 1f)] public float basTakip = 0.45f;     // başın hedefe dönme oranı
+    [Range(0f, 1f)] public float basTarama;            // kaçış arar gibi başı sağa sola çevirme (teslimde, panikte)
     public float dinlenmeGulus;                        // −1 somurtkan … +1 güler yüzlü (nötr yüzün kendisi)
 
     // ---- ARKit kanalları (göz bakışları hariç; gözler kemikle döner) ----
@@ -299,6 +300,11 @@ public class Yuz : MonoBehaviour
             kanal[(int)K.mouthLowerDownL] += genlik * 0.2f; kanal[(int)K.mouthLowerDownR] += genlik * 0.2f;
         }
 
+        // çığlık: konuşurken bağırma/dehşet → çene sonuna kadar, dudaklar gerilir (boyun kasları)
+        {
+            float c = Mathf.Max(ag[(int)Ifade.Bagir], ag[(int)Ifade.Dehset]) * konusma;
+            if (c > 0.01f) { kanal[(int)K.jawOpen] += c * 0.25f; kanal[(int)K.mouthStretchL] += c * 0.3f; kanal[(int)K.mouthStretchR] += c * 0.3f; kanal[(int)K.jawForward] += c * 0.15f; kanal[(int)K.mouthUpperUpL] += c * 0.15f; kanal[(int)K.mouthUpperUpR] += c * 0.15f; }
+        }
         // ---- göz kırpma: dakikada ~12 (sakin) … ~35 (stres); ara sıra çift kırpma; ırkilmede refleks ----
         kirpT -= dt * (1f + stres * 2.2f);
         if (kirpT <= 0)
@@ -382,6 +388,16 @@ public class Yuz : MonoBehaviour
                 if (kac > 0.2f) bas.rotation = Quaternion.AngleAxis(kac * 14f, sag) * bas.rotation;   // başı eğer
             }
         }
+        // kaçış arama: başı düzensiz aralıklarla sağa sola çevirir
+        if (basTarama > 0.01f && boyun)
+        {
+            float y = (Mathf.Sin(t * 0.95f) + Mathf.Sin(t * 1.73f + 1.1f) * 0.6f) * 26f * basTarama;
+            boyun.rotation = Quaternion.AngleAxis(y * 0.4f, Vector3.up) * boyun.rotation;
+            bas.rotation = Quaternion.AngleAxis(y * 0.6f, Vector3.up) * bas.rotation;
+        }
+        // çığlık/bağırma: baş hafif geri, çene ileri (boyun gerilir)
+        float cigl = Mathf.Max(ag[(int)Ifade.Bagir], ag[(int)Ifade.Dehset]) * Mathf.Max(konusma, ag[(int)Ifade.Bagir] * 0.5f);
+        if (cigl > 0.05f) bas.rotation = Quaternion.AngleAxis(-7f * cigl, sag) * bas.rotation;
         // baş titremesi (korku/stres) ve ırkilmede geri çekilme
         float tit = Mathf.Max(Mathf.Max(ag[(int)Ifade.Korku], ag[(int)Ifade.Dehset]) * 0.6f, stres * 0.5f);
         if (tit > 0.05f) bas.rotation = Quaternion.Euler((Mathf.PerlinNoise(t * 13f, 0.5f) - 0.5f) * 3f * tit, (Mathf.PerlinNoise(t * 12f, 4.5f) - 0.5f) * 3f * tit, 0) * bas.rotation;

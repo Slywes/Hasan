@@ -27,11 +27,12 @@ Shader "Hidden/Bodycam/Sikistirma"
     // ---- gece görüşü (NVG) ----
     TEXTURE2D(_LumDoku);         // 64x36: r ortalama parlaklık, g kazançla aşırı parlak pay, b en parlak
     TEXTURE2D(_ParlakDoku);      // 96x54: kazançla doyan parlak noktalar (hale kaynağı)
-    TEXTURE2D(_HaloDoku);        // 96x54: parlak noktaların disk evrişimi (hale)
+    TEXTURE2D(_HaloDoku);        // 96x54: r parlak noktaların disk evrişimi (hale), g yatay anamorfik parlama çizgisi
     TEXTURE2D(_KazancDoku);      // 1x1: r kazanç, g beyazlama, b sahne ortalaması, a perdeleme parlaması
     TEXTURE2D(_OncekiKazanc);    // 1x1: önceki karenin kazancı (geri besleme)
     TEXTURE2D(_GecmisDoku);      // düşük çözünürlüklü önceki kare (çok hafif fosfor kalıcılığı)
     TEXTURE2D_X(_SonKare);       // bu karenin çıktısı (geçmişe yazılır)
+    float _GeceGriBeyaz, _GeceSis;   // açılış gri-beyaz beyazlaması (#d5e0de); toz/duman/sis yoğunluğu
     float _GeceTup, _GeceIsinma, _GeceBeyazlat, _GeceKalicilik, _GeceHedef, _GeceKazancMin, _GeceKazancMax, _GeceSifirla, _GeceDt, _GeceGren;
     TEXTURE2D(_GeceArayuz);      // gece görüşü göstergesi (kazanç ölçeği + pil), GeceArayuz.cs çizer
     float4 _GeceArayuzBoyut;     // doku genişlik/yükseklik (doku pikseli), sol ve üst kenar (ekran payı)
@@ -131,14 +132,26 @@ Shader "Hidden/Bodycam/Sikistirma"
         float asp = _ScreenSize.x / _ScreenSize.y;
         float2 p = (uv - 0.5) * float2(asp, 1.0);
         float inis = _Gece;
-        // takma: kask montajının gölgesi yukarıdan iner, sonunda ekran kararır ve tüp görüntüsü açılır
-        float yKenar = lerp(1.12, -0.12, smoothstep(0.0, 0.5, inis));
+        // takma dizisi (inis 0..1 = 0..0,6 sn): 0,1–0,4 sn tüp gölgesi kadrajın üstünden iner; 0,4 sn gözlük tüplerinin kenarı iki halka
+        // olarak belirir, görüntü sıcak ve bulanık; 0,6 sn gri-beyaz beyazlama (CPU), ardından kazanç yüksekten hedefe iner
+        float yKenar = lerp(1.12, -0.12, smoothstep(0.17, 0.67, inis));
         float3 taban = cCiplak * (1.0 - smoothstep(yKenar - 0.07, yKenar + 0.07, uv.y));
-        float gor = saturate((inis - 0.9) / 0.1);                                // ~0,15 sn tam karanlık, sonra açılır
+        float gor = saturate((inis - 0.64) / 0.06);
         float3 disari = _GeceTup < 0.5 ? cCiplak * 0.15 : (_GeceTup > 1.5 ? float3(0, 0, 0) : float3(0, 0, 0));
         float3 dis = lerp(taban, disari, gor);
         if (gor <= 0.0) return dis;
 
+        if (inis < 0.999)
+        {   // tüpler gözün önüne inerken: iki yeşil-camgöbeği kenar halkası, içi sıcak ve bulanık
+            float2 qa = p - float2(-0.25, 0.02), qb = p - float2(0.25, 0.02);
+            float ra = length(qa) / 0.47, rb = length(qb) / 0.47, rt = min(ra, rb);
+            float2 bo = 6.0 / _ScreenSize.xy;
+            float lb0 = Luminance(HamOrnek(uv + bo) + HamOrnek(uv - bo) + HamOrnek(uv + float2(bo.x, -bo.y)) + HamOrnek(uv - float2(bo.x, -bo.y))) * 0.25;
+            float kz0 = max(SAMPLE_TEXTURE2D_LOD(_KazancDoku, s_point_clamp_sampler, float2(0.5, 0.5), 0).r, _GeceKazancMin);
+            float3 sicak = SRGBToLinear(float3(1.0, 0.74, 0.46) * (1.0 - exp(-lb0 * kz0 * 2.0)) + float3(0.05, 0.03, 0.02));
+            float halka0 = exp(-pow((ra - 1.0) / 0.035, 2.0)) + exp(-pow((rb - 1.0) / 0.035, 2.0));
+            return lerp(dis, sicak, smoothstep(1.0, 0.95, rt) * gor) + SRGBToLinear(float3(0.25, 0.95, 0.75)) * saturate(halka0) * 0.55 * gor;
+        }
         float2 q; float rn = TupYaricap(p - _GeceKayma.xy, q);
         float kenar = _GeceTup > 1.5 ? 1.0 : smoothstep(1.0, 0.94, rn);       // kenarda %3 yumuşak geçiş
         if (kenar <= 0.0) return dis;
@@ -151,17 +164,21 @@ Shader "Hidden/Bodycam/Sikistirma"
         float l0 = Luminance(HamOrnek(uvT));
         float lb = Luminance(HamOrnek(uvT + float2(o.x, o.y * 0.5)) + HamOrnek(uvT - float2(o.x, o.y * 0.5)) + HamOrnek(uvT + float2(-o.x * 0.5, o.y)) + HamOrnek(uvT + float2(o.x * 0.5, -o.y))) * 0.25;
         bool tam = _GeceTup > 1.5;                                              // tam ekran: daha keskin, okunaklı
-        float ly = lerp(l0, lb, tam ? 0.3 : 0.55);
+        float ly = lerp(lerp(l0, lb, tam ? 0.3 : 0.55), lb, _GeceSis);              // duman: yumuşar
         float l = max(0.0, ly + (ly - lb) * (tam ? 0.4 : 0.25) * (1.0 - kb));
 
         // otomatik kazanç (GPU geri beslemesi): v = 1 - e^-(kazanç·L), ekran uzayında
         float4 kz = SAMPLE_TEXTURE2D_LOD(_KazancDoku, s_point_clamp_sampler, float2(0.5, 0.5), 0);
-        float kazanc = max(kz.r, _GeceKazancMin) * (1.0 + _GeceIsinma * 0.4);
+        float kazanc = max(kz.r, _GeceKazancMin) * (1.0 + _GeceIsinma * 3.0) * (1.0 - 0.45 * _GeceSis);   // açılışta yüksekten iner; dumanda düşer
         float kN = saturate((log2(max(kz.r, 1.0)) - log2(_GeceKazancMin)) / max(log2(_GeceKazancMax / _GeceKazancMin), 0.5));   // 0 aydınlık … 1 zifiri
         float v = 1.0 - exp(-pow(l * kazanc, 0.85));
         // hale: parlak noktaların çevresinde sabit yarıçaplı, belirgin kenarlı disk
         float h = SAMPLE_TEXTURE2D_LOD(_HaloDoku, s_linear_clamp_sampler, uvT, 0).r;
         v = 1.0 - (1.0 - v) * (1.0 - saturate(h));
+        // anamorfik parlama: parlak noktalardan yatay camgöbeği çizgi
+        float cizgi = SAMPLE_TEXTURE2D_LOD(_HaloDoku, s_linear_clamp_sampler, uvT, 0).g;
+        v = 1.0 - (1.0 - v) * (1.0 - saturate(cizgi) * 0.7);
+        v = v * (1.0 - 0.3 * _GeceSis) + 0.12 * _GeceSis;                       // duman perdesi
         // perdeleme parlaması (fener, güçlü ışık): kontrast düşer, görüntü yıkanır
         v = v * (1.0 - 0.3 * kz.a) + 0.15 * kz.a;
         // fosfor kalıcılığı: önceki karenin %8'i
@@ -183,14 +200,14 @@ Shader "Hidden/Bodycam/Sikistirma"
         v += halka * 0.06 * (1.0 - exp(-kz.b * kazanc)) * 4.0;
         // beyazlama (ani parlama, flaş, ısınma) ve 0.015 siyah seviyesi gradyanda
         v = lerp(v, 1.0, saturate(kz.g * 1.1 + _GeceBeyazlat) * 0.92);
-        float3 nv = Fosfor(saturate(v));
+        float3 nv = lerp(Fosfor(saturate(v)), SRGBToLinear(float3(0.835, 0.878, 0.871)), _GeceGriBeyaz);   // açılış beyazlaması #d5e0de
         return lerp(dis, nv, kenar);
     }
 
     // gösterge: ince camgöbeği çizgiler + hafif parıltı; yalnız tüp görüntüsü açıkken
     float3 Gosterge(float3 c, float2 uv)
     {
-        float gor = saturate((_Gece - 0.9) / 0.1);
+        float gor = saturate(_Gece / 0.1);                                      // ilk andan görünür
         if (_GeceArayuzBoyut.x <= 0 || gor <= 0) return c;
         float olc = 1.95 * _ScreenSize.y / 1080.0;
         float2 p = float2(uv.x * _ScreenSize.x, (1.0 - uv.y) * _ScreenSize.y);
@@ -232,7 +249,7 @@ Shader "Hidden/Bodycam/Sikistirma"
         // doğal lens kararması (çember yok): köşelere doğru yumuşak
         float2 pv = (uv - 0.5) * float2(_ScreenSize.x / _ScreenSize.y, 1.0);
         c *= 1.0 - _Kararma * smoothstep(0.45, 1.05, length(pv));
-        if (_Gece > 0.9) c = Gosterge(c, uv);
+        if (_Gece > 0.001) c = Gosterge(c, uv);
         // kamera yazılımının damgası en üstte; gözlük takılıyken çok soluk (göz NVG'ye bakıyor, kayıt damgası arka planda)
         c = Damga(c, uv, lerp(1.0, 0.15, saturate(_Gece)));
         return float4(c, 1);
@@ -332,7 +349,14 @@ Shader "Hidden/Bodycam/Sikistirma"
             float a = k * 0.523599 + 0.26;
             genis += SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv + float2(cos(a), sin(a)) * r * 2.0, 0).r;
         }
-        return float4(saturate(top / 26.0 * 5.0) * 0.6 + saturate(genis / 12.0 * 2.5) * 0.12, 0, 0, 1);
+        // yatay anamorfik çizgi: ±%22 ekran genişliği, merkezden üstel sönüm
+        float cz = 0, czA = 0;
+        [unroll] for (int m = -12; m <= 12; m++)
+        {
+            float w = exp(-abs(m) / 4.5);
+            cz += SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv + float2(m / 12.0 * 0.22, 0), 0).r * w; czA += w;
+        }
+        return float4(saturate(top / 26.0 * 5.0) * 0.6 + saturate(genis / 12.0 * 2.5) * 0.12, saturate(cz / czA * 3.0), 0, 1);
     }
     ENDHLSL
 

@@ -8,7 +8,9 @@ using UnityEngine.SceneManagement;
 // tam ekran TURKUAZ fosfor, güçlü radyal vinyet (köşeler siyah), düşük gren, keskin görüntü; silah üstü dar IR spotu ekranın biraz sağında
 // yumuşak bir ışık lekesi yapar (dışı çok karanlık); lambalarda küçük parlak leke + dar hâle; solda kazanç ölçeği, sol altta pil (GeceArayuz).
 // Ayarlardan yeşil/beyaz fosfor ve Ready or Not tarzı çift tüp / tek tüp seçilir:
-//  • takma 0,3 sn: vınlama sesi, montaj gölgesi iner, ekran kararır, 1-2 kare beyazlama, sonra görüntü; çıkarma 0,25 sn
+//  • takma (referans videodaki geçiş): 0,1–0,4 sn tüp gölgesi kadrajın üstünden iner, 0,4 sn tüp kenarları iki halka ve sıcak bulanık görüntü,
+//    0,6 sn gri-beyaz beyazlama, 0,8–2,0 sn kazanç yüksekten hedefe iner (turkuaza döner); gösterge ilk andan görünür; çıkarma 0,25 sn
+//  • lambalarda yatay anamorfik parlama; toz/duman/sis yoğunlaşınca kazanç düşer, görüntü yumuşar (sis bombası otomatik, TozEkle ile dışarıdan)
 //  • tüplü kiplerde maske baş hareketine 0,08 sn gecikmeyle kayar, yürürken sallanır; görüş açısı %12 daralır; yakın nesneler bulanık
 //  • görüntü BodycamSikistirma gölgelendiricisinde: otomatik kazanç (hızlı düşüş / yavaş artış), sert kenarlı hale, perdeleme parlaması,
 //    orta gren + sintilasyon, yeşil (varsayılan) / beyaz fosfor
@@ -31,14 +33,15 @@ public class GeceGorus : MonoBehaviour
     /// <summary>Gözlük gözdeyken realizm: nişan/arayüz öğeleri gizlenebilir (arayüz betikleri bakar).</summary>
     public static bool ArayuzGizli => Gorunur;
     /// <summary>Tüp gözde: kızılötesi ışıklar/lazerler görünür.</summary>
-    public static bool Gorunur => Ornek && Ornek.inis > 0.88f;
+    public static bool Gorunur => Ornek && Ornek.inis >= 0.999f;
     /// <summary>Flaş bombası çarpanı (gözlük ışığı yükseltir: daha güçlü ve uzun kör eder).</summary>
     public static float FlasCarpani => Gorunur ? 1.4f : 1f;
     public static float FlasGucu(float guc) => Gorunur ? Mathf.Clamp01(guc * 1.3f + 0.2f) : guc;
 
     public bool Acik { get; private set; }
-    public const float TAKMA_SURE = 0.3f, CIKARMA_SURE = 0.25f;
-    Light ir; float inis, isinma, parlama, beyazlat, beyazTut, beyazSure, taramaT, gatingT, titreT, temelFov = -1f;
+    public const float TAKMA_SURE = 0.6f, CIKARMA_SURE = 0.25f;
+    float griBeyaz, griTut, toz, sis, sisT;
+    Light ir; float inis, isinma, beyazlat, beyazTut, beyazSure, taramaT, gatingT, titreT, temelFov = -1f;
     Vector2 kayma; Quaternion sonDon; float yurumeFaz;
     BodycamSikistirma efekt; Volume hacim; DepthOfField odak; Bloom bloom; Camera kam;
     AudioSource vizilti, tik, vinlama; readonly float[] kazGecmis = new float[24]; readonly float[] kazZaman = new float[24]; int kazI;
@@ -89,6 +92,9 @@ public class GeceGorus : MonoBehaviour
         return l;
     }
 
+    /// <summary>Toz/duman ekle (ör. isabette sıva tozu, patlama): miktar 0..1, ~2,5 sn'de söner.</summary>
+    public static void TozEkle(float miktar) { if (Ornek) Ornek.toz = Mathf.Clamp01(Mathf.Max(Ornek.toz, miktar)); }
+
     /// <summary>Dışarıdan beyazlatma (flaş, patlama): guc 0..1; tut sn tam, sonra sure sn'de söner.</summary>
     public static void Beyazlat(float guc, float sure, float tut = 0f)
     {
@@ -107,9 +113,19 @@ public class GeceGorus : MonoBehaviour
 
         bool onceGor = Gorunur;
         inis = Mathf.MoveTowards(inis, Acik ? 1f : 0f, dt / (Acik ? TAKMA_SURE : CIKARMA_SURE));
-        if (!onceGor && Gorunur) { isinma = 1f; parlama = 1f; BodycamSikistirma.Sifirla = true; }   // tüp açıldı: ısınma
-        isinma = Mathf.MoveTowards(isinma, 0f, dt / 0.35f);        // kazanç %140 → %100
-        parlama = Mathf.MoveTowards(parlama, 0f, dt / 0.04f);      // açılışta 1-2 kare beyazlama
+        if (!onceGor && Gorunur) { isinma = 1f; griBeyaz = 1f; griTut = 0.1f; BodycamSikistirma.Sifirla = true; }   // 0,6 sn: gri-beyaz beyazlama
+        if (griTut > 0) griTut -= dt; else griBeyaz = Mathf.MoveTowards(griBeyaz, 0f, dt / 0.15f);
+        if (griBeyaz <= 0f) isinma = Mathf.MoveTowards(isinma, 0f, dt / 1.2f);   // 0,8–2,0 sn: kazanç yüksekten hedefe iner
+        if (!Acik) { isinma = 0f; griBeyaz = 0f; }
+        // toz/duman: sis bombası içinde ya da bakış hattında → kazanç düşer, görüntü yumuşar
+        if ((sisT -= dt) <= 0 && kam)
+        {
+            sisT = 0.2f; float h = 0f; var kp = kam.transform.position;
+            foreach (var sa in SisAlani.Hepsi) if (sa) h = Mathf.Max(h, 1f - Vector3.Distance(kp, sa.transform.position + Vector3.up * 1.2f) / (SisAlani.YARICAP * 1.3f));
+            if (SisAlani.Engelliyor(kp, kp + kam.transform.forward * 8f)) h = Mathf.Max(h, 0.6f);
+            sis = Mathf.Clamp01(h);
+        }
+        toz = Mathf.MoveTowards(toz, 0f, dt / 2.5f);
         if (beyazTut > 0) beyazTut -= dt; else beyazlat = Mathf.MoveTowards(beyazlat, 0f, dt / Mathf.Max(beyazSure, 0.05f));
         titreT -= dt;
 
@@ -122,7 +138,7 @@ public class GeceGorus : MonoBehaviour
 
         var ar = OyunArayuz.Ornek;
         bool fener = ar && ar.fener && ar.fener.enabled;
-        float yika = Mathf.Max(beyazlat, fener ? 0.45f : 0f, parlama) + (titreT > 0 ? 0.08f : 0f);   // fener NVG ile kullanılmaz: ağır beyazlama
+        float yika = Mathf.Max(beyazlat, fener ? 0.45f : 0f) + (titreT > 0 ? 0.08f : 0f);   // fener NVG ile kullanılmaz: ağır beyazlama
 
         if (kam)
         {
@@ -143,7 +159,7 @@ public class GeceGorus : MonoBehaviour
         {
             efekt.gece.Override(inis); efekt.geceFosfor.Override(Fosfor);
             efekt.geceTup.Override(Tup == 0 ? 2f : (Tup == 1 ? 1f : 0f));
-            efekt.geceIsinma.Override(isinma); efekt.geceBeyazlat.Override(Mathf.Clamp01(yika));
+            efekt.geceIsinma.Override(isinma * isinma); efekt.geceGriBeyaz.Override(griBeyaz); efekt.geceSis.Override(Mathf.Clamp01(Mathf.Max(sis, toz))); efekt.geceBeyazlat.Override(Mathf.Clamp01(yika));
             efekt.geceHedef.Override(0.3f * HaritaKazanc); efekt.geceKayma.Override(kayma);
             efekt.geceKalicilik.Override(GrafikAyar.OnAyar > 0 ? 0.08f : 0f);   // düşük ön ayarda iz kapalı (bir geçiş az)
             if (inis > 0.001f) efekt.yogunluk.Override(1f);
@@ -152,8 +168,8 @@ public class GeceGorus : MonoBehaviour
         if (hacim) { hacim.weight = Gorunur ? 1f : 0f; odak.active = Tup != 0; bloom.intensity.Override(Tup == 0 ? 0.08f : 0.04f); }   // tam ekran: keskin, lambalarda dar hâle; tüp: yakın bulanık
         if (vizilti) { if (Gorunur && !vizilti.isPlaying) vizilti.Play(); else if (!Gorunur && vizilti.isPlaying) vizilti.Stop(); }
         if (ir) ir.enabled = Gorunur;
-        if (Gorunur)
-        {   // gösterge: kazanç ölçeği (log) ve pil
+        if (inis > 0f)
+        {   // gösterge (ilk andan): kazanç ölçeği (log) ve pil
             float kz = Mathf.Max(BodycamSikistirma.SonKazanc, 0.01f), en = efekt != null ? efekt.geceKazancEnAz.value : 4f, ec = efekt != null ? efekt.geceKazancEnCok.value : 120f;
             Pil = Mathf.Max(5f, Pil - dt / 60f);
             GeceArayuz.Guncelle(Mathf.InverseLerp(Mathf.Log(en), Mathf.Log(ec), Mathf.Log(kz)), 1f / kz, Mathf.CeilToInt(Pil));

@@ -32,6 +32,10 @@ public class OyunSes : MonoBehaviour
 
     void Start()
     {
+        // referans (gece baskını, realism) ölçümüne göre gövdeli patlama/flaş/kapı kırma sesleri: alçak (0,2–0,7 kHz), uzun sönüm
+        var pg = VurusSes.Rastgele("patlama_govde"); if (pg) { patlamaYakin = patlama; patlama = pg; }
+        var fg = VurusSes.Rastgele("flas_govde"); if (fg) flas = fg;
+        var kk = VurusSes.Dizi("kapi_kir"); if (kk.Length > 0) kapiTekme = kk;
         yuzeyKaynak = Dongu(ortam, 0.6f, null);
         yeraltiKaynak = Dongu(ortamYeralti, 0f, null);
         sehirKaynak = Dongu(ortamSehir, 0f, null);
@@ -43,20 +47,44 @@ public class OyunSes : MonoBehaviour
             yanki.reverbPreset = AudioReverbPreset.User; yanki.decayTime = 2.4f; yanki.decayHFRatio = 0.6f; yanki.reflectionsLevel = -400f; yanki.reverbLevel = 200f;
             yanki.reverbDelay = 0.03f; yanki.reflectionsDelay = 0.012f; yanki.diffusion = 100f; yanki.density = 100f; yanki.roomHF = -600f; yanki.room = -10000f; yanki.dryLevel = 0f;
         }
-        nefesKaynak = Dongu(nefes, 0f, null);
+        nefesKaynak = Dongu(nefes, 0f, null, false);
         foreach (var f in FindObjectsByType<FloresanTitreme>(FindObjectsSortMode.None)) Dongu(floresan, 0.5f, f.transform);
         var liste = silahlar != null && silahlar.Length > 0 ? silahlar : (silah ? new[] { silah } : new HazirSilah[0]);
         foreach (var s in liste) { var s2 = s; s.olay += o => SilahOlayi(s2, o); }
     }
 
-    AudioSource Dongu(AudioClip c, float ses, Transform yer)
+    AudioSource Dongu(AudioClip c, float ses, Transform yer, bool ortamSesi = true)
     {
         if (!c) return null;
         var go = new GameObject("SesDongu_" + c.name); go.transform.SetParent(yer ? yer : transform, false);
         var a = go.AddComponent<AudioSource>(); a.clip = c; a.loop = true; a.volume = ses; a.spatialBlend = yer ? 1 : 0;
-        a.minDistance = 1.5f; a.maxDistance = 14f; a.rolloffMode = AudioRolloffMode.Linear; a.Play();
+        a.minDistance = 1.5f; a.maxDistance = 14f; a.rolloffMode = AudioRolloffMode.Linear;
+        if (ortamSesi) { float k = Kalibre(c); ortamlar[a] = (ses, k); a.volume = ses * k; }
+        a.Play();
         return a;
     }
+
+    // ---- dinamik aralık: ortam/oda tonu ≈ −36 dBFS, atış tepesi ≈ −4 dBFS (≈30 dB); atışta ortam kısa süre bastırılır ----
+    public static float OrtamHedefDb = -36f;
+    public AudioClip patlamaYakin;               // gövdeli patlamanın üstüne yakın, parlak katman (Patlayici)
+    readonly System.Collections.Generic.Dictionary<AudioSource, (float taban, float kal)> ortamlar = new System.Collections.Generic.Dictionary<AudioSource, (float, float)>();
+    float ortamKisma;
+    /// <summary>Döngünün çarpanı: tabanı 0,6 olan ana ortam sesi hedef seviyeye (RMS) oturur. Veri okunamazsa 0,25.</summary>
+    static float Kalibre(AudioClip c)
+    {
+        try
+        {
+            int n = Mathf.Min(c.samples, c.frequency * 8) * c.channels; if (n <= 0) return 0.25f;
+            var d = new float[n]; if (!c.GetData(d, 0)) return 0.25f;
+            double t = 0; for (int i = 0; i < n; i++) t += d[i] * d[i];
+            float db = 10f * Mathf.Log10((float)(t / n) + 1e-12f);
+            return Mathf.Clamp(Mathf.Pow(10f, (OrtamHedefDb - db) / 20f) / 0.6f, 0.01f, 1.6f);
+        }
+        catch { return 0.25f; }
+    }
+    /// <summary>Atış/patlama anında ortamı bastır (0..1; 1 ≈ −10 dB, ~0,9 sn'de açılır).</summary>
+    public void OrtamBastir(float g) { ortamKisma = Mathf.Max(ortamKisma, Mathf.Clamp01(g)); }
+    float OrtamK(AudioSource a) => (ortamlar.TryGetValue(a, out var v) ? v.kal : 1f) * (1f - 0.68f * ortamKisma);
 
     public void Cal(AudioClip c, float ses = 1f) { if (c) { ikiBoyut.PlayOneShot(c, ses); VideoKayit.Olay("2B", c, ses, 1f, null); } }
     // perdeli çalma: PlayOneShot kaynağın perdesini anlık okur, bu yüzden her atış için havuzdan ayrı kaynak
@@ -114,7 +142,8 @@ public class OyunSes : MonoBehaviour
             var a = sus ? VurusSes.Rastgele(s.ad == "Tabanca" ? "sus_tabanca" : "sus_tufek") : null;
             if (!a) a = Rastgele(s.atisSesleri != null && s.atisSesleri.Length > 0 ? s.atisSesleri : atis);
             CalPerde(a, (ilk ? 1f : 0.9f) * (sus ? 0.85f : 1f), UnityEngine.Random.Range(0.95f, 1.05f) * (ilk ? 0.97f : 1f));   // her atış biraz farklı
-            var mek = VurusSes.Rastgele("mekanik"); if (mek) CalPerde(mek, sus ? 0.85f : (s.ad == "Tabanca" ? 0.5f : 0.42f), UnityEngine.Random.Range(0.92f, 1.1f) * (s.ad == "Tabanca" ? 1.1f : 0.9f) * (sus ? 0.9f : 1f));
+            OrtamBastir(sus ? 0.6f : 1f);
+            var mek = VurusSes.Rastgele(sus ? "sus_mekanik" : "mekanik"); if (!mek) mek = VurusSes.Rastgele("mekanik"); if (mek) CalPerde(mek, sus ? 0.85f : (s.ad == "Tabanca" ? 0.5f : 0.42f), UnityEngine.Random.Range(0.92f, 1.1f) * (s.ad == "Tabanca" ? 1.1f : 0.9f) * (sus ? 0.9f : 1f));
             bool uzun = s.ad != "Tabanca";                               // tüfek/pompalı: daha uzun, pes kuyruk
             if (yeraltiOran < 0.5f)                                      // yeraltında yankı filtresi zaten var
             {
@@ -211,12 +240,18 @@ public class OyunSes : MonoBehaviour
         {
             float y = kontrol.transform.position.y;
             yeraltiOran = Mathf.MoveTowards(yeraltiOran, Mathf.InverseLerp(-1.2f, -4.8f, y), Time.deltaTime * 0.8f);
-            if (yuzeyKaynak) yuzeyKaynak.volume = 0.45f * (1f - yeraltiOran);
-            if (sehirKaynak) sehirKaynak.volume = 0.18f * (1f - yeraltiOran);
-            if (yeraltiKaynak) yeraltiKaynak.volume = 0.55f * yeraltiOran;
+            if (yuzeyKaynak) yuzeyKaynak.volume = 0.45f * (1f - yeraltiOran) * OrtamK(yuzeyKaynak);
+            if (sehirKaynak) sehirKaynak.volume = 0.18f * (1f - yeraltiOran) * OrtamK(sehirKaynak);
+            if (yeraltiKaynak) yeraltiKaynak.volume = 0.55f * yeraltiOran * OrtamK(yeraltiKaynak);
             if (yanki) yanki.room = Mathf.Lerp(-10000f, -700f, yeraltiOran);
         }
         mekanT -= Time.deltaTime; if (mekanT <= 0) { mekanT = 0.25f; MekanAlgisi(); }
+        ortamKisma = Mathf.MoveTowards(ortamKisma, 0f, Time.deltaTime * 1.1f);
+        foreach (var kv in ortamlar)
+        {   // metroda yüzey/yeraltı/şehir döngülerini aşağıdaki geçiş kısmı sürer
+            if (!kv.Key || (ortamYeralti && (kv.Key == yuzeyKaynak || kv.Key == sehirKaynak || kv.Key == yeraltiKaynak))) continue;
+            kv.Key.volume = kv.Value.taban * OrtamK(kv.Key);
+        }
         if (kisma > 0f && temelSes >= 0f)
         {
             kisma = Mathf.MoveTowards(kisma, 0f, Time.deltaTime * 0.9f);

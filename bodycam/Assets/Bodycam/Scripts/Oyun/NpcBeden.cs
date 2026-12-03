@@ -10,7 +10,7 @@ using UnityEngine;
 [DefaultExecutionOrder(150)]
 public class NpcBeden : MonoBehaviour
 {
-    public enum Kol { Yok, Havada, Basta, Arkada, Yuzde, Kucakla, Savun, Telefon, Sigara, KarinTut }
+    public enum Kol { Yok, Havada, Basta, Arkada, Yuzde, Kucakla, Savun, Telefon, Sigara, KarinTut, Cay, Saril, KorurDur, Jest }
     public enum Bacak { Ayakta, DizCok, Kivran, Uyu }
     public Kol kol;
     public Bacak bacak;
@@ -18,13 +18,17 @@ public class NpcBeden : MonoBehaviour
     [Range(0, 1)] public float basEgme;            // başı öne eğme
     [Range(0, 1)] public float nefesOlcek = 1f;    // tüfek tutarken küçük
     public int elStili, dizStili;                  // NpcKisilik'ten
+    [Range(0, 1)] public float kambur;             // öne eğik gövde (kambur kaçış, korurken)
+    [Range(0, 1)] public float mikroHareket = 1f;  // ayakta ağırlık aktarma, gövde salınımı
+    public Transform sarilHedef;                   // sarılınacak kişi (çocuk) ya da korunan nokta
 
     Animator an; Yuz yuz;
     Transform kalca, omurga, gogus, ustGogus, boyun, bas;
     Transform[] klav = new Transform[2], kolU = new Transform[2], kolA = new Transform[2], el = new Transform[2], uyluk = new Transform[2], baldir = new Transform[2], ayak = new Transform[2], parmak = new Transform[2];
     Kol oncekiKol; float kolGecis = 1f, kolAg; Kol sonKol;
     float dizFaz, yatAg, uykuAg, irkT = -1, irkGuc; int lider; float tohumZ; bool hazir;
-    float sigaraT; float elTitreme;
+    float sigaraT; float elTitreme; float jestAg;
+    Transform[,] parmaklar = new Transform[2, 15];
 
     void Awake() => Hazirla();
 
@@ -41,6 +45,7 @@ public class NpcBeden : MonoBehaviour
         el[0] = B(HumanBodyBones.LeftHand); el[1] = B(HumanBodyBones.RightHand);
         uyluk[0] = B(HumanBodyBones.LeftUpperLeg); uyluk[1] = B(HumanBodyBones.RightUpperLeg); baldir[0] = B(HumanBodyBones.LeftLowerLeg); baldir[1] = B(HumanBodyBones.RightLowerLeg);
         ayak[0] = B(HumanBodyBones.LeftFoot); ayak[1] = B(HumanBodyBones.RightFoot); parmak[0] = B(HumanBodyBones.LeftToes); parmak[1] = B(HumanBodyBones.RightToes);
+        for (int i = 0; i < 15; i++) { parmaklar[0, i] = B(HumanBodyBones.LeftThumbProximal + i); parmaklar[1, i] = B(HumanBodyBones.RightThumbProximal + i); }
         var kis = GetComponent<NpcKisilik>(); if (kis) { elStili = kis.elStili; dizStili = kis.dizStili; }
         lider = (GetInstanceID() & 1); tohumZ = (GetInstanceID() % 1000) * 0.37f; sigaraT = Random.Range(2f, 6f);
         sonKol = kol; oncekiKol = kol; hazir = true;
@@ -71,6 +76,21 @@ public class NpcBeden : MonoBehaviour
         // animasyondaki ayak konumları (diz çökerken basan ayak yerinde kalsın)
         Vector3 ayak0 = ayak[0] ? ayak[0].position : Vector3.zero, ayak1 = ayak[1] ? ayak[1].position : Vector3.zero;
 
+        // ---- kambur: kaçarken/korurken gövde öne eğik, baş aşağı ----
+        if (kambur > 0.001f)
+        {
+            if (omurga) omurga.rotation = Quaternion.AngleAxis(16f * kambur, R) * omurga.rotation;
+            if (gogus) gogus.rotation = Quaternion.AngleAxis(10f * kambur, R) * gogus.rotation;
+            if (boyun) boyun.rotation = Quaternion.AngleAxis(-6f * kambur, R) * boyun.rotation;
+        }
+        // ---- ağırlık aktarma: ayakta dururken kalça yavaşça bir bacaktan öbürüne, gövde karşı yöne (donuk durmasın) ----
+        if (mikroHareket > 0.001f && dizFaz < 0.01f && yatAg < 0.01f && bacak == Bacak.Ayakta)
+        {
+            float salin = (Mathf.Sin(t * 0.37f) + Mathf.Sin(t * 0.61f + 1.3f) * 0.5f) * mikroHareket;
+            kalca.position += R * salin * 0.011f;
+            kalca.rotation = Quaternion.AngleAxis(-salin * 1.6f, F) * kalca.rotation;
+            if (omurga) omurga.rotation = Quaternion.AngleAxis(salin * 2.4f, F) * Quaternion.AngleAxis(Mathf.Sin(t * 0.23f) * 2f * mikroHareket, U) * omurga.rotation;
+        }
         // ---- nefes: göğüs kalkar, omuzlar hafif yükselir ----
         float nefes = yuz ? yuz.Nefes : Mathf.Sin(t * 1.6f), derin = yuz ? yuz.NefesDerinlik : 0.3f;
         if (ustGogus) ustGogus.rotation = Quaternion.AngleAxis(-nefes * derin * 1.6f * nefesOlcek, R) * ustGogus.rotation;
@@ -79,7 +99,7 @@ public class NpcBeden : MonoBehaviour
         float irk = 0;
         if (irkT >= 0) { irkT += dt; irk = Mathf.Sin(Mathf.Clamp01(irkT / 0.55f) * Mathf.PI) * irkGuc; if (irkT > 0.55f) irkT = -1; }
         if (irk > 0 && gogus) gogus.rotation = Quaternion.AngleAxis(10f * irk, R) * gogus.rotation;
-        for (int i = 0; i < 2; i++) if (klav[i] && kolU[i]) Yonelt(klav[i], kolU[i].position, kolU[i].position + U * (omuzKalk + 0.045f * irk + 0.02f * elTitreme * (kol == Kol.Havada ? 1 : 0)), 1f);
+        for (int i = 0; i < 2; i++) if (klav[i] && kolU[i]) Yonelt(klav[i], kolU[i].position, kolU[i].position + U * (omuzKalk + 0.045f * irk + (kol == Kol.Havada ? 0.028f + 0.012f * elTitreme : 0f)), 1f);
 
         // ---- bacaklar: diz çökme ----
         if (dizFaz > 0.001f && uyluk[0] && baldir[0] && ayak[0] && uyluk[1] && baldir[1] && ayak[1])
@@ -148,6 +168,16 @@ public class NpcBeden : MonoBehaviour
             if (bas) bas.rotation = Quaternion.AngleAxis(8f * uykuAg, R) * Quaternion.AngleAxis(9f * uykuAg * (lider == 0 ? 1 : -1), F) * bas.rotation;
         }
 
+        // ---- konuşurken el kol jesti (kol serbestse, tüfek yoksa) ----
+        bool konusuyor = yuz && yuz.konusma > 0.2f && sonKol == Kol.Yok && nefesOlcek > 0.5f && dizFaz < 0.01f && yatAg < 0.01f;
+        jestAg = Mathf.MoveTowards(jestAg, konusuyor ? 1f : 0f, dt * 2f);
+        if (jestAg > 0.001f && bas)
+            for (int i = 0; i < 2; i++)
+            {
+                if (!kolU[i] || !kolA[i] || !el[i]) continue;
+                ElHedef(Kol.Jest, i, R, U, F, F, U, t, out var hj, out var ipj, out var gj);
+                IK(kolU[i], kolA[i], el[i], hj, ipj, gj * jestAg);
+            }
         // ---- kollar ----
         float w0 = KolAg(oncekiKol), w1k = KolAg(sonKol);
         float toplam = Mathf.Lerp(w0, w1k, kolGecis);
@@ -166,8 +196,10 @@ public class NpcBeden : MonoBehaviour
                 float tit = elTitreme * 0.018f;
                 if (tit > 0.0005f) hedef += new Vector3(Mathf.PerlinNoise(t * 9f, i * 3f) - 0.5f, Mathf.PerlinNoise(t * 10.5f, i * 3f + 1f) - 0.5f, Mathf.PerlinNoise(t * 8.3f, i * 3f + 2f) - 0.5f) * tit * 2f;
                 IK(kolU[i], kolA[i], el[i], hedef, ipucu, w);
-                // el: ön kolun devamı (bilek kırık durmasın)
-                if (w > 0.3f && el[i].childCount > 0) { var c = el[i].GetChild(0); var yon = (el[i].position - kolA[i].position).normalized; Yonelt(el[i], c.position, el[i].position + yon * 0.08f, w * 0.6f); }
+                // el: avuç öne açık, parmaklar dik ve aralık (teslim, dur işareti); diğerlerinde ön kolun devamı
+                bool ac = sonKol == Kol.Havada || (sonKol == Kol.KorurDur && i == 1);
+                if (ac) ElAc(i, w * kolGecis, R, U, F);
+                else if (w > 0.3f && el[i].childCount > 0) { var c = el[i].GetChild(0); var yon = (el[i].position - kolA[i].position).normalized; Yonelt(el[i], c.position, el[i].position + yon * 0.08f, w * 0.6f); }
             }
 
         // ---- baş eğme (teslim, utanç) ----
@@ -187,7 +219,7 @@ public class NpcBeden : MonoBehaviour
             case Kol.Yok: w = 0f; break;
             case Kol.Havada:
                 if (elStili == 0) { hedef = omuz + U * 0.5f + sag * 0.2f + F * 0.1f; ipucu = sag + U * 0.2f; }                  // avuçlar yukarıda, kollar açık
-                else if (elStili == 1) { hedef = omuz + U * 0.3f + sag * 0.33f + F * 0.14f; ipucu = sag - U * 0.6f; }           // dirsek kırık, eller kulak hizasında
+                else if (elStili == 1) { hedef = omuz + U * 0.31f + sag * 0.37f + F * 0.06f; ipucu = sag - U * 0.25f; }          // kale direği: üst kol yana yatay, ön kol dik, eller baş hizasında
                 else { bool yuksek = (i == 1) == (lider == 0); hedef = omuz + U * (yuksek ? 0.52f : 0.26f) + sag * (yuksek ? 0.16f : 0.32f) + F * 0.15f; ipucu = sag - U * (yuksek ? 0f : 0.5f); }
                 hedef += U * Mathf.Sin(t * 0.7f + i) * 0.015f;                                                                     // yorgunlukla iner kalkar
                 break;
@@ -210,6 +242,37 @@ public class NpcBeden : MonoBehaviour
                 }
                 else w = 0f;
                 break;
+            case Kol.Jest:
+                {   // konuşurken: el göğüs önünde iner kalkar, yana açılır (sağ el baskın)
+                    var g0 = gogus ? gogus.position : omuz;
+                    float f1 = Mathf.Sin(t * 2.7f + i * 1.9f), f2 = Mathf.Sin(t * 1.9f + i);
+                    hedef = g0 + F * (0.28f + 0.05f * f2) + sag * (0.16f + 0.06f * f1) - U * (0.12f - 0.07f * Mathf.Max(0, f1));
+                    ipucu = -U + sag * 0.6f; w = i == 1 ? 0.75f : 0.4f; break;
+                }
+            case Kol.Cay:
+                if (i == 1)
+                {   // bardağı göğüs önünde tutar, 6–10 sn'de bir yudum
+                    sigaraT -= Time.deltaTime * 0.5f; if (sigaraT < -4f) sigaraT = Random.Range(3f, 5f);
+                    float ag = sigaraT < 0 ? Mathf.Clamp01(Mathf.Min(-sigaraT, 4f + sigaraT) / 0.8f) : 0f;
+                    var agiz = bas.position + F * 0.11f - U * 0.08f; var tut = (gogus ? gogus.position : omuz) + F * 0.26f - U * 0.12f + sag * 0.06f;
+                    hedef = Vector3.Lerp(tut, agiz, Mathf.SmoothStep(0, 1, ag)); ipucu = -U + sag * 0.5f;
+                }
+                else w = 0f;
+                break;
+            case Kol.Saril:
+            case Kol.KorurDur:
+                if (k == Kol.KorurDur && i == 1)
+                {   // sağ el polise "dur": avuç öne, göğüs hizasında
+                    hedef = omuz + F * 0.42f + U * 0.06f + sag * 0.08f; ipucu = -U + sag * 0.5f; break;
+                }
+                if (sarilHedef)
+                {   // çocuğa/korunana sarılır: eller onun sırtında
+                    var c = sarilHedef.position; var yon = c - (gogus ? gogus.position : omuz); yon.y = 0; yon = yon.sqrMagnitude > 1e-4f ? yon.normalized : F;
+                    var yanY = Vector3.Cross(Vector3.up, yon) * -yan;
+                    hedef = c + yon * 0.1f + yanY * 0.11f; ipucu = sag - U * 0.3f;
+                }
+                else { var karsi = kolU[1 - i].position; hedef = karsi + F * 0.09f - U * 0.07f - sag * 0.02f; ipucu = -U + F * 0.3f; }
+                break;
             case Kol.KarinTut:
                 {
                     var karin = Vector3.Lerp(kalca.position, gogus ? gogus.position : omuz, 0.35f) + onB * 0.13f;
@@ -217,6 +280,33 @@ public class NpcBeden : MonoBehaviour
                     else { hedef = karin - sag * 0.04f + yukB * 0.06f + onB * 0.02f; ipucu = -yukB * 0.5f + sag; w = 0.8f; }
                     break;
                 }
+        }
+    }
+
+    /// <summary>El açık: parmaklar yukarı, avuç öne (başparmak içe), parmaklar düz ve aralık.</summary>
+    void ElAc(int i, float w, Vector3 R, Vector3 U, Vector3 F)
+    {
+        if (w <= 0.01f) return;
+        var h = el[i]; var orta = parmaklar[i, 6]; var bas0 = parmaklar[i, 0];
+        if (!h || !orta) return;
+        float yan = i == 0 ? -1f : 1f; var sag = R * yan;
+        var istenen = (U * 0.95f + sag * 0.12f + F * 0.05f).normalized;
+        Yonelt(h, orta.position, h.position + istenen * 0.09f, w);
+        if (bas0)
+        {   // bilek ekseni etrafında çevir: başparmak gövdeye doğru → avuç öne bakar
+            var eksen = (orta.position - h.position).normalized;
+            var simdi = Vector3.ProjectOnPlane(bas0.position - h.position, eksen); var hedefB = Vector3.ProjectOnPlane(-sag, eksen);
+            if (simdi.sqrMagnitude > 1e-6f && hedefB.sqrMagnitude > 1e-6f) h.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(simdi, hedefB), w) * h.rotation;
+        }
+        // parmaklar: düzleş, yelpaze gibi aralan (işaret içe, serçe dışa)
+        var ana = (orta.position - h.position).normalized; var avuc = Vector3.Cross(ana, -sag).normalized;
+        for (int f = 1; f < 5; f++)
+        {
+            var p0 = parmaklar[i, f * 3]; var p1 = parmaklar[i, f * 3 + 1]; var p2 = parmaklar[i, f * 3 + 2]; if (!p0 || !p1) continue;
+            float acil = (2 - f) * 9f;
+            var yon = Quaternion.AngleAxis(acil, avuc) * ana;
+            Yonelt(p0, p1.position, p0.position + yon * 0.05f, w * 0.9f);
+            if (p2) Yonelt(p1, p2.position, p1.position + yon * 0.03f, w * 0.9f);
         }
     }
 

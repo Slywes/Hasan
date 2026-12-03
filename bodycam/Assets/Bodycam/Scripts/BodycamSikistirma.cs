@@ -21,6 +21,8 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
     public ClampedFloatParameter geceFosfor = new ClampedFloatParameter(0f, 0f, 2f);    // fosfor: 0 turkuaz (varsayılan), 1 yeşil, 2 beyaz
     public ClampedFloatParameter geceTup = new ClampedFloatParameter(1f, 0f, 2f);      // 1 çift tüp (binoküler), 0 tek tüp, 2 maskesiz
     public ClampedFloatParameter geceIsinma = new ClampedFloatParameter(0f, 0f, 1f);   // açılış parlaması
+    public ClampedFloatParameter geceGriBeyaz = new ClampedFloatParameter(0f, 0f, 1f); // açılış gri-beyaz beyazlaması
+    public ClampedFloatParameter geceSis = new ClampedFloatParameter(0f, 0f, 1f);      // toz/duman: kazanç düşer, görüntü yumuşar
     public ClampedFloatParameter geceBeyazlat = new ClampedFloatParameter(0f, 0f, 1f); // dışarıdan beyazlama (flaş, fener)
     public ClampedFloatParameter geceKalicilik = new ClampedFloatParameter(0.08f, 0f, 0.5f);   // önceki karenin karışan payı (gerçek P43/P45'te iz neredeyse yok)
     public ClampedFloatParameter geceHedef = new ClampedFloatParameter(0.3f, 0.02f, 2f);       // kazancın hedeflediği ortalama (harita çarpanıyla)
@@ -50,7 +52,7 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
         if (lum != null) return;
         lum = RTHandles.Alloc(64, 36, GraphicsFormat.R16G16B16A16_SFloat, filterMode: FilterMode.Bilinear, wrapMode: TextureWrapMode.Clamp, name: "NVG_Parlaklik");
         parlak = RTHandles.Alloc(96, 54, GraphicsFormat.R16_SFloat, filterMode: FilterMode.Bilinear, wrapMode: TextureWrapMode.Clamp, name: "NVG_ParlakNokta");
-        halo = RTHandles.Alloc(96, 54, GraphicsFormat.R16_SFloat, filterMode: FilterMode.Bilinear, wrapMode: TextureWrapMode.Clamp, name: "NVG_Hale");
+        halo = RTHandles.Alloc(96, 54, GraphicsFormat.R16G16_SFloat, filterMode: FilterMode.Bilinear, wrapMode: TextureWrapMode.Clamp, name: "NVG_Hale");
         for (int i = 0; i < 2; i++)
         {
             kaz[i] = RTHandles.Alloc(1, 1, GraphicsFormat.R16G16B16A16_SFloat, filterMode: FilterMode.Point, wrapMode: TextureWrapMode.Clamp, name: "NVG_Kazanc" + i);
@@ -77,7 +79,7 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
             float dt = ZamanAdimi > 0 ? ZamanAdimi : Mathf.Clamp(Time.deltaTime, 0.001f, 0.1f);
             mat.SetFloat("_GeceTup", geceTup.value); mat.SetFloat("_GeceIsinma", geceIsinma.value); mat.SetFloat("_GeceBeyazlat", geceBeyazlat.value);
             mat.SetFloat("_GeceHedef", geceHedef.value); mat.SetFloat("_GeceKazancMin", geceKazancEnAz.value); mat.SetFloat("_GeceKazancMax", geceKazancEnCok.value);
-            mat.SetFloat("_GeceGren", geceGren.value); mat.SetVector("_GeceKayma", geceKayma.value);
+            mat.SetFloat("_GeceGren", geceGren.value); mat.SetFloat("_GeceGriBeyaz", geceGriBeyaz.value); mat.SetFloat("_GeceSis", geceSis.value); mat.SetVector("_GeceKayma", geceKayma.value);
             mat.SetFloat("_GeceDt", dt); mat.SetFloat("_GeceSifirla", (Sifirla || temiz) ? 1f : 0f);
             mat.SetFloat("_GeceKalicilik", temiz ? 0f : geceKalicilik.value);
             mat.SetTexture("_LumDoku", lum); mat.SetTexture("_ParlakDoku", parlak); mat.SetTexture("_HaloDoku", halo); mat.SetTexture("_GecmisDoku", gec[gi]);
