@@ -654,7 +654,15 @@ public static class BaskinKurucu
         TakimKur.AnimHazirla();
         var veri = TakimKur.NavMeshPisir(oyuncu, hb.sinir);
         TaktikKur.Kur(oyuncu, null, hb, veri);   // kapılar + fırlatılabilirler (yol ağından sonra: kapı kanatları ağı kesmesin)
-        var esyaKok = GameObject.Find("Esyalar"); if (esyaKok) Debug.Log("BASKIN fiziksel eşya " + FizikKur.FizikselYap(esyaKok));   // yol ağından sonra: küçük eşyalar düşer, itilir, kırılır
+        // yalnız seçili küçük eşyalar fiziksel (mobilya parçaları ayrılıp dağılmasın): koli, poşet, kasa, kova, bidon, oyuncak, paket, terazi…
+        var esyaKok = GameObject.Find("Esyalar");
+        if (esyaKok)
+        {
+            var fk = new GameObject("FizikselEsyalar"); fk.transform.SetParent(esyaKok.transform.parent, false);
+            string[] onekler = { "cardboard_box", "trashbag", "plastic_crate", "metal_trash_can", "VV_petrolcanister", "VV_ammo", "Oyuncak", "PizzaKutusu", "Paket", "Terazi", "ParaDestesi", "vintage_microwave", "Monitor" };
+            foreach (Transform t in esyaKok.transform.Cast<Transform>().ToArray()) if (onekler.Any(o => t.name.StartsWith(o))) t.SetParent(fk.transform, true);
+            Debug.Log("BASKIN fiziksel eşya " + FizikKur.FizikselYap(fk));
+        }
         if (!oyuncu.GetComponent<OyuncuHedef>()) oyuncu.AddComponent<OyuncuHedef>();
 
         var sab = new GameObject("BaskinSablonlari").transform;
@@ -953,7 +961,7 @@ public static class BaskinKurucu
         var abajur = Isik("Yatak_Abajur", LightType.Point, P(6.3f, 13.4f, 1.15f), Vector3.zero, 90, 2400, 4.5f);
         var gece = Isik("Cocuk_GeceLambasi", LightType.Point, P(-5.9f, 10.1f, 0.35f), Vector3.zero, 25, 6500, 3, false, new Color(0.55f, 0.75f, 1f));
         var monL = Isik("Monitor_Isigi", LightType.Point, mon + Vector3.up * 0.2f + (P(1.5f, 9.4f) - mon).normalized * 0.3f, Vector3.zero, 40, 7500, 3, false, new Color(0.7f, 0.85f, 1f));
-        var veranda = Isik("Veranda_Lamba", LightType.Point, B(-4.4f, 6.4f, 2.3f, 3.0f), Vector3.zero, 260, 2900, 6, true);
+        var veranda = Isik("Veranda_Lamba", LightType.Point, B(-4.4f, 6.2f, 2.3f, 3.0f), Vector3.zero, 110, 2700, 5, true);
         var arka = Isik("Arka_Veranda_Lamba", LightType.Point, B(-1.6f, 16.4f, 2.3f, 3.0f), Vector3.zero, 450, 2900, 7, true);
         var garajArka = BU(6.5f, 10.7f);
         var pano = K("SigortaPanosu", 0, 0, 0, 1, 1, 1, metal);
