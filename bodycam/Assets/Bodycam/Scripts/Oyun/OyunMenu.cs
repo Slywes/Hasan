@@ -25,7 +25,7 @@ public class OyunMenu : MonoBehaviour
     public static bool MacSuruyor;      // sahne yeniden yüklenince (yeni maç / harita değişimi) menü atlanır
     public static int Zorluk = 1, Hedef = 50, SureDk = 10, Harita, Mod, RauntHedef = 7;
 
-    Font yazi; Canvas tuval; GameObject anaPanel, macPanel, ayarPanel, kontrolPanel, durakPanel, karartma, notlar;
+    Font yazi; Canvas tuval; GameObject kredPanel; GameObject anaPanel, macPanel, ayarPanel, kontrolPanel, durakPanel, karartma, notlar;
     Text kayit, tarafYazi, zorlukYazi, hedefYazi, sureYazi, modYazi, hedefEtiket, sureEtiket; GameObject sureSatir; Image[] haritaKart; Text baslikAlt;
     // ayarlar sekmeleri
     GameObject[] sekmeler; Image[] sekmeDugme; int sekme;
@@ -74,7 +74,8 @@ public class OyunMenu : MonoBehaviour
         Dugme(anaPanel.transform, "OYNA", 0, () => Goster(macPanel), true);
         Dugme(anaPanel.transform, "AYARLAR", 1, () => Goster(ayarPanel));
         Dugme(anaPanel.transform, "KONTROLLER", 2, () => Goster(kontrolPanel));
-        Dugme(anaPanel.transform, "ÇIKIŞ", 3, () => Application.Quit());
+        Dugme(anaPanel.transform, "EMEĞİ GEÇENLER", 3, () => Goster(kredPanel));
+        Dugme(anaPanel.transform, "ÇIKIŞ", 4, () => Application.Quit());
 
         durakPanel = Panel(sol.transform, "Durak");
         Dugme(durakPanel.transform, "DEVAM", 0, () => Devam(), true);
@@ -184,6 +185,14 @@ public class OyunMenu : MonoBehaviour
             Yazi(kontrolPanel.transform, tus[i, 0], 22, new Vector2(0.06f, y1 - 0.05f), new Vector2(0.32f, y1), Turuncu, FontStyle.Bold, TextAnchor.MiddleLeft);
             Yazi(kontrolPanel.transform, tus[i, 1], 22, new Vector2(0.34f, y1 - 0.05f), new Vector2(0.96f, y1), Color.white, FontStyle.Normal, TextAnchor.MiddleLeft);
         }
+        // emeği geçenler (CC BY atıfları zorunlu): Resources/krediler.txt
+        kredPanel = Kutu(karartma.transform, "Krediler", new Vector2(0.37f, 0.06f), new Vector2(0.97f, 0.94f), Panel0);
+        var kt = Resources.Load<TextAsset>("krediler");
+        var ky = Yazi(kredPanel.transform, kt ? kt.text : "SAHA KAYDI", 18, new Vector2(0.04f, 0.12f), new Vector2(0.96f, 0.97f), Color.white, FontStyle.Normal, TextAnchor.UpperLeft);
+        ky.resizeTextForBestFit = true; ky.resizeTextMinSize = 9; ky.resizeTextMaxSize = 18;
+        var krg = Kutu(kredPanel.transform, "Geri", new Vector2(0.04f, 0.02f), new Vector2(0.24f, 0.09f), new Color(1, 1, 1, 0.06f));
+        krg.AddComponent<Button>().onClick.AddListener(() => Goster(anaPanel));
+        Yazi(krg.transform, "‹ GERİ", 26, Vector2.zero, Vector2.one, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
         var kg = Kutu(kontrolPanel.transform, "Geri", new Vector2(0.04f, 0.03f), new Vector2(0.24f, 0.10f), new Color(1, 1, 1, 0.06f));
         kg.AddComponent<Button>().onClick.AddListener(() => Goster(oyunBasladi ? durakPanel : anaPanel));
         Yazi(kg.transform, "‹ GERİ", 26, Vector2.zero, Vector2.one, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
@@ -295,7 +304,7 @@ public class OyunMenu : MonoBehaviour
     void Goster(GameObject panel)
     {
         anaPanel.SetActive(panel == anaPanel); macPanel.SetActive(panel == macPanel); ayarPanel.SetActive(panel == ayarPanel);
-        kontrolPanel.SetActive(panel == kontrolPanel); durakPanel.SetActive(panel == durakPanel);
+        kontrolPanel.SetActive(panel == kontrolPanel); durakPanel.SetActive(panel == durakPanel); if (kredPanel) kredPanel.SetActive(panel == kredPanel);
         notlar.SetActive(panel == anaPanel && !oyunBasladi);
         karartma.SetActive(panel != null);
         Acik = panel != null; BodycamKontrol.Duraklatildi = Acik;

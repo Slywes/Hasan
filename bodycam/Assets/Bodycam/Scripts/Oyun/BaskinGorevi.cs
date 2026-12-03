@@ -69,6 +69,7 @@ public class BaskinGorevi : MonoBehaviour
             if (d) d.arketip = bilgi != null && System.Enum.TryParse(bilgi.arketip, out SupheliDavranis.Arketip ka) ? ka : (SupheliDavranis.Arketip)rnd.Next(5);   // Awake'ten önce: moral/teslim eğilimi arketipe göre
             s.SetActive(true);
             var u = s.GetComponent<Uyum>(); if (u) { u.ad = bilgi != null ? $"{bilgi.ad} \"{bilgi.takma}\"" : Ad(rnd, true); supheliler.Add(u); }
+            if (bilgi != null && d) Onek(d, $"supheli_{Veri.id}_{Anahtar(bilgi.takma)}");
             var a = s.GetComponent<Asker>(); if (a) a.ad = u ? u.ad : a.ad;
             var sb = s.GetComponent<Bot>(); if (sb) sb.GorevVer(Bot.Gorev.Tut, p.position, p.position + p.forward * 5f);   // yerinde bekler; görünce/duyunca tepki verir
         }
@@ -81,6 +82,7 @@ public class BaskinGorevi : MonoBehaviour
             var sv = c.GetComponent<Sivil>(); if (sv) sv.tip = sb != null && System.Enum.TryParse(sb.tip, out Sivil.Tip kt) ? kt : (Sivil.Tip)rnd.Next(5);
             c.SetActive(true); c.name = "Sivil_" + siviller.Count;
             var u = c.GetComponent<Uyum>(); if (u) { u.ad = sb != null ? sb.ad : Ad(rnd, false); siviller.Add(u); }
+            if (sb != null && sv) Onek(sv, $"sivil_{Veri.id}_{Anahtar(sb.ad.Split(' ')[0])}");
         }
         // deliller (her nokta için %60)
         int nd = 0;
@@ -130,6 +132,16 @@ public class BaskinGorevi : MonoBehaviour
         foreach (var u in supheliler) if (u && u.hal == Uyum.Hal.Serbest && u.transform.position.z > 12f && Mathf.Abs(u.transform.position.y) < 1f && u.GetComponent<Bot>() && u.GetComponent<Bot>().Catisiyor) GorevSesi("kacan");
     }
     int sonDelil; public static string sonDelilAdi;
+
+    // karaktere özel replik öneki (Sivil / SupheliDavranis "replikOnek" alanı varsa); ses yoksa davranış genel repliklere düşer
+    static void Onek(Component c, string k) { var f = c.GetType().GetField("replikOnek"); if (f != null && Telsiz.Ornek && Telsiz.Ornek.Var(k)) f.SetValue(c, k); }
+    static string Anahtar(string s)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (char ch in s.ToLowerInvariant())
+            sb.Append(ch switch { 'ç' => 'c', 'ğ' => 'g', 'ı' => 'i', 'ö' => 'o', 'ş' => 's', 'ü' => 'u', 'â' => 'a', 'î' => 'i', 'û' => 'u', _ => char.IsLetterOrDigit(ch) ? ch : '_' });
+        return sb.ToString().Trim('_');
+    }
 
     static IEnumerable<Transform> Karistir(Transform[] d, System.Random r) => (d ?? new Transform[0]).Where(x => x).OrderBy(_ => r.Next());
     static readonly string[] ERKEK = { "Murat", "Cengiz", "Tayfun", "Serkan", "Volkan", "Erdal", "Kenan", "Tuncay", "Levent", "Ufuk" }, KADIN = { "Derya", "Sibel", "Hülya", "Nermin", "Esra", "Gülay" };

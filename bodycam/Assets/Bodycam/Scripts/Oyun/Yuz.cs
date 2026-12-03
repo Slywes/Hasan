@@ -70,11 +70,11 @@ public class Yuz : MonoBehaviour
         KUTUPHANE[(int)Ifade.Tiksinti][(int)K.noseSneerR] = 0.7f; KUTUPHANE[(int)Ifade.Tiksinti][(int)K.mouthUpperUpR] = 0.55f;
     }
     // sol/sağ eşi (−1 yoksa)
-    static int Es(int k) => k switch
+    static int Es(int k) => (K)k switch
     {
-        (int)K.browDownL => (int)K.browDownR, (int)K.browOuterUpL => (int)K.browOuterUpR, (int)K.eyeWideL => (int)K.eyeWideR, (int)K.eyeSquintL => (int)K.eyeSquintR, (int)K.eyeBlinkL => (int)K.eyeBlinkR,
-        (int)K.cheekSquintL => (int)K.cheekSquintR, (int)K.noseSneerL => (int)K.noseSneerR, (int)K.mouthSmileL => (int)K.mouthSmileR, (int)K.mouthFrownL => (int)K.mouthFrownR, (int)K.mouthDimpleL => (int)K.mouthDimpleR,
-        (int)K.mouthStretchL => (int)K.mouthStretchR, (int)K.mouthPressL => (int)K.mouthPressR, (int)K.mouthLowerDownL => (int)K.mouthLowerDownR, (int)K.mouthUpperUpL => (int)K.mouthUpperUpR, _ => -1
+        K.browDownL => (int)K.browDownR, K.browOuterUpL => (int)K.browOuterUpR, K.eyeWideL => (int)K.eyeWideR, K.eyeSquintL => (int)K.eyeSquintR, K.eyeBlinkL => (int)K.eyeBlinkR,
+        K.cheekSquintL => (int)K.cheekSquintR, K.noseSneerL => (int)K.noseSneerR, K.mouthSmileL => (int)K.mouthSmileR, K.mouthFrownL => (int)K.mouthFrownR, K.mouthDimpleL => (int)K.mouthDimpleR,
+        K.mouthStretchL => (int)K.mouthStretchR, K.mouthPressL => (int)K.mouthPressR, K.mouthLowerDownL => (int)K.mouthLowerDownR, K.mouthUpperUpL => (int)K.mouthUpperUpR, _ => -1
     };
     static bool[] SOL, SAG;
     static bool Sol(int k) => SOL[k];

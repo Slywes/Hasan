@@ -95,3 +95,36 @@ Tümü [CC0](https://polyhaven.com/license) — kredi zorunlu değil, yine de ö
 - Ölçeği hatalı görünen 15 Sketchfab modeli ⚠ ile işaretlendi; Unity'de içe aktarırken Scale Factor ayarlayın veya Blender'da düzeltin. Poly Haven modelleri gerçek ölçüde (metre).
 - Animasyonlu: Animated Helicopter (2 aksiyon: rotor/kapı), MD-500 (1 aksiyon: rotor). İskeletli: MP5, Benelli (FPS rig).
 - Poly Haven'da `utility_box` yerine `utility_box_01`, `megaphone` yerine `Megaphone_01` kullanıldı (tam id bunlar).
+
+## NPC avatarları ve animasyonları — Microsoft Rocketbox (MIT)
+
+- Kaynak: https://github.com/microsoft/Microsoft-Rocketbox — `Assets/Fab/Rocketbox/` (depoya girmez; Assets/Fab gitignore'da).
+- 16 avatar, yüz blendshape'li `_facial.fbx` sürümleri (52 ARKit + 15 viseme + FACS): Female_Adult_01/03/04/11/12/17, Business_Female_02,
+  Male_Adult_01/02/04/06/09/12/17/18, Business_Male_02. Dokular TGA'dan kayıpsız PNG'ye çevrildi.
+- 81 animasyon klibi (korku/gerginlik, çömelme, öfke, üzüntü/reddetme, etrafa bakma, yaralı yürüme, koşu, oturma, konuşma, bekleme).
+- Kurulum: `Assets/Editor/NpcKurucu.cs` (HDRP malzemeleri, humanoid, prefablar `Assets/Fab/Prefab/Npc/`).
+- Atıf (önerilen): Gonzalez-Franco ve ark., "The Rocketbox library and the utility of freely available rigged avatars", Frontiers in Virtual Reality, 2020, DOI 10.3389/frvir.2020.561558.
+
+```
+MIT License
+
+Copyright (c) Microsoft Corporation.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
