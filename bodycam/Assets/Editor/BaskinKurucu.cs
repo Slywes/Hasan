@@ -822,16 +822,23 @@ public static class BaskinKurucu
     // Odalar (Blender): salon x[-5.1,-0.1] y[7.1,10.5] · oturma/yemek x[-5.1,-0.3] y[10.7,15.6] · mutfak x[-0.2,2.8] y[10.8,15.7] · giriş odası x[0.1,2.8] y[8.5,10.6]
     // sol kanat: çocuk odası x[-9,-5.3] y[7.1,10.5] · banyo x[-9,-6.6] y[10.6,14.1] · laboratuvar (yatak odası) x[-9,-5.3] y[14.1,18] · koridor x[-6.6,-5.3] y[10.6,14.1]
     // sağ kanat: koridor x[2.9,5.3] y[10.6,12.8] · çamaşır x[5.4,9.8] y[10.6,13.2] · ana yatak x[3,6.8] y[12.9,18] · giyinme/dolap x[6.8,9.8] y[13.2,18] · garaj x[3,9.8] y[4.1,10.5]
-    static Vector2 bx, bz; static Vector3 bt;   // Unity = bt + x*bx + y*bz (yatay)
+    static Vector2 bx, bz; static Vector3 bt; static Transform evKok;   // Unity = bt + x*bx + y*bz (yatay)
     static Vector3 BU(float x, float y) { var v = bt + new Vector3(bx.x * x + bz.x * y, 0, bx.y * x + bz.y * y); return v; }
     /// <summary>Blender (x,y) → Unity; yükseklik aşağı ışınla bulunan zemin + h.</summary>
     static Vector3 B(float x, float y, float h = 0f, float tavan = 2.9f)
     {
         var v = BU(x, y);
         // gerçek zemin: aşağı ışının değdiği en alçak yüzey (masa/kanepe üstü değil)
+        // gerçek zemin: aşağı ışının değdiği en alçak EV yüzeyi (masa/kanepe üstü değil, evin altındaki toprak da değil)
         var vur = Physics.RaycastAll(new Vector3(v.x, tavan, v.z), Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore);
-        float en = float.MaxValue; foreach (var hv in vur) if (hv.point.y > -0.6f && hv.point.y < en) en = hv.point.y;
-        v.y = (en < float.MaxValue ? en : 0.64f) + h;
+        float en = float.MinValue, enHer = float.MaxValue;
+        foreach (var hv in vur)
+        {
+            if (hv.point.y < -0.6f) continue;
+            if (hv.point.y < enHer) enHer = hv.point.y;
+            if (evKok && hv.collider.transform.IsChildOf(evKok) && hv.point.y > en) en = hv.point.y;   // evin en üst zemin yüzeyi (eşyalar evin parçası değil)
+        }
+        v.y = (en > float.MinValue ? en : (enHer < float.MaxValue ? enHer : 0.64f)) + h;
         return v;
     }
     static float BYon(float derece) { var d = BU(Mathf.Sin(derece * Mathf.Deg2Rad), Mathf.Cos(derece * Mathf.Deg2Rad)) - BU(0, 0); return Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; }   // Blender planında "kuzeye göre derece" → Unity Y açısı
@@ -840,7 +847,7 @@ public static class BaskinKurucu
                             Material tvEkran, Material floresanAcik, Material floresanKapali, Material cit, Material boyaliTahta, Material sac, Material pas, Material tahta)
     {
         var ev = Koy(EV_MODELI, new Vector3(0.075f, 0, 5.74f), 180, 19.5f, eb: A.kok);
-        ev.name = "Ev_SedirSokak14";
+        ev.name = "Ev_SedirSokak14"; evKok = ev.transform;
         Physics.SyncTransforms();
         // dönüşüm: üç bilinen düğüm (Blender merkezleri) ↔ Unity sınır merkezleri
         Bounds Bul(string onek) { var t = ev.GetComponentsInChildren<Transform>(true).First(x => x.name.StartsWith(onek)); return Sinir(t.gameObject); }

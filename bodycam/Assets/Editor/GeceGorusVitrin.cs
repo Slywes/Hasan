@@ -132,6 +132,10 @@ public static class GeceGorusVitrin
         var namlu = Isik("NamluIsigi", LightType.Point, Vector3.zero, Quaternion.identity, 260f, new Color(1f, 0.7f, 0.38f), 4f, kam.transform);
         namlu.transform.localPosition = new Vector3(0.14f, -0.16f, 0.75f); namlu.enabled = false;
         var silahUcu = new GameObject("SilahUcu").transform; silahUcu.SetParent(kam.transform, false); silahUcu.localPosition = new Vector3(0.13f, -0.17f, 0.6f);
+        // görüş modeli: kalçadan tutulan tüfek (referanstaki gibi ön planda)
+        var (tufek, namluBoy) = TakimKur.Tufek("M4A1", 0.84f); tufek.SetParent(kam.transform, false);
+        tufek.localPosition = new Vector3(0.16f, -0.23f, 0.22f); tufek.localRotation = Quaternion.Euler(1.5f, -4f, -6f);
+        silahUcu.position = tufek.TransformPoint(0, 0.03f, namluBoy);
         var oyuncuLazer = silahUcu.gameObject.AddComponent<Lazer>(); oyuncuLazer.kizilotesi = true; oyuncuLazer.Kur();
 
         // ---- ekip arkadaşı (SWAT, IR lazer + omuz strobe) ve şüpheli ----
@@ -148,7 +152,7 @@ public static class GeceGorusVitrin
         void IR(bool acik)
         {
             Physics.SyncTransforms();   // editörde yeni çarpıştırıcılar ışın testine girsin
-            ir.enabled = acik;
+            ir.gameObject.SetActive(acik);
             if (acik)
             {
                 oyuncuLazer.Guncelle(silahUcu.position, (new Vector3(-0.9f, 1.2f, 11.2f) - silahUcu.position).normalized, kam.transform.position);

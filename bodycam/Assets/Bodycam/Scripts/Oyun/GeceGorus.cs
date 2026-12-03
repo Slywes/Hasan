@@ -88,7 +88,12 @@ public class GeceGorus : MonoBehaviour
         var l = new GameObject("KizilotesiAydinlatici").AddComponent<Light>(); l.transform.SetParent(kam, false);
         l.transform.localPosition = new Vector3(0.16f, -0.12f, 0.25f); l.transform.localRotation = Quaternion.Euler(-1f, 3.5f, 0f);
         l.gameObject.AddComponent<HDAdditionalLightData>();
-        l.type = LightType.Spot; l.lightUnit = LightUnit.Lumen; l.intensity = 160; l.spotAngle = 40; l.innerSpotAngle = 8; l.range = 28; l.color = new Color(0.92f, 0.95f, 1f); l.shadows = LightShadows.None; l.enabled = false;
+        l.type = LightType.Spot; l.lightUnit = LightUnit.Lumen; l.intensity = 120; l.spotAngle = 50; l.innerSpotAngle = 4; l.range = 28; l.color = new Color(0.92f, 0.95f, 1f); l.shadows = LightShadows.None;
+        // yakın dolgu: aydınlatıcının saçılması silahı ve elleri okunaklı yapar
+        var d = new GameObject("KizilotesiYakinDolgu").AddComponent<Light>(); d.transform.SetParent(l.transform.parent, false); d.transform.localPosition = new Vector3(0.05f, 0.02f, 0.15f);
+        d.gameObject.AddComponent<HDAdditionalLightData>(); d.transform.SetParent(l.transform, true);
+        d.type = LightType.Point; d.lightUnit = LightUnit.Lumen; d.intensity = 4f; d.range = 1.4f; d.color = l.color; d.shadows = LightShadows.None;
+        l.gameObject.SetActive(false);
         return l;
     }
 
@@ -159,7 +164,7 @@ public class GeceGorus : MonoBehaviour
         {
             efekt.gece.Override(inis); efekt.geceFosfor.Override(Fosfor);
             efekt.geceTup.Override(Tup == 0 ? 2f : (Tup == 1 ? 1f : 0f));
-            efekt.geceIsinma.Override(isinma * isinma); efekt.geceGriBeyaz.Override(Mathf.Max(griBeyaz, isinma * isinma * 0.55));   // oturma sırasında soluk gri-turkuaz → kontrast gelir efekt.geceSis.Override(Mathf.Clamp01(Mathf.Max(sis, toz))); efekt.geceBeyazlat.Override(Mathf.Clamp01(yika));
+            efekt.geceIsinma.Override(isinma * isinma); efekt.geceGriBeyaz.Override(Mathf.Max(griBeyaz, isinma * isinma * 0.55f)); efekt.geceSis.Override(Mathf.Clamp01(Mathf.Max(sis, toz))); efekt.geceBeyazlat.Override(Mathf.Clamp01(yika));   // oturma sırasında soluk gri-turkuaz → kontrast gelir
             efekt.geceHedef.Override(0.3f * HaritaKazanc); efekt.geceKayma.Override(kayma);
             efekt.geceKalicilik.Override(GrafikAyar.OnAyar > 0 ? 0.08f : 0f);   // düşük ön ayarda iz kapalı (bir geçiş az)
             if (inis > 0.001f) efekt.yogunluk.Override(1f);
@@ -167,7 +172,7 @@ public class GeceGorus : MonoBehaviour
         }
         if (hacim) { hacim.weight = Gorunur ? 1f : 0f; odak.active = Tup != 0; bloom.intensity.Override(Tup == 0 ? 0.08f : 0.04f); }   // tam ekran: keskin, lambalarda dar hâle; tüp: yakın bulanık
         if (vizilti) { if (Gorunur && !vizilti.isPlaying) vizilti.Play(); else if (!Gorunur && vizilti.isPlaying) vizilti.Stop(); }
-        if (ir) ir.enabled = Gorunur;
+        if (ir && ir.gameObject.activeSelf != Gorunur) ir.gameObject.SetActive(Gorunur);
         if (inis > 0f)
         {   // gösterge (ilk andan): kazanç ölçeği (log) ve pil
             float kz = Mathf.Max(BodycamSikistirma.SonKazanc, 0.01f), en = efekt != null ? efekt.geceKazancEnAz.value : 4f, ec = efekt != null ? efekt.geceKazancEnCok.value : 120f;

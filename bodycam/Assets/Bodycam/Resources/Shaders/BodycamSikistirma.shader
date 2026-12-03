@@ -102,19 +102,19 @@ Shader "Hidden/Bodycam/Sikistirma"
         return min(ra, rb) / R;
     }
 
-    // fosfor gradyanı (sRGB). Turkuaz (varsayılan, referans videodan ölçülen merdiven): #000101 → #000e08 → #00291f → #005e59 → #00aec2 → #5af1fe
+    // fosfor gradyanı (sRGB). Turkuaz (varsayılan, referans videodan): #000101 → #000e08 → #00291f → #00473d → #008b95 → #3cbcc0 (yeşile çalan, koyu)
     float3 Merdiven(float v, float3 a, float3 b, float3 c, float3 d, float3 e, float3 f)
     {
         if (v < 0.15) return lerp(a, b, v / 0.15);
-        if (v < 0.35) return lerp(b, c, (v - 0.15) / 0.2);
-        if (v < 0.55) return lerp(c, d, (v - 0.35) / 0.2);
-        if (v < 0.8) return lerp(d, e, (v - 0.55) / 0.25);
-        return lerp(e, f, (v - 0.8) / 0.2);
+        if (v < 0.38) return lerp(b, c, (v - 0.15) / 0.23);
+        if (v < 0.62) return lerp(c, d, (v - 0.38) / 0.24);
+        if (v < 0.88) return lerp(d, e, (v - 0.62) / 0.26);
+        return lerp(e, f, (v - 0.88) / 0.12);
     }
     float3 Fosfor(float v)
     {
         float3 c;
-        if (_GeceFosfor < 0.5) c = Merdiven(v, float3(0.0, 0.004, 0.004), float3(0.0, 0.055, 0.031), float3(0.0, 0.161, 0.122), float3(0.0, 0.369, 0.349), float3(0.0, 0.682, 0.761), float3(0.353, 0.945, 0.996));
+        if (_GeceFosfor < 0.5) c = Merdiven(v, float3(0.0, 0.004, 0.004), float3(0.0, 0.055, 0.031), float3(0.0, 0.161, 0.122), float3(0.0, 0.278, 0.239), float3(0.0, 0.545, 0.584), float3(0.235, 0.737, 0.753));
         else
         {   // yeşil (P43 benzeri) / beyaz (P45 benzeri): 3 nokta
             float w = saturate(_GeceFosfor - 1.0);
@@ -164,14 +164,14 @@ Shader "Hidden/Bodycam/Sikistirma"
         float l0 = Luminance(HamOrnek(uvT));
         float lb = Luminance(HamOrnek(uvT + float2(o.x, o.y * 0.5)) + HamOrnek(uvT - float2(o.x, o.y * 0.5)) + HamOrnek(uvT + float2(-o.x * 0.5, o.y)) + HamOrnek(uvT + float2(o.x * 0.5, -o.y))) * 0.25;
         bool tam = _GeceTup > 1.5;                                              // tam ekran: daha keskin, okunaklı
-        float ly = lerp(lerp(l0, lb, tam ? 0.3 : 0.55), lb, _GeceSis);              // duman: yumuşar
-        float l = max(0.0, ly + (ly - lb) * (tam ? 0.4 : 0.25) * (1.0 - kb));
+        float ly = lerp(lerp(l0, lb, tam ? 0.4 : 0.55), lb, _GeceSis);              // duman: yumuşar
+        float l = max(0.0, ly + (ly - lb) * (tam ? 0.22 : 0.2) * (1.0 - kb));
 
         // otomatik kazanç (GPU geri beslemesi): v = 1 - e^-(kazanç·L), ekran uzayında
         float4 kz = SAMPLE_TEXTURE2D_LOD(_KazancDoku, s_point_clamp_sampler, float2(0.5, 0.5), 0);
         float kazanc = max(kz.r, _GeceKazancMin) * (1.0 + _GeceIsinma * 3.0) * (1.0 - 0.45 * _GeceSis);   // açılışta yüksekten iner; dumanda düşer
         float kN = saturate((log2(max(kz.r, 1.0)) - log2(_GeceKazancMin)) / max(log2(_GeceKazancMax / _GeceKazancMin), 0.5));   // 0 aydınlık … 1 zifiri
-        float v = 1.0 - exp(-pow(l * kazanc, 0.85));
+        float v = 1.0 - exp(-pow(l * kazanc, 0.72) * 0.8);                     // yumuşak omuz: parlak leke patlamaz
         // hale: parlak noktaların çevresinde sabit yarıçaplı, belirgin kenarlı disk
         float h = SAMPLE_TEXTURE2D_LOD(_HaloDoku, s_linear_clamp_sampler, uvT, 0).r;
         v = 1.0 - (1.0 - v) * (1.0 - saturate(h));
@@ -251,7 +251,7 @@ Shader "Hidden/Bodycam/Sikistirma"
         c *= 1.0 - _Kararma * smoothstep(0.45, 1.05, length(pv));
         if (_Gece > 0.001) c = Gosterge(c, uv);
         // kamera yazılımının damgası en üstte; gözlük takılıyken çok soluk (göz NVG'ye bakıyor, kayıt damgası arka planda)
-        c = Damga(c, uv, lerp(1.0, 0.15, saturate(_Gece)));
+        c = Damga(c, uv, lerp(1.0, 0.4, saturate(_Gece)));
         return float4(c, 1);
     }
 
