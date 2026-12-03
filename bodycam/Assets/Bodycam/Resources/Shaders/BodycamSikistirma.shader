@@ -268,7 +268,7 @@ Shader "Hidden/Bodycam/Sikistirma"
         [unroll] for (int x = 0; x < 4; x++)
         {
             float l = Luminance(HamOrnek(uv + (float2(x, y) - 1.5) * d));
-            top += min(l, 0.3); par += saturate((l * k - 3.0) / 3.0); enb = max(enb, l);   // küçük lamba kazancı çökertmesin
+            top += min(l, 4.0); par += saturate((l * k - 3.0) / 3.0); enb = max(enb, l);   // küçük lamba kazancı çökertmesin
         }
         return float4(top / 16.0, par / 16.0, enb, 1);
     }
