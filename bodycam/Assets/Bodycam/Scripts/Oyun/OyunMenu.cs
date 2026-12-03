@@ -134,8 +134,8 @@ public class OyunMenu : MonoBehaviour
 
         // sürüm notları (ana menüde sağ altta)
         notlar = Kutu(karartma.transform, "Notlar", new Vector2(0.66f, 0.06f), new Vector2(0.97f, 0.36f), new Color(0.02f, 0.022f, 0.026f, 0.7f));
-        Yazi(notlar.transform, "SÜRÜM 0.9  ·  YENİLER", 22, new Vector2(0.06f, 0.80f), new Vector2(0.94f, 0.95f), Turuncu, FontStyle.Bold, TextAnchor.MiddleLeft);
-        Yazi(notlar.transform, "• Metro İnşaatı yeniden: yarım bina, servis kuyusu\n• Uzva göre vurulma: kol sarkar, silah düşer, sendeler\n• Karambit ve tutarlı eldivenler, holografik nişangâh\n• Pişmiş dolaylı ışık ve yansımalar\n• Skor tablosu: öldürme / ölüm / asist",
+        Yazi(notlar.transform, "SÜRÜM 0.9.1  ·  YENİLER", 22, new Vector2(0.06f, 0.80f), new Vector2(0.94f, 0.95f), Turuncu, FontStyle.Bold, TextAnchor.MiddleLeft);
+        Yazi(notlar.transform, "• Yumuşak yürüyüş, koşu ve nefes (yorgunlukla hızlanır)\n• Ayarlar: hareket bulanıklığı kaydırıcısı\n• Metro botları düzeldi (her haritaya ayrı yol ağı)\n• Bot animasyonu yürüme hızına uyar\n• Uzva göre vurulma, karambit, skor tablosu",
              18, new Vector2(0.06f, 0.05f), new Vector2(0.94f, 0.80f), Soluk, FontStyle.Normal, TextAnchor.UpperLeft);
     }
 
