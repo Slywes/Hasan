@@ -30,6 +30,15 @@ public class Telsiz : MonoBehaviour
     void Awake()
     {
         Ornek = this;
+        // görev replikleri (Araclar/baskin_replikler.tsv → Resources): altyazı metinleri
+        var tsv = Resources.Load<TextAsset>("baskin_replikler");
+        if (tsv)
+            foreach (var satir in tsv.text.Split('\n'))
+            {
+                int t = satir.IndexOf('\t'); if (t <= 0) continue;
+                string k = satir.Substring(0, t).Trim(); int u = k.LastIndexOf('_'); if (u > 0 && int.TryParse(k.Substring(u + 1), out _)) k = k.Substring(0, u);
+                METIN[k] = satir.Substring(t + 1).Trim();
+            }
         if (sesler != null)
             foreach (var c in sesler)
             {
@@ -63,9 +72,10 @@ public class Telsiz : MonoBehaviour
     public void Merkez(string anahtar)
     {
         var c = Sec(anahtar); if (c && OyunSes.Ornek) OyunSes.Ornek.CalPerde(c, 0.8f, 0.97f);
-        akis.Add(("MERKEZ", METIN.TryGetValue(anahtar, out var m) ? m : anahtar, 0, Time.time)); if (akis.Count > 5) akis.RemoveAt(0);
+        akis.Add((BaskinGorevi.Ornek ? "KULE" : "MERKEZ", METIN.TryGetValue(anahtar, out var m) ? m : anahtar, 0, Time.time)); if (akis.Count > 5) akis.RemoveAt(0);
     }
 
+    public bool Var(string k) => klip.ContainsKey(k);
     AudioClip Sec(string k) => klip.TryGetValue(k, out var l) && l.Count > 0 ? l[Random.Range(0, l.Count)] : null;
 
     void OnGUI()

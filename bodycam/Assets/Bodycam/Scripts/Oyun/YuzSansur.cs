@@ -3,15 +3,24 @@ using UnityEngine;
 
 // Yayınlanan bodycam görüntüsü gibi: ekranda görünen bütün askerlerin yüzü mozaikle örtülür (en yakın 8 yüz).
 // Yüz bir duvarın arkasındaysa sansür kalkar; ölü askerlerin yüzü de örtülür.
+// Polis baskınında (BaskinGorevi sahnede) sansür yok: yüz mimikleri oyunun parçası.
 public class YuzSansur : MonoBehaviour
 {
     public Camera kam;
+    public static bool Kapali;                    // dışarıdan da kapatılabilir
     const int YUVA = 8;
     readonly List<(float d, Vector3 p)> adaylar = new List<(float, Vector3)>();
+    bool temizlendi;
 
     void LateUpdate()
     {
         if (!kam) kam = Camera.main; if (!kam) return;
+        if (Kapali || BaskinGorevi.Ornek)
+        {   // bütün yuvaları bir kez boşalt
+            if (!temizlendi) { for (int i = 0; i < YUVA; i++) BodycamSansur.Ayarla(i, kam, Vector3.zero, 0.11f, false); temizlendi = true; }
+            return;
+        }
+        temizlendi = false;
         adaylar.Clear();
         var k = kam.transform.position;
         foreach (var a in FindObjectsByType<Asker>(FindObjectsSortMode.None))

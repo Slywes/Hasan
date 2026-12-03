@@ -4,7 +4,8 @@ using UnityEngine.Animations;
 using UnityEngine.Playables;
 
 // Takım askeri (bot ya da ölünce izlenen arkadaş): humanoid animasyon karışımı, can, vuruş tepkisi, ragdoll, eldeki tüfek.
-public class Asker : MonoBehaviour, IVurulabilir
+// Olu: savaş dışı (ölü ya da yerde yaralı); Yarali: yere yığılmış ama yaşıyor (Asker.Yarali.cs).
+public partial class Asker : MonoBehaviour, IVurulabilir
 {
     public int takim;
     public float can = 100f;
@@ -77,7 +78,8 @@ public class Asker : MonoBehaviour, IVurulabilir
     void Update()
     {
         if (olumAnim) { olumT -= Time.deltaTime; if (olumT <= 0) RagdollaGec(olumNokta, olumYon); }
-        if (!grafVar || Olu && !olumAnim) return;
+        if (Yarali) YaraliGuncelle();
+        if (!grafVar || Olu && !olumAnim && !Yarali) return;
         float top = 0;
         for (int i = 0; i < ag.Length; i++) { ag[i] = Mathf.MoveTowards(ag[i], hedefAg[i], Time.deltaTime * gecisHiz); top += ag[i]; }
         for (int i = 0; i < ag.Length; i++) karisim.SetInputWeight(i, top > 0 ? ag[i] / top : 0);
@@ -85,6 +87,7 @@ public class Asker : MonoBehaviour, IVurulabilir
 
     void LateUpdate()
     {
+        if (Yarali) { YaraliPoz(); return; }
         if (Olu) return;
         AyakIK();
         // nişan: gövde (omurga + göğüs) hedefe doğru eğilir/döner
@@ -222,7 +225,9 @@ public class Asker : MonoBehaviour, IVurulabilir
 
     public void Vur(float hasar, Vector3 nokta, Vector3 yon, int vuranTakim)
     {
-        if (Olu || vuranTakim == takim) return;
+        if (vuranTakim == takim) return;
+        if (Yarali) { YaraliVur(hasar, nokta, yon, vuranTakim); return; }
+        if (Olu) { CesetVur(nokta, yon); return; }
         var (uzuv, kemik) = UzuvBul(nokta); SonUzuv = uzuv;
         float onceki = can;
         switch (uzuv)
@@ -238,7 +243,9 @@ public class Asker : MonoBehaviour, IVurulabilir
         }
         Istatistik.Hasar(ad, onceki - Mathf.Max(0, can)); if (can <= 0) Istatistik.KafaVurusu = uzuv == Uzuv.Kafa;
         if (BodycamEfekt.Ornek) { BodycamEfekt.Ornek.Kan(nokta, yon); if (uzuv == Uzuv.Kafa) BodycamEfekt.Ornek.Kan(nokta + yon * 0.1f, yon); }
+        EtSesi(nokta, uzuv == Uzuv.Kafa);
         irkilme = 0; irkilmeYon = yon; irkilmeKemik = kemik; irkilmeGuc = uzuv == Uzuv.Kafa ? 1.6f : 1f;
+        if (YaralanmaliMi(uzuv, onceki)) { Yaralan(nokta, yon, vuranTakim); return; }
         if (can <= 0) Ol(nokta, yon * (uzuv == Uzuv.Kafa ? 1.3f : 1f), vuranTakim);
         else { var bot = GetComponent<Bot>(); if (bot) bot.Vuruldu(yon); var uy = GetComponent<Uyum>(); if (uy) uy.MoralDus(uzuv == Uzuv.Kafa ? 0.5f : 0.3f, 0.3f); }
     }
@@ -264,6 +271,7 @@ public class Asker : MonoBehaviour, IVurulabilir
     public void SilahiAl(Transform s)
     {
         if (!s) return;
+        var fn = s.GetComponent<FizikNesne>(); if (fn) Destroy(fn);
         var rb = s.GetComponent<Rigidbody>(); if (rb) Destroy(rb);
         s.SetParent(transform, true); silah = s; Silahsiz = false;
     }
@@ -272,17 +280,23 @@ public class Asker : MonoBehaviour, IVurulabilir
     void SilahDusur(Vector3 yon)
     {
         if (!silah || Silahsiz) return;
+        var dusen = silah;
         Silahsiz = true;
         silah.SetParent(null, true); Destroy(silah.gameObject, 30f);
         if (!silah.GetComponent<Collider>()) { var bc = silah.gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0, namluBoyu * 0.4f); bc.size = new Vector3(0.06f, 0.15f, namluBoyu * 1.6f); }
         var rb = silah.gameObject.AddComponent<Rigidbody>(); rb.mass = 3.5f; rb.linearVelocity = yon * 1.2f + Vector3.up * 0.6f; rb.angularVelocity = Random.insideUnitSphere * 6f;
         silah = null;
         if (OyunSes.Ornek) OyunSes.Ornek.Cal3B(OyunSes.Ornek.dusme, transform.position, 0.5f);
+        // düşen silah yüzeyde metal çınlaması çıkarır; baskında delil olur
+        var fn = dusen.gameObject.AddComponent<FizikNesne>(); fn.malzeme = Malzeme.Metal; fn.agirlik = FizikNesne.Agirlik.Hafif; fn.tasinabilir = false;
+        if (GetComponent<Uyum>() && !dusen.GetComponent<Delil>()) dusen.gameObject.AddComponent<Delil>().ad = "Şüpheli silahı";
     }
 
     void Ol(Vector3 nokta, Vector3 yon, int vuranTakim)
     {
-        Olu = true; nisanAgirlik = 0; Istatistik.Olum(ad, takim);
+        // yaralıyken ölüm: istatistik ve olay yaralanınca yazıldıysa ikinci kez yazılmaz
+        bool sayildi = Yarali && yaraliSayildi; bool yaralidan = Yarali; Yarali = false;
+        Olu = true; nisanAgirlik = 0; if (!sayildi) Istatistik.Olum(ad, takim);
         var ag = GetComponent<UnityEngine.AI.NavMeshAgent>(); if (ag) ag.enabled = false;
         // ölüm animasyonu seçimi: önden vurulduysa ve klip varsa kısa animasyon, sonra ragdoll
         bool onden = Vector3.Dot(Duz(yon), transform.forward) < 0.2f;
@@ -291,6 +305,7 @@ public class Asker : MonoBehaviour, IVurulabilir
         else if (Durumu == "B_crouch_firing") klip = "B_crouch_death";
         else if (SonUzuv == Uzuv.Bacak) klip = "B_dying";
         else klip = Random.value < 0.6f ? (onden ? "B_dying" : null) : null;
+        if (yaralidan) klip = null;   // zaten yerde: doğrudan gevşer
         if (klip != null && grafVar && Indeks(klip) >= 0)
         {
             olumAnim = true; olumT = SonUzuv == Uzuv.Kafa ? 0.35f : Random.Range(0.55f, 0.85f);
@@ -304,11 +319,12 @@ public class Asker : MonoBehaviour, IVurulabilir
             silah.SetParent(null, true); Destroy(silah.gameObject, 30f);
             if (!silah.GetComponent<Collider>()) { var bc = silah.gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0, namluBoyu * 0.4f); bc.size = new Vector3(0.06f, 0.15f, namluBoyu * 1.6f); }
             var rb = silah.gameObject.AddComponent<Rigidbody>(); rb.mass = 3.5f; rb.linearVelocity = yon * 1.5f + Vector3.up; rb.angularVelocity = Random.insideUnitSphere * 5f;
+            var fn = silah.gameObject.AddComponent<FizikNesne>(); fn.malzeme = Malzeme.Metal; fn.tasinabilir = false;
             silah = null;
         }
-        if (OyunSes.Ornek) OyunSes.Ornek.Cal3B(OyunSes.Ornek.dusme, transform.position, 0.9f);
-        Invoke(nameof(KanGolu), 1.4f);
-        oldu?.Invoke(this, vuranTakim);
+        if (OyunSes.Ornek && !yaralidan) OyunSes.Ornek.Cal3B(OyunSes.Ornek.dusme, transform.position, 0.9f);
+        if (!yaralidan) Invoke(nameof(KanGolu), 1.4f);
+        if (!sayildi) oldu?.Invoke(this, vuranTakim);
     }
 
     Vector3 olumNokta, olumYon;

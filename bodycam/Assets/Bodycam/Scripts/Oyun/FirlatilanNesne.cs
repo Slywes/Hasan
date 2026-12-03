@@ -52,7 +52,8 @@ public class FirlatilanNesne : MonoBehaviour
         if (kam && Firlatma.Ornek && OyuncuHedef.Ornek && !OyuncuHedef.Ornek.Olu)
         {
             float guc = FlasGucu(p, kam.transform.position, kam.transform.forward);
-            Firlatma.Ornek.Kor(guc, Mathf.Lerp(1.2f, 4.5f, guc));
+            if (guc > 0.02f) { GeceGorus.Beyazlat(1f, 2.5f * guc); guc = GeceGorus.FlasGucu(guc); }   // gece görüşü ışığı yükseltir: daha güçlü, daha uzun
+            Firlatma.Ornek.Kor(guc, Mathf.Lerp(1.2f, 4.5f, guc) * GeceGorus.FlasCarpani);
         }
         // uyum (şüpheli, sivil): sersemletme
         foreach (var u in Uyum.Hepsi.ToArray())

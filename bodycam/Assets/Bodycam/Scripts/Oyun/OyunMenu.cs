@@ -19,6 +19,7 @@ public class OyunMenu : MonoBehaviour
     public static readonly (string sahne, string ad, string aciklama)[] HARITALAR = {
         ("Oyun", "METRO İNŞAATI", "Yüzeyde şantiye, yeraltında istasyon. Üç yol, iki kat."),
         ("Istasyon", "METRO İSTASYONU", "Gişe katı ve iki trenli peron. Yakın mesafe, yeraltı."),
+        ("SedirSokak", "SEDİR SOKAK · BASKIN", "Gece 03:40. Bitişik garajlı iki katlı uyuşturucu evi. Polis baskını: herkesi canlı gözaltına al."),
     };
     public static int SecilenTaraf;     // 0 Özel Harekât, 1 Silahlı Grup
     public static bool MacSuruyor;      // sahne yeniden yüklenince (yeni maç / harita değişimi) menü atlanır
@@ -28,7 +29,7 @@ public class OyunMenu : MonoBehaviour
     Text kayit, tarafYazi, zorlukYazi, hedefYazi, sureYazi, modYazi, hedefEtiket, sureEtiket; GameObject sureSatir; Image[] haritaKart; Text baslikAlt;
     // ayarlar sekmeleri
     GameObject[] sekmeler; Image[] sekmeDugme; int sekme;
-    Text onAyarYazi, cozYazi, kipYazi, vsyncYazi, fpsYazi, gostergeYazi, isabetYazi, kamHazirYazi, kamDamgaYazi; Slider olcekKaydirici, kamLens, kamGren, kamKeskin; int cozI = -1; bool kamYukleniyor;
+    Text onAyarYazi, cozYazi, kipYazi, vsyncYazi, fpsYazi, gostergeYazi, isabetYazi, kamHazirYazi, kamDamgaYazi, nvgFosforYazi, nvgTupYazi; Slider olcekKaydirici, kamLens, kamGren, kamKeskin; int cozI = -1; bool kamYukleniyor;
     void KamKaydiricilar() { kamYukleniyor = true; if (kamLens) kamLens.value = KameraAyar.Lens; if (kamGren) kamGren.value = KameraAyar.Gren; if (kamKeskin) kamKeskin.value = KameraAyar.Keskin; kamYukleniyor = false; }
     bool oyunBasladi; int taraf; float kayitT;
     static readonly Color Turuncu = new Color(0.95f, 0.62f, 0.22f), Soluk = new Color(0.78f, 0.78f, 0.74f), Kirmizi = new Color(0.9f, 0.12f, 0.1f), Panel0 = new Color(0.02f, 0.022f, 0.026f, 0.86f);
@@ -145,7 +146,9 @@ public class OyunMenu : MonoBehaviour
         kamGren = Kaydirici(km, "SENSÖR GRENİ (KARANLIKTA)", 0.51f, 0f, 1f, KameraAyar.Gren, d => { if (kamYukleniyor) return; KameraAyar.Gren = d; KameraAyar.Uygula(); Yaz(); });
         kamKeskin = Kaydirici(km, "KESKİNLEŞTİRME", 0.41f, 0f, 1f, KameraAyar.Keskin, d => { if (kamYukleniyor) return; KameraAyar.Keskin = d; KameraAyar.Uygula(); Yaz(); });
         kamDamgaYazi = SecenekIki(km, "KAYIT DAMGASI", 0.31f, y => { KameraAyar.Damga = !KameraAyar.Damga; KameraAyar.Uygula(); Yaz(); });
-        Yazi(km, "Vücut kamerası görüntüsü: balıkgözü, gölgede gren, keskinleştirme, köşe kararması ve tarih-saat damgası. Varsayılan temiz.", 18, new Vector2(0.04f, 0.14f), new Vector2(0.96f, 0.26f), Soluk, FontStyle.Normal, TextAnchor.UpperLeft);
+        nvgFosforYazi = SecenekIki(km, "GECE GÖRÜŞÜ FOSFOR", 0.225f, y => { GeceGorus.BeyazFosfor = !GeceGorus.BeyazFosfor; Yaz(); });
+        nvgTupYazi = SecenekIki(km, "GECE GÖRÜŞÜ TÜP", 0.145f, y => { GeceGorus.CiftTup = !GeceGorus.CiftTup; Yaz(); });
+        Yazi(km, "Vücut kamerası görüntüsü: balıkgözü, gölgede gren, keskinleştirme, köşe kararması ve tarih-saat damgası. Varsayılan temiz.", 16, new Vector2(0.27f, 0.02f), new Vector2(0.96f, 0.13f), Soluk, FontStyle.Normal, TextAnchor.UpperLeft);
         // GÖRÜNTÜ
         var gr = sekmeler[1].transform;
         onAyarYazi = SecenekIki(gr, "ÖN AYAR", 0.71f, y => { GrafikAyar.OnAyar = (GrafikAyar.OnAyar + y + 4) % 4; GrafikAyar.Uygula(); if (olcekKaydirici) olcekKaydirici.value = GrafikAyar.Olcek * 100f; Yaz(); });
@@ -173,7 +176,7 @@ public class OyunMenu : MonoBehaviour
         Yazi(kontrolPanel.transform, "KONTROLLER", 36, new Vector2(0.04f, 0.88f), new Vector2(0.96f, 0.97f), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
         string[,] tus = { { "W A S D", "Hareket" }, { "Shift", "Koş" }, { "Ctrl / C", "Çömel" }, { "Q / E", "Sola / sağa eğil" }, { "Alt", "Serbest bakış" },
                           { "Sol tık / Sağ tık", "Ateş / nişan al" }, { "R", "Şarjör (bıçakta: incele)" }, { "1 – 5  ·  tekerlek", "Tüfek, tabanca, pompalı, AK, karambit" },
-                          { "G (basılı) · H", "Bomba fırlat (pişir) · tür değiştir" }, { "F", "Etkileşim: kapı, rehine, bomba kur/çöz" }, { "V", "Kapıyı tekmele" },
+                          { "G (basılı) · H", "Bomba fırlat (pişir) · tür değiştir" }, { "F", "Etkileşim: kapı, rehine, kelepçe, bomba · eşya al / bırak" }, { "Sol tık (eşya elde)", "Eşyayı fırlat: sersemletir, sesi dikkat dağıtır" }, { "V", "Tekme: kapı, eşya, düşman" },
                           { "B", "Teçhizat al (raunt başı)" }, { "L", "Fener" }, { "Tab · F3", "Skor tablosu · performans göstergesi" } };
         for (int i = 0; i < tus.GetLength(0); i++)
         {
@@ -317,6 +320,7 @@ public class OyunMenu : MonoBehaviour
         TakimMaci.Hedef = Hedef; TakimMaci.Sure = SureDk * 60f; Bot.Zorluk = Zorluk;
         TakimMaci.SecMod = (TakimMaci.Mod)Mod; TakimMaci.RauntHedef = RauntHedef;
         if (TakimMaci.Ornek) TakimMaci.Ornek.Basla(taraf);
+        if (BaskinGorevi.Ornek && BaskinGorevi.Ornek.SuFaz == BaskinGorevi.Faz.Brifing) BaskinGorevi.Ornek.Brifing();   // baskın: önce brifing ekranı
     }
 
     void Devam() => Goster(null);
@@ -347,6 +351,8 @@ public class OyunMenu : MonoBehaviour
         if (isabetYazi) isabetYazi.text = IsabetGostergesi.Acik ? "AÇIK" : "KAPALI";
         if (kamHazirYazi) kamHazirYazi.text = KameraAyar.HAZIR[KameraAyar.Hazir];
         if (kamDamgaYazi) kamDamgaYazi.text = KameraAyar.Damga ? "AÇIK" : "KAPALI";
+        if (nvgFosforYazi) nvgFosforYazi.text = GeceGorus.BeyazFosfor ? "BEYAZ" : "YEŞİL";
+        if (nvgTupYazi) nvgTupYazi.text = GeceGorus.CiftTup ? "ÇİFT (BİNOKÜLER)" : "TEK";
         if (haritaKart != null)
             for (int i = 0; i < haritaKart.Length; i++)
             {

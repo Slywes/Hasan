@@ -63,10 +63,33 @@ public class OtoTest : MonoBehaviour
         else { int once = s.mermi; s.SarjorDegistir(); silahRapor += $"şarjör {(s.yakin ? "inceleme" : "başladı")} | "; silahT = 2.5f; }
     }
 
+    // baskın kipi: brifingi geç, oyuncuyu sırayla evin odalarına taşı, her durakta bağır (teslim alma akışını sına)
+    int baskinDurak = -1; float baskinT = 4f;
+    static readonly Vector3[] DURAKLAR = { new Vector3(0, 0, -3f), new Vector3(0, 0, 1.5f), new Vector3(-0.4f, 0, 4.5f), new Vector3(-2.5f, 0, 7.2f), new Vector3(2.6f, 0, 6.8f), new Vector3(-0.6f, 2.9f, 6.5f), new Vector3(-0.6f, 2.9f, 2.5f), new Vector3(0.2f, 2.9f, 7.8f) };
+    void BaskinAdim()
+    {
+        var g = BaskinGorevi.Ornek; if (!g) return;
+        if (g.SuFaz == BaskinGorevi.Faz.Brifing) { if (t > 3f) { g.Basla(); Debug.Log("OTOTEST baskin basladi " + BaskinDurum()); } return; }
+        if (g.SuFaz != BaskinGorevi.Faz.Baskin) return;
+        var oh = OyuncuHedef.Ornek; if (!oh || oh.Olu) return;
+        baskinT -= Time.deltaTime; if (baskinT > 0) return;
+        baskinT = 7f; baskinDurak++;
+        if (baskinDurak < DURAKLAR.Length)
+        {
+            var cc = oh.GetComponent<CharacterController>(); if (cc) cc.enabled = false;
+            var p = DURAKLAR[baskinDurak]; var ileri = baskinDurak + 1 < DURAKLAR.Length ? DURAKLAR[baskinDurak + 1] - p : Vector3.forward; ileri.y = 0;
+            oh.transform.SetPositionAndRotation(p, Quaternion.LookRotation(ileri.sqrMagnitude > 0.01f ? ileri : Vector3.forward)); if (cc) cc.enabled = true;
+        }
+        Bagirma.Oyuncu(oh.transform);
+        Debug.Log($"OTOTEST baskin durak={baskinDurak} {BaskinDurum()}");
+    }
+    static string BaskinDurum() => "supheli=[" + string.Join(" ", Uyum.Hepsi.Where(u => u && u.supheli).Select(u => $"{u.name}:{u.hal}")) + "] sivil=[" + string.Join(" ", Uyum.Hepsi.Where(u => u && !u.supheli).Select(u => $"{u.name}:{u.hal}")) + "]";
+
     void Update()
     {
         if (!aktif) return;
         SilahTesti();
+        BaskinAdim();
         foreach (var b in Bot.Hepsi)
         {
             if (!b) continue;
@@ -89,6 +112,7 @@ public class OtoTest : MonoBehaviour
             Debug.Log($"OTOTEST hata={hataSayisi} " + string.Join(" || ", hatalar));
             Debug.Log($"OTOTEST takilan={takilanlar.Count} " + string.Join(", ", takilanlar));
             Debug.Log($"OTOTEST oldurme_toplam={Istatistik.K.Values.Sum(k => k.oldurme)} olum_toplam={Istatistik.K.Values.Sum(k => k.olum)}");
+            if (BaskinGorevi.Ornek) Debug.Log($"OTOTEST baskin faz={BaskinGorevi.Ornek.SuFaz} {BaskinDurum()} karne={GorevKarne.Puan}/{GorevKarne.EnYuksek} not={GorevKarne.Not} olay={string.Join(",", GorevKarne.Olaylar.Select(o => o.tur))}");
             if (TakimMaci.Ornek && TakimMaci.Ornek.RauntKipi) Debug.Log($"OTOTEST raunt mod={TakimMaci.Ornek.SecilenMod} oynanan={TakimMaci.Ornek.Raunt} sonuclar={string.Join(" | ", TakimMaci.RauntSonuclari)}");
             Debug.Log("OTOTEST bitti"); aktif = false;
 #if UNITY_EDITOR

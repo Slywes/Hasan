@@ -21,15 +21,29 @@ public class BaskinGorevi : MonoBehaviour
     public GameObject polisSablonu; public Transform[] ekipNoktalari;
     public Transform oyuncuBaslangic;
     public bool gece = true;
+    public GirisSinematigi sinematik;
+    public string gorevAnahtari = "SedirSokak";   // GorevKatalogu: hikâye, brifing, şüpheli/sivil adları, deliller
+    public Gorev Veri { get; private set; }   // varsa brifingden sonra oynar (Boşluk ile geçilir)
 
     public enum Faz { Brifing, Baskin, Bitti }
     public Faz SuFaz { get; private set; } = Faz.Brifing;
     readonly List<Uyum> supheliler = new List<Uyum>(), siviller = new List<Uyum>();
     readonly List<Bot> ekip = new List<Bot>();
-    float bitisT = -1, gecen; bool basarisiz;
+    float bitisT = -1, gecen; bool basarisiz; SupheliBilgi[] supKatalog = new SupheliBilgi[0];
     GUIStyle b1, b2, b3, b4;
 
-    void Awake() { Ornek = this; GeceGorus.Takili = gece; Bot.Aktif = false; }
+    void Awake()
+    {
+        Ornek = this; Bot.Aktif = false;
+        Veri = GorevKatalogu.Bul(gorevAnahtari);
+        if (Veri != null)
+        {
+            baslik = $"{Veri.kodAdi} · {Veri.baslik.ToUpperInvariant()}"; yer = Veri.yer; saat = Veri.saat; istihbarat = Veri.istihbarat; gece = Veri.gece;
+            supheliAralik = Veri.supheliAralik; sivilAralik = Veri.sivilAralik;
+            if (sinematik) { sinematik.baslik = Veri.baslik.ToUpperInvariant(); sinematik.alt = $"{Veri.saat} · KOD ADI {Veri.kodAdi} · ARAMA VE GÖZALTI KARARI"; }
+        }
+        GeceGorus.Takili = gece;
+    }
 
     public void Brifing() { SuFaz = Faz.Brifing; BodycamKontrol.Duraklatildi = true; Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
 
@@ -45,11 +59,16 @@ public class BaskinGorevi : MonoBehaviour
         var rnd = new System.Random();
         // şüpheliler
         int ns = rnd.Next(supheliAralik.x, supheliAralik.y + 1);
+        supKatalog = Veri?.supheliler != null ? Veri.supheliler.OrderBy(_ => rnd.Next()).ToArray() : new SupheliBilgi[0];
+        var svKatalog = Veri?.siviller != null ? Veri.siviller.OrderBy(_ => rnd.Next()).ToArray() : new SivilBilgi[0];
         foreach (var p in Karistir(supheliNoktalari, rnd).Take(ns))
         {
-            var s = Instantiate(supheliSablonlari[rnd.Next(supheliSablonlari.Length)], p.position, p.rotation); s.SetActive(true); s.name = "Supheli_" + supheliler.Count;
-            var d = s.GetComponent<SupheliDavranis>(); if (d) d.arketip = (SupheliDavranis.Arketip)rnd.Next(5);
-            var u = s.GetComponent<Uyum>(); if (u) { u.ad = Ad(rnd, true); supheliler.Add(u); }
+            var s = Instantiate(supheliSablonlari[rnd.Next(supheliSablonlari.Length)], p.position, p.rotation); s.name = "Supheli_" + supheliler.Count;
+            var bilgi = Veri != null && Veri.supheliler != null && supheliler.Count < Veri.supheliler.Length ? supKatalog[supheliler.Count] : null;
+            var d = s.GetComponent<SupheliDavranis>();
+            if (d) d.arketip = bilgi != null && System.Enum.TryParse(bilgi.arketip, out SupheliDavranis.Arketip ka) ? ka : (SupheliDavranis.Arketip)rnd.Next(5);   // Awake'ten önce: moral/teslim eğilimi arketipe göre
+            s.SetActive(true);
+            var u = s.GetComponent<Uyum>(); if (u) { u.ad = bilgi != null ? $"{bilgi.ad} \"{bilgi.takma}\"" : Ad(rnd, true); supheliler.Add(u); }
             var a = s.GetComponent<Asker>(); if (a) a.ad = u ? u.ad : a.ad;
             var sb = s.GetComponent<Bot>(); if (sb) sb.GorevVer(Bot.Gorev.Tut, p.position, p.position + p.forward * 5f);   // yerinde bekler; görünce/duyunca tepki verir
         }
@@ -58,14 +77,20 @@ public class BaskinGorevi : MonoBehaviour
         foreach (var p in Karistir(sivilNoktalari, rnd).Take(nc))
         {
             var c = Instantiate(sivilSablonlari[rnd.Next(sivilSablonlari.Length)], p.position, p.rotation);
-            var sv = c.GetComponent<Sivil>(); if (sv) sv.tip = (Sivil.Tip)rnd.Next(5);
+            var sb = siviller.Count < svKatalog.Length ? svKatalog[siviller.Count] : null;
+            var sv = c.GetComponent<Sivil>(); if (sv) sv.tip = sb != null && System.Enum.TryParse(sb.tip, out Sivil.Tip kt) ? kt : (Sivil.Tip)rnd.Next(5);
             c.SetActive(true); c.name = "Sivil_" + siviller.Count;
-            var u = c.GetComponent<Uyum>(); if (u) { u.ad = Ad(rnd, false); siviller.Add(u); }
+            var u = c.GetComponent<Uyum>(); if (u) { u.ad = sb != null ? sb.ad : Ad(rnd, false); siviller.Add(u); }
         }
         // deliller (her nokta için %60)
         int nd = 0;
         if (delilNoktalari != null && delilSablonlari != null && delilSablonlari.Length > 0)
-            foreach (var p in delilNoktalari) if (rnd.NextDouble() < 0.6) { var e = Instantiate(delilSablonlari[rnd.Next(delilSablonlari.Length)], p.position, p.rotation); e.SetActive(true); nd++; }
+            foreach (var p in delilNoktalari) if (rnd.NextDouble() < 0.6)
+                {
+                    var e = Instantiate(delilSablonlari[rnd.Next(delilSablonlari.Length)], p.position, p.rotation);
+                    var dl = e.GetComponent<Delil>(); if (dl && Veri?.deliller != null && nd < Veri.deliller.Length) dl.ad = Veri.deliller[nd].ad;   // hikâye delili (adı karnede ve mesajda)
+                    e.SetActive(true); nd++;
+                }
         // ekip
         if (polisSablonu && ekipNoktalari != null)
             for (int i = 0; i < ekipNoktalari.Length; i++)
@@ -79,8 +104,32 @@ public class BaskinGorevi : MonoBehaviour
         Istatistik.Sifirla(); Istatistik.Al(Istatistik.OyuncuAdi, 0, true);
         Bot.Aktif = true; Bot.Baskin = true; Bot.CanliBaslangic = Time.time;
         if (OyunSes.Ornek) OyunSes.Ornek.Cal(OyunSes.Ornek.telsiz, 0.5f);
-        if (Telsiz.Ornek) Telsiz.Ornek.Merkez("merkez_basla");
+        if (!GorevSesi("konumda") && Telsiz.Ornek) Telsiz.Ornek.Merkez("merkez_basla");
     }
+
+    /// <summary>Göreve özel telsiz satırı (merkez_<görev>_<anahtar>); varsa çalar, yoksa false. Her anahtar bir kez.</summary>
+    readonly HashSet<string> soylenen = new HashSet<string>();
+    public bool GorevSesi(string anahtar)
+    {
+        if (Veri == null || !Telsiz.Ornek || soylenen.Contains(anahtar)) return false;
+        string k = $"merkez_{Veri.id}_{anahtar}"; if (!Telsiz.Ornek.Var(k)) return false;
+        soylenen.Add(anahtar); Telsiz.Ornek.Merkez(k); return true;
+    }
+
+    void GorevAnlari()
+    {
+        var oh = OyuncuHedef.Ornek;
+        if (oh && oh.transform.position.y > 2.4f) GorevSesi("ust_kat_karanlik");
+        foreach (var u in siviller) if (u && u.hal == Uyum.Hal.Kelepceli && u.ad != null && u.ad.Contains("(8)")) GorevSesi("cocuk_bulundu");
+        if (GorevKarne.Olaylar.Count(o => o.tur == GorevKarne.Tur.Delil) > sonDelil)
+        {
+            sonDelil = GorevKarne.Olaylar.Count(o => o.tur == GorevKarne.Tur.Delil);
+            if (sonDelilAdi != null && sonDelilAdi.ToLowerInvariant().Contains("defter")) GorevSesi("defter");
+            if (sonDelilAdi != null && sonDelilAdi.ToLowerInvariant().Contains("numune")) GorevSesi("lab_guvende");
+        }
+        foreach (var u in supheliler) if (u && u.hal == Uyum.Hal.Serbest && u.transform.position.z > 12f && Mathf.Abs(u.transform.position.y) < 1f && u.GetComponent<Bot>() && u.GetComponent<Bot>().Catisiyor) GorevSesi("kacan");
+    }
+    int sonDelil; public static string sonDelilAdi;
 
     static IEnumerable<Transform> Karistir(Transform[] d, System.Random r) => (d ?? new Transform[0]).Where(x => x).OrderBy(_ => r.Next());
     static readonly string[] ERKEK = { "Murat", "Cengiz", "Tayfun", "Serkan", "Volkan", "Erdal", "Kenan", "Tuncay", "Levent", "Ufuk" }, KADIN = { "Derya", "Sibel", "Hülya", "Nermin", "Esra", "Gülay" };
@@ -91,11 +140,13 @@ public class BaskinGorevi : MonoBehaviour
         if (SuFaz == Faz.Brifing)
         {
             var k = Keyboard.current;
-            if (k != null && (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame) && !OyunMenu.Acik) Basla();
+            if (sinematik && sinematik.Oynuyor) return;
+            if (k != null && (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame) && !OyunMenu.Acik) { if (sinematik) sinematik.Oynat(Basla); else Basla(); }
             return;
         }
         if (SuFaz != Faz.Baskin) return;
         gecen += Time.deltaTime;
+        GorevAnlari();
         var oh = OyuncuHedef.Ornek;
         if (oh && oh.Olu && bitisT < 0) { basarisiz = true; bitisT = 3f; GorevKarne.Olay(GorevKarne.Tur.PolisOldu, null); }
         bool supheliBitti = supheliler.All(u => !u || u.hal == Uyum.Hal.Kelepceli || u.hal == Uyum.Hal.Etkisiz);
@@ -121,21 +172,31 @@ public class BaskinGorevi : MonoBehaviour
 
     void OnGUI()
     {
-        if (OyunMenu.Acik) return;
+        if (OyunMenu.Acik || (sinematik && sinematik.Oynuyor)) return;
         Stiller(); float w = Screen.width, h = Screen.height;
         if (SuFaz == Faz.Brifing)
         {
             GUI.color = new Color(0.02f, 0.025f, 0.03f, 0.93f); GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture); GUI.color = Color.white;
-            float x = w * 0.1f, y = h * 0.1f;
-            GUI.Label(new Rect(x, y, w * 0.8f, h * 0.08f), "<color=#F2A040>BRİFİNG</color>  ·  " + baslik, b1); y += h * 0.1f;
-            GUI.Label(new Rect(x, y, w * 0.8f, h * 0.05f), $"Yer: {yer}   ·   Saat: {saat}   ·   {(gece ? "Gece, karanlık: gece görüşü N" : "Gündüz")}", b2); y += h * 0.07f;
-            GUI.Label(new Rect(x, y, w * 0.6f, h * 0.18f), istihbarat, b2); y += h * 0.2f;
-            GUI.Label(new Rect(x, y, w * 0.8f, h * 0.3f),
-                $"Tahmini şüpheli: {supheliAralik.x}–{supheliAralik.y}   ·   Olası sivil: {sivilAralik.x}–{sivilAralik.y}\n\n" +
-                "Angajman kuralları: ateş etmeden önce bağır (F). Polise ya da sivile silah doğrultan tehdit sayılır. Teslim olana ateş etme.\n" +
-                "Teslim olanı kelepçele (F basılı), sonra merkeze bildir (F). Düşen silahları delil olarak topla.\n" +
-                "Tutuklama öldürmekten çok daha değerlidir. Not: S · A+ · A · B · C (geçer) · D · F", b3);
-            GUI.Label(new Rect(x, h * 0.85f, w * 0.8f, h * 0.06f), "<color=#F2A040>Enter</color>  baskını başlat", b2);
+            float x = w * 0.07f, y = h * 0.07f, sag = w * 0.53f, gs = w * 0.4f;
+            GUI.Label(new Rect(x, y, w * 0.86f, h * 0.08f), "<color=#F2A040>BRİFİNG</color>  ·  " + baslik, b1); y += h * 0.085f;
+            GUI.Label(new Rect(x, y, w * 0.86f, h * 0.05f), $"{yer}   ·   Saat {saat}   ·   {(gece ? "gece, karanlık: gece görüşü N" : "gündüz")}", b2); y += h * 0.07f;
+            float y0 = y;
+            if (Veri != null && !string.IsNullOrEmpty(Veri.arkaPlan))
+            {
+                GUI.Label(new Rect(x, y, gs, h * 0.04f), "<color=#F2A040>ARKA PLAN</color>", b2); y += h * 0.04f;
+                GUI.Label(new Rect(x, y, gs + w * 0.02f, h * 0.62f), Veri.arkaPlan, b3);
+            }
+            y = y0;
+            GUI.Label(new Rect(sag, y, gs, h * 0.04f), "<color=#F2A040>TELSİZ · KULE</color>", b2); y += h * 0.04f;
+            GUI.Label(new Rect(sag, y, gs, h * 0.24f), istihbarat, b3); y += h * 0.25f;
+            string hedef = Veri?.hedefler != null ? string.Join("\n", Veri.hedefler.Select(t => t.StartsWith("Zorunlu") ? "■ " + t.Substring(t.IndexOf(':') + 1).Trim() : "□ " + t.Substring(t.IndexOf(':') + 1).Trim())) : "";
+            GUI.Label(new Rect(sag, y, gs, h * 0.04f), "<color=#F2A040>HEDEFLER</color>", b2); y += h * 0.04f;
+            GUI.Label(new Rect(sag, y, gs, h * 0.2f), hedef, b3); y += h * 0.2f;
+            GUI.Label(new Rect(sag, y, gs, h * 0.16f),
+                $"Tahmini şüpheli {supheliAralik.x}–{supheliAralik.y} · olası sivil {sivilAralik.x}–{sivilAralik.y}\n" +
+                "Kurallar: ateş etmeden önce bağır (F). Silah doğrultan tehdittir. Teslim olana ve yaralıya ateş etme. " +
+                "Teslim olanı kelepçele (F basılı), Kule'ye bildir (F). Silahları delil olarak topla. Not: S · A+ · A · B · C · D · F", b3);
+            GUI.Label(new Rect(x, h * 0.9f, w * 0.8f, h * 0.06f), "<color=#F2A040>Enter</color>  baskını başlat   ·   sinematik: Boşluk ile geç", b2);
             return;
         }
         if (SuFaz == Faz.Baskin && Keyboard.current != null && Keyboard.current.tabKey.isPressed)
@@ -166,6 +227,12 @@ public class BaskinGorevi : MonoBehaviour
             y += h * 0.045f;
         }
         if (!GorevKarne.Olaylar.Any(o => o.tur == GorevKarne.Tur.PolisOldu)) { GUI.Label(new Rect(w * 0.06f, y, w * 0.5f, h * 0.04f), "Polis kaybı yok", b2); GUI.Label(new Rect(w * 0.46f, y, w * 0.1f, h * 0.04f), "<color=#9BE58A>+50</color>", new GUIStyle(b2) { alignment = TextAnchor.MiddleRight }); }
+        if (Veri != null)
+        {
+            string ozet = basarisiz || !GorevKarne.Gecti ? Veri.basarisizlikOzeti : Veri.basariOzeti;
+            GUI.Label(new Rect(w * 0.62f, h * 0.4f, w * 0.32f, h * 0.28f), ozet, b3);
+            if (!basarisiz && GorevKarne.Gecti && !string.IsNullOrEmpty(Veri.sonrakiIz)) GUI.Label(new Rect(w * 0.06f, h * 0.84f, w * 0.55f, h * 0.06f), "<color=#F2A040>SONRAKİ İZ</color>  " + Veri.sonrakiIz, b3);
+        }
         if (GUI.Button(new Rect(w * 0.62f, h * 0.72f, w * 0.15f, h * 0.07f), "TEKRAR")) { OyunMenu.MacSuruyor = true; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
         if (GUI.Button(new Rect(w * 0.79f, h * 0.72f, w * 0.15f, h * 0.07f), "ANA MENÜ")) { OyunMenu.MacSuruyor = false; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
     }

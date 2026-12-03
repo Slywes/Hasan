@@ -1,7 +1,8 @@
 using UnityEngine;
 
 // Patlama hasarı ve sarsıntısı (el bombası, bomba): mesafeyle azalan hasar, siper arkasında büyük ölçüde korunma,
-// fizik itmesi (cesetler, düşen silahlar, kovanlar), oyuncuya yakınlığa göre sarsıntı ve kulak çınlaması.
+// fizik itmesi (cesetler, düşen silahlar, kovanlar, eşyalar; kırılabilir eşyalar kırılır), oyuncuya yakınlığa göre sarsıntı,
+// kulak çınlaması ve sağırlık (sesler boğuklaşır, OyuncuYara).
 public static class Patlayici
 {
     /// <summary>takim: atanın takımı (-1: herkese, ör. bomba). atan: istatistik için adı.</summary>
@@ -35,8 +36,13 @@ public static class Patlayici
         foreach (var r in Object.FindObjectsByType<Rehine>(FindObjectsSortMode.None)) if (r && !r.Olu) Dene(r, r.Gogus, r.transform);
 
         // fizik itmesi
+        var kirilacak = new System.Collections.Generic.List<FizikNesne>();
         foreach (var c in Physics.OverlapSphere(merkez, yaricap * 0.8f, ~0, QueryTriggerInteraction.Ignore))
+        {
             if (c.attachedRigidbody && !c.attachedRigidbody.isKinematic) c.attachedRigidbody.AddExplosionForce(220f * guc, merkez, yaricap, 0.4f, ForceMode.Impulse);
+            var f = c.GetComponentInParent<FizikNesne>(); if (f && !kirilacak.Contains(f)) kirilacak.Add(f);
+        }
+        foreach (var f in kirilacak) if (f) f.Patlama(merkez, yaricap);
 
         // oyuncu: sarsıntı + kulak çınlaması
         if (o)
@@ -44,6 +50,7 @@ public static class Patlayici
             float d = Vector3.Distance(o.transform.position, p);
             var k = o.GetComponent<BodycamKontrol>(); if (k) k.Sars(Mathf.Lerp(14f, 0f, d / (yaricap * 3.5f)) * guc);
             if (d < yaricap * 1.6f && s) s.Cal(s.kulak, Mathf.Lerp(0.8f, 0.1f, d / (yaricap * 1.6f)));
+            var yara = o.GetComponent<OyuncuYara>(); if (yara && d < yaricap * 2.5f) yara.Sagirlas(Mathf.Lerp(1f, 0.2f, d / (yaricap * 2.5f)) * Mathf.Min(1f, guc));
         }
     }
 }

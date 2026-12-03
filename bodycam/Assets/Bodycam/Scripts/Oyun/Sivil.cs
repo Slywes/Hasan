@@ -4,55 +4,54 @@ using UnityEngine.AI;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
 
-// Sivil (polis baskını): her biri farklı kişilikte.
-//   tip Donar: silah sesi/polis görünce olduğu yerde siner, titrer
-//   tip Kacar: tehditten uzağa panikle koşar, sonra bir köşede siner
-//   tip Saklanir: hızla siper alıp gizlenir, polise yakalanınca yalvarır
-//   tip Uyumsuz: bağırır, söylenir, kolay teslim olmaz (polis bağırdıkça yumuşar)
-//   tip Rehine: bağlı ya da diz çökmüş başlar, kaçamaz; kurtarılmayı bekler
-// Bağırılınca: şaşırır → eller havada → diz çöker (eller başta). Kelepçe: diz çökmüş, eller arkada. Vurulursa düşer (ragdoll).
-// Animasyonlar rol başına birden çok seçenek olabilir; her sivil kendi tohumuna göre farklı birini, farklı hızda oynatır.
-// Yüz (Yuz) ve ses (Telsiz.Bagir) duruma göre değişir.
+// Sivil (polis baskını): her biri farklı kişilikte (NpcKisilik: klip varyantları, hız, tepki gecikmesi, titreme, stiller).
+//   tip Donar: olduğu yerde siner (kendine sarılır / kollarıyla yüzünü korur), titrer, bir süre sonra ağlayabilir
+//   tip Kacar: panikle koşar, bir köşede çömelip saklanır
+//   tip Saklanir: siper alıp çömelir, sessizce bekler; polis yaklaşınca yalvarır
+//   tip Uyumsuz: bağırır, söylenir, öfke/tiksinti/küçümseme; polis bağırdıkça yumuşar
+//   tip Rehine: elleri arkada diz çökmüş başlar, kaçamaz; ağlar, polisi görünce yalvarır
+// Başlangıç etkinliği (kişiliğe göre): ayakta bekleme, konuşma, oturma (TV), uyuklama, telefon, sigara, volta.
+// Bağırılınca: ırkilir → eller havada (stile göre) → diz çöker (ağırlık aktarımıyla) → eller başta. Kelepçe: diz çökmüş, eller arkada.
+// Flaş: elleri yüzünde sersemler. Vurulursa: ağırsa yere düşüp kıvranır (yaralı, güvenceye alınabilir), ölürse ragdoll.
+// Yüz (Yuz) duruma göre katmanlı ifade, ses (Telsiz.Bagir) çalarken dudaklar sesi izler.
+[DefaultExecutionOrder(100)]
 public class Sivil : MonoBehaviour, IVurulabilir
 {
     public static readonly List<Sivil> Hepsi = new List<Sivil>();
     public enum Tip { Donar, Kacar, Saklanir, Uyumsuz, Rehine }
-    public enum Rol { Bekle, Konus, Yuru, Kos, Sin, ElKaldir, DizCok, Kelepceli, Saskin, Yalvar, Vurulma, Oturma }
+    public enum Rol { Bekle, Konus, Yuru, Kos, Sin, ElKaldir, DizCok, Kelepceli, Saskin, Yalvar, Vurulma, Oturma, Saklan, Uyu, Ofke, Aglama, Yarali, EtrafaBak, OturKorku, Aktivite }
     public Tip tip;
     [System.Serializable] public class RolKlip { public Rol rol; public AnimationClip[] klipler; }
     public RolKlip[] animasyonlar = new RolKlip[0];
     public float can = 100f;
+    public string replikOnek;                     // kişiye özel replik (ör. "sivil_sedir_gulay"): ilk panik, "_teslim", "_bulundu"; yoksa genel anahtarlar
     public int Takim => -2;
     public bool Olu { get; private set; }
 
-    Uyum uyum; Yuz yuz; Animator an; NavMeshAgent ajan; Rigidbody[] govdeler;
+    Uyum uyum; Yuz yuz; NpcBeden beden; NpcKisilik kis; Animator an; NavMeshAgent ajan; Rigidbody[] govdeler;
     PlayableGraph graf; AnimationMixerPlayable mix; readonly List<AnimationClipPlayable> oyn = new List<AnimationClipPlayable>();
-    readonly Dictionary<Rol, int> secim = new Dictionary<Rol, int>(); float[] ag = new float[0]; int aktif = -1;
-    enum D { Sakin, Panik, Sinmis, Teslim, Kelepceli, Olu }
-    D d = D.Sakin; float durT, sesT, tepkiGecikme, perde; Vector3 tehdit; System.Random rnd;
-    Transform kolS, onKolS, elS, kolG, onKolG, elG, bas; float pozAgirlik; int pozTur;   // 0 yok, 1 eller havada, 2 eller başta, 3 eller arkada
+    readonly Dictionary<Rol, List<int>> rolIndeks = new Dictionary<Rol, List<int>>(); readonly Dictionary<Rol, int> secim = new Dictionary<Rol, int>();
+    float[] ag = new float[0]; int aktif = -1; Rol aktifRol;
+    enum D { Sakin, Panik, Saklaniyor, Sinmis, Itiraz, Teslim, Kelepceli, Yarali, Sersem, Olu }
+    D d = D.Sakin, sersemOnce; float durT, sesT, tepkiGecikme, perde, varyantT, sersemSure, ifadeT; Vector3 tehdit; System.Random rnd;
+    bool ilkReplik, bulunduReplik;
+    NpcKisilik.Etkinlik etkinlik; bool tepkiBekliyor; Transform bas; Ifade3 itirazYuz;
+    enum Ifade3 { Ofke, Tiksinti, Kucumseme }
 
     void Awake()
     {
         rnd = new System.Random(GetInstanceID() * 7919);
-        uyum = GetComponent<Uyum>(); yuz = GetComponent<Yuz>(); an = GetComponent<Animator>(); ajan = GetComponent<NavMeshAgent>();
+        uyum = GetComponent<Uyum>(); yuz = GetComponent<Yuz>(); an = GetComponent<Animator>(); ajan = GetComponent<NavMeshAgent>(); kis = GetComponent<NpcKisilik>();
+        beden = GetComponent<NpcBeden>(); if (!beden && an && an.isHuman) beden = gameObject.AddComponent<NpcBeden>();
         govdeler = GetComponentsInChildren<Rigidbody>(); foreach (var r in govdeler) r.isKinematic = true;
-        perde = 0.9f + (float)rnd.NextDouble() * 0.22f;
-        tepkiGecikme = 0.15f + (float)rnd.NextDouble() * 0.5f;
+        perde = kis ? kis.perde : 0.9f + R(0.22f);
+        tepkiGecikme = kis ? kis.tepkiGecikmesi : 0.15f + R(0.5f);
         if (uyum)
         {
             uyum.supheli = false;
-            uyum.moral = tip == Tip.Uyumsuz ? 0.75f + R(0.2f) : (tip == Tip.Rehine ? 0.15f : 0.3f + R(0.35f));
-            uyum.TeslimOldu += _ => TeslimOl(); uyum.Kelepcelendi += _ => { d = D.Kelepceli; durT = 0; };
+            uyum.TeslimOldu += _ => TeslimOl(); uyum.Kelepcelendi += _ => Kelepcelendi(); uyum.Sersemledi += (_, g) => Sersemle(g);
         }
-        if (an)
-        {
-            kolS = an.GetBoneTransform(HumanBodyBones.LeftUpperArm); onKolS = an.GetBoneTransform(HumanBodyBones.LeftLowerArm); elS = an.GetBoneTransform(HumanBodyBones.LeftHand);
-            kolG = an.GetBoneTransform(HumanBodyBones.RightUpperArm); onKolG = an.GetBoneTransform(HumanBodyBones.RightLowerArm); elG = an.GetBoneTransform(HumanBodyBones.RightHand);
-            bas = an.GetBoneTransform(HumanBodyBones.Head);
-            GrafKur();
-        }
-        if (tip == Tip.Rehine) { d = D.Teslim; if (uyum) uyum.hal = Uyum.Hal.Teslim; }
+        if (an) { bas = an.GetBoneTransform(HumanBodyBones.Head); GrafKur(); }
     }
     float R(float m) => (float)rnd.NextDouble() * m;
 
@@ -62,51 +61,100 @@ public class Sivil : MonoBehaviour, IVurulabilir
 
     void Start()
     {
+        // tip ve kişilik Awake'ten sonra atanmış olabilir: tipe bağlı her şey burada
+        if (uyum) uyum.moral = tip == Tip.Uyumsuz ? 0.75f + R(0.2f) : (tip == Tip.Rehine ? 0.15f : 0.25f + R(0.35f) + (kis ? kis.cesaret * 0.15f : 0f));
         if (ajan && !ajan.enabled) { ajan.enabled = true; if (NavMesh.SamplePosition(transform.position, out var h, 2f, ~0)) ajan.Warp(h.position); }
-        if (ajan) { ajan.isStopped = true; ajan.speed = 1.3f; }
+        if (ajan && ajan.isOnNavMesh) { ajan.isStopped = true; ajan.speed = 1.3f; }
         if (yuz) yuz.bakisHedefi = Camera.main ? Camera.main.transform : null;
+        etkinlik = kis ? kis.baslangic : NpcKisilik.Etkinlik.Rastgele;
+        if (etkinlik == NpcKisilik.Etkinlik.Rastgele)
+        {
+            float z = R(1f);
+            etkinlik = z < 0.22f ? NpcKisilik.Etkinlik.Bekle : z < 0.36f ? NpcKisilik.Etkinlik.Konus : z < 0.5f ? NpcKisilik.Etkinlik.Oturma : z < 0.64f ? NpcKisilik.Etkinlik.Uyu
+                     : z < 0.8f ? NpcKisilik.Etkinlik.Telefon : z < 0.9f ? NpcKisilik.Etkinlik.Sigara : NpcKisilik.Etkinlik.Volta;
+        }
+        if ((etkinlik == NpcKisilik.Etkinlik.Oturma || etkinlik == NpcKisilik.Etkinlik.Uyu) && !OturakVar()) etkinlik = R(1f) < 0.5f ? NpcKisilik.Etkinlik.Telefon : NpcKisilik.Etkinlik.Bekle;
+        if (tip == Tip.Rehine) { d = D.Teslim; durT = 10f; if (uyum) uyum.hal = Uyum.Hal.Teslim; if (beden) { beden.bacak = NpcBeden.Bacak.DizCok; beden.kol = NpcBeden.Kol.Arkada; } Oynat(Rol.DizCok); }
+        else Oynat(SakinRol());
+        if (kis && kis.telefon) kis.telefon.gameObject.SetActive(d == D.Sakin && etkinlik == NpcKisilik.Etkinlik.Telefon);
+        if (kis && kis.sigara) kis.sigara.gameObject.SetActive(d == D.Sakin && etkinlik == NpcKisilik.Etkinlik.Sigara);
     }
+
+    // oturma için arkada/altta oturak (sandalye, kanepe) var mı
+    bool OturakVar()
+    {
+        var p = transform.position + Vector3.up * 0.9f - transform.forward * 0.1f;
+        if (Physics.Raycast(p, Vector3.down, out var h, 0.8f, ~0, QueryTriggerInteraction.Ignore) && !h.collider.transform.IsChildOf(transform))
+        { float y = h.point.y - transform.position.y; return y > 0.28f && y < 0.65f; }
+        return false;
+    }
+
+    Rol SakinRol() => etkinlik switch
+    {
+        NpcKisilik.Etkinlik.Konus => Rol.Konus, NpcKisilik.Etkinlik.Oturma => Rol.Oturma, NpcKisilik.Etkinlik.Uyu => Rol.Uyu,
+        NpcKisilik.Etkinlik.Telefon or NpcKisilik.Etkinlik.Sigara => Rol.Aktivite, NpcKisilik.Etkinlik.Volta => Rol.Yuru, _ => Rol.Bekle
+    };
 
     void GrafKur()
     {
+        // kişiliğin setleri + bileşenin kendi animasyonları (yedek şablonlar yalnız bunu doldurur)
+        var tum = new List<RolKlip>(animasyonlar ?? new RolKlip[0]); if (kis && kis.setler != null) tum.AddRange(kis.setler);
+        int n = 0; foreach (var rk in tum) if (rk.klipler != null) foreach (var c in rk.klipler) if (c) n++;
+        if (n == 0) return;
         graf = PlayableGraph.Create("Sivil_" + name); graf.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
         var o = AnimationPlayableOutput.Create(graf, "c", an);
-        int n = 0; foreach (var rk in animasyonlar) if (rk.klipler != null) n += rk.klipler.Length;
-        mix = AnimationMixerPlayable.Create(graf, Mathf.Max(1, n)); ag = new float[Mathf.Max(1, n)];
-        int i = 0;
-        foreach (var rk in animasyonlar)
+        mix = AnimationMixerPlayable.Create(graf, n); ag = new float[n];
+        float hiz = kis ? kis.hiz : 1f; int i = 0;
+        var tekil = new Dictionary<AnimationClip, int>();
+        foreach (var rk in tum)
         {
-            if (rk.klipler == null || rk.klipler.Length == 0) continue;
-            int sec = rnd.Next(rk.klipler.Length);                       // bu sivilin bu rol için seçtiği varyant
-            for (int k = 0; k < rk.klipler.Length; k++)
+            if (rk.klipler == null) continue;
+            if (!rolIndeks.TryGetValue(rk.rol, out var l)) rolIndeks[rk.rol] = l = new List<int>();
+            foreach (var c in rk.klipler)
             {
-                var c = rk.klipler[k]; var p = AnimationClipPlayable.Create(graf, c); p.SetApplyFootIK(true);
-                p.SetSpeed(0.88f + R(0.24f)); p.SetTime(R(c ? c.length : 1f));   // kişiye özgü hız ve faz
-                graf.Connect(p, 0, mix, i); oyn.Add(p);
-                if (k == sec) secim[rk.rol] = i;
-                i++;
+                if (!c) continue;
+                if (tekil.TryGetValue(c, out var var0)) { l.Add(var0); continue; }
+                var p = AnimationClipPlayable.Create(graf, c); p.SetApplyFootIK(true);
+                p.SetSpeed(hiz * (0.92f + R(0.16f))); p.SetTime(R(c.length));    // kişiye özgü hız ve faz
+                graf.Connect(p, 0, mix, i); oyn.Add(p); tekil[c] = i; l.Add(i); i++;
             }
         }
+        foreach (var kv in rolIndeks) if (kv.Value.Count > 0) secim[kv.Key] = kv.Value[(kis ? Mathf.Abs(kis.tohum * 31 + (int)kv.Key * 7) : rnd.Next(1000)) % kv.Value.Count];
         o.SetSourcePlayable(mix); graf.Play();
-        Oynat(tip == Tip.Rehine ? Rol.DizCok : (R(1f) < 0.35f ? Rol.Konus : Rol.Bekle));
     }
 
     bool Var(Rol r) => secim.ContainsKey(r);
+    Rol Yedek(Rol r) => r switch
+    {
+        Rol.Konus => Rol.Bekle, Rol.Yuru => Rol.Bekle, Rol.Kos => Rol.Yuru, Rol.Sin => Var(Rol.Saklan) ? Rol.Saklan : Rol.Bekle, Rol.Saklan => Var(Rol.Sin) ? Rol.Sin : Rol.Bekle,
+        Rol.ElKaldir => Var(Rol.Sin) ? Rol.Sin : Rol.Bekle, Rol.DizCok => Var(Rol.Sin) ? Rol.Sin : Rol.Bekle, Rol.Kelepceli => Var(Rol.DizCok) ? Rol.DizCok : Rol.Sin,
+        Rol.Saskin => Var(Rol.EtrafaBak) ? Rol.EtrafaBak : Rol.Bekle, Rol.Yalvar => Var(Rol.Sin) ? Rol.Sin : Rol.Bekle, Rol.Vurulma => Rol.Sin, Rol.Oturma => Rol.Bekle,
+        Rol.Uyu => Var(Rol.Oturma) ? Rol.Oturma : Rol.Bekle, Rol.Ofke => Var(Rol.Konus) ? Rol.Konus : Rol.Bekle, Rol.Aglama => Var(Rol.Yalvar) ? Rol.Yalvar : Rol.Sin,
+        Rol.Yarali => Rol.Yuru, Rol.EtrafaBak => Rol.Bekle, Rol.OturKorku => Var(Rol.Oturma) ? Rol.Oturma : Rol.Sin, Rol.Aktivite => Rol.Bekle, _ => Rol.Bekle
+    };
     void Oynat(Rol r, bool bastan = false)
     {
-        // rol yoksa yakın bir role düş
-        if (!Var(r)) r = r switch { Rol.Konus => Rol.Bekle, Rol.DizCok => Var(Rol.Sin) ? Rol.Sin : Rol.Bekle, Rol.Kelepceli => Var(Rol.DizCok) ? Rol.DizCok : Rol.Sin, Rol.ElKaldir => Rol.Bekle, Rol.Yalvar => Var(Rol.DizCok) ? Rol.DizCok : Rol.Sin, Rol.Saskin => Rol.Bekle, Rol.Kos => Rol.Yuru, Rol.Oturma => Rol.Bekle, _ => Rol.Bekle };
+        for (int k = 0; k < 4 && !Var(r); k++) r = Yedek(r);
         if (!Var(r)) return;
-        int i = secim[r]; if (i == aktif && !bastan) return;
-        aktif = i; if (bastan && i < oyn.Count) oyn[i].SetTime(0);
+        int i = secim[r]; aktifRol = r; if (i == aktif && !bastan) return;
+        aktif = i; varyantT = 6f + R(8f); if (bastan && i < oyn.Count) oyn[i].SetTime(0);
+    }
+    // aynı rolde başka bir varyanta geç (korku bekleme çeşitleri)
+    void VaryantDegistir()
+    {
+        if (!rolIndeks.TryGetValue(aktifRol, out var l) || l.Count < 2) return;
+        int yeni = l[rnd.Next(l.Count)]; if (yeni == aktif) return;
+        secim[aktifRol] = yeni; aktif = yeni;
     }
 
     void SesDuydu(Vector3 p)
     {
-        if (Olu || d == D.Kelepceli || d == D.Teslim) return;
+        if (Olu || d == D.Kelepceli || d == D.Teslim || d == D.Yarali) return;
         float m = Vector3.Distance(p, transform.position); if (m > 28f) return;
         tehdit = p; if (uyum) uyum.MoralDus(0.06f, 0.2f);
-        if (d == D.Sakin) Invoke(nameof(Tepki), tepkiGecikme);
+        if (beden && m < 18f) beden.Irkil(Mathf.Clamp01(1.2f - m / 18f));
+        if (yuz) yuz.Tepki(Yuz.Ifade.Irkilme, Mathf.Clamp01(1.3f - m / 20f), 0.45f);
+        if (d == D.Sakin && !tepkiBekliyor) { tepkiBekliyor = true; Invoke(nameof(Tepki), tepkiGecikme * (etkinlik == NpcKisilik.Etkinlik.Uyu ? 2.5f : 1f)); }
     }
 
     /// <summary>Polis bağırdı (oyuncu ya da takım): uyum zarı. Dışarıdan çağrılır (Bagirma).</summary>
@@ -114,21 +162,28 @@ public class Sivil : MonoBehaviour, IVurulabilir
     {
         if (Olu || !uyum) return;
         tehdit = kaynak;
+        if (beden) beden.Irkil(0.5f);
         if (d == D.Sakin) Tepki();
         bool teslim = uyum.Bagirildi(kaynak, bakan, tip == Tip.Uyumsuz ? 0.09f : 0.2f);
+        if (yuz) yuz.Tepki(tip == Tip.Uyumsuz ? Yuz.Ifade.Ofke : Yuz.Ifade.Saskin, 0.8f, 0.6f);
         if (!teslim) Soyle(tip == Tip.Uyumsuz ? "sivil_defol" : "sivil_ne_oluyor");
     }
 
     void Tepki()
     {
+        tepkiBekliyor = false;
         if (Olu || d != D.Sakin) return;
-        Oynat(Rol.Saskin, true); durT = 0.6f;
-        if (yuz) yuz.Goster(Yuz.Ifade.Saskin, 1f);
+        Oynat(Rol.Saskin, true); durT = 0f;
+        if (kis && kis.telefon) kis.telefon.gameObject.SetActive(false);
+        if (kis && kis.sigara) kis.sigara.gameObject.SetActive(false);
+        if (beden) { beden.Irkil(1f); beden.bacak = NpcBeden.Bacak.Ayakta; beden.kol = NpcBeden.Kol.Yok; }
+        if (yuz) { yuz.Tepki(Yuz.Ifade.Irkilme, 1f, 0.5f); yuz.Goster(Yuz.Ifade.Saskin, 1f); }
         switch (tip)
         {
             case Tip.Donar: d = D.Sinmis; break;
-            case Tip.Uyumsuz: d = D.Panik; if (yuz) yuz.Goster(Yuz.Ifade.Ofke, 0.9f); Soyle("sivil_defol"); break;
-            default: d = D.Panik; Soyle("sivil_yardim"); KacisNoktasi(); break;
+            case Tip.Uyumsuz: d = D.Itiraz; IlkReplik("sivil_defol"); break;
+            case Tip.Saklanir: d = D.Panik; KacisNoktasi(); break;
+            default: d = D.Panik; IlkReplik("sivil_yardim"); KacisNoktasi(); break;
         }
     }
 
@@ -147,92 +202,200 @@ public class Sivil : MonoBehaviour, IVurulabilir
 
     void TeslimOl()
     {
-        CancelInvoke(nameof(Tepki));
+        CancelInvoke(nameof(Tepki)); tepkiBekliyor = false;
+        if (d == D.Yarali || Olu) return;
         d = D.Teslim; durT = 0; if (ajan && ajan.isOnNavMesh) ajan.isStopped = true;
-        Oynat(Rol.ElKaldir, true); Soyle(R(1f) < 0.5f ? "rehine_tamam" : "rehine_yardim");
+        if (kis && kis.telefon) kis.telefon.gameObject.SetActive(false);
+        if (kis && kis.sigara) kis.sigara.gameObject.SetActive(false);
+        Oynat(Rol.ElKaldir, true); Soyle(Rep("_teslim", R(1f) < 0.5f ? "rehine_tamam" : "rehine_yardim"), true);
     }
 
-    void Soyle(string anahtar) { if (Time.time - sesT < 3.5f) return; sesT = Time.time; Telsiz.Bagir(bas ? bas.position : transform.position + Vector3.up * 1.6f, anahtar, 0.9f, perde); if (yuz) { yuz.konusma = 1f; Invoke(nameof(Sus), 1.6f); } }
-    void Sus() { if (yuz) yuz.konusma = 0f; }
+    void Kelepcelendi() { if (d == D.Yarali) return; d = D.Kelepceli; durT = 0; }
+
+    void Sersemle(float guc)
+    {
+        if (Olu || d == D.Yarali || d == D.Kelepceli) return;
+        if (d != D.Sersem) sersemOnce = d == D.Sakin ? D.Sinmis : d;
+        d = D.Sersem; durT = 0; sersemSure = 2.5f + guc * 3f;
+        if (beden) beden.Irkil(1f);
+        if (yuz) yuz.Tepki(Yuz.Ifade.Aci, 1f, 0.8f);
+    }
+
+    // kişiye özel replik anahtarı (Telsiz'de varsa), yoksa genel
+    string Rep(string ek, string genel)
+    {
+        if (!string.IsNullOrEmpty(replikOnek) && Telsiz.Ornek && Telsiz.Ornek.Var(replikOnek + ek)) return replikOnek + ek;
+        return genel;
+    }
+    void IlkReplik(string genel) { if (!ilkReplik) { ilkReplik = true; Soyle(Rep("", genel), true); } else Soyle(genel); }
+    void Bulundu() { if (bulunduReplik) return; bulunduReplik = true; Soyle(Rep("_bulundu", "rehine_yardim"), true); }
+
+    void Soyle(string anahtar, bool zorla = false)
+    {
+        if (!zorla && Time.time - sesT < 3.5f) return; sesT = Time.time;
+        Telsiz.Bagir(bas ? bas.position : transform.position + Vector3.up * 1.6f, anahtar, 0.9f, perde);
+        if (yuz) yuz.SesBagla(null, 1.6f);
+    }
 
     void Update()
     {
         if (Olu) return;
         float dt = Time.deltaTime; durT += dt;
-        for (int i = 0; i < ag.Length; i++) { ag[i] = Mathf.MoveTowards(ag[i], i == aktif ? 1f : 0f, dt * 4f); if (mix.IsValid()) mix.SetInputWeight(i, ag[i]); }
+        for (int i = 0; i < ag.Length; i++) { ag[i] = Mathf.MoveTowards(ag[i], i == aktif ? 1f : 0f, dt * 3.5f); if (mix.IsValid()) mix.SetInputWeight(i, ag[i]); }
+        varyantT -= dt; if (varyantT <= 0) { varyantT = 7f + R(9f); if (d == D.Sinmis || d == D.Saklaniyor || d == D.Itiraz || d == D.Sakin && etkinlik == NpcKisilik.Etkinlik.Bekle) VaryantDegistir(); }
         float v = ajan && ajan.enabled ? ajan.velocity.magnitude : 0f;
+        float stres = uyum ? uyum.stres : 0f;
+        float titreme = kis ? kis.titreme : 0.5f;
+        if (yuz) yuz.Stres = Mathf.Max(stres, d == D.Sakin ? 0f : 0.45f);
+        if (beden) { beden.titreme = 0f; beden.basEgme = 0f; }
+        if (yuz) yuz.basTakip = 0.45f;
         switch (d)
         {
             case D.Sakin:
-                pozTur = 0;
-                if (PolisYakin(9f)) Tepki();
+                if (beden) { beden.kol = etkinlik == NpcKisilik.Etkinlik.Telefon ? NpcBeden.Kol.Telefon : etkinlik == NpcKisilik.Etkinlik.Sigara ? NpcBeden.Kol.Sigara : NpcBeden.Kol.Yok; beden.bacak = etkinlik == NpcKisilik.Etkinlik.Uyu ? NpcBeden.Bacak.Uyu : NpcBeden.Bacak.Ayakta; }
+                if (yuz)
+                {
+                    if (etkinlik == NpcKisilik.Etkinlik.Uyu) yuz.Goster(Yuz.Ifade.Uyku, 1f);
+                    else if (etkinlik == NpcKisilik.Etkinlik.Oturma || etkinlik == NpcKisilik.Etkinlik.Telefon) yuz.Goster(Yuz.Ifade.Gulumseme, 0.35f + Mathf.PerlinNoise(Time.time * 0.2f, 1f) * 0.4f);
+                    else yuz.Goster(Yuz.Ifade.Notr, 0f);
+                    yuz.basTakip = etkinlik == NpcKisilik.Etkinlik.Uyu || etkinlik == NpcKisilik.Etkinlik.Telefon ? 0f : 0.25f;
+                    if (etkinlik == NpcKisilik.Etkinlik.Konus) yuz.konusma = Mathf.PerlinNoise(Time.time * 0.5f, 7f) > 0.45f ? 0.7f : 0f;
+                }
+                if (etkinlik == NpcKisilik.Etkinlik.Volta && ajan && ajan.isOnNavMesh) Volta();
+                Oynat(etkinlik == NpcKisilik.Etkinlik.Volta && v < 0.2f ? Rol.Bekle : SakinRol());
+                if (etkinlik != NpcKisilik.Etkinlik.Uyu && PolisYakin(9f)) Tepki();
+                else if (PolisYakin(3.5f)) Tepki();
                 break;
             case D.Panik:
-                if (tip == Tip.Uyumsuz)
-                {   // söylenir, polise döner, ara sıra geri adım
-                    Bak(tehdit); pozTur = 0; Oynat(Rol.Bekle);
-                    if (durT > 2.5f && R(1f) < dt) Soyle("sivil_defol");
-                    break;
-                }
-                if (durT < 0.6f) break;   // şaşırma
+                if (beden) { beden.kol = NpcBeden.Kol.Yok; beden.bacak = NpcBeden.Bacak.Ayakta; }
+                if (yuz) yuz.Karisim(Yuz.Ifade.Dehset, 0.85f, Yuz.Ifade.Panik, 0.7f);
+                if (durT < 0.6f + tepkiGecikme * 0.5f) break;   // şaşırma, etrafa bakma
                 if (ajan && ajan.isOnNavMesh)
                 {
-                    ajan.isStopped = false; ajan.speed = 3.6f + R(0.8f); ajan.SetDestination(kacis);
+                    ajan.isStopped = false; ajan.speed = (tip == Tip.Saklanir ? 2.6f : 3.6f) + R(0.8f); ajan.SetDestination(kacis);
                     Oynat(v > 2.2f ? Rol.Kos : Rol.Yuru);
-                    if (!ajan.pathPending && ajan.remainingDistance < 0.8f) { d = D.Sinmis; durT = 0; ajan.isStopped = true; }
+                    if (!ajan.pathPending && ajan.remainingDistance < 0.8f) { d = D.Saklaniyor; durT = 0; ajan.isStopped = true; }
                 }
-                if (yuz) yuz.Goster(Yuz.Ifade.Korku, 1f);
+                else { d = D.Saklaniyor; durT = 0; }
+                if (tip == Tip.Kacar && durT > 1.5f && R(1f) < dt * 0.4f) Soyle("sivil_yardim");
+                break;
+            case D.Saklaniyor:
+                if (ajan && ajan.isOnNavMesh) ajan.isStopped = true;
+                Oynat(Rol.Saklan); Bak(tehdit);
+                if (beden) { beden.kol = (kis ? kis.tohum : 0) % 2 == 0 ? NpcBeden.Kol.Kucakla : NpcBeden.Kol.Yok; beden.titreme = titreme * 0.6f; }
+                if (PolisYakin(4.5f))
+                {   // yakalandı: yalvarır
+                    Bulundu(); Oynat(Rol.Yalvar); if (beden) beden.kol = NpcBeden.Kol.Savun;
+                    if (yuz) yuz.Karisim(Yuz.Ifade.Yalvar, 1f, Yuz.Ifade.Korku, 0.6f, Yuz.Ifade.Aglama, kis ? kis.aglamaEgilimi : 0.3f);
+                    if (R(1f) < dt * 0.4f) Soyle("rehine_yardim");
+                }
+                else if (yuz) { yuz.Karisim(Yuz.Ifade.Korku, 0.9f, Yuz.Ifade.Panik, 0.5f); yuz.basTakip = 0.2f; }
                 break;
             case D.Sinmis:
                 if (ajan && ajan.isOnNavMesh) ajan.isStopped = true;
-                Oynat(Rol.Sin); pozTur = 0;
-                if (yuz) yuz.Karisim(Yuz.Ifade.Korku, 1f, Yuz.Ifade.Yalvar, 0.4f);
-                if (durT > 4f && R(1f) < dt * 0.15f) Soyle("sivil_yardim");
+                {
+                    bool comel = kis ? kis.cesaret < 0.35f : false;
+                    Oynat(comel ? Rol.Saklan : Rol.Sin); Bak(tehdit);
+                    bool agla = kis && durT > 5f && kis.aglamaEgilimi > 0.45f;
+                    bool yakin = PolisYakin(5f); if (yakin) Bulundu();
+                    if (beden) { beden.kol = yakin ? NpcBeden.Kol.Savun : NpcBeden.Kol.Kucakla; beden.titreme = titreme; beden.basEgme = agla ? 0.4f : 0f; }
+                    if (yuz)
+                    {
+                        if (agla) { yuz.Karisim(Yuz.Ifade.Aglama, 0.9f, Yuz.Ifade.Korku, 0.5f); yuz.basTakip = 0.15f; }
+                        else yuz.Karisim(durT < 3f ? Yuz.Ifade.Dehset : Yuz.Ifade.Korku, 1f, Yuz.Ifade.Yalvar, 0.35f);
+                    }
+                    if (durT > 4f && R(1f) < dt * 0.15f) Soyle("sivil_yardim");
+                }
+                break;
+            case D.Itiraz:
+                {   // söylenir, polise döner; öfke → tiksinti → küçümseme; moral düştükçe korkuya kayar
+                    Bak(tehdit); if (beden) { beden.kol = NpcBeden.Kol.Yok; beden.bacak = NpcBeden.Bacak.Ayakta; }
+                    Oynat(Rol.Ofke);
+                    ifadeT -= dt; if (ifadeT <= 0) { ifadeT = 2.5f + R(3f); itirazYuz = (Ifade3)rnd.Next(3); }
+                    float korkuK = uyum ? Mathf.Clamp01(1f - uyum.moral * 1.4f) : 0f;
+                    if (yuz)
+                    {
+                        var e = itirazYuz == Ifade3.Ofke ? Yuz.Ifade.Ofke : itirazYuz == Ifade3.Tiksinti ? Yuz.Ifade.Tiksinti : Yuz.Ifade.Kucumseme;
+                        if (Time.time - sesT < 1.6f) e = Yuz.Ifade.Bagir;
+                        yuz.Karisim(e, 1f - korkuK * 0.6f, Yuz.Ifade.Korku, korkuK);
+                    }
+                    if (durT > 2.5f && R(1f) < dt * 0.35f) Soyle("sivil_defol");
+                }
                 break;
             case D.Teslim:
-                if (ajan && ajan.isOnNavMesh) ajan.isStopped = true;
-                // eller havada → diz çök, eller başta
-                if (durT < 1.4f && tip != Tip.Rehine) { Oynat(Rol.ElKaldir); pozTur = 1; }
-                else { Oynat(Var(Rol.DizCok) ? Rol.DizCok : Rol.Sin); pozTur = 2; }
-                Bak(tehdit);
-                if (yuz) yuz.Karisim(Yuz.Ifade.Korku, 0.8f, Yuz.Ifade.Yalvar, 0.8f);
+                {
+                    if (ajan && ajan.isOnNavMesh) ajan.isStopped = true;
+                    float elSure = tip == Tip.Rehine ? 0f : 1.1f + (kis ? (1f - kis.cesaret) * 0.8f + kis.tepkiGecikmesi : 0.5f);
+                    if (durT < elSure) { Oynat(Rol.ElKaldir); if (beden) { beden.kol = NpcBeden.Kol.Havada; beden.bacak = NpcBeden.Bacak.Ayakta; } }
+                    else
+                    {
+                        Oynat(Rol.DizCok);
+                        if (beden) { beden.bacak = NpcBeden.Bacak.DizCok; beden.kol = tip == Tip.Rehine ? NpcBeden.Kol.Arkada : (beden.DizFaz < 0.85f ? NpcBeden.Kol.Havada : NpcBeden.Kol.Basta); }
+                    }
+                    if (tip != Tip.Rehine) Bak(tehdit);
+                    if (beden) { beden.titreme = titreme * 0.8f; beden.basEgme = kis ? kis.basEgme * 0.7f : 0.3f; }
+                    bool agla = kis && kis.aglamaEgilimi > 0.55f && durT > 2f;
+                    if (yuz)
+                    {
+                        if (tip == Tip.Rehine && PolisYakin(6f)) { Bulundu(); yuz.Karisim(Yuz.Ifade.Yalvar, 0.9f, Yuz.Ifade.Rahatlama, 0.4f, Yuz.Ifade.Aglama, 0.5f); }
+                        else if (agla) yuz.Karisim(Yuz.Ifade.Aglama, 0.8f, Yuz.Ifade.Korku, 0.5f);
+                        else yuz.Karisim(Yuz.Ifade.Korku, 0.8f, Yuz.Ifade.Yalvar, 0.75f);
+                        yuz.basTakip = 0.3f;
+                    }
+                    if (tip == Tip.Rehine && R(1f) < dt * 0.08f) Soyle("rehine_yardim");
+                }
                 break;
             case D.Kelepceli:
                 if (ajan && ajan.isOnNavMesh) ajan.isStopped = true;
-                Oynat(Rol.Kelepceli); pozTur = 3;
-                if (yuz) yuz.Karisim(Yuz.Ifade.Korku, 0.35f, Yuz.Ifade.Yalvar, 0.3f);
+                Oynat(Rol.Kelepceli);
+                if (beden) { beden.kol = NpcBeden.Kol.Arkada; beden.bacak = NpcBeden.Bacak.DizCok; beden.basEgme = kis ? kis.basEgme * 0.5f : 0.2f; beden.titreme = titreme * 0.3f; }
+                if (yuz)
+                {
+                    float rah = Mathf.Clamp01((durT - 3f) / 6f);    // güvende olduğunu anladıkça rahatlar
+                    if (kis && kis.aglamaEgilimi > 0.6f) yuz.Karisim(Yuz.Ifade.Aglama, 0.6f * (1f - rah * 0.5f), Yuz.Ifade.Rahatlama, rah * 0.6f);
+                    else yuz.Karisim(Yuz.Ifade.Korku, 0.4f * (1f - rah), Yuz.Ifade.Rahatlama, rah * 0.7f, Yuz.Ifade.Yalvar, 0.25f);
+                    if (yuz) yuz.Stres = Mathf.Lerp(0.5f, 0.1f, rah);
+                }
+                break;
+            case D.Yarali:
+                if (ajan && ajan.isOnNavMesh) ajan.isStopped = true;
+                Oynat(Rol.Bekle);
+                if (beden) { beden.bacak = NpcBeden.Bacak.Kivran; beden.kol = NpcBeden.Kol.KarinTut; beden.titreme = 0.5f; }
+                if (yuz) { yuz.Karisim(Yuz.Ifade.Aci, 1f, Yuz.Ifade.Aglama, 0.5f); yuz.Stres = 0.9f; yuz.basTakip = 0.3f; }
+                if (R(1f) < dt * 0.12f) Soyle("rehine_yardim");
+                break;
+            case D.Sersem:
+                if (ajan && ajan.isOnNavMesh) ajan.isStopped = true;
+                Oynat(Rol.EtrafaBak);
+                if (beden) { beden.kol = durT < sersemSure * 0.7f ? NpcBeden.Kol.Yuzde : NpcBeden.Kol.Yok; beden.titreme = 0.3f; beden.basEgme = 0.4f; }
+                if (yuz) { yuz.Karisim(Yuz.Ifade.Sersem, 1f, Yuz.Ifade.Aci, Mathf.Clamp01(1f - durT / sersemSure)); yuz.basTakip = 0f; }
+                if (durT > sersemSure) { d = uyum && uyum.hal == Uyum.Hal.Teslim ? D.Teslim : sersemOnce; durT = d == D.Teslim ? 0 : 1f; }
                 break;
         }
+    }
+
+    float voltaT; Vector3 voltaMerkez; bool voltaVar;
+    void Volta()
+    {
+        if (!voltaVar) { voltaMerkez = transform.position; voltaVar = true; }
+        ajan.speed = 1.1f; voltaT -= Time.deltaTime;
+        if (voltaT <= 0 || (!ajan.pathPending && ajan.remainingDistance < 0.3f))
+        {
+            voltaT = 4f + R(4f);
+            var p = voltaMerkez + Quaternion.Euler(0, R(360f), 0) * Vector3.forward * (1f + R(2f));
+            if (NavMesh.SamplePosition(p, out var h, 1.5f, ~0)) { ajan.isStopped = false; ajan.SetDestination(h.position); }
+        }
+        Oynat(ajan.velocity.magnitude > 0.2f ? Rol.Yuru : Rol.Bekle);
     }
 
     bool PolisYakin(float r)
     {
         var o = OyuncuHedef.Ornek; if (o && !o.Olu && o.takim == 0 && (o.transform.position - transform.position).sqrMagnitude < r * r) { tehdit = o.transform.position; return true; }
+        foreach (var b in Bot.Hepsi) if (b && b.Asker && !b.Asker.Olu && b.Asker.takim == 0 && (b.transform.position - transform.position).sqrMagnitude < r * r) { tehdit = b.transform.position; return true; }
         return false;
     }
 
     void Bak(Vector3 p) { var f = p - transform.position; f.y = 0; if (f.sqrMagnitude > 0.05f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(f), 1f - Mathf.Exp(-Time.deltaTime * 3f)); }
-
-    // kemik pozları: eller havada / başta / arkada (animasyon üstüne, ağırlıkla)
-    void LateUpdate()
-    {
-        if (Olu || !an) return;
-        pozAgirlik = Mathf.MoveTowards(pozAgirlik, pozTur == 0 ? 0f : 1f, Time.deltaTime * 4f);
-        if (pozAgirlik <= 0.001f || !bas) return;
-        foreach (int taraf in new[] { -1, 1 })
-        {
-            var ust = taraf < 0 ? kolS : kolG; var alt = taraf < 0 ? onKolS : onKolG; var el = taraf < 0 ? elS : elG;
-            if (!ust || !alt || !el) continue;
-            var sag = transform.right * taraf; Vector3 dirsekYon, elHedef;
-            if (pozTur == 1) { dirsekYon = (sag * 0.85f + Vector3.up * 0.5f).normalized; elHedef = alt.position + (Vector3.up * 0.95f + sag * 0.1f).normalized * 0.28f; }      // eller havada
-            else if (pozTur == 2) { dirsekYon = (sag * 0.8f + Vector3.up * 0.55f + transform.forward * 0.15f).normalized; elHedef = bas.position + Vector3.up * 0.13f - transform.forward * 0.03f + sag * 0.02f; }   // eller başta
-            else { dirsekYon = (sag * 0.35f - Vector3.up * 0.75f - transform.forward * 0.55f).normalized; elHedef = an.GetBoneTransform(HumanBodyBones.Hips).position - transform.forward * 0.22f + sag * 0.04f + Vector3.up * 0.05f; }   // eller arkada
-            var sUst = ust.rotation; var sAlt = alt.rotation;
-            ust.rotation = Quaternion.FromToRotation(alt.position - ust.position, dirsekYon) * ust.rotation;
-            alt.rotation = Quaternion.FromToRotation(el.position - alt.position, elHedef - alt.position) * alt.rotation;
-            ust.rotation = Quaternion.Slerp(sUst, ust.rotation, pozAgirlik); alt.rotation = Quaternion.Slerp(sAlt, alt.rotation, pozAgirlik);
-        }
-    }
 
     public void Vur(float hasar, Vector3 nokta, Vector3 yon, int vuranTakim)
     {
@@ -242,13 +405,24 @@ public class Sivil : MonoBehaviour, IVurulabilir
         if (BodycamEfekt.Ornek) BodycamEfekt.Ornek.Kan(nokta, yon);
         if (uyum) GorevKarne.Isabet(uyum, can <= 0 && vuranTakim == 0);
         if (can <= 0) { Ol(nokta, yon); return; }
-        Oynat(Rol.Vurulma, true); durT = 0; if (yuz) yuz.Goster(Yuz.Ifade.Aci, 1f);
+        if (beden) beden.Irkil(1f);
+        if (yuz) yuz.Tepki(Yuz.Ifade.Aci, 1f, 1f);
+        if (can < 60f && d != D.Yarali)
+        {   // ağır yara: yere düşer, kıvranır; güvenceye alınabilir
+            CancelInvoke(nameof(Tepki)); d = D.Yarali; durT = 0;
+            if (kis && kis.telefon) kis.telefon.gameObject.SetActive(false);
+            if (kis && kis.sigara) kis.sigara.gameObject.SetActive(false);
+            if (uyum && uyum.hal == Uyum.Hal.Serbest) uyum.Teslim();
+            Soyle(Rep("_bulundu", "rehine_yardim"), true); return;
+        }
+        Oynat(Rol.Vurulma, true); durT = 0;
         if (d == D.Sakin) { tehdit = nokta - yon * 5f; Tepki(); }
     }
 
     void Ol(Vector3 nokta, Vector3 yon)
     {
-        Olu = true; d = D.Olu; if (uyum) uyum.Etkisiz(); if (yuz) yuz.enabled = false;
+        Olu = true; d = D.Olu; if (uyum) uyum.Etkisiz(); if (yuz) yuz.Olum(); if (beden) beden.enabled = false;
+        if (kis && kis.telefon) { kis.telefon.SetParent(null, true); kis.telefon.gameObject.AddComponent<Rigidbody>().mass = 0.2f; kis.telefon.gameObject.AddComponent<BoxCollider>(); }
         if (graf.IsValid()) graf.Destroy(); if (an) an.enabled = false; if (ajan) ajan.enabled = false;
         foreach (var r in govdeler) { r.isKinematic = false; r.linearVelocity = yon * 1.2f; }
         if (OyunSes.Ornek) OyunSes.Ornek.Cal3B(OyunSes.Ornek.dusme, transform.position, 0.9f);

@@ -21,13 +21,14 @@ public static class OyunKur
     static int kurulanHarita;
     public static void Kur() => Kur(0);
     public static void KurIstasyon() => Kur(1);
+    public static void KurBaskin() => Kur(2);
 
     public static void Kur(int haritaNo)
     {
         Physics.simulationMode = SimulationMode.FixedUpdate;
         AssetDatabase.Refresh();
         kurulanHarita = haritaNo;
-        var harita = haritaNo == 1 ? MetroKurucu.KurIstasyon() : MetroKurucu.Kur();   // 0: Metro İnşaatı, 1: Metro İstasyonu
+        var harita = haritaNo == 2 ? BaskinKurucu.Kur() : haritaNo == 1 ? MetroKurucu.KurIstasyon() : MetroKurucu.Kur();   // 0: Metro İnşaatı, 1: Metro İstasyonu, 2: Sedir Sokak (baskın)
         var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
         var h = HazirSilahKur.Kur(oyuncu);
         var yon = SilahKur.HepsiniKur(oyuncu, h);   // 1 tüfek, 2 tabanca, 3 pompalı, 4 AK, 5 bıçak
@@ -46,13 +47,14 @@ public static class OyunKur
         IsikSekmesi.LambaSekmeleri();
         var fener = GameObject.Find("Fener").GetComponent<Light>();
         var sek = kam.gameObject.AddComponent<IsikSekmesi>(); sek.fener = fener;
-        TaktikKur.GovdeKur(oyuncu);   // oyuncunun kendi gövdesi: takımının asker modeli + gölge kopyası
+        TaktikKur.GovdeKur(oyuncu, haritaNo == 2);   // oyuncunun kendi gövdesi: takımının asker modeli + gölge kopyası
         var can = oyuncu.AddComponent<OyuncuCan>();
 
         // takım maçı: 5'e 5 bot (eski şüpheli görevi yerine)
-        var mac = TakimKur.MacKur(oyuncu, kam, h.alevMalzeme, harita);
+        if (haritaNo == 2) BaskinKurucu.GorevKur(oyuncu, h.alevMalzeme, harita);   // polis baskını: maç yok, görev akışı; yüzler sansürsüz
+        else TakimKur.MacKur(oyuncu, kam, h.alevMalzeme, harita);
         var ot = new GameObject("OtoTest"); ot.AddComponent<OtoTest>(); ot.AddComponent<VideoKayit>(); ot.AddComponent<Vitrin>();
-        kam.gameObject.AddComponent<YuzSansur>().kam = kam;   // bütün askerlerin yüzü sansürlü
+        if (haritaNo != 2) kam.gameObject.AddComponent<YuzSansur>().kam = kam;   // takım maçında askerlerin yüzü sansürlü
 
         // ses
         var ses = oyuncu.AddComponent<OyunSes>();
@@ -89,13 +91,13 @@ public static class OyunKur
         var menu = new GameObject("OyunMenu").AddComponent<OyunMenu>(); menu.silah = yon.Aktif;
 
         // en sonda: diğer kurulumlar ilk bulduğu hacmi genel hacim sanıyor
-        if (haritaNo == 1) MetroKurucu.YeraltiHacmi(new Vector3(0, 3f, 0), new Vector3(80f, 14f, 24f)); else MetroKurucu.YeraltiHacmi();
-        EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), haritaNo == 1 ? SAHNE2 : SAHNE);
+        if (haritaNo == 1) MetroKurucu.YeraltiHacmi(new Vector3(0, 3f, 0), new Vector3(80f, 14f, 24f)); else if (haritaNo == 0) MetroKurucu.YeraltiHacmi();
+        EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), haritaNo == 2 ? BaskinKurucu.SAHNE : haritaNo == 1 ? SAHNE2 : SAHNE);
         EditorBuildSettings.scenes = Sahneler().Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
         Debug.Log("TAMAM oyun sahnesi kuruldu");
     }
 
-    static string[] Sahneler() => new[] { SAHNE, SAHNE2 }.Where(File.Exists).ToArray();
+    static string[] Sahneler() => new[] { SAHNE, SAHNE2, BaskinKurucu.SAHNE }.Where(File.Exists).ToArray();
 
     static void Ayarlar(BuildTarget hedef)
     {
@@ -130,13 +132,14 @@ public static class OyunKur
     public static void OynaTestRehine() => OynaTest(0, 2, 1, 150f);
     public static void OynaTestBombaIstasyon() => OynaTest(1, 1, 0, 150f);
     public static void OynaTestRehineIstasyon() => OynaTest(1, 2, 1, 150f);
+    public static void OynaTestBaskin() => OynaTest(2, 0, 0, 75f);
     static void OynaTest(int harita) => OynaTest(harita, 0, 0, 45f);
     static void OynaTest(int harita, int mod, int taraf, float sure)
     {
-        string pis = harita == 1 ? SAHNE2 : SAHNE;   // pişmiş sahne varsa onu aç (derlemedeki hali), yoksa kur
+        string pis = harita == 2 ? BaskinKurucu.SAHNE : harita == 1 ? SAHNE2 : SAHNE;   // pişmiş sahne varsa onu aç (derlemedeki hali), yoksa kur
         if (File.Exists(pis) && File.Exists(Path.Combine(Path.GetDirectoryName(pis), Path.GetFileNameWithoutExtension(pis), "LightingData.asset"))) EditorSceneManager.OpenScene(pis, OpenSceneMode.Single);
         else Kur(harita);
-        if (mod == 0) PlayerPrefs.SetInt("silahtest", 1);
+        if (mod == 0 && harita != 2) PlayerPrefs.SetInt("silahtest", 1);
         PlayerPrefs.SetInt("ototest_mod", mod); PlayerPrefs.SetInt("raunthedef", 3);
         if (System.IO.Directory.Exists("Logs/ototest")) System.IO.Directory.Delete("Logs/ototest", true);
         System.IO.Directory.CreateDirectory("Logs/ototest");
@@ -212,6 +215,14 @@ public static class OyunKur
         EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single);
         MetroKurucu.ApvPisir();
         Debug.Log("TAMAM kur ve pişir");
+    }
+
+    public static void KurVePisirBaskin()
+    {
+        Kur(2);
+        EditorSceneManager.OpenScene(BaskinKurucu.SAHNE, OpenSceneMode.Single);
+        MetroKurucu.ApvPisir();
+        Debug.Log("TAMAM kur ve pişir baskın");
     }
 
     public static void KurVePisirIstasyon()

@@ -131,6 +131,8 @@ public class Bot : MonoBehaviour
     void OnDestroy() { if (namluIsik) Destroy(namluIsik.gameObject); if (alev) Destroy(alev.gameObject); }
 
     void SilahDuydu(Vector3 p) => Duydu(p, 35f);
+    /// <summary>Gürültü (düşen/fırlatılan eşya): menzildeyse sese yönelir (dikkat dağıtma).</summary>
+    public void SesDuydu(Vector3 p, float menzil) => Duydu(p, menzil);
 
     void Duydu(Vector3 p, float menzil)
     {
@@ -519,10 +521,10 @@ public class Bot : MonoBehaviour
     {
         var o = OyuncuHedef.Ornek; if (!o || !ag.isOnNavMesh) return;
         // teslim olmuş, kelepçesiz biri yakınsa önce onu kelepçele
-        if (!kelepceHedef || kelepceHedef.hal != Uyum.Hal.Teslim)
+        if (!kelepceHedef || (kelepceHedef.hal != Uyum.Hal.Teslim && kelepceHedef.hal != Uyum.Hal.Yarali))
         {
             kelepceHedef = null;
-            foreach (var u in Uyum.Hepsi) if (u && u.hal == Uyum.Hal.Teslim && (u.transform.position - transform.position).sqrMagnitude < 9f * 9f && !BaskasiKelepceliyor(u)) { kelepceHedef = u; kelepceT = 0; break; }
+            foreach (var u in Uyum.Hepsi) if (u && (u.hal == Uyum.Hal.Teslim || u.hal == Uyum.Hal.Yarali) && (u.transform.position - transform.position).sqrMagnitude < 9f * 9f && !BaskasiKelepceliyor(u)) { kelepceHedef = u; kelepceT = 0; break; }
         }
         if (kelepceHedef)
         {
@@ -582,7 +584,7 @@ public class Bot : MonoBehaviour
                 Istatistik.Atan = a.ad; v.Vur(hasar, h.point, yon, a.takim);
                 if (v.Takim != a.takim && (v is Asker ka && ka.Olu || v is OyuncuHedef ko && ko.Olu)) Telsiz.Konus(a, "indirdim");
             }
-            else if (BodycamEfekt.Ornek) { BodycamEfekt.Ornek.Vurus(h.point, h.normal, h.collider); BodycamEfekt.Ornek.Delik(h); }
+            else { Yuzey.Isabet(h, yon, 9f, false); break; }   // yüzey sesi/parçacık/delik, itme, kırılabilir eşya
             if (h.rigidbody && !h.rigidbody.isKinematic) h.rigidbody.AddForceAtPosition(yon * 9f, h.point, ForceMode.Impulse);
             break;
         }

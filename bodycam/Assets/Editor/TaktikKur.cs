@@ -57,46 +57,49 @@ public static class TaktikKur
                 var k = mentese.gameObject.AddComponent<Kapi>(); k.kanat = kanat; k.genislik = gen; k.kirilabilir = !metal;
             }
         }
-        // ---- bomba bölgeleri ----
-        mac.bombaBolge = (hb.bomba ?? new Vector3[0]).Select(Agda).ToArray();
-        mac.rehineNokta = (hb.rehine ?? new Vector3[0]).Select(Agda).ToArray();
-        mac.kurtarmaMerkez = hb.kurtarma; mac.kurtarmaBoyut = hb.kurtarmaBoyut;
-        for (int i = 0; i < mac.bombaBolge.Length; i++)
+        if (mac != null)   // baskın kipinde maç yöneticisi yok: bomba/rehine kurulmaz
         {
-            string harf = i == 0 ? "A" : "B";
-            var dokuYol = $"Assets/Bodycam/Dokular/_uretilen_bolge_{harf}.png";
-            if (AssetImporter.GetAtPath(dokuYol) is TextureImporter ti && !ti.alphaIsTransparency) { ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp; ti.SaveAndReimport(); }
-            string mYol = $"{MAT}/M_Bolge_{harf}.mat";
-            var m = AssetDatabase.LoadAssetAtPath<Material>(mYol);
-            if (!m) { m = new Material(Shader.Find("HDRP/Decal")); AssetDatabase.CreateAsset(m, mYol); }
-            m.SetTexture("_BaseColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>(dokuYol)); m.SetColor("_BaseColor", new Color(1, 1, 1, 0.92f));
-            HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m);
-            var d = new GameObject($"Bolge_{harf}").AddComponent<DecalProjector>(); d.transform.SetParent(kok, false);
-            d.transform.position = mac.bombaBolge[i] + Vector3.up * 0.6f; d.transform.rotation = Quaternion.Euler(90, 0, 0);
-            d.size = new Vector3(2.6f, 2.6f, 1.4f); d.material = m; d.fadeFactor = 1f;
+            // ---- bomba bölgeleri ----
+            mac.bombaBolge = (hb.bomba ?? new Vector3[0]).Select(Agda).ToArray();
+            mac.rehineNokta = (hb.rehine ?? new Vector3[0]).Select(Agda).ToArray();
+            mac.kurtarmaMerkez = hb.kurtarma; mac.kurtarmaBoyut = hb.kurtarmaBoyut;
+            for (int i = 0; i < mac.bombaBolge.Length; i++)
+            {
+                string harf = i == 0 ? "A" : "B";
+                var dokuYol = $"Assets/Bodycam/Dokular/_uretilen_bolge_{harf}.png";
+                if (AssetImporter.GetAtPath(dokuYol) is TextureImporter ti && !ti.alphaIsTransparency) { ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp; ti.SaveAndReimport(); }
+                string mYol = $"{MAT}/M_Bolge_{harf}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(mYol);
+                if (!m) { m = new Material(Shader.Find("HDRP/Decal")); AssetDatabase.CreateAsset(m, mYol); }
+                m.SetTexture("_BaseColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>(dokuYol)); m.SetColor("_BaseColor", new Color(1, 1, 1, 0.92f));
+                HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m);
+                var d = new GameObject($"Bolge_{harf}").AddComponent<DecalProjector>(); d.transform.SetParent(kok, false);
+                d.transform.position = mac.bombaBolge[i] + Vector3.up * 0.6f; d.transform.rotation = Quaternion.Euler(90, 0, 0);
+                d.size = new Vector3(2.6f, 2.6f, 1.4f); d.material = m; d.fadeFactor = 1f;
+            }
+            // ---- bomba ----
+            {
+                var polimer = AssetDatabase.LoadAssetAtPath<Material>("Assets/Bodycam/Malzemeler/M_SilahPolimer.mat") ?? Renk("M_BombaGovde", new Color(0.22f, 0.24f, 0.18f));
+                var metal = AssetDatabase.LoadAssetAtPath<Material>("Assets/Bodycam/Malzemeler/M_SilahMetal.mat") ?? Renk("M_BombaMetal", new Color(0.3f, 0.3f, 0.3f), 0.6f, 1f);
+                var haki = Renk("M_BombaHaki", new Color(0.26f, 0.27f, 0.19f), 0.25f);
+                var led = Renk("M_BombaLed", new Color(0.3f, 0.02f, 0.02f), 0.8f, 0f, new Color(40f, 1.5f, 1f));
+                var kablo = Renk("M_BombaKablo", new Color(0.55f, 0.08f, 0.06f), 0.4f);
+                var b = new GameObject("Bomba"); b.transform.SetParent(kok, false);
+                Kutu("Govde", b.transform, new Vector3(0, 0.07f, 0), new Vector3(0.34f, 0.13f, 0.22f), haki, false);
+                Kutu("Tus_Takimi", b.transform, new Vector3(0.05f, 0.142f, 0), new Vector3(0.13f, 0.015f, 0.1f), polimer, false);
+                Kutu("Ekran", b.transform, new Vector3(-0.08f, 0.142f, 0.02f), new Vector3(0.08f, 0.012f, 0.045f), metal, false);
+                var l = Kutu("Led", b.transform, new Vector3(-0.08f, 0.15f, -0.05f), new Vector3(0.015f, 0.012f, 0.015f), led, false);
+                foreach (float x in new[] { -0.1f, 0.12f }) Kutu("Kablo", b.transform, new Vector3(x, 0.105f, -0.115f), new Vector3(0.012f, 0.012f, 0.03f), kablo, false);
+                foreach (float z in new[] { -0.06f, 0.06f }) Kutu("Bant", b.transform, new Vector3(0, 0.07f, z), new Vector3(0.345f, 0.135f, 0.025f), polimer, false);
+                var isik = new GameObject("BombaIsik").AddComponent<Light>(); isik.transform.SetParent(b.transform, false); isik.transform.localPosition = new Vector3(-0.08f, 0.2f, -0.05f);
+                isik.gameObject.AddComponent<HDAdditionalLightData>(); isik.type = LightType.Point; isik.lightUnit = LightUnit.Lumen; isik.intensity = 8; isik.range = 2.2f; isik.color = new Color(1f, 0.15f, 0.1f); isik.shadows = LightShadows.None;
+                var bc = b.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0.07f, 0); bc.size = new Vector3(0.34f, 0.14f, 0.22f); bc.isTrigger = true;
+                var bm = b.AddComponent<Bomba>(); bm.led = l.GetComponent<Renderer>(); bm.isik = isik;
+                mac.bomba = bm; b.SetActive(false);
+            }
+            // ---- rehine ----
+            mac.rehineSablon = RehineKur(kok);
         }
-        // ---- bomba ----
-        {
-            var polimer = AssetDatabase.LoadAssetAtPath<Material>("Assets/Bodycam/Malzemeler/M_SilahPolimer.mat") ?? Renk("M_BombaGovde", new Color(0.22f, 0.24f, 0.18f));
-            var metal = AssetDatabase.LoadAssetAtPath<Material>("Assets/Bodycam/Malzemeler/M_SilahMetal.mat") ?? Renk("M_BombaMetal", new Color(0.3f, 0.3f, 0.3f), 0.6f, 1f);
-            var haki = Renk("M_BombaHaki", new Color(0.26f, 0.27f, 0.19f), 0.25f);
-            var led = Renk("M_BombaLed", new Color(0.3f, 0.02f, 0.02f), 0.8f, 0f, new Color(40f, 1.5f, 1f));
-            var kablo = Renk("M_BombaKablo", new Color(0.55f, 0.08f, 0.06f), 0.4f);
-            var b = new GameObject("Bomba"); b.transform.SetParent(kok, false);
-            Kutu("Govde", b.transform, new Vector3(0, 0.07f, 0), new Vector3(0.34f, 0.13f, 0.22f), haki, false);
-            Kutu("Tus_Takimi", b.transform, new Vector3(0.05f, 0.142f, 0), new Vector3(0.13f, 0.015f, 0.1f), polimer, false);
-            Kutu("Ekran", b.transform, new Vector3(-0.08f, 0.142f, 0.02f), new Vector3(0.08f, 0.012f, 0.045f), metal, false);
-            var l = Kutu("Led", b.transform, new Vector3(-0.08f, 0.15f, -0.05f), new Vector3(0.015f, 0.012f, 0.015f), led, false);
-            foreach (float x in new[] { -0.1f, 0.12f }) Kutu("Kablo", b.transform, new Vector3(x, 0.105f, -0.115f), new Vector3(0.012f, 0.012f, 0.03f), kablo, false);
-            foreach (float z in new[] { -0.06f, 0.06f }) Kutu("Bant", b.transform, new Vector3(0, 0.07f, z), new Vector3(0.345f, 0.135f, 0.025f), polimer, false);
-            var isik = new GameObject("BombaIsik").AddComponent<Light>(); isik.transform.SetParent(b.transform, false); isik.transform.localPosition = new Vector3(-0.08f, 0.2f, -0.05f);
-            isik.gameObject.AddComponent<HDAdditionalLightData>(); isik.type = LightType.Point; isik.lightUnit = LightUnit.Lumen; isik.intensity = 8; isik.range = 2.2f; isik.color = new Color(1f, 0.15f, 0.1f); isik.shadows = LightShadows.None;
-            var bc = b.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0.07f, 0); bc.size = new Vector3(0.34f, 0.14f, 0.22f); bc.isTrigger = true;
-            var bm = b.AddComponent<Bomba>(); bm.led = l.GetComponent<Renderer>(); bm.isik = isik;
-            mac.bomba = bm; b.SetActive(false);
-        }
-        // ---- rehine ----
-        mac.rehineSablon = RehineKur(kok);
         // ---- fırlatılabilir modelleri ----
         var sab = new GameObject("FirlatmaSablonlari").transform; sab.SetParent(kok, false);
         var fl = oyuncu.GetComponent<Firlatma>() ?? oyuncu.AddComponent<Firlatma>();
@@ -117,11 +120,11 @@ public static class TaktikKur
         }
         fl.sablonlar = new[] { Silindir("Sablon_Flas", koyu, 0.045f, 0.12f), Silindir("Sablon_Sis", yesil, 0.055f, 0.14f), ElBombasi(sab, zeytin, metalK) };
         if (!oyuncu.GetComponent<Etkilesim>()) oyuncu.AddComponent<Etkilesim>();
-        Debug.Log($"TAKTIK kapı={hb.kapilar?.Length ?? 0} bölge={mac.bombaBolge.Length} rehine={mac.rehineNokta.Length} kurtarma={mac.kurtarmaMerkez}");
+        Debug.Log($"TAKTIK kapı={hb.kapilar?.Length ?? 0} bölge={mac?.bombaBolge.Length ?? 0} rehine={mac?.rehineNokta.Length ?? 0}");
     }
 
     /// <summary>Oyuncu gövdesi: Özel Harekât (SWAT) ve Silahlı Grup (FSB) modelleri; her birinin yalnız-gölge kopyası. Oyun içinde takıma uyan görünür.</summary>
-    public static void GovdeKur(GameObject oyuncu)
+    public static void GovdeKur(GameObject oyuncu, bool swatOperator = false)
     {
         TakimKur.AnimHazirla(); AnimasyonKur.Hazirla();
         var kontrol = oyuncu.GetComponent<BodycamKontrol>();
@@ -129,8 +132,13 @@ public static class TaktikKur
         {
             GameObject Yap(string ad, bool golge)
             {
-                var g = TakimKur.Olustur(model, oyuncu.transform.position, oyuncu.transform.eulerAngles.y, takim, ad);
-                TakimKur.SilahGizle(g, model);
+                GameObject g = null;
+                if (swatOperator && takim == 0)   // baskın: kullanıcının SWAT Operator modeli (yoksa eski SWAT)
+                {
+                    g = BaskinKurucu.SwatOperator("Siyah", null);
+                    if (g) { g.name = ad; g.transform.SetPositionAndRotation(oyuncu.transform.position, Quaternion.Euler(0, oyuncu.transform.eulerAngles.y, 0)); }
+                }
+                if (!g) { g = TakimKur.Olustur(model, oyuncu.transform.position, oyuncu.transform.eulerAngles.y, takim, ad); TakimKur.SilahGizle(g, model); }
                 foreach (var r in g.GetComponentsInChildren<Renderer>())
                 {
                     r.shadowCastingMode = golge ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.Off;

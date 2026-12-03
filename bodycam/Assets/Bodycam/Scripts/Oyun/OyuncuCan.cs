@@ -21,7 +21,7 @@ public class OyuncuCan : MonoBehaviour
         if (v && v.profile.TryGet(out vig)) { vigRenk = vig.color.value; vigYog = vig.intensity.value; vig.color.overrideState = true; vig.intensity.overrideState = true; }
     }
 
-    float koruma, sonHasar = -99f;
+    float koruma, sonHasar = -99f, sonCinlama = -99f;
     public Vector3 SonHasarYonu { get; private set; }
     public float SonHasarZamani => sonHasar;
     public static bool CanYenilenir = true;   // raunt kiplerinde can dolmaz
@@ -41,9 +41,16 @@ public class OyuncuCan : MonoBehaviour
         if (olu || koruma > 0) return;
         if (zirh > 0) { float emilen = Mathf.Min(zirh, miktar * 0.5f); zirh -= emilen; miktar -= emilen; }
         Istatistik.Hasar(Istatistik.OyuncuAdi, Mathf.Min(miktar, Mathf.Max(0, can)));
-        can -= miktar; kirmizi = 1f; sonHasar = Time.time; SonHasarYonu = nereden; IsabetGostergesi.Vuruldu(nereden);
-        var k = GetComponent<BodycamKontrol>(); if (k) k.Sars(7f);
-        if (OyunSes.Ornek) { OyunSes.Ornek.Cal(OyunSes.Ornek.isabet, 1f); OyunSes.Ornek.Cal(OyunSes.Ornek.kulak, 0.5f); }
+        can -= miktar; kirmizi = 1f; sonHasar = Time.time; SonHasarYonu = nereden; IsabetGostergesi.Vuruldu(nereden, miktar);
+        var k = GetComponent<BodycamKontrol>(); if (k) k.Sars(Mathf.Lerp(5f, 9f, Mathf.Clamp01(miktar / 40f)));
+        var s = OyunSes.Ornek;
+        if (s)
+        {   // isabet: tok et darbesi + vücuttan gelen kısa "ıh" + kulak çınlaması (gürlük hasara göre)
+            var et = VurusSes.Rastgele("et"); s.CalPerde(et ? et : s.isabet, 0.9f, Random.Range(0.75f, 0.9f));
+            if (miktar > 12f && Random.value < 0.7f) s.CalPerde(VurusSes.Rastgele("inleme"), 0.35f, Random.Range(1.05f, 1.2f));
+            if (Time.time - sonCinlama > 2.5f) { sonCinlama = Time.time; s.Cal(s.kulak, Mathf.Lerp(0.3f, 0.6f, Mathf.Clamp01(miktar / 40f))); }
+        }
+        var yara = GetComponent<OyuncuYara>(); if (yara) yara.Vuruldu(miktar, nereden);
         if (can <= 0) Ol();
     }
 

@@ -56,6 +56,7 @@ public class Etkilesim : MonoBehaviour
     {
         if (OyunMenu.Acik || (oh && oh.Olu)) { Birak(); hedef = null; return; }
         var k = Keyboard.current; bool bas = k != null && k.fKey.isPressed, yeni = k != null && k.fKey.wasPressedThisFrame;
+        if (tutulan == null && Tasima.FMesgul) { hedef = null; return; }   // elde eşya var: F bırakır (Tasima)
         if (tutulan == null) hedef = Bul();
         if (tutulan != null)
         {
@@ -91,6 +92,11 @@ public class Etkilesim : MonoBehaviour
                 Istatistik.Atan = Istatistik.OyuncuAdi; a.Itil(yon, 12f);
                 if (OyunSes.Ornek) OyunSes.Ornek.Cal3B(OyunSes.Ornek.isabet, h.point, 0.7f);
                 return;
+            }
+            if (h.rigidbody && !h.rigidbody.isKinematic)
+            {   // eşya: tekmeyle savrulur (hafif eşya uçar, ağır eşya kayar)
+                h.rigidbody.AddForceAtPosition((yon + Vector3.up * 0.25f) * Mathf.Clamp(h.rigidbody.mass * 4.5f, 3f, 160f), h.point, ForceMode.Impulse);
+                FizikNesne.OyuncuDokundu(h.rigidbody);
             }
             if (OyunSes.Ornek && OyunSes.Ornek.kapiTekme != null && OyunSes.Ornek.kapiTekme.Length > 0) OyunSes.Ornek.Cal3B(OyunSes.Ornek.kapiTekme[0], h.point, 0.35f, 1.3f, 2f, 20f);
         }

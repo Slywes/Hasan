@@ -142,6 +142,7 @@ public static class TakimKur
         return g;
     }
 
+    public static AnimationClip[] AskerKlipleri() { AnimHazirla(); return KLIPLER.Select(Klip).Where(c => c).ToArray(); }
     static readonly string[] KLIPLER = { "A_Rifle_Idle", "A_Walk_With_Rifle", "A_Rifle_Run_1", "A_Rifle_Aiming_Idle", "B_standing_firing", "B_walking_firing", "B_crouch_firing",
                                          "B_throwing_nade", "A_Kicking", "B_death_from_front_headshot", "B_dying", "B_crouch_death" };
 
@@ -186,16 +187,12 @@ public static class TakimKur
             if (r.sharedMaterials.Any(m => m && adlar.Any(a => m.name.Contains(a) && !m.name.Contains("uniform")))) r.enabled = false;
     }
 
-    /// <summary>Takım maçını sahneye kurar (kapılar açılır, NavMesh pişer, 5'e 5 bot, maç yöneticisi).</summary>
-    public static TakimMaci MacKur(GameObject oyuncu, Camera kam, Material alev, AvluKurucu.Bilgi hb)
+    /// <summary>Sahnenin yol ağını pişirir (oyuncu kapsülü hariç), haritaya özel dosyaya yazar, NavMeshYukle ile sahneye bağlar.</summary>
+    public static UnityEngine.AI.NavMeshData NavMeshPisir(GameObject oyuncu, Bounds sinir)
     {
-        AnimHazirla();
-        // kapı kanatları sökülmüş (botlar odalar arası geçebilsin)
-        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(t => t && t.name.StartsWith("KapiKanadi")).ToArray()) Object.DestroyImmediate(t.gameObject);
         // NavMesh (oyuncu kapsülü hariç)
         var cc = oyuncu.GetComponent<CharacterController>(); cc.enabled = false;
         var kaynak = new System.Collections.Generic.List<UnityEngine.AI.NavMeshBuildSource>();
-        var sinir = hb.sinir;
         UnityEngine.AI.NavMeshBuilder.CollectSources(sinir, ~0, UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders, 0, new System.Collections.Generic.List<UnityEngine.AI.NavMeshBuildMarkup>(), kaynak);
         var ayar = UnityEngine.AI.NavMesh.GetSettingsByID(0); ayar.agentRadius = 0.32f; ayar.agentHeight = 1.8f; ayar.agentClimb = 0.4f; ayar.agentSlope = 45;
         var veri = UnityEngine.AI.NavMeshBuilder.BuildNavMeshData(ayar, kaynak, sinir, Vector3.zero, Quaternion.identity);
@@ -204,6 +201,16 @@ public static class TakimKur
         string vy = $"Assets/Bodycam/Navigasyon/{UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}_NavMesh.asset"; AssetDatabase.DeleteAsset(vy); AssetDatabase.CreateAsset(veri, vy);   // her haritanın kendi yol ağı (tek dosyada ikinci harita birincinin üstüne yazıyordu)
         new GameObject("NavMesh").AddComponent<NavMeshYukle>().veri = veri;
         Debug.Log($"NAVMESH kaynak={kaynak.Count}");
+        return veri;
+    }
+
+    /// <summary>Takım maçını sahneye kurar (kapılar açılır, NavMesh pişer, 5'e 5 bot, maç yöneticisi).</summary>
+    public static TakimMaci MacKur(GameObject oyuncu, Camera kam, Material alev, AvluKurucu.Bilgi hb)
+    {
+        AnimHazirla();
+        // kapı kanatları sökülmüş (botlar odalar arası geçebilsin)
+        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(t => t && t.name.StartsWith("KapiKanadi")).ToArray()) Object.DestroyImmediate(t.gameObject);
+        var veri = NavMeshPisir(oyuncu, hb.sinir);
 
         var klipler = KLIPLER.Select(Klip).Where(c => c).ToArray();
         var sesler = new[] { "tufek_seri_0", "tufek_seri_1", "tufek_0" }.Select(n => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Bodycam/Ses/Gercek/{n}.wav")).Where(c => c).ToArray();

@@ -13,7 +13,7 @@ public class Delil : MonoBehaviour, IEtkilesim
     public float Menzil => 1.6f;
     public void Tamam(Transform oyuncu)
     {
-        GorevKarne.Delil();
+        BaskinGorevi.sonDelilAdi = ad; GorevKarne.Delil();
         if (OyunSes.Ornek) OyunSes.Ornek.Cal(OyunSes.Ornek.sarjor, 0.5f);
         if (OyunArayuz.Ornek) OyunArayuz.Ornek.Mesaj($"DELİL TOPLANDI · {ad.ToUpperInvariant()}", 1.8f);
         Destroy(gameObject);

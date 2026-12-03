@@ -5,12 +5,13 @@ using UnityEngine;
 //  • moral (0..1): bağırma, kapı kırma, silah sesi, flaş, yakın isabet, polisle yüz yüze gelmek düşürür; kendi ateş etmesi ve
 //    polisin göremediği yerde olmak yükseltir. Bağırınca (görüş hattı + 15 m) zar: P(teslim) = 1 − moral (bakan polis sayısıyla artar).
 //  • teslim → kelepçe (F basılı 1,4 sn) → merkeze bildir (F). Ölü/etkisiz şüpheli de bildirilir.
+//  • yaralı (Asker yere yığıldı, silahsız, tehdit değil): kelepçelenebilir (yaralı gözaltı); kelepçelenmezse kan kaybından ölebilir.
 //  • sahte teslim: bir kez zar; polis 3 sn göremezse teslimden çıkıp silaha davranabilir (yalnız şüpheli).
 // Davranışı taşıyan bileşen (Bot/Asker ya da Sivil) Hal'i okur; sesler ve yüz ifadeleri buradan tetiklenir.
 public class Uyum : MonoBehaviour, IEtkilesim
 {
     public static readonly List<Uyum> Hepsi = new List<Uyum>();
-    public enum Hal { Serbest, Teslim, Kelepceli, Etkisiz }
+    public enum Hal { Serbest, Teslim, Kelepceli, Etkisiz, Yarali }
     public bool supheli;                        // silahlı şüpheli mi (değilse sivil/rehine)
     public float moral = 0.8f, stres;
     [Range(0, 1)] public float sahteTeslimSansi = 0.12f;
@@ -21,6 +22,8 @@ public class Uyum : MonoBehaviour, IEtkilesim
     public float SonTehdit { get; set; } = -99f;    // polise silah doğrulttu/ateş etti (ROE: tehditse ateş serbest)
     public bool Silahli { get; set; }               // elinde silah var mı (düşürünce false)
     public System.Action<Uyum> TeslimOldu, Kelepcelendi, TeslimdenCikti;
+    public System.Action<Uyum, float> Sersemledi;   // flaş/sersemletici (yüz ve beden tepkisi için)
+    public bool SahteTeslim => sahte;               // sahte teslim (yüzde küçümseme/kaçamak bakış ipucu)
     public Yuz yuz;
     public Transform Gogus { get { var an = GetComponent<Animator>(); var g = an ? an.GetBoneTransform(HumanBodyBones.Chest) : null; return g ? g : transform; } }
 
@@ -55,6 +58,7 @@ public class Uyum : MonoBehaviour, IEtkilesim
     public void Sersemletildi(float guc)
     {
         MoralDus(0.25f * guc, 0.3f);
+        Sersemledi?.Invoke(this, guc);
         if (hal == Hal.Serbest && Random.value < (1f - moral) * 0.8f) Teslim();
     }
 
@@ -68,14 +72,23 @@ public class Uyum : MonoBehaviour, IEtkilesim
         GorevKarne.Olay(GorevKarne.Tur.Teslim, this);
     }
 
+    /// <summary>Yere yığıldı (Asker çağırır): silahsız, tehdit değil; kelepçe bekler.</summary>
+    public void Yaralandi()
+    {
+        if (hal == Hal.Kelepceli || hal == Hal.Etkisiz) return;
+        hal = Hal.Yarali; Silahli = false; sahte = false; stres = 1f;
+        if (yuz) { yuz.Karisim(Yuz.Ifade.Korku, 1f, Yuz.Ifade.Yalvar, 0.5f); yuz.Stres = 1f; }
+    }
+
     public void Kelepcele(string kim)
     {
-        if (hal != Hal.Teslim) return;
+        if (hal != Hal.Teslim && hal != Hal.Yarali) return;
+        bool yarali = hal == Hal.Yarali;
         hal = Hal.Kelepceli; sahte = false;
         if (yuz) yuz.Karisim(Yuz.Ifade.Korku, 0.4f, Yuz.Ifade.Yalvar, 0.3f);
         if (OyunSes.Ornek) OyunSes.Ornek.Cal3B(OyunSes.Ornek.kelepce ? OyunSes.Ornek.kelepce : OyunSes.Ornek.kovan, transform.position + Vector3.up, 0.8f, 1f, 1.5f, 12f);
         Kelepcelendi?.Invoke(this);
-        GorevKarne.Olay(GorevKarne.Tur.Kelepce, this, kim);
+        GorevKarne.Olay(yarali ? GorevKarne.Tur.YaraliGozalti : GorevKarne.Tur.Kelepce, this, kim);
     }
 
     public void Etkisiz() { if (hal != Hal.Etkisiz) { hal = Hal.Etkisiz; if (yuz) yuz.enabled = false; } }
@@ -118,12 +131,13 @@ public class Uyum : MonoBehaviour, IEtkilesim
     }
 
     // ---------- oyuncu etkileşimi: kelepçe, bildir ----------
-    public bool Uygun(Transform oyuncu, int takim) => takim == 0 && (hal == Hal.Teslim || (hal != Hal.Serbest && !Raporlandi));
-    public string Ipucu => hal == Hal.Teslim ? $"Kelepçele · {ad}" : $"Merkeze bildir · {ad}";
-    public float Sure => hal == Hal.Teslim ? 1.4f : 0f;
+    bool KelepceBekler => hal == Hal.Teslim || hal == Hal.Yarali;
+    public bool Uygun(Transform oyuncu, int takim) => takim == 0 && (KelepceBekler || (hal != Hal.Serbest && !Raporlandi));
+    public string Ipucu => hal == Hal.Yarali ? $"Kelepçele (yaralı) · {ad}" : (hal == Hal.Teslim ? $"Kelepçele · {ad}" : $"Merkeze bildir · {ad}");
+    public float Sure => KelepceBekler ? 1.4f : 0f;
     public Vector3 Konum => Gogus.position;
     public float Menzil => 1.7f;
-    public void Tamam(Transform oyuncu) { if (hal == Hal.Teslim) Kelepcele(Istatistik.OyuncuAdi); else Raporla(Istatistik.OyuncuAdi); }
+    public void Tamam(Transform oyuncu) { if (KelepceBekler) Kelepcele(Istatistik.OyuncuAdi); else Raporla(Istatistik.OyuncuAdi); }
     public void Iptal() { }
     public void Ilerle(float oran) { if (oran < 0.05f && hal == Hal.Teslim && OyunSes.Ornek && OyunSes.Ornek.kelepce) { } }
 }

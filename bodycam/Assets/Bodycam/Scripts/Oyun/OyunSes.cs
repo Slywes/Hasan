@@ -108,20 +108,24 @@ public class OyunSes : MonoBehaviour
     {
         if (o == "ates")
         {
+            // katmanlar: gövde patlaması (seri başı daha gür ve dolgun) + yakın mekanizma "klik"i + mekâna göre yankı kuyruğu
+            bool ilk = s.Seri <= 1;
             var a = Rastgele(s.atisSesleri != null && s.atisSesleri.Length > 0 ? s.atisSesleri : atis);
-            CalPerde(a, 1f, UnityEngine.Random.Range(0.95f, 1.05f));   // her atış biraz farklı
-            if (kuyruk != null && kuyruk.Length > 0 && yeraltiOran < 0.5f)   // dış mekân yankı kuyruğu yalnız yüzeyde (yeraltında yankı filtresi var)
+            CalPerde(a, ilk ? 1f : 0.9f, UnityEngine.Random.Range(0.95f, 1.05f) * (ilk ? 0.97f : 1f));   // her atış biraz farklı
+            var mek = VurusSes.Rastgele("mekanik"); if (mek) CalPerde(mek, s.ad == "Tabanca" ? 0.5f : 0.42f, UnityEngine.Random.Range(0.92f, 1.1f) * (s.ad == "Tabanca" ? 1.1f : 0.9f));
+            bool uzun = s.ad != "Tabanca";                               // tüfek/pompalı: daha uzun, pes kuyruk
+            if (yeraltiOran < 0.5f)                                      // yeraltında yankı filtresi zaten var
             {
-                bool uzun = s.ad != "Tabanca";                           // tüfek/pompalı: daha uzun, pes kuyruk
-                CalPerde(Rastgele(kuyruk), (uzun ? 0.6f : 0.42f) * (1f - yeraltiOran), uzun ? 0.85f : UnityEngine.Random.Range(0.97f, 1.03f));
+                float k = Kapalilik, dis = (1f - k) * (1f - yeraltiOran), ic = k * (1f - yeraltiOran);
+                var kd = kuyruk != null && kuyruk.Length > 0 ? Rastgele(kuyruk) : VurusSes.Rastgele("kuyruk_dis");
+                if (dis > 0.05f) CalPerde(kd, (uzun ? 0.6f : 0.42f) * dis, uzun ? 0.85f : UnityEngine.Random.Range(0.97f, 1.03f));
+                if (ic > 0.05f) CalPerde(VurusSes.Rastgele("kuyruk_ic"), (uzun ? 0.75f : 0.6f) * ic * (ilk ? 1f : 0.85f), (uzun ? 0.88f : 1f) * UnityEngine.Random.Range(0.97f, 1.03f));
             }
             SilahSesiYay(transform.position);
-            sonKovan = s.kovanSesi ? s.kovanSesi : kovan;
-            Invoke(nameof(KovanCal), UnityEngine.Random.Range(0.45f, 0.6f));
+            if (!s.kovanOrnegi) { sonKovan = s.kovanSesi ? s.kovanSesi : kovan; Invoke(nameof(KovanCal), UnityEngine.Random.Range(0.45f, 0.6f)); }   // kovan varsa yere düşünce kendi çalar (KovanSes)
             nefesHedef = 1f;
         }
         else if (o == "bicak") Cal(bicakSavur, 0.8f);
-        else if (o == "isabet") { if (Time.time - sonIsabet > 0.06f) { sonIsabet = Time.time; Cal(bicakSaplama ? bicakSaplama : isabet, 0.35f); } }   // isabet onayı: boğuk et sesi (vuruş işareti yok)
         else if (o == "bicak_et") Cal(bicakSaplama ? bicakSaplama : isabet, 0.9f);
         else if (o == "bicak_duvar") Cal(kovan, 0.6f);
         else if (o == "fisek") Cal(fisek ? fisek : sarjor, 0.6f);
@@ -139,9 +143,22 @@ public class OyunSes : MonoBehaviour
         else if (o == "cek" && s.sesSurgu) StartCoroutine(Gecikmeli(s.sesSurgu, 0.12f, 0.45f));
     }
     System.Collections.IEnumerator Gecikmeli(AudioClip c, float t, float ses) { yield return new WaitForSeconds(t); CalPerde(c, ses, UnityEngine.Random.Range(0.97f, 1.03f)); }
-    AudioClip sonKovan; float sonIsabet;
+    AudioClip sonKovan;
     void KovanCal() => Cal(sonKovan ? sonKovan : kovan, 0.5f);
-    public void Bos() => Cal(bosTik ? bosTik : kovan, 0.5f);
+    public void Bos() { var b = bosTik ? bosTik : VurusSes.Rastgele("bos_tik"); CalPerde(b ? b : kovan, 0.55f, UnityEngine.Random.Range(0.96f, 1.05f)); }
+
+    /// <summary>0: açık alan, 1: kapalı oda (tavan + çevredeki duvarlar; atış kuyruğu buna göre seçilir).</summary>
+    public static float Kapalilik { get; private set; }
+    float mekanT;
+    void MekanAlgisi()
+    {
+        var kam = Camera.main; if (!kam) return;
+        var p = kam.transform.position; int duvar = 0;
+        bool tavan = Physics.Raycast(p, Vector3.up, 12f, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < 8; i++) { var y = Quaternion.Euler(0, i * 45f, 0) * Vector3.forward; if (Physics.Raycast(p, y, 9f, ~0, QueryTriggerInteraction.Ignore)) duvar++; }
+        float hedef = (tavan ? 0.5f : 0f) + duvar / 8f * 0.5f;
+        Kapalilik = Mathf.Lerp(Kapalilik, hedef, 0.5f);
+    }
     public void MerkezCevap() => Cal(merkezCevap, 0.8f);
 
     void Update()
@@ -175,14 +192,16 @@ public class OyunSes : MonoBehaviour
             if (yeraltiKaynak) yeraltiKaynak.volume = 0.55f * yeraltiOran;
             if (yanki) yanki.room = Mathf.Lerp(-10000f, -700f, yeraltiOran);
         }
+        mekanT -= Time.deltaTime; if (mekanT <= 0) { mekanT = 0.25f; MekanAlgisi(); }
         telsizSure -= Time.deltaTime;
         if (telsizSure <= 0 && !BodycamKontrol.Duraklatildi) { telsizSure = UnityEngine.Random.Range(25f, 45f); Cal(telsiz, 0.35f); }   // omuz telsizinden uzak anonslar
         if (nefesKaynak)
         {   // nefes: ateş sonrası gerginlik + koşu yorgunluğu (koşunca yükselir ve hızlanır, dinlenince sakinleşir)
             nefesHedef = Mathf.MoveTowards(nefesHedef, 0, Time.deltaTime / 9f);
             float yorgun = kontrol ? 1f - kontrol.Dayaniklilik : 0f;
-            nefesKaynak.volume = Mathf.Lerp(nefesKaynak.volume, Mathf.Max(nefesHedef * 0.35f, yorgun * 0.55f), Time.deltaTime * 2f);
-            nefesKaynak.pitch = Mathf.Lerp(nefesKaynak.pitch, 1f + yorgun * 0.3f, Time.deltaTime);
+            float yara = OyuncuYara.Nefes;   // yaralıyken ağır, hızlı nefes
+            nefesKaynak.volume = Mathf.Lerp(nefesKaynak.volume, Mathf.Max(Mathf.Max(nefesHedef * 0.35f, yorgun * 0.55f), yara * 0.6f), Time.deltaTime * 2f);
+            nefesKaynak.pitch = Mathf.Lerp(nefesKaynak.pitch, 1f + Mathf.Max(yorgun * 0.3f, yara * 0.25f), Time.deltaTime);
         }
     }
 }
