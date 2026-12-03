@@ -9,6 +9,8 @@ using UnityEngine.SceneManagement;
 public class OyuncuCan : MonoBehaviour
 {
     public float can = 100f;
+    public float zirh;          // 0–100: gövde vuruşunun yarısını emer (raunt kiplerinde satın alınır)
+    public bool kask;           // kafa vuruşunu bir kez hafifletir (botlar göğse nişan aldığından nadir)
     public bool olu;
     float kirmizi;
     Vignette vig; Color vigRenk; float vigYog;
@@ -20,6 +22,9 @@ public class OyuncuCan : MonoBehaviour
     }
 
     float koruma, sonHasar = -99f;
+    public Vector3 SonHasarYonu { get; private set; }
+    public float SonHasarZamani => sonHasar;
+    public static bool CanYenilenir = true;   // raunt kiplerinde can dolmaz
     public bool Korumali => koruma > 0;
 
     /// <summary>Yeniden doğma (takım deathmatch): can dolu, kontroller ve silahlar açık, mermiler dolu, kısa doğma koruması.</summary>
@@ -34,8 +39,9 @@ public class OyuncuCan : MonoBehaviour
     public void Hasar(float miktar, Vector3 nereden)
     {
         if (olu || koruma > 0) return;
+        if (zirh > 0) { float emilen = Mathf.Min(zirh, miktar * 0.5f); zirh -= emilen; miktar -= emilen; }
         Istatistik.Hasar(Istatistik.OyuncuAdi, Mathf.Min(miktar, Mathf.Max(0, can)));
-        can -= miktar; kirmizi = 1f; sonHasar = Time.time;
+        can -= miktar; kirmizi = 1f; sonHasar = Time.time; SonHasarYonu = nereden;
         var k = GetComponent<BodycamKontrol>(); if (k) k.Sars(7f);
         if (OyunSes.Ornek) { OyunSes.Ornek.Cal(OyunSes.Ornek.isabet, 1f); OyunSes.Ornek.Cal(OyunSes.Ornek.kulak, 0.5f); }
         if (can <= 0) Ol();
@@ -55,7 +61,7 @@ public class OyuncuCan : MonoBehaviour
     void Update()
     {
         koruma -= Time.deltaTime;
-        if (!olu && can < 100f && Time.time - sonHasar > 5f) can = Mathf.Min(100f, can + 12f * Time.deltaTime);   // 5 sn hasarsız: can yavaşça dolar
+        if (CanYenilenir && !olu && can < 100f && Time.time - sonHasar > 5f) can = Mathf.Min(100f, can + 12f * Time.deltaTime);   // 5 sn hasarsız: can yavaşça dolar
         kirmizi = Mathf.MoveTowards(kirmizi, olu ? 0.9f : (can < 40 ? 0.25f : 0f), Time.deltaTime * (olu ? 0.5f : 0.6f));
         if (vig != null)
         {

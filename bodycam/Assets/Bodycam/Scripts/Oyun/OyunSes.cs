@@ -18,6 +18,10 @@ public class OyunSes : MonoBehaviour
     public AudioClip bicakSavur, bicakSaplama;
     public AudioClip bosTik, fisek;
     public AudioClip[] kuyruk;      // atışın dış mekân yankı kuyruğu (ayrı katman: mekâna göre gürlük)
+    [Header("Taktik (v0.10)")]
+    public AudioClip patlama, patlamaUzak, flas, sisTislama, pimCek, kasik, kapiKapan, kapiCarp;
+    public AudioClip bombaBip, bombaBipSon, bombaTus, bombaKuruldu, telKes, bombaCozuldu, isabetTik, kafaTik, oldurmeTik;
+    public AudioClip[] sekme, kapiTekme, vizilti;
 
     AudioSource ikiBoyut, nefesKaynak, yuzeyKaynak, yeraltiKaynak, sehirKaynak;
     AudioReverbFilter yanki; float yeraltiOran;
@@ -63,16 +67,38 @@ public class OyunSes : MonoBehaviour
         if (havuz == null) { havuz = new AudioSource[8]; for (int i = 0; i < havuz.Length; i++) { havuz[i] = gameObject.AddComponent<AudioSource>(); havuz[i].spatialBlend = 0; havuz[i].playOnAwake = false; } }
         var a = havuz[havuzI = (havuzI + 1) % havuz.Length]; a.pitch = perde; a.PlayOneShot(c, ses); VideoKayit.Olay("2B", c, ses, perde, null);
     }
-    public void Cal3B(AudioClip c, Vector3 p, float ses = 1f)
+    public void Cal3B(AudioClip c, Vector3 p, float ses = 1f) => Cal3B(c, p, ses, 1f, 2f, 60f);
+    /// <summary>Konumlu ses: perde, yakın/uzak mesafe (m) ayarlı; duvar arkasındaysa boğuklaşır (Bogukluk).</summary>
+    public AudioSource Cal3B(AudioClip c, Vector3 p, float ses, float perde, float yakin, float uzak)
     {
-        if (!c) return;
+        if (!c) return null;
         VideoKayit.Olay("3B", c, ses, 1f, p);
         var go = new GameObject("Ses3B"); go.transform.position = p;
-        var a = go.AddComponent<AudioSource>(); a.clip = c; a.spatialBlend = 1; a.volume = ses; a.minDistance = 2f; a.maxDistance = 60f;
+        var a = go.AddComponent<AudioSource>(); a.clip = c; a.spatialBlend = 1; a.volume = ses; a.pitch = perde; a.minDistance = yakin; a.maxDistance = uzak;
+        a.rolloffMode = AudioRolloffMode.Logarithmic; a.dopplerLevel = 0;
         var dinleyici = Camera.main ? Camera.main.transform.position : transform.position;
         float gecikme = Vector3.Distance(p, dinleyici) / 343f;   // ses hızı: uzak atış önce görülür, sonra duyulur
+        Bogukluk(go, p, dinleyici);
         a.PlayDelayed(gecikme);
-        Destroy(go, c.length + gecikme + 0.1f);
+        Destroy(go, c.length / Mathf.Max(0.1f, perde) + gecikme + 0.1f);
+        return a;
+    }
+
+    /// <summary>Ses boğulması: dinleyiciyle kaynak arasında duvar/zemin varsa alçak geçiren süzgeç (kalın duvar → daha boğuk) ve hafif kısılma.</summary>
+    public static void Bogukluk(GameObject kaynak, Vector3 p, Vector3 dinleyici)
+    {
+        var fark = dinleyici - p; float m = fark.magnitude; if (m < 1.5f) return;
+        int engel = 0; var yon = fark / m; var bas = p + yon * 0.3f;
+        // en çok 3 engel say (her biri ayrı duvar)
+        for (int i = 0; i < 3; i++)
+        {
+            if (!Physics.Raycast(bas, yon, out var h, Vector3.Distance(bas, dinleyici) - 0.4f, ~0, QueryTriggerInteraction.Ignore)) break;
+            if (h.collider.GetComponentInParent<IVurulabilir>() != null || h.rigidbody) { bas = h.point + yon * 0.05f; continue; }   // insanlar/eşyalar sesi kesmez
+            engel++; bas = h.point + yon * 0.35f;
+        }
+        if (engel == 0) return;
+        var lp = kaynak.AddComponent<AudioLowPassFilter>(); lp.cutoffFrequency = engel == 1 ? 1600f : (engel == 2 ? 700f : 380f); lp.lowpassResonanceQ = 1f;
+        var a = kaynak.GetComponent<AudioSource>(); if (a) a.volume *= engel == 1 ? 0.75f : 0.55f;
     }
     static AudioClip Rastgele(AudioClip[] d) => d != null && d.Length > 0 ? d[UnityEngine.Random.Range(0, d.Length)] : null;
 

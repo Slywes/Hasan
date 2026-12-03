@@ -1,33 +1,68 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-// Takım deathmatch (yeniden doğmalı): Özel Harekât (0) – Silahlı Grup (1). Oyuncu seçtiği takımda bir botun yerini alır.
-// Ölen herkes yeniden doğar; izleme yok. Oyuncu ölünce görüntü kesilir ("SİNYAL KAYBI"), 3 sn sonra takımının doğma
-// noktasında, 2 sn doğma korumasıyla yeniden başlar. İlk 50 öldürmeye ulaşan ya da 10 dk sonunda önde olan takım kazanır.
-public class TakimMaci : MonoBehaviour
+// Maç yöneticisi: Özel Harekât (0) – Silahlı Grup (1). Oyuncu seçtiği takımda bir botun yerini alır. Üç kip:
+//  • Takım ölüm maçı: ölen yeniden doğar; ilk N öldürmeye ulaşan ya da süre sonunda önde olan kazanır.
+//  • Bomba: Silahlı Grup bombayı A/B bölgesine kurar (40 sn), Özel Harekât önler ya da çözer.
+//  • Rehine: Özel Harekât rehineyi kurtarma bölgesine götürür, Silahlı Grup engeller.
+// Raunt kiplerinde: 10 sn hazırlık (yürüme/ateş kapalı, B ile satın alma), 1:55 raunt, 6 sn bitiş; ölen o raunt dönmez ve
+// takım arkadaşının vücut kamerasını izler. Para: başlangıç 800, kazanma 3250, kaybetme 1400 (+500 seri), öldürme 300.
+public partial class TakimMaci : MonoBehaviour
 {
     public static TakimMaci Ornek;
-    public static void SkoruSifirla() { }          // eski raunt sistemiyle uyum (menü çağırıyor)
-    public static int Hedef = 50; public static float Sure = 600f;   // menüden (Maç Kur)
+    public enum Mod { OlumMaci, Bomba, Rehine }
+    public static Mod SecMod = Mod.OlumMaci;                                // menüden
+    public static int Hedef = 50; public static float Sure = 600f; public static int RauntHedef = 7;
+    public const int SALDIRAN_BOMBA = 1, SALDIRAN_REHINE = 0;
+    public static bool HareketKilitli, AtesKilitli;
     public static readonly string[] AD = { "ÖZEL HAREKÂT", "SİLAHLI GRUP" };
+    public static readonly string[] MOD_AD = { "TAKIM ÖLÜM MAÇI", "BOMBA", "REHİNE KURTARMA" };
+    public static void SkoruSifirla() { }
 
+    [Header("Sahne")]
     public Asker[] takim0, takim1;
     public Vector3[] dogma0, dogma1; public float yon0 = 90, yon1 = -90;
     public GameObject oyuncu;
     public Camera kam;
+    [Header("Hedefler (raunt kipleri)")]
+    public Vector3[] bombaBolge = new Vector3[0];
+    public float bolgeYaricap = 4.5f;
+    public Vector3[] rehineNokta = new Vector3[0];
+    public Vector3 kurtarmaMerkez; public Vector3 kurtarmaBoyut = new Vector3(8, 4, 12);
+    public Bomba bomba; public GameObject rehineSablon;
+
+    public Mod SecilenMod { get; private set; }
+    public bool RauntKipi => SecilenMod != Mod.OlumMaci;
+    public int OyuncuTakim => oyuncuTakim;
+    public enum Faz { Hazirlik, Canli, Bitis }
+    public Faz SuFaz { get; private set; } = Faz.Hazirlik;
+    public bool Canli => !RauntKipi ? basladi && !bitti : (basladi && !bitti && SuFaz == Faz.Canli);
+    public Rehine SuRehine { get; private set; }
+    public int Raunt { get; private set; }
+
     int oyuncuTakim; bool basladi, bitti; float bitisT, kalan = 600f; string son = ""; float sonT;
     int skor0, skor1;
     readonly Dictionary<Asker, GameObject> sablon = new Dictionary<Asker, GameObject>();   // yeniden doğma için botun ilk hali
+    GameObject[] sab0, sab1;
     float sinyalKaybi = -1; Texture2D parazit; float parazitT;
     GUIStyle stil, kucuk;
+    const float HAZIRLIK = 10f, RAUNT_SURE = 115f, BITIS = 6f, ALIM_SURE = 20f;
+    float fazT, canliGecen;
+    bool oyuncuOncekiRauntOldu = true;
 
-    void Awake() { Ornek = this; Bot.Aktif = false; }
+    void Awake() { Ornek = this; Bot.Aktif = false; HareketKilitli = AtesKilitli = false; HazirSilah.AtesYasak = false; OyuncuCan.CanYenilenir = true; }
+
+    void OnDestroy() { Bomba.Kuruldu -= BombaKuruldu; Bomba.Cozuldu -= BombaCozuldu; Bomba.Patladi -= BombaPatladi; Rehine.Oldu -= RehineOldu; HareketKilitli = AtesKilitli = false; HazirSilah.AtesYasak = false; }
 
     public void Basla(int taraf)
     {
         if (basladi) return; basladi = true; oyuncuTakim = taraf; kalan = Sure;
+        SecilenMod = SecMod;
+        if (SecilenMod == Mod.Bomba && (!bomba || bombaBolge.Length < 2)) SecilenMod = Mod.OlumMaci;
+        if (SecilenMod == Mod.Rehine && (!rehineSablon || rehineNokta.Length == 0)) SecilenMod = Mod.OlumMaci;
         var benim = taraf == 0 ? takim0 : takim1;
         var yer = benim[benim.Length - 1];                     // son botun yerini oyuncu alır
         yer.gameObject.SetActive(false);
@@ -38,16 +73,33 @@ public class TakimMaci : MonoBehaviour
         Istatistik.Al(Istatistik.OyuncuAdi, taraf, true);
         foreach (var s in oyuncu.GetComponentsInChildren<HazirSilah>(true)) s.takim = taraf;
         // yeniden doğma şablonları: botların henüz hiç oynamamış kopyaları (kapalı)
-        foreach (var a in takim0.Concat(takim1))
+        sab0 = new GameObject[takim0.Length]; sab1 = new GameObject[takim1.Length];
+        for (int t = 0; t < 2; t++)
         {
-            if (!a || !a.gameObject.activeSelf) continue;
-            a.gameObject.SetActive(false);                                   // kapalıyken kopyala: kopyada Awake çalışmasın
-            var k = Instantiate(a.gameObject, a.transform.parent); k.name = a.name + "_Sablon";
-            a.gameObject.SetActive(true);
-            sablon[a] = k; a.oldu += Oldu;
+            var dizi = t == 0 ? takim0 : takim1; var sd = t == 0 ? sab0 : sab1;
+            for (int i = 0; i < dizi.Length; i++)
+            {
+                var a = dizi[i]; if (!a || !a.gameObject.activeSelf) continue;
+                a.gameObject.SetActive(false);                                   // kapalıyken kopyala: kopyada Awake çalışmasın
+                var k = Instantiate(a.gameObject, a.transform.parent); k.name = a.name + "_Sablon";
+                a.gameObject.SetActive(true);
+                sablon[a] = k; sd[i] = k;
+                if (!RauntKipi) a.oldu += Oldu;
+            }
         }
-        Bot.Aktif = true;
-        Duyur($"TAKIM ÖLÜM MAÇI   ·   {AD[taraf]}\nİlk {Hedef} öldürmeye ulaşan takım kazanır", 5f);
+        if (rehineSablon) rehineSablon.SetActive(false);
+        if (bomba) bomba.gameObject.SetActive(SecilenMod == Mod.Bomba);
+        if (!RauntKipi)
+        {
+            Bot.Aktif = true; if (Firlatma.Ornek) Firlatma.Ornek.BirerTane();
+            Duyur($"TAKIM ÖLÜM MAÇI   ·   {AD[taraf]}\nİlk {Hedef} öldürmeye ulaşan takım kazanır", 5f);
+            return;
+        }
+        Bomba.Kuruldu += BombaKuruldu; Bomba.Cozuldu += BombaCozuldu; Bomba.Patladi += BombaPatladi; Rehine.Oldu += RehineOldu;
+        OyuncuCan.CanYenilenir = false;
+        var sy = oyuncu.GetComponent<SilahYonetici>(); if (sy) sy.Sifirla(false);
+        para = 800; kayipSeri = 0; Raunt = 0;
+        RauntKur();
     }
 
     void Isinlan(Vector3 p, float yaw)
@@ -74,6 +126,7 @@ public class TakimMaci : MonoBehaviour
         return en + new Vector3(Random.Range(-0.6f, 0.6f), 0, Random.Range(-0.6f, 0.6f));
     }
 
+    // ---------- takım ölüm maçı ----------
     void Oldu(Asker a, int vuran)
     {
         if (bitti) return;
@@ -103,6 +156,14 @@ public class TakimMaci : MonoBehaviour
     public void OyuncuOldu()
     {
         if (bitti) return;
+        if (RauntKipi)
+        {
+            sinyalKaybi = 0; oyuncuOncekiRauntOldu = true;
+            if (bomba && SecilenMod == Mod.Bomba) bomba.OyuncuOldu();
+            if (SuRehine && SuRehine.Kurtarici == oyuncu.transform) SuRehine.Birak();
+            Invoke(nameof(IzlemeyeGec), 2.5f);
+            return;
+        }
         Skor(oyuncuTakim == 0 ? 1 : 0);
         sinyalKaybi = 0;
         Invoke(nameof(OyuncuDogur), 3f);
@@ -113,6 +174,7 @@ public class TakimMaci : MonoBehaviour
         if (bitti) return;
         Isinlan(DogmaNoktasi(oyuncuTakim), oyuncuTakim == 0 ? yon0 : yon1);
         var can = oyuncu.GetComponent<OyuncuCan>(); if (can) can.YenidenDog(2f);
+        if (Firlatma.Ornek) Firlatma.Ornek.BirerTane();
         sinyalKaybi = -1;
         Duyur("YENİDEN GÖREVDE", 1.5f);
     }
@@ -136,15 +198,18 @@ public class TakimMaci : MonoBehaviour
             if (bitisT <= 0) { OyunMenu.MacSuruyor = false; Time.timeScale = 1; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
             return;
         }
+        if (RauntKipi) { RauntGuncelle(); return; }
         kalan -= Time.deltaTime; if (kalan <= 0) { kalan = 0; Bitir(); }
     }
 
+    // ---------- arayüz ----------
     void OnGUI()
     {
         if (!basladi) return;
         float w = Screen.width, h = Screen.height;
         // ölüm: kamera sinyali kesilir (bodycam kaydı kopar gibi parazit + yazı)
-        if (sinyalKaybi >= 0)
+        bool parazitGoster = sinyalKaybi >= 0 && (!RauntKipi || izlenen == null);
+        if (parazitGoster)
         {
             if (!parazit) { parazit = new Texture2D(160, 90, TextureFormat.RGB24, false) { filterMode = FilterMode.Point }; }
             if (Time.unscaledTime - parazitT > 0.05f)
@@ -157,17 +222,22 @@ public class TakimMaci : MonoBehaviour
         }
         if (stil == null)
         {
-            stil = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(h / 40f), fontStyle = FontStyle.Bold };
+            stil = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(h / 40f), fontStyle = FontStyle.Bold, richText = true };
             stil.normal.textColor = new Color(0.93f, 0.93f, 0.9f);
             kucuk = new GUIStyle(stil) { fontSize = Mathf.RoundToInt(h / 62f), fontStyle = FontStyle.Normal };
         }
-        if (sinyalKaybi >= 0) GUI.Label(new Rect(0, h * 0.45f, w, h * 0.1f), "SİNYAL KAYBI", stil);
-        GUI.color = new Color(0, 0, 0, 0.5f); GUI.DrawTexture(new Rect(w * 0.33f, h * 0.012f, w * 0.34f, h * 0.06f), Texture2D.whiteTexture); GUI.color = Color.white;
-        GUI.Label(new Rect(w * 0.33f, h * 0.012f, w * 0.34f, h * 0.035f), $"{AD[0]}   {skor0} : {skor1}   {AD[1]}", kucuk);
-        GUI.Label(new Rect(w * 0.33f, h * 0.042f, w * 0.34f, h * 0.03f), $"{(int)(kalan / 60):00}:{(int)(kalan % 60):00}  ·  {Hedef} ÖLDÜRME", kucuk);
+        if (parazitGoster) GUI.Label(new Rect(0, h * 0.45f, w, h * 0.1f), "SİNYAL KAYBI", stil);
+        if (RauntKipi) RauntArayuz(w, h);
+        else
+        {
+            GUI.color = new Color(0, 0, 0, 0.5f); GUI.DrawTexture(new Rect(w * 0.33f, h * 0.012f, w * 0.34f, h * 0.06f), Texture2D.whiteTexture); GUI.color = Color.white;
+            GUI.Label(new Rect(w * 0.33f, h * 0.012f, w * 0.34f, h * 0.035f), $"{AD[0]}   {skor0} : {skor1}   {AD[1]}", kucuk);
+            GUI.Label(new Rect(w * 0.33f, h * 0.042f, w * 0.34f, h * 0.03f), $"{(int)(kalan / 60):00}:{(int)(kalan % 60):00}  ·  {Hedef} ÖLDÜRME", kucuk);
+        }
         if (sonT > 0) { GUI.color = new Color(1, 1, 1, Mathf.Clamp01(sonT)); GUI.Label(new Rect(0, h * 0.30f, w, h * 0.14f), son, stil); GUI.color = Color.white; }
         OldurmeAkisi(w, h);
-        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (alimAcik) SatinAlmaPaneli(w, h);
+        var kb = Keyboard.current;
         if (bitti || (kb != null && kb.tabKey.isPressed && !OyunMenu.Acik)) SkorTablosu(w, h);
     }
 
@@ -202,7 +272,9 @@ public class TakimMaci : MonoBehaviour
         float pw = w * 0.62f, ph = h * 0.62f, px = (w - pw) / 2, py = h * 0.17f;
         GUI.color = new Color(0.03f, 0.035f, 0.04f, 0.82f); GUI.DrawTexture(new Rect(px, py, pw, ph), Texture2D.whiteTexture); GUI.color = Color.white;
         var orta = new GUIStyle(tBaslik) { alignment = TextAnchor.MiddleCenter };
-        GUI.Label(new Rect(px, py + h * 0.01f, pw, h * 0.05f), $"TAKIM ÖLÜM MAÇI   ·   {skor0} : {skor1}   ·   {(int)(kalan / 60):00}:{(int)(kalan % 60):00}", orta);
+        string ust = RauntKipi ? $"{MOD_AD[(int)SecilenMod]}   ·   {skor0} : {skor1}   ·   RAUNT {Raunt}  (ilk {RauntHedef})"
+                               : $"TAKIM ÖLÜM MAÇI   ·   {skor0} : {skor1}   ·   {(int)(kalan / 60):00}:{(int)(kalan % 60):00}";
+        GUI.Label(new Rect(px, py + h * 0.01f, pw, h * 0.05f), ust, orta);
         for (int t = 0; t < 2; t++)
         {
             float cx = px + pw * 0.03f + t * pw * 0.5f, cw = pw * 0.44f, y = py + h * 0.075f;
@@ -216,10 +288,11 @@ public class TakimMaci : MonoBehaviour
             y += h * 0.04f;
             foreach (var k in Istatistik.Takim(t))
             {
+                bool olu = RauntKipi && !Yasiyor(k.ad, k.oyuncu);
                 if (k.oyuncu) { GUI.color = new Color(1, 1, 1, 0.12f); GUI.DrawTexture(new Rect(cx - 4, y, cw + 8, h * 0.042f), Texture2D.whiteTexture); GUI.color = Color.white; }
-                var ss = new GUIStyle(tSatir); if (k.oyuncu) ss.fontStyle = FontStyle.Bold;
+                var ss = new GUIStyle(tSatir); if (k.oyuncu) ss.fontStyle = FontStyle.Bold; if (olu) ss.normal.textColor = new Color(0.5f, 0.5f, 0.5f);
                 var sr = new GUIStyle(ss) { alignment = TextAnchor.MiddleRight };
-                GUI.Label(new Rect(cx, y, cw * 0.52f, h * 0.042f), (k.oyuncu ? "► " : "") + k.ad, ss);
+                GUI.Label(new Rect(cx, y, cw * 0.52f, h * 0.042f), (k.oyuncu ? "► " : "") + k.ad + (olu ? "  ✕" : ""), ss);
                 GUI.Label(new Rect(cx + cw * 0.52f, y, cw * 0.16f, h * 0.042f), k.oldurme.ToString(), sr);
                 GUI.Label(new Rect(cx + cw * 0.68f, y, cw * 0.16f, h * 0.042f), k.olum.ToString(), sr);
                 GUI.Label(new Rect(cx + cw * 0.84f, y, cw * 0.16f, h * 0.042f), k.asist.ToString(), sr);
@@ -227,6 +300,13 @@ public class TakimMaci : MonoBehaviour
             }
         }
         var alt = new GUIStyle(tSatir) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(h / 64f) }; alt.normal.textColor = new Color(0.6f, 0.6f, 0.6f);
-        GUI.Label(new Rect(px, py + ph - h * 0.045f, pw, h * 0.04f), "Asist: ölümden önceki 10 sn içinde en az 25 hasar   ·   ⊕ kafadan", alt);
+        GUI.Label(new Rect(px, py + ph - h * 0.045f, pw, h * 0.04f), RauntKipi ? $"Para: {para}   ·   Asist: ölümden önceki 10 sn içinde en az 25 hasar   ·   ⊕ kafadan" : "Asist: ölümden önceki 10 sn içinde en az 25 hasar   ·   ⊕ kafadan", alt);
+    }
+
+    bool Yasiyor(string ad, bool oyuncuMu)
+    {
+        if (oyuncuMu) return OyuncuHedef.Ornek && !OyuncuHedef.Ornek.Olu;
+        foreach (var a in takim0.Concat(takim1)) if (a && a.ad == ad && a.gameObject.activeInHierarchy) return !a.Olu;
+        return false;
     }
 }

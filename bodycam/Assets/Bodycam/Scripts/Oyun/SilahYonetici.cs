@@ -11,6 +11,46 @@ public class SilahYonetici : MonoBehaviour
     public int aktif;
     public float indirmeSure = 0.22f, kaldirmaSure = 0.32f;
     public HazirSilah Aktif => silahlar != null && silahlar.Length > 0 ? silahlar[aktif] : null;
+    // raunt kiplerinde sahiplik: tabanca (1) ve bıçak (4) her zaman; tüfek (0), pompalı (2), AK74 (3) satın alınır.
+    // Takım ölüm maçında hepsi sahipli. Birincil silah aynı anda tek olur (yenisi eskisinin yerini alır).
+    public bool[] sahip;
+    public static readonly int[] BIRINCIL = { 0, 2, 3 };
+    public bool Sahip(int i) => sahip == null || sahip.Length != silahlar.Length || sahip[i];
+    public int Birincil { get { foreach (int i in BIRINCIL) if (i < silahlar.Length && Sahip(i)) return i; return -1; } }
+
+    /// <summary>Raunt kipi: yalnız tabanca + bıçak (ölünce ya da maç başında).</summary>
+    public void Sifirla(bool hepsi)
+    {
+        sahip = new bool[silahlar.Length];
+        for (int i = 0; i < sahip.Length; i++) sahip[i] = hepsi || i == 1 || i == 4;
+        foreach (var s in silahlar) if (s) s.mermi = s.sarjorKapasite;
+        if (!Sahip(aktif)) AnindaSec(1);
+    }
+
+    /// <summary>Satın alma: birincil silahı verir (varsa eskisini bırakır), eline alır, şarjör dolu.</summary>
+    public void Ver(int i)
+    {
+        if (sahip == null || sahip.Length != silahlar.Length) Sifirla(false);
+        if (System.Array.IndexOf(BIRINCIL, i) >= 0) foreach (int b in BIRINCIL) if (b < sahip.Length) sahip[b] = false;
+        sahip[i] = true; if (silahlar[i]) silahlar[i].mermi = silahlar[i].sarjorKapasite;
+        Sec(i);
+    }
+
+    /// <summary>Geçiş animasyonu olmadan anında değiştir (raunt başı).</summary>
+    public void AnindaSec(int i)
+    {
+        StopAllCoroutines(); Degistiriyor = false; bekleyen = -1;
+        for (int k = 0; k < silahlar.Length; k++) if (silahlar[k]) { silahlar[k].indirme = 0; silahlar[k].gameObject.SetActive(k == i); }
+        aktif = i; if (OyunMenu.Ornek) OyunMenu.Ornek.silah = silahlar[i];
+        if (silahlar[i]) silahlar[i].Cek();
+    }
+
+    int SonrakiSahip(int yon)
+    {
+        int n = silahlar.Length;
+        for (int k = 1; k <= n; k++) { int i = ((aktif + yon * k) % n + n) % n; if (Sahip(i) && silahlar[i]) return i; }
+        return aktif;
+    }
     public bool Degistiriyor { get; private set; }
     int bekleyen = -1;
 
@@ -22,7 +62,7 @@ public class SilahYonetici : MonoBehaviour
 
     public void Sec(int i)
     {
-        if (i < 0 || i >= silahlar.Length || silahlar[i] == null) return;
+        if (i < 0 || i >= silahlar.Length || silahlar[i] == null || !Sahip(i)) return;
         if (Degistiriyor) { bekleyen = i; return; }
         if (i == aktif) return;
         StartCoroutine(Degistir(i));
@@ -63,7 +103,7 @@ public class SilahYonetici : MonoBehaviour
         if (m != null)
         {
             float t = m.scroll.ReadValue().y;
-            if (t > 0.1f) Sec((aktif + 1) % silahlar.Length); else if (t < -0.1f) Sec((aktif + silahlar.Length - 1) % silahlar.Length);
+            if (t > 0.1f) Sec(SonrakiSahip(1)); else if (t < -0.1f) Sec(SonrakiSahip(-1));
         }
     }
 }

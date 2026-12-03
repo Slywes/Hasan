@@ -27,3 +27,21 @@ Tüm kayıtlar Freesound'da CC0 lisanslıdır (sayfada doğrulandı). Kesme, yan
 - Empty Office Room Tone by richwise – https://freesound.org/people/richwise/sounds/456207/
 - Fluorescent Lightbulb Hum.aif by ftpalad – https://freesound.org/people/ftpalad/sounds/119910/
 - Heavy Breathing by Under7dude – https://freesound.org/people/Under7dude/sounds/163383/
+
+## v0.10 taktik sesler (Freesound, CC0 1.0)
+
+- BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav by misosound – https://freesound.org/people/misosound/sounds/251759/
+- Explode001 by mitchelk – https://freesound.org/people/mitchelk/sounds/136765/
+- Flashbang Open Field High Quality by modusmogulus – https://freesound.org/people/modusmogulus/sounds/752628/
+- Flashbang by modusmogulus – https://freesound.org/people/modusmogulus/sounds/737326/
+- Gas Grenade.wav by Themiwa100 – https://freesound.org/people/Themiwa100/sounds/551429/
+- Grenade with Pin Handling by loganzsound – https://freesound.org/people/loganzsound/sounds/876008/
+- Metal Mallet hits cement ground, muffled ring by oscaraudiogeek – https://freesound.org/people/oscaraudiogeek/sounds/342888/
+- Foley_Object_Toolbox_Metal_Drop_Mono.wav by Nox_Sound – https://freesound.org/people/Nox_Sound/sounds/556648/
+- Kicking/Forcing/Breaking Wooden Door by qubodup – https://freesound.org/people/qubodup/sounds/160213/
+- Breaking through a wooden door.wav by ethanchase7744 – https://freesound.org/people/ethanchase7744/sounds/441665/
+- Door Open Close by amholma – https://freesound.org/people/amholma/sounds/344360/
+- Wooden Door Slamming Open.wav by krnash – https://freesound.org/people/krnash/sounds/389811/
+- Real Bullet Flyby Sound by qubodup – https://freesound.org/people/qubodup/sounds/855248/
+- Fly-by whiz SFX (subsonic) by modusmogulus – https://freesound.org/people/modusmogulus/sounds/789222/
+- Bomba bip'i, tuş takımı, tel kesme ve isabet tıkları bu projede sentezlendi (Araclar/taktik_sesler.py).

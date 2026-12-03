@@ -115,12 +115,51 @@ public class BodycamEfekt : MonoBehaviour
         else Vurus(p, n);
     }
 
-    void Isik(Vector3 p, float lumen, Color renk, float menzil, float omur)
+    void Isik(Vector3 p, float lumen, Color renk, float menzil, float omur, bool solar = false)
     {
         var l = new GameObject("EfektIsik").AddComponent<Light>(); l.transform.SetParent(transform, true); l.transform.position = p;
         l.gameObject.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>();
         l.type = LightType.Point; l.lightUnit = LightUnit.Lumen; l.intensity = lumen; l.color = renk; l.range = menzil; l.shadows = LightShadows.None;
-        isiklar.Add((l, omur));
+        isiklar.Add((l, omur)); if (solar) solanlar[l] = (lumen, omur);
+    }
+    readonly Dictionary<Light, (float lumen, float omur)> solanlar = new Dictionary<Light, (float, float)>();
+
+    /// <summary>Patlama görüntüsü: göz alan sarı-turuncu ışık (hızla söner), ateş topu, yükselen koyu duman, toz halkası,
+    /// kıvılcım ve parça yağmuru, zeminde is lekesi. guc: 1 el bombası, 2 bomba.</summary>
+    public void Patlama(Vector3 p, float guc)
+    {
+        Isik(p + Vector3.up * 0.6f, 90000f * guc, new Color(1f, 0.66f, 0.32f), 14f * guc, 0.35f, true);
+        Isik(p + Vector3.up * 0.3f, 12000f * guc, new Color(1f, 0.5f, 0.2f), 6f * guc, 1.1f, true);   // köz
+        for (int i = 0; i < 6; i++) BulutEkle(toz, p + Random.insideUnitSphere * 0.3f * guc + Vector3.up * 0.4f, Random.insideUnitSphere * 2f * guc + Vector3.up * guc, 0.5f * guc, Random.Range(0.12f, 0.22f), 3.5f, 0.2f);
+        for (int i = 0; i < 10 + 6 * (int)guc; i++)
+            BulutEkle(duman, p + Random.insideUnitSphere * 0.5f * guc + Vector3.up * 0.5f, (Random.insideUnitSphere * 1.6f + Vector3.up * Random.Range(0.8f, 2.2f)) * guc, Random.Range(0.6f, 1.2f) * guc, Random.Range(3f, 6f), Random.Range(0.25f, 0.45f), 0.3f);
+        for (int i = 0; i < 12; i++)
+        {   // yere yayılan toz halkası
+            var d = Quaternion.Euler(0, i * 30f + Random.Range(-10f, 10f), 0) * Vector3.forward;
+            BulutEkle(toprak ? toprak : toz, p + d * 0.4f + Vector3.up * 0.15f, d * Random.Range(3f, 6f) * guc + Vector3.up * 0.3f, Random.Range(0.4f, 0.8f) * guc, Random.Range(1.5f, 2.8f), 0.6f, 0.3f);
+        }
+        Kivilcimlar(p + Vector3.up * 0.2f, Vector3.up, 30 * (int)Mathf.Max(1, guc));
+        Parcalar(parca, p + Vector3.up * 0.2f, Vector3.up, 14 * (int)Mathf.Max(1, guc), 0.03f, 9f * guc);
+        if (Physics.Raycast(p + Vector3.up * 0.5f, Vector3.down, out var h, 2f, ~0, QueryTriggerInteraction.Ignore) && delik)
+        {   // is lekesi
+            var q = Dortgen(delik, h.point + h.normal * 0.004f, 1.6f * guc);
+            q.transform.rotation = Quaternion.LookRotation(-h.normal) * Quaternion.Euler(0, 0, Random.Range(0, 360f));
+            q.transform.SetParent(h.collider.transform, true);
+        }
+    }
+
+    /// <summary>Sis bombası bulutu: büyük, yavaş büyüyen, uzun ömürlü gri bulut (alfa kesmeli; hacimsel sis kapalı olsa da görünür).</summary>
+    public void SisBulutu(Vector3 p, float omur)
+    {
+        BulutEkle(duman, p, Random.insideUnitSphere * 0.25f + Vector3.up * 0.05f, Random.Range(1.6f, 2.6f), omur, 0.08f, 0.18f);
+    }
+
+    /// <summary>Flaş bombası: çok kısa, beyaz, çok parlak ışık + az duman.</summary>
+    public void Flas(Vector3 p)
+    {
+        Isik(p, 250000f, new Color(0.95f, 0.97f, 1f), 20f, 0.18f, true);
+        for (int i = 0; i < 5; i++) BulutEkle(duman, p + Random.insideUnitSphere * 0.2f, Random.insideUnitSphere * 0.8f + Vector3.up * 0.3f, Random.Range(0.25f, 0.45f), Random.Range(2f, 3.5f), 0.4f, 0.4f);
+        Kivilcimlar(p, Vector3.up, 14);
     }
 
     /// <summary>Mermi bir yüzeye çarptı: toz, parça, kıvılcım.</summary>
@@ -189,7 +228,8 @@ public class BodycamEfekt : MonoBehaviour
         for (int i = isiklar.Count - 1; i >= 0; i--)
         {
             var (l, o) = isiklar[i]; o -= dt;
-            if (o <= 0) { Yok(l.gameObject); isiklar.RemoveAt(i); } else isiklar[i] = (l, o);
+            if (o <= 0) { solanlar.Remove(l); Yok(l.gameObject); isiklar.RemoveAt(i); }
+            else { isiklar[i] = (l, o); if (solanlar.TryGetValue(l, out var sl)) { float u = o / sl.omur; l.intensity = sl.lumen * u * u; } }
         }
     }
 }

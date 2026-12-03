@@ -22,10 +22,10 @@ public class OyunMenu : MonoBehaviour
     };
     public static int SecilenTaraf;     // 0 Özel Harekât, 1 Silahlı Grup
     public static bool MacSuruyor;      // sahne yeniden yüklenince (yeni maç / harita değişimi) menü atlanır
-    public static int Zorluk = 1, Hedef = 50, SureDk = 10, Harita;
+    public static int Zorluk = 1, Hedef = 50, SureDk = 10, Harita, Mod, RauntHedef = 7;
 
     Font yazi; Canvas tuval; GameObject anaPanel, macPanel, ayarPanel, kontrolPanel, durakPanel, karartma, notlar;
-    Text kayit, tarafYazi, zorlukYazi, hedefYazi, sureYazi; Image[] haritaKart; Text baslikAlt;
+    Text kayit, tarafYazi, zorlukYazi, hedefYazi, sureYazi, modYazi, hedefEtiket, sureEtiket; GameObject sureSatir; Image[] haritaKart; Text baslikAlt;
     // ayarlar sekmeleri
     GameObject[] sekmeler; Image[] sekmeDugme; int sekme;
     Text onAyarYazi, cozYazi, kipYazi, vsyncYazi, fpsYazi, gostergeYazi; Slider olcekKaydirici; int cozI = -1;
@@ -43,6 +43,7 @@ public class OyunMenu : MonoBehaviour
         AudioListener.volume = PlayerPrefs.GetFloat("ses", 0.9f);
         if (bodycam != null) bodycam.lens.value = PlayerPrefs.GetFloat("lens2", 0f);
         Zorluk = PlayerPrefs.GetInt("zorluk", 1); Hedef = PlayerPrefs.GetInt("hedef", 50); SureDk = PlayerPrefs.GetInt("sure", 10);
+        Mod = Mathf.Clamp(PlayerPrefs.GetInt("mod", 1), 0, 2); RauntHedef = PlayerPrefs.GetInt("raunthedef", 7);
         var kam = Camera.main; if (kam) kam.fieldOfView = PlayerPrefs.GetFloat("fov", kam.fieldOfView);
         BulaniklikUygula(PlayerPrefs.GetFloat("bulaniklik", 0f));
         Harita = Mathf.Max(0, System.Array.FindIndex(HARITALAR, h => h.sahne == SceneManager.GetActiveScene().name));
@@ -64,7 +65,7 @@ public class OyunMenu : MonoBehaviour
         Kutu(sol.transform, "Kenar", new Vector2(1, 0), new Vector2(1, 1), Turuncu).GetComponent<RectTransform>().sizeDelta = new Vector2(3, 0);
         kayit = Yazi(sol.transform, "●  KAYIT  00:00:00", 20, new Vector2(0.09f, 0.90f), new Vector2(1, 0.94f), Kirmizi, FontStyle.Bold, TextAnchor.MiddleLeft);
         Yazi(sol.transform, "SAHA KAYDI", 92, new Vector2(0.085f, 0.74f), new Vector2(1, 0.89f), Color.white, FontStyle.Bold, TextAnchor.LowerLeft);
-        baslikAlt = Yazi(sol.transform, "bodycam taktik çatışma  ·  v0.9", 22, new Vector2(0.09f, 0.70f), new Vector2(1, 0.74f), Soluk, FontStyle.Normal, TextAnchor.UpperLeft);
+        baslikAlt = Yazi(sol.transform, "bodycam taktik çatışma  ·  v0.10", 22, new Vector2(0.09f, 0.70f), new Vector2(1, 0.74f), Soluk, FontStyle.Normal, TextAnchor.UpperLeft);
         Yazi(sol.transform, "Esc: geri  ·  Tab: skor tablosu", 16, new Vector2(0.09f, 0.025f), new Vector2(1, 0.06f), new Color(0.5f, 0.5f, 0.48f), FontStyle.Normal, TextAnchor.LowerLeft);
 
         anaPanel = Panel(sol.transform, "Ana");
@@ -82,22 +83,30 @@ public class OyunMenu : MonoBehaviour
 
         // sağ büyük panel: maç kur
         macPanel = Kutu(karartma.transform, "MacKur", new Vector2(0.37f, 0.12f), new Vector2(0.97f, 0.88f), Panel0);
-        Yazi(macPanel.transform, "MAÇ KUR  ·  TAKIM ÖLÜM MAÇI", 36, new Vector2(0.04f, 0.88f), new Vector2(0.96f, 0.97f), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
+        Yazi(macPanel.transform, "MAÇ KUR", 36, new Vector2(0.04f, 0.88f), new Vector2(0.96f, 0.97f), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
         Yazi(macPanel.transform, "HARİTA", 20, new Vector2(0.04f, 0.80f), new Vector2(0.5f, 0.86f), Turuncu, FontStyle.Bold, TextAnchor.MiddleLeft);
         haritaKart = new Image[HARITALAR.Length];
         for (int i = 0; i < HARITALAR.Length; i++)
         {
             int ii = i; float x0 = 0.04f + i * 0.465f;
-            var kart = Kutu(macPanel.transform, "Kart_" + i, new Vector2(x0, 0.50f), new Vector2(x0 + 0.445f, 0.79f), new Color(1, 1, 1, 0.05f));
+            var kart = Kutu(macPanel.transform, "Kart_" + i, new Vector2(x0, 0.53f), new Vector2(x0 + 0.445f, 0.79f), new Color(1, 1, 1, 0.05f));
             var b = kart.AddComponent<Button>(); b.onClick.AddListener(() => { Harita = ii; Yaz(); });
             haritaKart[i] = kart.GetComponent<Image>();
             Yazi(kart.transform, HARITALAR[i].ad, 30, new Vector2(0.05f, 0.55f), new Vector2(0.95f, 0.9f), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
             Yazi(kart.transform, HARITALAR[i].aciklama, 19, new Vector2(0.05f, 0.1f), new Vector2(0.95f, 0.55f), Soluk, FontStyle.Normal, TextAnchor.UpperLeft);
         }
-        tarafYazi = Secenek(macPanel.transform, "TAKIM", 0.38f, () => { taraf = 1 - taraf; Yaz(); });
-        zorlukYazi = Secenek(macPanel.transform, "BOT ZORLUĞU", 0.30f, () => { Zorluk = (Zorluk + 1) % 3; PlayerPrefs.SetInt("zorluk", Zorluk); Yaz(); });
-        hedefYazi = Secenek(macPanel.transform, "ÖLDÜRME HEDEFİ", 0.22f, () => { Hedef = Hedef >= 100 ? 25 : Hedef + 25; PlayerPrefs.SetInt("hedef", Hedef); Yaz(); });
+        modYazi = Secenek(macPanel.transform, "MOD", 0.44f, () => { Mod = (Mod + 1) % 3; PlayerPrefs.SetInt("mod", Mod); Yaz(); });
+        tarafYazi = Secenek(macPanel.transform, "TAKIM", 0.365f, () => { taraf = 1 - taraf; Yaz(); });
+        zorlukYazi = Secenek(macPanel.transform, "BOT ZORLUĞU", 0.29f, () => { Zorluk = (Zorluk + 1) % 3; PlayerPrefs.SetInt("zorluk", Zorluk); Yaz(); });
+        hedefYazi = Secenek(macPanel.transform, "HEDEF", 0.215f, () =>
+        {
+            if (Mod == 0) { Hedef = Hedef >= 100 ? 25 : Hedef + 25; PlayerPrefs.SetInt("hedef", Hedef); }
+            else { RauntHedef = RauntHedef >= 9 ? 3 : RauntHedef + 2; PlayerPrefs.SetInt("raunthedef", RauntHedef); }
+            Yaz();
+        });
+        hedefEtiket = SonEtiket(macPanel.transform);
         sureYazi = Secenek(macPanel.transform, "SÜRE", 0.14f, () => { SureDk = SureDk >= 20 ? 5 : SureDk + 5; PlayerPrefs.SetInt("sure", SureDk); Yaz(); });
+        sureEtiket = SonEtiket(macPanel.transform); sureSatir = sureYazi.transform.parent.gameObject;
         var basla = Kutu(macPanel.transform, "Basla", new Vector2(0.62f, 0.03f), new Vector2(0.96f, 0.12f), Turuncu);
         basla.AddComponent<Button>().onClick.AddListener(() => { if (Harita != MevcutHarita) SahneYukle(Harita, true); else Basla(); });
         Yazi(basla.transform, "BAŞLAT  ›", 34, Vector2.zero, Vector2.one, new Color(0.08f, 0.06f, 0.04f), FontStyle.Bold, TextAnchor.MiddleCenter);
@@ -153,11 +162,12 @@ public class OyunMenu : MonoBehaviour
         kontrolPanel = Kutu(karartma.transform, "Kontroller", new Vector2(0.37f, 0.12f), new Vector2(0.97f, 0.88f), Panel0);
         Yazi(kontrolPanel.transform, "KONTROLLER", 36, new Vector2(0.04f, 0.88f), new Vector2(0.96f, 0.97f), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
         string[,] tus = { { "W A S D", "Hareket" }, { "Shift", "Koş" }, { "Ctrl / C", "Çömel" }, { "Q / E", "Sola / sağa eğil" }, { "Alt", "Serbest bakış" },
-                          { "Sol tık", "Ateş / bıçak" }, { "Sağ tık", "Nişan al" }, { "R", "Şarjör değiştir (bıçakta: incele)" }, { "1 – 5", "Tüfek, tabanca, pompalı, AK, karambit" },
-                          { "Fare tekerleği", "Silah değiştir" }, { "F", "Fener" }, { "Tab", "Skor tablosu" }, { "Esc", "Menü" } };
+                          { "Sol tık / Sağ tık", "Ateş / nişan al" }, { "R", "Şarjör (bıçakta: incele)" }, { "1 – 5  ·  tekerlek", "Tüfek, tabanca, pompalı, AK, karambit" },
+                          { "G (basılı) · H", "Bomba fırlat (pişir) · tür değiştir" }, { "F", "Etkileşim: kapı, rehine, bomba kur/çöz" }, { "V", "Kapıyı tekmele" },
+                          { "B", "Teçhizat al (raunt başı)" }, { "L", "Fener" }, { "Tab · F3", "Skor tablosu · performans göstergesi" } };
         for (int i = 0; i < tus.GetLength(0); i++)
         {
-            float y1 = 0.84f - i * 0.055f;
+            float y1 = 0.86f - i * 0.05f;
             Yazi(kontrolPanel.transform, tus[i, 0], 22, new Vector2(0.06f, y1 - 0.05f), new Vector2(0.32f, y1), Turuncu, FontStyle.Bold, TextAnchor.MiddleLeft);
             Yazi(kontrolPanel.transform, tus[i, 1], 22, new Vector2(0.34f, y1 - 0.05f), new Vector2(0.96f, y1), Color.white, FontStyle.Normal, TextAnchor.MiddleLeft);
         }
@@ -167,10 +177,13 @@ public class OyunMenu : MonoBehaviour
 
         // sürüm notları (ana menüde sağ altta)
         notlar = Kutu(karartma.transform, "Notlar", new Vector2(0.66f, 0.06f), new Vector2(0.97f, 0.36f), new Color(0.02f, 0.022f, 0.026f, 0.7f));
-        Yazi(notlar.transform, "SÜRÜM 0.9.1  ·  YENİLER", 22, new Vector2(0.06f, 0.80f), new Vector2(0.94f, 0.95f), Turuncu, FontStyle.Bold, TextAnchor.MiddleLeft);
-        Yazi(notlar.transform, "• Yumuşak yürüyüş, koşu ve nefes (yorgunlukla hızlanır)\n• Ayarlar: hareket bulanıklığı kaydırıcısı\n• Metro botları düzeldi (her haritaya ayrı yol ağı)\n• Bot animasyonu yürüme hızına uyar\n• Uzva göre vurulma, karambit, skor tablosu",
+        Yazi(notlar.transform, "SÜRÜM 0.10  ·  YENİLER", 22, new Vector2(0.06f, 0.80f), new Vector2(0.94f, 0.95f), Turuncu, FontStyle.Bold, TextAnchor.MiddleLeft);
+        Yazi(notlar.transform, "• Bomba ve rehine kurtarma modları, raunt ve teçhizat\n• Flaş, sis ve el bombası · kapı açma, tekmeleme\n• Siper alan, yandan saran, birbirine seslenen botlar\n• Görüntü ayarları, performans göstergesi ve kaydı\n• Vücut kamerası efektleri (isteğe bağlı), tam vücut",
              18, new Vector2(0.06f, 0.05f), new Vector2(0.94f, 0.80f), Soluk, FontStyle.Normal, TextAnchor.UpperLeft);
     }
+
+    /// <summary>Secenek'in az önce eklediği etiket yazısı (sağdaki kutudan bir önceki kardeş).</summary>
+    static Text SonEtiket(Transform eb) => eb.GetChild(eb.childCount - 2).GetComponent<Text>();
 
     int MevcutHarita => Mathf.Max(0, System.Array.FindIndex(HARITALAR, h => h.sahne == SceneManager.GetActiveScene().name));
 
@@ -292,6 +305,7 @@ public class OyunMenu : MonoBehaviour
         oyunBasladi = true; Goster(null);
         SecilenTaraf = taraf; MacSuruyor = true;
         TakimMaci.Hedef = Hedef; TakimMaci.Sure = SureDk * 60f; Bot.Zorluk = Zorluk;
+        TakimMaci.SecMod = (TakimMaci.Mod)Mod; TakimMaci.RauntHedef = RauntHedef;
         if (TakimMaci.Ornek) TakimMaci.Ornek.Basla(taraf);
     }
 
@@ -301,7 +315,10 @@ public class OyunMenu : MonoBehaviour
     {
         if (tarafYazi) tarafYazi.text = taraf == 0 ? "ÖZEL HAREKÂT" : "SİLAHLI GRUP";
         if (zorlukYazi) zorlukYazi.text = new[] { "KOLAY", "NORMAL", "ZOR" }[Mathf.Clamp(Zorluk, 0, 2)];
-        if (hedefYazi) hedefYazi.text = Hedef + " ÖLDÜRME";
+        if (modYazi) modYazi.text = TakimMaci.MOD_AD[Mathf.Clamp(Mod, 0, 2)];
+        if (hedefYazi) hedefYazi.text = Mod == 0 ? Hedef + " ÖLDÜRME" : $"İLK {RauntHedef} RAUNT";
+        if (hedefEtiket) hedefEtiket.text = Mod == 0 ? "ÖLDÜRME HEDEFİ" : "RAUNT HEDEFİ";
+        if (sureSatir) { sureSatir.SetActive(Mod == 0); if (sureEtiket) sureEtiket.gameObject.SetActive(Mod == 0); }
         if (sureYazi) sureYazi.text = SureDk + " DAKİKA";
         if (onAyarYazi) onAyarYazi.text = GrafikAyar.ON_AYAR[GrafikAyar.OnAyar];
         if (cozYazi) cozYazi.text = $"{Screen.width} × {Screen.height}";

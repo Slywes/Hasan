@@ -49,6 +49,7 @@ public class HazirSilah : MonoBehaviour
     Quaternion oncekiKam; bool kamIlk = true;
     Vector3 atalet, ataletHiz;                  // dönüşte silah bakışın gerisinde kalır (derece)
     public System.Action<string> olay;             // "ates", "kovan", "sarjor_tam", "sarjor_kolay" (ses için)
+    public static bool AtesYasak;                  // raunt hazırlığı, bomba kurma/çözme, satın alma menüsü
 
     string cBekle, cYuru, cAtes, cKolay, cTam, cKos, cCek;
     float ates; bool degistiriyor, hazir;
@@ -123,9 +124,9 @@ public class HazirSilah : MonoBehaviour
         // oyun: sağ tık nişan; yürürken alçak tutuş
         // Bodycam tarzı: boşta alçak tutuş (silah sağ altta, görüş açık), sağ tık tam nişan; koşarken daha da aşağı
         if (m != null) nisan = m.rightButton.isPressed ? 1f : (govdeKontrol && govdeKontrol.Kosuyor ? 0f : (govdeKontrol && govdeKontrol.Hareket > 0.3f ? 0.05f : 0.12f));
-        bool atesBas = m != null && (otomatik ? m.leftButton.isPressed : m.leftButton.wasPressedThisFrame);
+        bool atesBas = !AtesYasak && m != null && (otomatik ? m.leftButton.isPressed : m.leftButton.wasPressedThisFrame);
         if (atesBas && mermi <= 0 && m.leftButton.wasPressedThisFrame && OyunSes.Ornek) OyunSes.Ornek.Bos();
-        Adim(Time.deltaTime, m != null ? m.delta.ReadValue() : Vector2.zero, atesBas, k != null && k.rKey.wasPressedThisFrame);
+        Adim(Time.deltaTime, m != null ? m.delta.ReadValue() : Vector2.zero, atesBas, !AtesYasak && k != null && k.rKey.wasPressedThisFrame);
     }
 
     public bool OzelOynuyor => elle ? ozel != null : (cAtes != null && anim.IsPlaying(cAtes)) || (cKolay != null && anim.IsPlaying(cKolay)) || (cTam != null && anim.IsPlaying(cTam)) || (cCek != null && anim.IsPlaying(cCek));
@@ -346,6 +347,7 @@ public class HazirSilah : MonoBehaviour
                 if (!t) continue; var d = t.position - kaynak; float m = d.magnitude; if (m > 70f) continue;
                 float aci = Vector3.Angle(yon, d); if (aci >= enAci) continue;
                 if (Physics.Linecast(kaynak, t.position, out var h, ~0, QueryTriggerInteraction.Ignore) && !h.collider.transform.IsChildOf(a.transform)) continue;
+                if (SisAlani.Engelliyor(kaynak, t.position)) continue;
                 enAci = aci; enYon = d / m; bulundu = true;
             }
         }
