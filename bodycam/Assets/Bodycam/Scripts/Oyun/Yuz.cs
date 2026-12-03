@@ -11,6 +11,7 @@ using UnityEngine;
 public class Yuz : MonoBehaviour
 {
     public enum Ifade { Notr, Korku, Saskin, Bagir, Ofke, Yalvar, Aci, Dehset, Irkilme, Tiksinti, Aglama, Sersem, Rahatlama, Supheli, Kucumseme, Panik, Uyku, Gulumseme }
+    public static float IfadeGucu = 1.7f;           // tüm ifadelere genel çarpan (göz açıklığı, çene, kaş belirgin)
     public Transform bakisHedefi;                 // genellikle oyuncunun kamerası
     public float konusma;                         // 0..1: konuşuyor (ses kaynağı yoksa çene gürültüyle oynar)
     public float Stres;                           // 0..1: göz kırpma sıklığı, sakkad hızı, nefes, titreme
@@ -359,7 +360,7 @@ public class Yuz : MonoBehaviour
             for (int k = 0; k < NK; k++)
             {
                 if (ix[k] < 0) continue;
-                float v = Mathf.Clamp01(kanal[k]);
+                float v = Mathf.Clamp01(kanal[k] * IfadeGucu);   // referans videodaki gibi belirgin ifadeler
                 if (r == 0 && Mathf.Abs(v - onceki[k]) < 0.002f) continue;
                 smr.SetBlendShapeWeight(ix[k], v * o);
             }
