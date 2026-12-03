@@ -27,6 +27,8 @@ export VK_LAYER_PATH="$KATMAN" VK_INSTANCE_LAYERS=VK_LAYER_CLAUDE_igpu VK_LOADER
 # lavapipe her doku/arabellek için ayrı mmap açıyor; 65530 sınırı büyük sahnelerde aşılıyor
 [ "$(cat /proc/sys/vm/max_map_count)" -lt 1000000 ] && sysctl -qw vm.max_map_count=1048576 2>/dev/null
 METOT="$1"; shift
+# aynı projede tek Unity: alt ajanlar ve testler sırayla çalışır
+exec 9>"${TMPDIR:-/tmp}/unity_proje.kilit"; flock 9
 LOG="${UNITY_LOG:-$KOK/Logs/son_calisma.log}"
 CIK="-quit"; [ -n "${KALSIN:-}" ] && CIK=""
 xvfb-run -a -s "-screen 0 1920x1080x24" "$UNITY" -batchmode $CIK -projectPath "$KOK" -executeMethod "$METOT" -force-vulkan -logFile "$LOG" "$@"
