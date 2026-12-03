@@ -102,7 +102,7 @@ public static class GeceGorusVitrin
         // pencere: dışarıda uzak sokak lambası (hale testi)
         Kutu("PencereBosluk", new Vector3(1.2f, 1.6f, 13.9f), new Vector3(1.2f, 0.9f, 0.05f), Al("M_Cam", new Color(0.1f, 0.1f, 0.12f)));
         var lamba = GameObject.CreatePrimitive(PrimitiveType.Sphere); lamba.name = "SokakLambasi"; Object.DestroyImmediate(lamba.GetComponent<Collider>());
-        lamba.transform.position = new Vector3(1.0f, 1.75f, 13.85f); lamba.transform.localScale = Vector3.one * 0.07f;
+        lamba.transform.position = new Vector3(1.0f, 2.2f, 13.75f); lamba.transform.localScale = Vector3.one * 0.06f;   // duvar lambası (anamorfik parlama testi)
         var lm = new Material(Shader.Find("HDRP/Unlit")); lm.SetColor("_UnlitColor", Color.black); lm.SetColor("_EmissiveColor", new Color(1f, 0.75f, 0.45f) * 0.9f); lm.SetFloat("_EmissiveExposureWeight", 0f); HDMaterial.ValidateMaterial(lm);
         lamba.GetComponent<Renderer>().sharedMaterial = lm;
         Isik("SokakIsigi", LightType.Point, new Vector3(1.0f, 1.9f, 13.4f), Quaternion.identity, 25f, new Color(1f, 0.7f, 0.4f), 6f);

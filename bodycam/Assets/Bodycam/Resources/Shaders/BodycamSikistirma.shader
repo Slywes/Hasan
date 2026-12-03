@@ -145,12 +145,12 @@ Shader "Hidden/Bodycam/Sikistirma"
         {   // tüpler gözün önüne inerken: iki yeşil-camgöbeği kenar halkası, içi sıcak ve bulanık
             float2 qa = p - float2(-0.25, 0.02), qb = p - float2(0.25, 0.02);
             float ra = length(qa) / 0.47, rb = length(qb) / 0.47, rt = min(ra, rb);
-            float2 bo = 6.0 / _ScreenSize.xy;
+            float2 bo = 9.0 * (_ScreenSize.y / 1080.0) / _ScreenSize.xy;
             float lb0 = Luminance(HamOrnek(uv + bo) + HamOrnek(uv - bo) + HamOrnek(uv + float2(bo.x, -bo.y)) + HamOrnek(uv - float2(bo.x, -bo.y))) * 0.25;
             float kz0 = max(SAMPLE_TEXTURE2D_LOD(_KazancDoku, s_point_clamp_sampler, float2(0.5, 0.5), 0).r, _GeceKazancMin);
-            float3 sicak = SRGBToLinear(float3(1.0, 0.74, 0.46) * (1.0 - exp(-lb0 * kz0 * 2.0)) + float3(0.05, 0.03, 0.02));
-            float halka0 = exp(-pow((ra - 1.0) / 0.035, 2.0)) + exp(-pow((rb - 1.0) / 0.035, 2.0));
-            return lerp(dis, sicak, smoothstep(1.0, 0.95, rt) * gor) + SRGBToLinear(float3(0.25, 0.95, 0.75)) * saturate(halka0) * 0.55 * gor;
+            float3 sicak = SRGBToLinear(float3(1.0, 0.74, 0.46) * (1.0 - exp(-lb0 * kz0 * 0.8)) * 0.7 + float3(0.04, 0.025, 0.015));
+            float halka0 = exp(-pow((ra - 1.0) / 0.018, 2.0)) + exp(-pow((rb - 1.0) / 0.018, 2.0));
+            return lerp(dis, sicak, smoothstep(1.0, 0.95, rt) * gor) + SRGBToLinear(float3(0.2, 0.85, 0.7)) * saturate(halka0) * 0.3 * gor;
         }
         float2 q; float rn = TupYaricap(p - _GeceKayma.xy, q);
         float kenar = _GeceTup > 1.5 ? 1.0 : smoothstep(1.0, 0.94, rn);       // kenarda %3 yumuşak geçiş

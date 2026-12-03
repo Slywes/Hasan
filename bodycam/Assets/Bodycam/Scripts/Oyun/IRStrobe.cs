@@ -27,7 +27,7 @@ public class IRStrobe : MonoBehaviour
         {
             var k = GameObject.CreatePrimitive(PrimitiveType.Cube); k.name = "IRYama" + i;
             if (Application.isPlaying) Destroy(k.GetComponent<Collider>()); else DestroyImmediate(k.GetComponent<Collider>());
-            k.transform.SetParent(kok, false); k.transform.localScale = i == 0 ? new Vector3(0.045f, 0.006f, 0.045f) : new Vector3(0.006f, 0.05f, 0.05f);
+            k.transform.SetParent(kok, false); k.transform.localScale = i == 0 ? new Vector3(0.065f, 0.008f, 0.065f) : new Vector3(0.008f, 0.065f, 0.065f);
             var r = k.GetComponent<Renderer>(); r.sharedMaterial = GeceGorus.NoktaMalzeme; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             yama[i] = k.transform;
         }
@@ -40,11 +40,11 @@ public class IRStrobe : MonoBehaviour
     {
         var t = transform;
         Vector3 bas = kask ? kask.position : t.position + Vector3.up * 1.6f;
-        yama[0].SetPositionAndRotation(bas + t.up * 0.13f - t.forward * 0.03f, Quaternion.LookRotation(t.forward, t.up) * Quaternion.Euler(-20f, 0, 0));   // kask üstü
+        yama[0].SetPositionAndRotation(bas + t.up * 0.17f - t.forward * 0.04f, Quaternion.LookRotation(t.forward, t.up) * Quaternion.Euler(-20f, 0, 0));   // kask üstü
         Vector3 sol = solOmuz ? solOmuz.position : t.position + Vector3.up * 1.38f - t.right * 0.2f;
         Vector3 sag = sagOmuz ? sagOmuz.position : t.position + Vector3.up * 1.38f + t.right * 0.2f;
-        yama[1].SetPositionAndRotation(sol - t.right * 0.07f - t.up * 0.06f, Quaternion.LookRotation(t.forward, t.up));   // sol omuz dışı
-        yama[2].SetPositionAndRotation(sag + t.right * 0.07f - t.up * 0.06f, Quaternion.LookRotation(t.forward, t.up));   // sağ omuz dışı
+        yama[1].SetPositionAndRotation(sol - t.right * 0.1f - t.up * 0.05f, Quaternion.LookRotation(t.forward, t.up));   // sol omuz dışı
+        yama[2].SetPositionAndRotation(sag + t.right * 0.1f - t.up * 0.05f, Quaternion.LookRotation(t.forward, t.up));   // sağ omuz dışı
     }
 
     void LateUpdate()

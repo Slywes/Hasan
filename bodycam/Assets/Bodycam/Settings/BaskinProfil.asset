@@ -1200,13 +1200,13 @@ MonoBehaviour:
     m_Value: 12
   meanFreePath:
     m_OverrideState: 1
-    m_Value: 70
+    m_Value: 38
   enableVolumetricFog:
     m_OverrideState: 1
     m_Value: 1
   albedo:
     m_OverrideState: 1
-    m_Value: {r: 0.75, g: 0.75, b: 0.75, a: 1}
+    m_Value: {r: 0.7, g: 0.76, b: 0.88, a: 1}
   globalLightProbeDimmer:
     m_OverrideState: 1
     m_Value: 1
