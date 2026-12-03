@@ -659,14 +659,14 @@ public static class BaskinKurucu
             sin.heliIsik = hl; hl.enabled = false; heli.SetActive(false);
         }
         GirisSinematigi.Anahtar Ak(float t, Vector3 p, Vector3 b, float fov, bool kes = false) => new GirisSinematigi.Anahtar { t = t, konum = p, bakis = b, fov = fov, kesme = kes };
-        Vector3 ob = OyuncuBas, ek = new Vector3(OyuncuBas.x, 1.55f, OyuncuBas.z - 1.9f);
+        Vector3 obz = OyuncuBas, ek = new Vector3(OyuncuBas.x, 1.55f, OyuncuBas.z - 1.9f);
         sin.anahtarlar = new[]
         {
             Ak(0f, new Vector3(-22, 26, -20), new Vector3(0, 0, 5), 38), Ak(4.0f, new Vector3(-8, 22, -26), new Vector3(1, 0, 4), 34),
             Ak(4.0f, new Vector3(-3.5f, 1.1f, -15.5f), new Vector3(14, 1.2f, -12), 46, true), Ak(8.6f, new Vector3(-2.5f, 1.2f, -15.0f), new Vector3(7, 1.4f, -12), 40),
             // ekip yakın planı: kasklar, gece görüşü tüpleri (siluet, sokak lambası arkadan)
             Ak(8.6f, ek + new Vector3(1.1f, 0.05f, 0.9f), ek + new Vector3(-0.4f, 0.1f, -0.3f), 34, true), Ak(12.0f, ek + new Vector3(0.7f, 0.0f, 0.6f), ek + new Vector3(-0.6f, 0.05f, -0.5f), 30),
-            Ak(12.0f, new Vector3(ob.x + 0.3f, 1.62f, ob.z + 0.8f), OnKapi, 50, true), Ak(16f, new Vector3(ob.x + 0.1f, 1.6f, Mathf.Lerp(ob.z, OnKapi.z, 0.55f)), OnKapi, 46),
+            Ak(12.0f, new Vector3(obz.x + 0.3f, 1.62f, obz.z + 0.8f), OnKapi, 50, true), Ak(16f, new Vector3(obz.x + 0.1f, 1.6f, Mathf.Lerp(obz.z, OnKapi.z, 0.55f)), OnKapi, 46),
         };
         sin.sure = 16f;
         sin.heliSes = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Fab/Ses/Ortam/City/Ambience_Downtown_1.wav");

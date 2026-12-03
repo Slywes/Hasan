@@ -182,7 +182,7 @@ public static class NpcVitrin
         var ir = new GameObject("IR").AddComponent<Light>(); ir.gameObject.AddComponent<HDAdditionalLightData>(); ir.transform.SetParent(kam.transform, false);
         ir.type = LightType.Spot; ir.lightUnit = LightUnit.Lumen; ir.intensity = 2500; ir.spotAngle = 80; ir.range = 25; ir.shadows = LightShadows.None;
         var bs = profil.Add<BodycamSikistirma>(true);
-        bs.yogunluk.Override(1f); bs.gece.Override(1f); bs.geceBeyaz.Override(0f); bs.lens.Override(0f); bs.bloklanma.Override(0f); bs.renkKaymasi.Override(0f); bs.keskinlik.Override(0.3f); bs.parazit.Override(0.3f);
+        bs.yogunluk.Override(1f); bs.gece.Override(1f); bs.lens.Override(0f); bs.bloklanma.Override(0f); bs.renkKaymasi.Override(0f); bs.keskinlik.Override(0.3f); bs.parazit.Override(0.3f);
         kam.fieldOfView = 55; kam.transform.position = new Vector3(-2.2f, 1.6f, -3.4f); kam.transform.LookAt(new Vector3(-2.6f, 1.0f, 0));
         Yaz(Cek(kam, 1280, 720), "gece_genel.png");
         var b3 = npcler[3].g.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Head).position;
