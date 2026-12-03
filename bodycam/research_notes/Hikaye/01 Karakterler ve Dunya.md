@@ -13,8 +13,9 @@
 devasa konteyner limanı, sanayi kuşağı, kıyıda zengin villalar. Avrupa, Orta Doğu ve Kuzey Afrika arasında bir geçiş noktası:
 uyuşturucu, silah ve kara para için ideal.
 
-**VANTA** — Vellmar ve çevresinde yüksek riskli operasyonlar için kurulmuş, birkaç kurumdan personel alan
-çok uluslu bir taktik müdahale ajansı. Rehine kurtarma, ağır silahlı şüpheli yakalama, terörle mücadele baskınları.
+**VANTA** — hiçbir ülkeye ve hükümete bağlı olmayan, **bağımsız uluslararası** bir istihbarat ve taktik müdahale ajansı.
+Uluslararası bir anlaşmayla kurulmuş; üye ülkelerden personel alır ama kimseye hesap vermez — bu bağımsızlık
+hem gücü hem zaafıdır (denetimsizlik, Voss'un sızabilmesi). Bölge karargâhlarından biri Vellmar'da. Rehine kurtarma, ağır silahlı şüpheli yakalama, terörle mücadele baskınları.
 Kendi karargâhı vardır: limana bakan eski bir gümrük binası — **"Pier 9"**.
 Logosu: siyah zemin üzerinde bir ok ucu, ortasında dikey bir çizgi.
 
@@ -144,8 +145,10 @@ Logosu: siyah zemin üzerinde bir ok ucu, ortasında dikey bir çizgi.
 
 ---
 
-## KARAR BEKLEYENLER
-1. Selin Bölüm 4'te Deniz'in yanında mı kalsın, yoksa kurumu mu seçsin? (İkincisi daha acı.)
-2. Marcus'un ölümü: öldürülme mi, kendini feda mı?
-3. Final: Kenan Ateş'in seçimi oyuncunun kararlarına bağlı mı olsun (iki son), yoksa tek bir son mu?
-4. İsimler/kökenler: çok uluslu kadro iyi mi, yoksa daha çok Türk karakter mi?
+## KARARLAR (onaylandı)
+1. **Selin, Deniz'i seçer** — Bölüm 4'te yanında kalır.
+2. **Marcus, Deniz'i kurtarmak için kendini feda eder** (Bölüm 3 sonu).
+3. **İki son** — oyuncunun Bölüm 1–3 seçimlerine (canlı alınan tanıklar, toplanan istihbarat, sivil kayıpları) göre.
+4. **Çok uluslu kadro** — VANTA bağımsız uluslararası ajans.
+5. Voss'un unvanı güncellenecek: VANTA'nın bağlı olduğu uluslararası denetim kurulunun "Operasyon Koordinatörü"
+   (bakanlık yerine, çünkü VANTA hiçbir devlete bağlı değil).
