@@ -217,6 +217,14 @@ public static class OyunKur
         Debug.Log("TAMAM kur ve pişir");
     }
 
+    /// <summary>Üç haritayı (metro inşaatı, istasyon, baskın) yeniden kurup ışığı pişirir; batch'te çıkar.</summary>
+    public static void HepsiniKurPisir()
+    {
+        KurVePisir(); KurVePisirIstasyon(); KurVePisirBaskin();
+        Debug.Log("TAMAM hepsi kuruldu");
+        if (Application.isBatchMode) EditorApplication.Exit(0);
+    }
+
     public static void KurVePisirBaskin()
     {
         Kur(2);
