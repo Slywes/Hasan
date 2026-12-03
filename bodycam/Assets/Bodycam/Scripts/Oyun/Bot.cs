@@ -125,7 +125,9 @@ public class Bot : MonoBehaviour
             if (!ag.pathPending && ag.hasPath && ag.remainingDistance < 1.2f && rotaI < rota.Length - 1) { rotaI++; yolT = 0; }
         }
         float v = ag.velocity.magnitude;
-        a.Durum(v > 2.6f ? "A_Rifle_Run_1" : (v > 0.2f ? "A_Walk_With_Rifle" : "A_Rifle_Idle"), 0.25f);
+        a.Durum(v > 2.6f ? "A_Rifle_Run_1" : (v > 0.2f ? "A_Walk_With_Rifle" : "A_Rifle_Idle"), 0.3f);
+        // ayak kaymasın: yürüme/koşu animasyonunun hızı gerçek hıza göre (klip ~1,45 / ~3,6 m/sn)
+        a.Hiz("A_Walk_With_Rifle", Mathf.Clamp(v / 1.45f, 0.7f, 1.5f)); a.Hiz("A_Rifle_Run_1", Mathf.Clamp(v / 3.6f, 0.75f, 1.3f));
     }
 
     static int Kovanlar;

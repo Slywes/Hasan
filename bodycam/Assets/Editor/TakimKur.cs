@@ -199,7 +199,7 @@ public static class TakimKur
         var veri = UnityEngine.AI.NavMeshBuilder.BuildNavMeshData(ayar, kaynak, sinir, Vector3.zero, Quaternion.identity);
         cc.enabled = true;
         Directory.CreateDirectory("Assets/Bodycam/Navigasyon");
-        string vy = "Assets/Bodycam/Navigasyon/Harita_NavMesh.asset"; AssetDatabase.DeleteAsset(vy); AssetDatabase.CreateAsset(veri, vy);
+        string vy = $"Assets/Bodycam/Navigasyon/{UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}_NavMesh.asset"; AssetDatabase.DeleteAsset(vy); AssetDatabase.CreateAsset(veri, vy);   // her haritanın kendi yol ağı (tek dosyada ikinci harita birincinin üstüne yazıyordu)
         new GameObject("NavMesh").AddComponent<NavMeshYukle>().veri = veri;
         Debug.Log($"NAVMESH kaynak={kaynak.Count}");
 
