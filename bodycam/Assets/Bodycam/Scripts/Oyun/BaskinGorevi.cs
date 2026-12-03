@@ -93,15 +93,7 @@ public class BaskinGorevi : MonoBehaviour
                     var dl = e.GetComponent<Delil>(); if (dl && Veri?.deliller != null && nd < Veri.deliller.Length) dl.ad = Veri.deliller[nd].ad;   // hikâye delili (adı karnede ve mesajda)
                     e.SetActive(true); nd++;
                 }
-        // ekip
-        if (polisSablonu && ekipNoktalari != null)
-            for (int i = 0; i < ekipNoktalari.Length; i++)
-            {
-                var g = Instantiate(polisSablonu, ekipNoktalari[i].position, ekipNoktalari[i].rotation); g.SetActive(true);
-                var bt = g.GetComponent<Bot>(); var a = g.GetComponent<Asker>();
-                if (a) { a.takim = 0; a.ad = new[] { "Kartal", "Doğan", "Atmaca" }[i % 3]; }
-                if (bt) { bt.GorevVer(Bot.Gorev.Takip, Vector3.zero, Vector3.zero); bt.takipSira = i; ekip.Add(bt); }
-            }
+        if (ekip.Count == 0) EkipKur();
         GorevKarne.Sifirla(supheliler.Count, siviller.Count, nd, ekip.Count + 1);
         Istatistik.Sifirla(); Istatistik.Al(Istatistik.OyuncuAdi, 0, true);
         Bot.Aktif = true; Bot.Baskin = true; Bot.CanliBaslangic = Time.time;
@@ -151,6 +143,20 @@ public class BaskinGorevi : MonoBehaviour
         return sb.ToString().Trim('_');
     }
 
+    /// <summary>SWAT ekibi (oyuncuyu izleyen 3 bot). Sinematikte yakın plan için baskından önce sahnede durur (Bot.Aktif kapalı).</summary>
+    public void EkipKur()
+    {
+        if (ekip.Count > 0) return;
+        if (polisSablonu && ekipNoktalari != null)
+            for (int i = 0; i < ekipNoktalari.Length; i++)
+            {
+                var g = Instantiate(polisSablonu, ekipNoktalari[i].position, ekipNoktalari[i].rotation); g.SetActive(true);
+                var bt = g.GetComponent<Bot>(); var a = g.GetComponent<Asker>();
+                if (a) { a.takim = 0; a.ad = new[] { "Kartal", "Doğan", "Atmaca" }[i % 3]; }
+                if (bt) { bt.GorevVer(Bot.Gorev.Takip, Vector3.zero, Vector3.zero); bt.takipSira = i; ekip.Add(bt); }
+            }
+    }
+
     static IEnumerable<Transform> Karistir(Transform[] d, System.Random r) => (d ?? new Transform[0]).Where(x => x).OrderBy(_ => r.Next());
     static readonly string[] ERKEK = { "Murat", "Cengiz", "Tayfun", "Serkan", "Volkan", "Erdal", "Kenan", "Tuncay", "Levent", "Ufuk" }, KADIN = { "Derya", "Sibel", "Hülya", "Nermin", "Esra", "Gülay" };
     static string Ad(System.Random r, bool supheli) => supheli ? ERKEK[r.Next(ERKEK.Length)] + " (şüpheli)" : (r.NextDouble() < 0.5 ? KADIN[r.Next(KADIN.Length)] : ERKEK[r.Next(ERKEK.Length)]) + " (sivil)";
@@ -161,7 +167,7 @@ public class BaskinGorevi : MonoBehaviour
         {
             var k = Keyboard.current;
             if (sinematik && sinematik.Oynuyor) return;
-            if (k != null && (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame) && !OyunMenu.Acik) { if (sinematik) sinematik.Oynat(Basla); else Basla(); }
+            if (k != null && (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame) && !OyunMenu.Acik) { if (sinematik) { EkipKur(); sinematik.Oynat(Basla); } else Basla(); }
             return;
         }
         if (SuFaz != Faz.Baskin) return;

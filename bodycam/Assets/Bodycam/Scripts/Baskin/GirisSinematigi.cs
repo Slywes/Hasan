@@ -99,7 +99,7 @@ public class GirisSinematigi : MonoBehaviour
     void OnGUI()
     {
         if (!Oynuyor) return;
-        float h = Screen.height * 0.11f;
+        float h = Mathf.Max(0, (Screen.height - Screen.width / 2.39f) * 0.5f);   // 2.39:1 sinema bandı
         GUI.color = Color.black; GUI.DrawTexture(new Rect(0, 0, Screen.width, h), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(0, Screen.height - h, Screen.width, h), Texture2D.whiteTexture);
         if (bs == null)
         {

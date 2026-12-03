@@ -22,7 +22,7 @@ Shader "Hidden/Bodycam/Sikistirma"
     TEXTURE2D_X(_MainTex);
     TEXTURE2D(_BodycamDamga);
     float4 _BodycamDamgaBoyut;   // genişlik, yükseklik (doku pikseli), kenar boşluğu (ekran pikseli), ölçek
-    float _Yogunluk, _Blok, _Keskin, _Parazit, _Renk, _Kararma, _Gece, _GeceBeyaz;
+    float _Yogunluk, _Blok, _Keskin, _Parazit, _Renk, _Kararma, _Gece, _GeceFosfor;
 
     // ---- gece görüşü (NVG) ----
     TEXTURE2D(_LumDoku);         // 64x36: r ortalama parlaklık, g kazançla aşırı parlak pay, b en parlak
@@ -33,6 +33,8 @@ Shader "Hidden/Bodycam/Sikistirma"
     TEXTURE2D(_GecmisDoku);      // düşük çözünürlüklü önceki kare (çok hafif fosfor kalıcılığı)
     TEXTURE2D_X(_SonKare);       // bu karenin çıktısı (geçmişe yazılır)
     float _GeceTup, _GeceIsinma, _GeceBeyazlat, _GeceKalicilik, _GeceHedef, _GeceKazancMin, _GeceKazancMax, _GeceSifirla, _GeceDt, _GeceGren;
+    TEXTURE2D(_GeceArayuz);      // gece görüşü göstergesi (kazanç ölçeği + pil), GeceArayuz.cs çizer
+    float4 _GeceArayuzBoyut;     // doku genişlik/yükseklik (doku pikseli), sol ve üst kenar (ekran payı)
     float4 _GeceKayma;           // xy: tüp maskesinin kayması (ekran yüksekliği biriminde; baş hareketi gecikmesi + yürüyüş)
 
     // OSD damgası: sağ üst köşe; beyaz yazı + koyu gölge (2 px). opak: gece görüşünde soluk
@@ -91,7 +93,7 @@ Shader "Hidden/Bodycam/Sikistirma"
     float TupYaricap(float2 p, out float2 q)
     {
         const float R = 0.46, AYRIK = 0.115;                               // dikey çap ekranın %92'si; merkezler arası çapın %25'i
-        if (_GeceTup > 1.5) { q = p * 0.0; return length(p / float2(_ScreenSize.x / _ScreenSize.y, 1.0)) * 1.25; }
+        if (_GeceTup > 1.5) { q = p * 0.0; float2 n = p / float2(_ScreenSize.x / _ScreenSize.y, 1.0); return length(n) * 1.414; }   // köşe = 1
         if (_GeceTup < 0.5) { q = p - float2(0.16, 0); return length(q) / R; }
         float2 qa = p - float2(-AYRIK, 0), qb = p - float2(AYRIK, 0);
         float ra = length(qa), rb = length(qb);
@@ -99,13 +101,27 @@ Shader "Hidden/Bodycam/Sikistirma"
         return min(ra, rb) / R;
     }
 
-    // 3 noktalı fosfor gradyanı (sRGB): gölge → orta ton (0.45) → parlak
+    // fosfor gradyanı (sRGB). Turkuaz (varsayılan, referans videodan ölçülen merdiven): #000101 → #000e08 → #00291f → #005e59 → #00aec2 → #5af1fe
+    float3 Merdiven(float v, float3 a, float3 b, float3 c, float3 d, float3 e, float3 f)
+    {
+        if (v < 0.15) return lerp(a, b, v / 0.15);
+        if (v < 0.35) return lerp(b, c, (v - 0.15) / 0.2);
+        if (v < 0.55) return lerp(c, d, (v - 0.35) / 0.2);
+        if (v < 0.8) return lerp(d, e, (v - 0.55) / 0.25);
+        return lerp(e, f, (v - 0.8) / 0.2);
+    }
     float3 Fosfor(float v)
     {
-        float3 golge = lerp(float3(0.008, 0.039, 0.012), float3(0.020, 0.031, 0.047), _GeceBeyaz);
-        float3 orta  = lerp(float3(0.243, 0.604, 0.282), float3(0.486, 0.549, 0.596), _GeceBeyaz);
-        float3 acik  = lerp(float3(0.824, 1.000, 0.769), float3(0.933, 0.961, 1.000), _GeceBeyaz);
-        float3 c = v < 0.45 ? lerp(golge, orta, v / 0.45) : lerp(orta, acik, (v - 0.45) / 0.55);
+        float3 c;
+        if (_GeceFosfor < 0.5) c = Merdiven(v, float3(0.0, 0.004, 0.004), float3(0.0, 0.055, 0.031), float3(0.0, 0.161, 0.122), float3(0.0, 0.369, 0.349), float3(0.0, 0.682, 0.761), float3(0.353, 0.945, 0.996));
+        else
+        {   // yeşil (P43 benzeri) / beyaz (P45 benzeri): 3 nokta
+            float w = saturate(_GeceFosfor - 1.0);
+            float3 golge = lerp(float3(0.008, 0.039, 0.012), float3(0.020, 0.031, 0.047), w);
+            float3 orta  = lerp(float3(0.243, 0.604, 0.282), float3(0.486, 0.549, 0.596), w);
+            float3 acik  = lerp(float3(0.824, 1.000, 0.769), float3(0.933, 0.961, 1.000), w);
+            c = v < 0.45 ? lerp(golge, orta, v / 0.45) : lerp(orta, acik, (v - 0.45) / 0.55);
+        }
         return SRGBToLinear(c);
     }
 
@@ -156,19 +172,35 @@ Shader "Hidden/Bodycam/Sikistirma"
         float t = floor(_Time.y * 60.0);
         float n1 = Karma(hucre + frac(t * 0.6180339) * 917.0);
         float n2 = Karma(hucre.yx * 1.37 + frac(t * 0.4142135) * 613.0);
-        float sigma = lerp(0.025, 0.08, kN) * _GeceGren;                        // orta gren
+        float sigma = lerp(0.01, 0.035, kN) * _GeceGren;                        // düşük gren, temiz görüntü
         v = saturate(v + (n1 - 0.5) * sigma * 3.46 * (0.45 + 0.55 * sqrt(saturate(v))));
-        if (n2 > 1.0 - lerp(0.0002, 0.0015, kN) * _GeceGren) v = max(v, 0.6 + 0.4 * n1);
+        if (n2 > 1.0 - lerp(0.00005, 0.0006, kN) * _GeceGren) v = max(v, 0.45 + 0.4 * n1);
 
         // petek dokusu (yalnız parlakta, %1.5), tüp içi kararma (%70'ten kenara ×0.55), iç yüzey yansıması
         v *= 1.0 - 0.015 * smoothstep(0.55, 0.8, v) * smoothstep(0.38, 0.5, Petek(uv * _ScreenSize.xy / (6.0 * olc)));
-        v *= lerp(1.0, 0.55, smoothstep(0.7, 1.0, rn));
-        float halka = smoothstep(0.93, 0.975, rn) * smoothstep(1.0, 0.975, rn);
+        v *= tam ? (1.0 - smoothstep(0.32, 0.98, rn)) : lerp(1.0, 0.55, smoothstep(0.7, 1.0, rn));   // tam ekran: köşeler siyah
+        float halka = tam ? 0.0 : smoothstep(0.93, 0.975, rn) * smoothstep(1.0, 0.975, rn);
         v += halka * 0.06 * (1.0 - exp(-kz.b * kazanc)) * 4.0;
         // beyazlama (ani parlama, flaş, ısınma) ve 0.015 siyah seviyesi gradyanda
         v = lerp(v, 1.0, saturate(kz.g * 1.1 + _GeceBeyazlat) * 0.92);
         float3 nv = Fosfor(saturate(v));
         return lerp(dis, nv, kenar);
+    }
+
+    // gösterge: ince camgöbeği çizgiler + hafif parıltı; yalnız tüp görüntüsü açıkken
+    float3 Gosterge(float3 c, float2 uv)
+    {
+        float gor = saturate((_Gece - 0.9) / 0.1);
+        if (_GeceArayuzBoyut.x <= 0 || gor <= 0) return c;
+        float olc = 1.95 * _ScreenSize.y / 1080.0;
+        float2 p = float2(uv.x * _ScreenSize.x, (1.0 - uv.y) * _ScreenSize.y);
+        float2 t = (p - float2(_GeceArayuzBoyut.z * _ScreenSize.x, _GeceArayuzBoyut.w * _ScreenSize.y)) / (olc * _GeceArayuzBoyut.xy);
+        if (any(t < -0.02) || any(t > 1.02)) return c;
+        float2 tv = float2(t.x, 1.0 - t.y), d = 1.5 / _GeceArayuzBoyut.xy;
+        float a = SAMPLE_TEXTURE2D_LOD(_GeceArayuz, s_linear_clamp_sampler, tv, 0).r;
+        float pa = (SAMPLE_TEXTURE2D_LOD(_GeceArayuz, s_linear_clamp_sampler, tv + float2(d.x, 0), 0).r + SAMPLE_TEXTURE2D_LOD(_GeceArayuz, s_linear_clamp_sampler, tv - float2(d.x, 0), 0).r
+                  + SAMPLE_TEXTURE2D_LOD(_GeceArayuz, s_linear_clamp_sampler, tv + float2(0, d.y), 0).r + SAMPLE_TEXTURE2D_LOD(_GeceArayuz, s_linear_clamp_sampler, tv - float2(0, d.y), 0).r) * 0.25;
+        return c + float3(0.10, 0.75, 0.85) * (a * 0.8 + pa * 0.18) * gor;
     }
 
     float4 Frag(Varyings input) : SV_Target
@@ -200,6 +232,7 @@ Shader "Hidden/Bodycam/Sikistirma"
         // doğal lens kararması (çember yok): köşelere doğru yumuşak
         float2 pv = (uv - 0.5) * float2(_ScreenSize.x / _ScreenSize.y, 1.0);
         c *= 1.0 - _Kararma * smoothstep(0.45, 1.05, length(pv));
+        if (_Gece > 0.9) c = Gosterge(c, uv);
         // kamera yazılımının damgası en üstte; gözlük takılıyken çok soluk (göz NVG'ye bakıyor, kayıt damgası arka planda)
         c = Damga(c, uv, lerp(1.0, 0.15, saturate(_Gece)));
         return float4(c, 1);
@@ -280,7 +313,7 @@ Shader "Hidden/Bodycam/Sikistirma"
     float4 FragHalo(Varyings input) : SV_Target
     {
         float2 uv = input.texcoord;
-        float2 r = float2(0.032 * _ScreenSize.y / _ScreenSize.x, 0.032);
+        float2 r = float2(0.02 * _ScreenSize.y / _ScreenSize.x, 0.02);                // dar hâle
         // doku hücresi (1/54) yarıçapla aynı ölçekte: örnekler çift doğrusal izlerle örtüşür, yaprak deseni çıkmaz
         float top = SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv, 0).r * 2.0;
         [unroll] for (int i = 0; i < 8; i++)
@@ -299,7 +332,7 @@ Shader "Hidden/Bodycam/Sikistirma"
             float a = k * 0.523599 + 0.26;
             genis += SAMPLE_TEXTURE2D_LOD(_ParlakDoku, s_linear_clamp_sampler, uv + float2(cos(a), sin(a)) * r * 2.0, 0).r;
         }
-        return float4(saturate(top / 26.0 * 5.0) * 0.7 + saturate(genis / 12.0 * 2.5) * 0.3, 0, 0, 1);
+        return float4(saturate(top / 26.0 * 5.0) * 0.6 + saturate(genis / 12.0 * 2.5) * 0.12, 0, 0, 1);
     }
     ENDHLSL
 

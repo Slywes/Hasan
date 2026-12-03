@@ -18,12 +18,12 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
     public ClampedFloatParameter lens = new ClampedFloatParameter(0.8f, 0f, 2f);       // balıkgözü bükülmesi
     public ClampedFloatParameter kararma = new ClampedFloatParameter(0.32f, 0f, 1f);   // köşe kararması
     public ClampedFloatParameter gece = new ClampedFloatParameter(0f, 0f, 1f);         // gece görüş tüpü: 0 kalkık, 1 gözde (iniş animasyonu)
-    public ClampedFloatParameter geceBeyaz = new ClampedFloatParameter(0f, 0f, 1f);    // beyaz fosfor
+    public ClampedFloatParameter geceFosfor = new ClampedFloatParameter(0f, 0f, 2f);    // fosfor: 0 turkuaz (varsayılan), 1 yeşil, 2 beyaz
     public ClampedFloatParameter geceTup = new ClampedFloatParameter(1f, 0f, 2f);      // 1 çift tüp (binoküler), 0 tek tüp, 2 maskesiz
     public ClampedFloatParameter geceIsinma = new ClampedFloatParameter(0f, 0f, 1f);   // açılış parlaması
     public ClampedFloatParameter geceBeyazlat = new ClampedFloatParameter(0f, 0f, 1f); // dışarıdan beyazlama (flaş, fener)
     public ClampedFloatParameter geceKalicilik = new ClampedFloatParameter(0.08f, 0f, 0.5f);   // önceki karenin karışan payı (gerçek P43/P45'te iz neredeyse yok)
-    public ClampedFloatParameter geceHedef = new ClampedFloatParameter(0.7f, 0.02f, 2f);       // kazancın hedeflediği ortalama (harita çarpanıyla)
+    public ClampedFloatParameter geceHedef = new ClampedFloatParameter(0.3f, 0.02f, 2f);       // kazancın hedeflediği ortalama (harita çarpanıyla)
     public ClampedFloatParameter geceKazancEnAz = new ClampedFloatParameter(4f, 1f, 20f);      // en az ~+2 EV: gözlük her zaman çıplak gözden iyi
     public ClampedFloatParameter geceKazancEnCok = new ClampedFloatParameter(120f, 2f, 600f);  // zifiride en çok yükseltme
     public ClampedFloatParameter geceGren = new ClampedFloatParameter(1f, 0f, 1.5f);           // gren/sintilasyon çarpanı (erişilebilirlik)
@@ -63,7 +63,7 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
     {
         if (mat == null) return;
         mat.SetFloat("_Yogunluk", yogunluk.value); mat.SetFloat("_Blok", bloklanma.value);
-        mat.SetFloat("_Keskin", keskinlik.value); mat.SetFloat("_Parazit", parazit.value); mat.SetFloat("_Renk", renkKaymasi.value); mat.SetFloat("_BodycamLens", lens.value); mat.SetFloat("_Kararma", kararma.value); mat.SetFloat("_Gece", gece.value); mat.SetFloat("_GeceBeyaz", geceBeyaz.value);
+        mat.SetFloat("_Keskin", keskinlik.value); mat.SetFloat("_Parazit", parazit.value); mat.SetFloat("_Renk", renkKaymasi.value); mat.SetFloat("_BodycamLens", lens.value); mat.SetFloat("_Kararma", kararma.value); mat.SetFloat("_Gece", gece.value); mat.SetFloat("_GeceFosfor", geceFosfor.value);
         mat.SetTexture("_MainTex", source);
         bool nvg = gece.value > 0.001f;
         bool oyun = camera.camera.cameraType == CameraType.Game;   // sahne görünümü geri beslemeyi bozmasın
