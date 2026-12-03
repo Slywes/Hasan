@@ -31,5 +31,5 @@ METOT="$1"; shift
 exec 9>"${TMPDIR:-/tmp}/unity_proje.kilit"; flock 9
 LOG="${UNITY_LOG:-$KOK/Logs/son_calisma.log}"
 CIK="-quit"; [ -n "${KALSIN:-}" ] && CIK=""
-xvfb-run -a -s "-screen 0 1920x1080x24" "$UNITY" -batchmode $CIK -projectPath "$KOK" -executeMethod "$METOT" -force-vulkan -logFile "$LOG" "$@"
+xvfb-run -a -s "-screen 0 1920x1080x24" "$UNITY" -batchmode $CIK -projectPath "$KOK" -executeMethod "$METOT" -force-vulkan -logFile "$LOG" "$@" 9>&-   # kilit dosyası Unity/Xvfb'ye geçmesin (yetim Xvfb kilidi tutup herkesi bekletiyordu)
 grep -E "error CS|Exception|HATA|TAMAM|GORUNTU" "$LOG" | grep -v "Start importing" | tail -20 || true
