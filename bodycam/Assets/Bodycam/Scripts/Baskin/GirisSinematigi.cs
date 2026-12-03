@@ -15,6 +15,7 @@ public class GirisSinematigi : MonoBehaviour
     public string baslik = "SEDİR SOKAK", alt = "03:40 · ÖZEL HAREKÂT TİMİ · ARAMA VE GÖZALTI KARARI";
     public float sure = 14f;
     public bool Oynuyor { get; private set; }
+    public Camera Kamera => kam;
 
     Camera kam, oyuncuKam; float t; Action bitince; GUIStyle bs, als; AudioSource ses;
     public AudioClip heliSes, motorSes;

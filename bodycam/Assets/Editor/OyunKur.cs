@@ -132,7 +132,7 @@ public static class OyunKur
     public static void OynaTestRehine() => OynaTest(0, 2, 1, 150f);
     public static void OynaTestBombaIstasyon() => OynaTest(1, 1, 0, 150f);
     public static void OynaTestRehineIstasyon() => OynaTest(1, 2, 1, 150f);
-    public static void OynaTestBaskin() => OynaTest(2, 0, 0, 75f);
+    public static void OynaTestBaskin() => OynaTest(2, 0, 0, 115f);   // ~18 sn sinematik + baskın
     static void OynaTest(int harita) => OynaTest(harita, 0, 0, 45f);
     static void OynaTest(int harita, int mod, int taraf, float sure)
     {

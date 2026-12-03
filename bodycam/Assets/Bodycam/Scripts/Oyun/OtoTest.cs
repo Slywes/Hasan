@@ -64,12 +64,22 @@ public class OtoTest : MonoBehaviour
     }
 
     // baskın kipi: brifingi geç, oyuncuyu sırayla evin odalarına taşı, her durakta bağır (teslim alma akışını sına)
-    int baskinDurak = -1; float baskinT = 4f;
+    int baskinDurak = -1; float baskinT = 4f; bool sinematikOynadi;
     static readonly Vector3[] DURAKLAR = { new Vector3(0, 0, -3f), new Vector3(0, 0, 1.5f), new Vector3(-0.4f, 0, 4.5f), new Vector3(-2.5f, 0, 7.2f), new Vector3(2.6f, 0, 6.8f), new Vector3(-0.6f, 2.9f, 6.5f), new Vector3(-0.6f, 2.9f, 2.5f), new Vector3(0.2f, 2.9f, 7.8f) };
     void BaskinAdim()
     {
         var g = BaskinGorevi.Ornek; if (!g) return;
-        if (g.SuFaz == BaskinGorevi.Faz.Brifing) { if (t > 3f) { g.Basla(); Debug.Log("OTOTEST baskin basladi " + BaskinDurum()); } return; }
+        if (g.SuFaz == BaskinGorevi.Faz.Brifing)
+        {
+            if (g.sinematik && g.sinematik.Oynuyor) return;   // giriş sinematiği oynuyor (kareler saniyede bir)
+            if (t > 3f)
+            {
+                if (g.sinematik && !sinematikOynadi) { sinematikOynadi = true; g.EkipKur(); g.sinematik.Oynat(g.Basla); Debug.Log("OTOTEST sinematik basladi"); }
+                else if (!g.sinematik) { g.Basla(); }
+                if (g.SuFaz == BaskinGorevi.Faz.Baskin) Debug.Log("OTOTEST baskin basladi " + BaskinDurum());
+            }
+            return;
+        }
         if (g.SuFaz != BaskinGorevi.Faz.Baskin) return;
         var oh = OyuncuHedef.Ornek; if (!oh || oh.Olu) return;
         baskinT -= Time.deltaTime; if (baskinT > 0) return;
@@ -99,7 +109,8 @@ public class OtoTest : MonoBehaviour
             if (b.Duruyor || !Bot.Aktif || Time.time - b.SonAtes < 3f) sonHareket[b] = (b.transform.position, Time.time);
         }
         topSure += Time.timeScale > 0 ? Time.deltaTime : Time.unscaledDeltaTime; t = topSure;   // oyun zamanı (raundlar boyunca birikir; menüde de akar)
-        if (t >= sonrakiCek) { sonrakiCek += aralik; Cek(); }
+        bool sin = BaskinGorevi.Ornek && BaskinGorevi.Ornek.sinematik && BaskinGorevi.Ornek.sinematik.Oynuyor;
+        if (t >= sonrakiCek) { sonrakiCek += sin ? 1f : aralik; Cek(); }
         if (t >= sonrakiLog)
         {
             sonrakiLog += 2f;
@@ -129,7 +140,7 @@ public class OtoTest : MonoBehaviour
     {
         string ad = Path.Combine(klasor, $"kare_{kare:000}");
         if (!Application.isBatchMode) ScreenCapture.CaptureScreenshot(ad + ".png");
-        else Yaz(Camera.main, ad + ".png", 960, 540);
+        else { var sg = BaskinGorevi.Ornek ? BaskinGorevi.Ornek.sinematik : null; Yaz(sg && sg.Oynuyor && sg.Kamera ? sg.Kamera : Camera.main, ad + ".png", 960, 540); }
         // yukarıdan harita görünümü: botların konumu
         if (!ust)
         {
