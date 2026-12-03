@@ -2,8 +2,13 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
-// Bot yapay zekâsı: rota boyunca ilerler; düşmanı görünce (ya da silah sesi duyunca) durur/çömelir, tepki süresinden sonra seri atar.
-// İsabet mesafe, hareket ve çömelmeye bağlı. Düşman kaybolursa son görülen yere gider.
+// Bot yapay zekâsı:
+//  • görür (görüş hattı, sis, flaş körlüğü), duyar (silah sesi, koşan/yürüyen düşmanın ayak sesi, patlama), telsizden haber alır
+//  • çatışmada siper arar: alçak siperde çömelip ayağa kalkarak, yüksek siperde yana çıkarak bakar; baskı altındayken saklanır
+//  • şarjörü boşalınca (30 mermi) siper arkasında doldurur ve seslenir — oyuncuya fırsat
+//  • iki ve daha fazla arkadaşı aynı düşmanla çatışırken biri yandan dolaşır (BotTakim)
+//  • gözden kaybettiği, siper arkasındaki düşmana el bombası, ilerlerken flaş atar
+//  • raunt kiplerinde maç yöneticisinin görevini yapar (git, tut, bomba kur/çöz, rehine) — çatışma her zaman önce gelir
 [RequireComponent(typeof(Asker))]
 public class Bot : MonoBehaviour
 {
@@ -26,15 +31,58 @@ public class Bot : MonoBehaviour
     public bool Duruyor { get; private set; }        // görev noktasında bekliyor (takılma sayılmaz)
     float korT, kacT; Vector3 kacYon;
 
-    /// <summary>Flaşla kör: görüş yok, ateş yok, gözünü kapatıp sendeler.</summary>
-    public void Kor(float sure) { korT = Mathf.Max(korT, sure); gorSure = 0; hedefT = null; d = D.Ara; araSure = sure + 2f; }
+    // ---- taktik durum ----
+    enum S { Yok, Gidiyor, Siperde, Sariyor }
+    S siperDurum; Siper.Nokta siper; float siperAraT, bakT; bool bakiyor; Vector3 sarmaNokta; float sarmaT;
+    int sarjor = 30; float doldurT;
+    public float Baski { get; private set; }                       // baskı (yakından geçen mermi, isabet): 0..1
+    float sonVurulma = -99f, sonGorme = -99f, bombaT, firlatmaT, duymaT, takviyeT, adimT;
+    int elBombasi, flas; Firlatma.Tur firlatilacak; Vector3 firlatmaHedef; bool firlatiyor;
+    bool temasBildirildi;
+    public bool Alarmda => d != D.Ilerle || Baski > 0.2f;
+    public float SonAtes { get; private set; } = -99f;
+    public bool Catisiyor => d == D.Catis;
+    public bool Sariyor => siperDurum == S.Sariyor;
+    public Vector3 SonGorulen => sonGorulen;
+    public Asker Asker => a;
 
-    /// <summary>Yakına düşman bombası düştü: el bombasından kaçar.</summary>
+    /// <summary>Flaşla kör: görüş yok, ateş yok, gözünü kapatıp sendeler.</summary>
+    public void Kor(float sure) { korT = Mathf.Max(korT, sure); gorSure = 0; hedefT = null; d = D.Ara; araSure = sure + 2f; siperDurum = S.Yok; }
+
+    /// <summary>Yakına düşman bombası düştü: el bombasından kaçar, bağırır.</summary>
     public void BombaDuydu(Vector3 p, Firlatma.Tur tur, int atanTakim)
     {
         if (a == null || a.Olu || atanTakim == a.takim || tur != Firlatma.Tur.ElBombasi) return;
         var y = transform.position - p; y.y = 0; if (y.sqrMagnitude < 0.01f) y = -transform.forward;
-        kacYon = y.normalized; kacT = 2.2f;
+        kacYon = y.normalized; kacT = 2.2f; siperDurum = S.Yok;
+        Telsiz.Konus(a, "el_bombasi");
+    }
+
+    /// <summary>Mermi yakından geçti ya da yakına isabet etti: baskı artar, ateşin geldiği yön duyulur.</summary>
+    public void Bastir(Vector3 kaynak, float guc)
+    {
+        if (a == null || a.Olu) return;
+        Baski = Mathf.Clamp01(Baski + guc);
+        if (d != D.Catis) Duydu(kaynak, 60f);
+        if (Baski > 0.7f && Random.value < 0.25f) Telsiz.Konus(a, "yardim");
+    }
+
+    /// <summary>Asker vurulunca (Asker.Vur çağırır).</summary>
+    public void Vuruldu(Vector3 yon)
+    {
+        sonVurulma = Time.time; Baski = Mathf.Clamp01(Baski + 0.45f);
+        if (d != D.Catis) { sonGorulen = transform.position - yon * 12f; d = D.Ara; araSure = 5f; }
+        if (a.can < 50f) Telsiz.Konus(a, "vuruldum");
+    }
+
+    /// <summary>Takım koordinasyonu: yandan dolaşma görevi (BotTakim verir).</summary>
+    public bool Sar(Vector3 hedef)
+    {
+        if (siperDurum == S.Sariyor || gorev == Gorev.Kur || gorev == Gorev.Coz || gorev == Gorev.Goturme) return false;
+        if (!Siper.SarmaNoktasi(transform.position, hedef, out sarmaNokta)) return false;
+        siperDurum = S.Sariyor; sarmaT = 14f; yolT = 0;
+        Telsiz.Konus(a, "sariyorum", true);
+        return true;
     }
 
     /// <summary>Görev ver: nokta ve bakılacak yer; yol verilirse (koridor rotası) hedefe en yakın rota noktasına kadar o koridordan gider.</summary>
@@ -49,10 +97,12 @@ public class Bot : MonoBehaviour
             for (int i = 0; i < yol.Length; i++) { float dd = (yol[i] - nokta).sqrMagnitude; if (dd < enD) { enD = dd; en = i; } }
             if (en >= 2) { gorevYol = new Vector3[en - 1]; System.Array.Copy(yol, 1, gorevYol, 0, en - 1); }
         }
+        if (g == Gorev.Kur || g == Gorev.Coz) { Telsiz.Konus(a, g == Gorev.Kur ? (TakimMaci.Ornek && TakimMaci.Ornek.BolgeBul(nokta) == 1 ? "b_bolge" : "a_bolge") : "cozuyorum"); }
+        if (g == Gorev.Goturme) Telsiz.Konus(a, "rehine_bizde", true);
     }
 
     Asker a; NavMeshAgent ag;
-    public string Teshis => ag ? $"{d}/{rotaI}/{ag.pathStatus}/{(ag.hasPath ? ag.remainingDistance : -1):F1}/{(ag.isOnNavMesh ? (ag.isStopped ? "dur" : "git") : "agyok")}/{(hedefT ? hedefT.name : "-")}" : "-";
+    public string Teshis => ag ? $"{d}/{siperDurum}/{gorev}/{ag.pathStatus}/{(ag.hasPath ? ag.remainingDistance : -1):F1}/{(ag.isOnNavMesh ? (ag.isStopped ? "dur" : "git") : "agyok")}/{(hedefT ? hedefT.name : "-")}" : "-";
     enum D { Ilerle, Catis, Ara }
     D d = D.Ilerle;
     float yolT;
@@ -70,14 +120,19 @@ public class Bot : MonoBehaviour
     void Start()
     {
         if (ag && !ag.enabled) { ag.enabled = true; if (UnityEngine.AI.NavMesh.SamplePosition(transform.position, out var h, 2f, ~0)) ag.Warp(h.position); }
+        elBombasi = Random.value < 0.5f ? 1 : 0; flas = Random.value < 0.4f ? 1 : 0;   // her doğuşta
+        adimT = Random.value;
     }
-    void OnEnable() { Hepsi.Add(this); OyunSes.SilahSesi += Duydu; }
-    void OnDisable() { Hepsi.Remove(this); OyunSes.SilahSesi -= Duydu; if (Bomba.Ornek && a && Bomba.Ornek.CozenBot == a) Bomba.Ornek.CozenBot = null; }
+    void OnEnable() { Hepsi.Add(this); OyunSes.SilahSesi += SilahDuydu; }
+    void OnDisable() { Hepsi.Remove(this); OyunSes.SilahSesi -= SilahDuydu; if (Bomba.Ornek && a && Bomba.Ornek.CozenBot == a) Bomba.Ornek.CozenBot = null; }
     void OnDestroy() { if (namluIsik) Destroy(namluIsik.gameObject); if (alev) Destroy(alev.gameObject); }
 
-    void Duydu(Vector3 p)
+    void SilahDuydu(Vector3 p) => Duydu(p, 35f);
+
+    void Duydu(Vector3 p, float menzil)
     {
-        if (!Aktif || a.Olu || d == D.Catis || Vector3.Distance(p, transform.position) > 35f) return;
+        if (!Aktif || a.Olu || d == D.Catis || Vector3.Distance(p, transform.position) > menzil) return;
+        if (d == D.Ilerle && Time.time - duymaT > 8f) { duymaT = Time.time; if (Random.value < 0.4f) Telsiz.Konus(a, "ses_duydum"); }
         sonGorulen = p; d = D.Ara; araSure = 7f;
     }
 
@@ -99,7 +154,26 @@ public class Bot : MonoBehaviour
         if (o && !o.Olu && o.takim != a.takim) Dene(o.NisanNoktasi, o, o.transform);
         if (en != hedefT) gorSure = 0;
         hedefT = en; hedefV = enV;
+        if (en) sonGorme = Time.time;
         return en != null;
+    }
+
+    /// <summary>Ayak sesi: koşan düşman 15 m, yürüyen 7,5 m'den duyulur (çömelen sessiz).</summary>
+    void AyakSesiDinle()
+    {
+        if (d == D.Catis) return;
+        var o = OyuncuHedef.Ornek;
+        if (o && !o.Olu && o.takim != a.takim)
+        {
+            var k = o.GetComponent<BodycamKontrol>(); float r = k ? (k.Kosuyor ? 15f : (k.Hareket > 0.4f ? 7.5f : 0f)) : 0f;
+            if (r > 0 && (o.transform.position - transform.position).sqrMagnitude < r * r) { var p = o.transform.position + new Vector3(Random.Range(-1.5f, 1.5f), 0, Random.Range(-1.5f, 1.5f)); Duydu(p, r + 1f); return; }
+        }
+        foreach (var b in Hepsi)
+        {
+            if (b == this || b.a.Olu || b.a.takim == a.takim || !b.ag || !b.ag.enabled) continue;
+            float v = b.ag.velocity.magnitude; float r = v > 2.8f ? 12f : (v > 1f ? 6f : 0f);
+            if (r > 0 && (b.transform.position - transform.position).sqrMagnitude < r * r) { Duydu(b.transform.position, r + 1f); return; }
+        }
     }
 
     void Update()
@@ -107,7 +181,12 @@ public class Bot : MonoBehaviour
         if (a.Olu) { enabled = false; namluIsik.enabled = false; alev.gameObject.SetActive(false); return; }
         float dt = Time.deltaTime;
         alevSure -= dt; if (alevSure <= 0) { namluIsik.enabled = false; alev.gameObject.SetActive(false); }
+        Baski = Mathf.MoveTowards(Baski, 0f, dt * 0.3f);
+        AyakSesleri(dt);
         if (!Aktif || OyunMenu.Acik) { if (ag && ag.isOnNavMesh) ag.isStopped = true; a.Durum("A_Rifle_Idle"); return; }
+        BotTakim.Guncelle(a.takim);
+        // bomba atma animasyonu sürüyor
+        if (firlatiyor) { firlatmaT -= dt; if (ag && ag.isOnNavMesh) ag.isStopped = true; if (firlatmaT <= 0) firlatiyor = false; return; }
         // vurulma tepkisi: sendelerken durur, ateş etmez; silahı düştüyse kendi tarafına kaçar
         if (a.Sendeliyor) { if (ag && ag.isOnNavMesh) ag.isStopped = true; gorSure = Mathf.Min(gorSure, 0f); IslemKes(); return; }
         if (korT > 0)
@@ -130,40 +209,31 @@ public class Bot : MonoBehaviour
             return;
         }
         taramaT -= dt;
-        if (taramaT <= 0) { taramaT = 0.2f; bool gor = Tara(); if (gor) d = D.Catis; else if (d == D.Catis) { d = D.Ara; araSure = 6f; } }
-
-        if (d == D.Catis && hedefT)
+        if (taramaT <= 0)
         {
-            IslemKes(); Duruyor = false;
-            sonGorulen = hedefT.position; gorSure += dt;
-            float m = Vector3.Distance(transform.position, hedefT.position);
-            bool cok = !cesur && a.can < 70f || !cesur && m > 14f || a.bacakYarasi > 0;
-            yolT -= dt;
-            if (ag.isOnNavMesh) { ag.isStopped = m < 22f; if (!ag.isStopped && yolT <= 0) { yolT = 0.4f; ag.SetDestination(hedefT.position); } }   // her karede yeniden yol aramak ilerlemeyi durduruyordu
-            var fark = hedefT.position - transform.position; fark.y = 0;
-            if (fark.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(fark), 1f - Mathf.Exp(-dt * 7f));
-            a.nisanNoktasi = hedefT.position; a.nisanAgirlik = Mathf.MoveTowards(a.nisanAgirlik, 1f, dt * 4f);
-            bool hareket = ag.velocity.sqrMagnitude > 0.2f;
-            a.Durum(hareket ? "B_walking_firing" : (cok ? "B_crouch_firing" : (seriKalan > 0 ? "B_standing_firing" : "A_Rifle_Aiming_Idle")), 0.2f);
-            // seri atış: tepki süresinden sonra 3-6 mermi, sonra kısa ara
-            // algı + tepki: zorluğa göre (kolay 1,6×, zor 0,7×); uzak ve hareketsiz hedef daha geç fark edilir
-            float zt = Zorluk == 0 ? 1.6f : (Zorluk == 2 ? 0.7f : 1f);
-            float algi = tepki * zt * (1f + Mathf.Clamp01((m - 10f) / 30f) * 0.8f);
-            if (gorSure > algi)
+            taramaT = 0.2f; bool gor = Tara();
+            if (gor) { if (d != D.Catis) { temasBildirildi = false; } d = D.Catis; if (siperDurum == S.Sariyor && Vector3.Distance(transform.position, hedefT.position) < 14f) siperDurum = S.Yok; }
+            else if (d == D.Catis)
             {
-                seriBekle -= dt; atesT -= dt;
-                if (seriKalan <= 0 && seriBekle <= 0) { seriKalan = Random.Range(3, 7); }
-                if (seriKalan > 0 && atesT <= 0) { Ates(m, hareket, cok); atesT = atisAraligi; seriKalan--; if (seriKalan <= 0) seriBekle = Random.Range(0.35f, 0.9f); }
+                bool bekle = siperDurum == S.Siperde && Time.time - sonGorme < 6f || siperDurum == S.Gidiyor;
+                if (!bekle) { d = D.Ara; araSure = 6f; siperDurum = S.Yok; if (Random.value < 0.3f) Telsiz.Konus(a, "kaybettim"); }
             }
-            return;
+            else AyakSesiDinle();
+            TakviyeDinle();
         }
+        if (doldurT > 0) { doldurT -= dt; if (doldurT <= 0) sarjor = 30; }
+        BombaKarari();
+        if (firlatiyor) return;
+
+        if (siperDurum == S.Sariyor && d != D.Catis) { SarmaAdim(dt); return; }
+        if (d == D.Catis && (hedefT || siperDurum != S.Yok)) { CatisAdim(dt); return; }
         a.nisanAgirlik = Mathf.MoveTowards(a.nisanAgirlik, 0f, dt * 2f);
         if (!ag.isOnNavMesh) return;
         ag.isStopped = false;
         if (d == D.Ara)
         {
             araSure -= dt; ag.speed = 2.2f; yolT -= dt; if (yolT <= 0) { yolT = 0.5f; ag.SetDestination(sonGorulen); }
-            if (araSure <= 0 || (!ag.pathPending && ag.remainingDistance < 1f)) d = D.Ilerle;
+            if (araSure <= 0 || (!ag.pathPending && ag.remainingDistance < 1f)) { d = D.Ilerle; if (Random.value < 0.3f) Telsiz.Konus(a, "temiz"); }
         }
         else if (gorev != Gorev.Rota) { GorevAdim(dt); return; }
         else if (rota != null && rota.Length > 0)
@@ -172,12 +242,149 @@ public class Bot : MonoBehaviour
             yolT -= dt; if (yolT <= 0 || !ag.hasPath) { yolT = 0.6f; ag.SetDestination(rota[Mathf.Min(rotaI, rota.Length - 1)]); }
             if (!ag.pathPending && ag.hasPath && ag.remainingDistance < 1.2f && rotaI < rota.Length - 1) { rotaI++; yolT = 0; }
         }
+        YurumeAnim();
+    }
+
+    void YurumeAnim()
+    {
         float v = ag.velocity.magnitude;
         a.Durum(v > 2.6f ? "A_Rifle_Run_1" : (v > 0.2f ? "A_Walk_With_Rifle" : "A_Rifle_Idle"), 0.3f);
         // ayak kaymasın: yürüme/koşu animasyonunun hızı gerçek hıza göre (klip ~1,45 / ~3,6 m/sn)
         a.Hiz("A_Walk_With_Rifle", Mathf.Clamp(v / 1.45f, 0.7f, 1.5f)); a.Hiz("A_Rifle_Run_1", Mathf.Clamp(v / 3.6f, 0.75f, 1.3f));
     }
 
+    // ---------- çatışma: siper, bakma, doldurma ----------
+    void CatisAdim(float dt)
+    {
+        IslemKes(); Duruyor = false;
+        bool goruyor = hedefT;
+        if (goruyor) { sonGorulen = hedefT.position; gorSure += dt; BotTakim.Bildir(a.takim, sonGorulen, this); }
+        if (goruyor && !temasBildirildi) { temasBildirildi = true; Telsiz.Konus(a, Random.value < 0.5f ? "temas" : "dusman_goruldu"); }
+        float m = Vector3.Distance(transform.position, sonGorulen);
+        // siper kararı: baskı, isabet, uzak mesafe ya da yaralıyken (cesurlar daha geç)
+        siperAraT -= dt;
+        if (siperDurum == S.Yok && siperAraT <= 0 && ag.isOnNavMesh)
+        {
+            siperAraT = 2.2f;
+            bool ister = Baski > (cesur ? 0.6f : 0.2f) || Time.time - sonVurulma < 2.5f || (!cesur && (m > 11f || a.can < 85f)) || doldurT > 0;
+            if (ister && Siper.Ara(transform.position, sonGorulen + Vector3.up * 1.3f, cesur ? 6f : 9f, out siper, BotTakim.DoluSiperler(this)))
+            { siperDurum = S.Gidiyor; yolT = 0; if (Random.value < 0.5f) Telsiz.Konus(a, "siper"); }
+        }
+        var fark = sonGorulen - transform.position; fark.y = 0;
+        if (fark.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(fark), 1f - Mathf.Exp(-dt * 7f));
+        a.nisanNoktasi = goruyor ? hedefT.position : sonGorulen + Vector3.up * 1.3f; a.nisanAgirlik = Mathf.MoveTowards(a.nisanAgirlik, 1f, dt * 4f);
+        bool hareket = ag.velocity.sqrMagnitude > 0.2f;
+        bool comel = !cesur && (a.can < 70f || m > 14f) || a.bacakYarasi > 0;
+        bool atesSerbest = goruyor && doldurT <= 0;
+
+        if (siperDurum == S.Gidiyor)
+        {
+            ag.isStopped = false; ag.speed = 3.8f; yolT -= dt;
+            if (yolT <= 0) { yolT = 0.4f; ag.SetDestination(siper.gizlen); }
+            if (Vector3.Distance(transform.position, siper.gizlen) < 0.7f) { siperDurum = S.Siperde; bakiyor = false; bakT = Random.Range(0.8f, 1.6f); }
+            a.Durum(hareket ? (atesSerbest ? "B_walking_firing" : "A_Rifle_Run_1") : "B_crouch_firing", 0.2f);
+            if (atesSerbest) AtesDongusu(dt, m, true, false);
+            return;
+        }
+        if (siperDurum == S.Siperde)
+        {
+            // saklan ↔ bak döngüsü: baskı yüksekken daha uzun saklanır; şarjör doldururken bakmaz
+            bakT -= dt;
+            if (bakT <= 0) { bakiyor = !bakiyor && doldurT <= 0; bakT = bakiyor ? Random.Range(1.4f, 2.6f) : Random.Range(0.9f, 1.8f) * (1f + Baski * 1.5f); }
+            if (doldurT > 0) bakiyor = false;
+            var hedefNokta = bakiyor && !siper.alcak ? siper.bak : siper.gizlen;
+            if (ag.isOnNavMesh) { ag.isStopped = false; ag.speed = 2.6f; if (Vector3.Distance(ag.destination, hedefNokta) > 0.2f) ag.SetDestination(hedefNokta); }
+            string anim = siper.alcak ? (bakiyor ? (seriKalan > 0 ? "B_standing_firing" : "A_Rifle_Aiming_Idle") : "B_crouch_firing") : (bakiyor ? "B_standing_firing" : "A_Rifle_Aiming_Idle");
+            a.Durum(anim, 0.2f);
+            if (!bakiyor) a.nisanAgirlik = Mathf.MoveTowards(a.nisanAgirlik, 0.3f, dt * 4f);
+            if (atesSerbest && bakiyor) AtesDongusu(dt, m, false, siper.alcak && !bakiyor);
+            // düşman yanımıza geldi ya da siper artık işe yaramıyor: bırak
+            if (goruyor && m < 4.5f || Time.time - sonGorme > 8f) siperDurum = S.Yok;
+            return;
+        }
+        // açıkta: yaklaş (uzaksa) ya da dur ve ateş et
+        if (!goruyor) { siperDurum = S.Yok; d = D.Ara; araSure = 6f; return; }
+        yolT -= dt;
+        if (ag.isOnNavMesh) { ag.isStopped = m < 22f; if (!ag.isStopped && yolT <= 0) { yolT = 0.4f; ag.SetDestination(hedefT.position); } }   // her karede yeniden yol aramak ilerlemeyi durduruyordu
+        a.Durum(doldurT > 0 ? "A_Rifle_Idle" : (hareket ? "B_walking_firing" : (comel ? "B_crouch_firing" : (seriKalan > 0 ? "B_standing_firing" : "A_Rifle_Aiming_Idle"))), 0.2f);
+        if (atesSerbest) AtesDongusu(dt, m, hareket, comel);
+    }
+
+    void AtesDongusu(float dt, float m, bool hareket, bool comel)
+    {
+        // algı + tepki: zorluğa göre (kolay 1,6×, zor 0,7×); uzak ve hareketsiz hedef daha geç fark edilir
+        float zt = Zorluk == 0 ? 1.6f : (Zorluk == 2 ? 0.7f : 1f);
+        float algi = tepki * zt * (1f + Mathf.Clamp01((m - 10f) / 30f) * 0.8f);
+        if (gorSure <= algi) return;
+        seriBekle -= dt; atesT -= dt;
+        if (seriKalan <= 0 && seriBekle <= 0) { seriKalan = Random.Range(3, 7); }
+        if (seriKalan > 0 && atesT <= 0) { Ates(m, hareket, comel); atesT = atisAraligi; seriKalan--; if (seriKalan <= 0) seriBekle = Random.Range(0.35f, 0.9f) * (1f + Baski); }
+    }
+
+    // ---------- yandan dolaşma ----------
+    void SarmaAdim(float dt)
+    {
+        sarmaT -= dt;
+        if (!ag.isOnNavMesh || sarmaT <= 0) { siperDurum = S.Yok; return; }
+        ag.isStopped = false; ag.speed = 3.3f; yolT -= dt;
+        if (yolT <= 0) { yolT = 0.5f; ag.SetDestination(sarmaNokta); }
+        a.nisanAgirlik = Mathf.MoveTowards(a.nisanAgirlik, 0.4f, dt * 2f); a.nisanNoktasi = sonGorulen + Vector3.up * 1.3f;
+        if (Vector3.Distance(transform.position, sarmaNokta) < 1.2f) { siperDurum = S.Yok; d = D.Ara; araSure = 8f; }   // vardı: yandan yaklaş
+        YurumeAnim();
+    }
+
+    // ---------- takviye: arkadaşın bildirdiği temasa yakınsa gider ----------
+    void TakviyeDinle()
+    {
+        if (d != D.Ilerle || Time.time - takviyeT < 1.5f) return;
+        takviyeT = Time.time;
+        if (gorev == Gorev.Kur || gorev == Gorev.Coz || gorev == Gorev.Goturme || gorev == Gorev.RehineAl) return;
+        if (!BotTakim.TazeTemas(a.takim, 3f, out var p)) return;
+        float m = Vector3.Distance(p, transform.position);
+        float menzil = gorev == Gorev.Tut ? 14f : 30f;   // mevzi tutanlar yalnız yakınsa
+        if (m < menzil && Random.value < 0.55f) { sonGorulen = p; d = D.Ara; araSure = 8f; }
+    }
+
+    // ---------- bomba atma ----------
+    void BombaKarari()
+    {
+        bombaT -= Time.deltaTime; if (bombaT > 0 || (elBombasi + flas) == 0 || hedefT) return;
+        bombaT = 0.6f;
+        float kayip = Time.time - sonGorme, m = Vector3.Distance(transform.position, sonGorulen);
+        // el bombası: düşmanı az önce gördü, şimdi siper arkasında; 6–22 m; arkadaş yakın değil
+        if (elBombasi > 0 && kayip > 1.5f && kayip < 6f && m > 6f && m < 22f && (d == D.Catis || d == D.Ara) && !ArkadasYakin(sonGorulen, 5f) && Random.value < 0.35f)
+        { Firlat(Firlatma.Tur.ElBombasi, sonGorulen); elBombasi--; return; }
+        // flaş: aradığı yere 8–16 m kala, köşeyi dönmeden önce
+        if (flas > 0 && d == D.Ara && m > 8f && m < 16f && kayip < 10f && !ArkadasYakin(sonGorulen, 6f) && Random.value < 0.3f)
+        { Firlat(Firlatma.Tur.Flas, sonGorulen); flas--; }
+    }
+
+    bool ArkadasYakin(Vector3 p, float r)
+    {
+        foreach (var b in Hepsi) if (b != this && !b.a.Olu && b.a.takim == a.takim && (b.transform.position - p).sqrMagnitude < r * r) return true;
+        var o = OyuncuHedef.Ornek; return o && !o.Olu && o.takim == a.takim && (o.transform.position - p).sqrMagnitude < r * r;
+    }
+
+    void Firlat(Firlatma.Tur tur, Vector3 hedef)
+    {
+        firlatiyor = true; firlatmaT = 0.9f; firlatilacak = tur; firlatmaHedef = hedef + new Vector3(Random.Range(-1.2f, 1.2f), 0, Random.Range(-1.2f, 1.2f));
+        a.Durum("B_throwing_nade", 0.12f, true);
+        var f = hedef - transform.position; f.y = 0; if (f.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(f);
+        Telsiz.Konus(a, tur == Firlatma.Tur.Flas ? "flas" : "el_bombasi", true);
+        if (OyunSes.Ornek) OyunSes.Ornek.Cal3B(OyunSes.Ornek.pimCek, transform.position + Vector3.up * 1.3f, 0.5f, 1f, 1.5f, 12f);
+        Invoke(nameof(BirakBomba), 0.5f);
+    }
+
+    void BirakBomba()
+    {
+        if (a.Olu) return;
+        var el = a.Kafa ? a.Kafa.position + transform.forward * 0.3f + transform.right * 0.2f : transform.position + Vector3.up * 1.7f;
+        var hiz = Siper.AtisHizi(el, firlatmaHedef, 35f);
+        var f = Firlatma.Olustur(firlatilacak, el, hiz, firlatilacak == Firlatma.Tur.ElBombasi ? 1.0f : 0f, a.takim, a.ad);
+        foreach (var c in GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(f.GetComponent<Collider>(), c);
+    }
+
+    // ---------- görevler (raunt kipleri) ----------
     void IslemKes()
     {
         if (islemT > 0) islemT = 0;
@@ -211,11 +418,13 @@ public class Bot : MonoBehaviour
                 var r = Rehine.Ornek; hiz = 2.3f;
                 if (r && r.hal == Rehine.Hal.Takip && Vector3.Distance(r.transform.position, transform.position) > 5f) hiz = 0f;
             }
+            // bölgeye girmeden flaş (saldırırken, bölgede düşman bildirildiyse)
+            if ((gorev == Gorev.Git || gorev == Gorev.Kur) && flas > 0 && yatay < 15f && yatay > 7f && BotTakim.TazeTemas(a.takim, 8f, out var tp) && Vector3.Distance(tp, gorevNokta) < 12f && Random.value < 0.01f)
+            { Firlat(Firlatma.Tur.Flas, gorevNokta); flas--; return; }
             ag.speed = hiz * (a.bacakYarasi > 0 ? 0.5f : 1f); ag.isStopped = hiz <= 0f;
             yolT -= dt; if (yolT <= 0 || !ag.hasPath) { yolT = 0.5f; ag.SetDestination(hedef); }
             a.nisanAgirlik = Mathf.MoveTowards(a.nisanAgirlik, 0f, dt * 2f);
-            a.Durum(v > 2.6f ? "A_Rifle_Run_1" : (v > 0.2f ? "A_Walk_With_Rifle" : "A_Rifle_Idle"), 0.3f);
-            a.Hiz("A_Walk_With_Rifle", Mathf.Clamp(v / 1.45f, 0.7f, 1.5f)); a.Hiz("A_Rifle_Run_1", Mathf.Clamp(v / 3.6f, 0.75f, 1.3f));
+            YurumeAnim();
             return;
         }
         // varış: dur, bakılacak yere dön
@@ -232,8 +441,9 @@ public class Bot : MonoBehaviour
                 var m = TakimMaci.Ornek; var b = Bomba.Ornek;
                 if (!b || b.hal != Bomba.Hal.Tasiniyor || b.TasiyanBot != a) { gorev = Gorev.Tut; break; }
                 a.Durum("B_crouch_firing", 0.3f); a.nisanAgirlik = 0;
+                if (islemT <= 0 && OyunSes.Ornek) OyunSes.Ornek.Cal3B(OyunSes.Ornek.bombaTus, transform.position, 0.6f, 1f, 1.5f, 14f);
                 islemT += dt;
-                if (islemT >= b.kurmaSure + 0.3f) { b.Kur(transform.position + transform.forward * 0.45f, m ? Mathf.Max(0, m.BolgeBul(transform.position)) : 0, a.ad); gorev = Gorev.Tut; islemT = 0; }
+                if (islemT >= b.kurmaSure + 0.3f) { b.Kur(transform.position + transform.forward * 0.45f, m ? Mathf.Max(0, m.BolgeBul(transform.position)) : 0, a.ad); gorev = Gorev.Tut; islemT = 0; Telsiz.Konus(a, "bomba_kuruldu", true); }
                 break;
             }
             case Gorev.Coz:
@@ -250,7 +460,7 @@ public class Bot : MonoBehaviour
             case Gorev.RehineAl:
             {
                 var r = Rehine.Ornek;
-                if (r && !r.Olu && r.hal == Rehine.Hal.Bekliyor) { r.Goturmeye(transform); gorev = Gorev.Goturme; Duruyor = false; }
+                if (r && !r.Olu && r.hal == Rehine.Hal.Bekliyor) { r.Goturmeye(transform); gorev = Gorev.Goturme; Duruyor = false; Telsiz.Konus(a, "rehine_bizde", true); }
                 else gorev = Gorev.Tut;
                 break;
             }
@@ -265,26 +475,60 @@ public class Bot : MonoBehaviour
         }
     }
 
+    // ---------- ayak sesleri (3B, duvar arkasında boğuk): oyuncu düşmanı duyabilsin ----------
+    void AyakSesleri(float dt)
+    {
+        if (!ag || !ag.enabled) return;
+        float v = ag.velocity.magnitude; if (v < 0.4f) return;
+        adimT -= dt * v / 0.78f;
+        if (adimT > 0) return;
+        adimT = 1f;
+        var s = OyunSes.Ornek; if (!s || s.adimBeton == null || s.adimBeton.Length == 0) return;
+        var kam = Camera.main; if (kam && (kam.transform.position - transform.position).sqrMagnitude > 30f * 30f) return;
+        s.Cal3B(s.adimBeton[Random.Range(0, s.adimBeton.Length)], transform.position + Vector3.up * 0.1f, Mathf.Lerp(0.25f, 0.6f, v / 3.6f), Random.Range(0.92f, 1.06f), 1.5f, 24f);
+    }
+
     static int Kovanlar;
     void KovanAzalt() => Kovanlar--;
 
     void Ates(float mesafe, bool hareket, bool comel)
     {
         var uc = a.NamluUcu; var hedefP = hedefT.position + Random.insideUnitSphere * 0.05f;
-        float sp = (1.2f + mesafe * 0.07f) * (hareket ? 1.8f : 1f) * (comel ? 0.7f : 1f) * (gorSure < tepki + 0.6f ? 1.6f : 1f) * (a.kolYarasi > 0 ? 2.2f : 1f) * (Zorluk == 0 ? 1.45f : (Zorluk == 2 ? 0.78f : 1f));
+        float sp = (1.2f + mesafe * 0.07f) * (hareket ? 1.8f : 1f) * (comel ? 0.7f : 1f) * (gorSure < tepki + 0.6f ? 1.6f : 1f) * (a.kolYarasi > 0 ? 2.2f : 1f) * (Zorluk == 0 ? 1.45f : (Zorluk == 2 ? 0.78f : 1f)) * (1f + Baski * 0.9f);
         var yon = Quaternion.Euler(Random.Range(-sp, sp), Random.Range(-sp, sp), 0) * (hedefP - uc).normalized;
         if (Rehine.Ornek && !Rehine.Ornek.Olu && Physics.Raycast(uc, (hedefP - uc).normalized, out var on, Vector3.Distance(uc, hedefP), ~0, QueryTriggerInteraction.Ignore) && on.collider.GetComponentInParent<Rehine>()) return;   // rehine arada: ateş etme
-        a.AtesTepme();
+        a.AtesTepme(); SonAtes = Time.time;
+        sarjor--; if (sarjor <= 0) { doldurT = 2.4f; seriKalan = 0; Telsiz.Konus(a, "sarjor"); if (siperDurum == S.Yok) siperAraT = 0; }
         var vurulanlar = Physics.RaycastAll(uc, yon, 120f, ~0, QueryTriggerInteraction.Ignore);
         System.Array.Sort(vurulanlar, (x, y) => x.distance.CompareTo(y.distance));
+        float menzil = 120f;
         foreach (var h in vurulanlar)
         {
             if (h.collider.transform.IsChildOf(transform)) continue;
+            menzil = h.distance;
             var v = h.collider.GetComponentInParent<IVurulabilir>();
-            if (v != null) { Istatistik.Atan = a.ad; v.Vur(hasar, h.point, yon, a.takim); }
+            if (v != null)
+            {
+                Istatistik.Atan = a.ad; v.Vur(hasar, h.point, yon, a.takim);
+                if (v.Takim != a.takim && (v is Asker ka && ka.Olu || v is OyuncuHedef ko && ko.Olu)) Telsiz.Konus(a, "indirdim");
+            }
             else if (BodycamEfekt.Ornek) { BodycamEfekt.Ornek.Vurus(h.point, h.normal, h.collider); BodycamEfekt.Ornek.Delik(h); }
             if (h.rigidbody && !h.rigidbody.isKinematic) h.rigidbody.AddForceAtPosition(yon * 9f, h.point, ForceMode.Impulse);
             break;
+        }
+        // mermi oyuncunun yanından geçti: vızıltı + baskı
+        var o = OyuncuHedef.Ornek; var kamera = Camera.main;
+        if (o && kamera && !o.Olu && o.takim != a.takim)
+        {
+            var kp = kamera.transform.position; float t = Vector3.Dot(kp - uc, yon);
+            if (t > 2f && t < menzil + 0.5f) { var en = uc + yon * t; float u = Vector3.Distance(en, kp); if (u < 1.6f && u > 0.25f) IsabetGostergesi.Vizilti(en, u); }
+        }
+        // hedefin yanından geçen mermi düşman botu da baskılar
+        foreach (var b in Hepsi)
+        {
+            if (b == this || b.a.Olu || b.a.takim == a.takim || !b.a.Gogus) continue;
+            var gp = b.a.Gogus.position; float t = Vector3.Dot(gp - uc, yon); if (t < 1f || t > menzil + 1f) continue;
+            if (Vector3.Distance(uc + yon * t, gp) < 1.4f) b.Bastir(uc, 0.18f);
         }
         namluIsik.transform.position = uc; namluIsik.enabled = true;
         var kam = Camera.main ? Camera.main.transform : null;
@@ -300,6 +544,43 @@ public class Bot : MonoBehaviour
             Kovanlar++; Destroy(kv, 7f); Invoke(nameof(KovanAzalt), 7f);
         }
         if (OyunSes.Ornek && atisSesleri != null && atisSesleri.Length > 0) OyunSes.Ornek.Cal3B(atisSesleri[Random.Range(0, atisSesleri.Length)], uc, 0.9f);
-        foreach (var b in Hepsi) if (b != this && b.a.takim != a.takim) b.Duydu(uc);
+        foreach (var b in Hepsi) if (b != this && b.a.takim != a.takim) b.Duydu(uc, 35f);
+    }
+}
+
+// Takım koordinasyonu: son temas bilgisi (telsiz), dolu siper noktaları, yandan dolaşma ataması.
+public static class BotTakim
+{
+    static readonly Vector3[] temas = new Vector3[2]; static readonly float[] temasT = { -99f, -99f };
+    static readonly float[] sonGuncelleme = { 0f, 0f }, sonSarma = { -99f, -99f };
+    static readonly Dictionary<Bot, Vector3> catisan = new Dictionary<Bot, Vector3>();
+    static readonly List<Vector3> dolu = new List<Vector3>();
+
+    public static void Bildir(int t, Vector3 p, Bot kim) { t = Mathf.Clamp(t, 0, 1); temas[t] = p; temasT[t] = Time.time; catisan[kim] = p; }
+    public static bool TazeTemas(int t, float sure, out Vector3 p) { t = Mathf.Clamp(t, 0, 1); p = temas[t]; return Time.time - temasT[t] < sure; }
+
+    public static List<Vector3> DoluSiperler(Bot ben)
+    {
+        dolu.Clear();
+        foreach (var b in Bot.Hepsi) if (b && b != ben && b.Asker && !b.Asker.Olu && b.Asker.takim == ben.Asker.takim) dolu.Add(b.transform.position);
+        return dolu;
+    }
+
+    /// <summary>Saniyede bir: aynı düşmanla iki ve daha fazla bot çatışıyorsa en uygun olanı yandan dolaştır (takım başına 12 sn'de bir).</summary>
+    public static void Guncelle(int t)
+    {
+        t = Mathf.Clamp(t, 0, 1);
+        if (Time.time - sonGuncelleme[t] < 1f) return; sonGuncelleme[t] = Time.time;
+        var liste = new List<Bot>();
+        foreach (var b in Bot.Hepsi) if (b && b.Asker && !b.Asker.Olu && b.Asker.takim == t && b.Catisiyor) liste.Add(b);
+        foreach (var b in Bot.Hepsi) if (b && b.Asker && b.Asker.takim == t && b.Sariyor) return;   // zaten dolaşan var
+        if (liste.Count < 2 || Time.time - sonSarma[t] < 12f) return;
+        var hedef = liste[0].SonGorulen; int ayni = 0;
+        foreach (var b in liste) if ((b.SonGorulen - hedef).sqrMagnitude < 8f * 8f) ayni++;
+        if (ayni < 2) return;
+        // hedefe en uzak, cesur olmayan bot dolaşır
+        Bot sec = null; float enUzak = -1;
+        foreach (var b in liste) { if (b.cesur && liste.Count > 2) continue; float m = (b.transform.position - hedef).sqrMagnitude; if (m > enUzak) { enUzak = m; sec = b; } }
+        if (sec && sec.Sar(hedef)) sonSarma[t] = Time.time;
     }
 }

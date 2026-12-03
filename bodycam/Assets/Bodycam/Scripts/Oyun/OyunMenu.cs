@@ -28,7 +28,8 @@ public class OyunMenu : MonoBehaviour
     Text kayit, tarafYazi, zorlukYazi, hedefYazi, sureYazi, modYazi, hedefEtiket, sureEtiket; GameObject sureSatir; Image[] haritaKart; Text baslikAlt;
     // ayarlar sekmeleri
     GameObject[] sekmeler; Image[] sekmeDugme; int sekme;
-    Text onAyarYazi, cozYazi, kipYazi, vsyncYazi, fpsYazi, gostergeYazi; Slider olcekKaydirici; int cozI = -1;
+    Text onAyarYazi, cozYazi, kipYazi, vsyncYazi, fpsYazi, gostergeYazi, isabetYazi, kamHazirYazi, kamDamgaYazi; Slider olcekKaydirici, kamLens, kamGren, kamKeskin; int cozI = -1; bool kamYukleniyor;
+    void KamKaydiricilar() { kamYukleniyor = true; if (kamLens) kamLens.value = KameraAyar.Lens; if (kamGren) kamGren.value = KameraAyar.Gren; if (kamKeskin) kamKeskin.value = KameraAyar.Keskin; kamYukleniyor = false; }
     bool oyunBasladi; int taraf; float kayitT;
     static readonly Color Turuncu = new Color(0.95f, 0.62f, 0.22f), Soluk = new Color(0.78f, 0.78f, 0.74f), Kirmizi = new Color(0.9f, 0.12f, 0.1f), Panel0 = new Color(0.02f, 0.022f, 0.026f, 0.86f);
 
@@ -117,7 +118,7 @@ public class OyunMenu : MonoBehaviour
         // ayarlar: sekmeler (OYUN · GÖRÜNTÜ)
         ayarPanel = Kutu(karartma.transform, "Ayarlar", new Vector2(0.37f, 0.12f), new Vector2(0.97f, 0.88f), Panel0);
         Yazi(ayarPanel.transform, "AYARLAR", 36, new Vector2(0.04f, 0.88f), new Vector2(0.5f, 0.97f), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
-        string[] sekmeAd = { "OYUN", "GÖRÜNTÜ" };
+        string[] sekmeAd = { "OYUN", "GÖRÜNTÜ", "KAMERA" };
         sekmeler = new GameObject[sekmeAd.Length]; sekmeDugme = new Image[sekmeAd.Length];
         for (int i = 0; i < sekmeAd.Length; i++)
         {
@@ -136,6 +137,15 @@ public class OyunMenu : MonoBehaviour
         Kaydirici(oy, "FARE HASSASİYETİ", 0.59f, 0.2f, 3f, PlayerPrefs.GetFloat("fare", 1f), d => { PlayerPrefs.SetFloat("fare", d); var k = FindFirstObjectByType<BodycamKontrol>(); if (k) k.fareCarpani = d; });
         Kaydirici(oy, "GÖRÜŞ AÇISI (DİKEY °)", 0.49f, 55f, 85f, Camera.main ? Camera.main.fieldOfView : 72f, d => { PlayerPrefs.SetFloat("fov", d); if (Camera.main) Camera.main.fieldOfView = d; });
         Kaydirici(oy, "ANA SES", 0.39f, 0f, 1f, AudioListener.volume, d => { PlayerPrefs.SetFloat("ses", d); AudioListener.volume = d; });
+        isabetYazi = SecenekIki(oy, "İSABET GÖSTERGESİ", 0.29f, y => { IsabetGostergesi.Acik = !IsabetGostergesi.Acik; Yaz(); });
+        // KAMERA: vücut kamerası efektleri (varsayılan kapalı)
+        var km = sekmeler[2].transform;
+        kamHazirYazi = SecenekIki(km, "VÜCUT KAMERASI", 0.71f, y => { KameraAyar.Hazir = (KameraAyar.Hazir + y + 4) % 4; KameraAyar.Uygula(); KamKaydiricilar(); Yaz(); });
+        kamLens = Kaydirici(km, "BALIKGÖZÜ LENS", 0.61f, 0f, 1f, KameraAyar.Lens, d => { if (kamYukleniyor) return; KameraAyar.Lens = d; KameraAyar.Uygula(); Yaz(); });
+        kamGren = Kaydirici(km, "SENSÖR GRENİ (KARANLIKTA)", 0.51f, 0f, 1f, KameraAyar.Gren, d => { if (kamYukleniyor) return; KameraAyar.Gren = d; KameraAyar.Uygula(); Yaz(); });
+        kamKeskin = Kaydirici(km, "KESKİNLEŞTİRME", 0.41f, 0f, 1f, KameraAyar.Keskin, d => { if (kamYukleniyor) return; KameraAyar.Keskin = d; KameraAyar.Uygula(); Yaz(); });
+        kamDamgaYazi = SecenekIki(km, "KAYIT DAMGASI", 0.31f, y => { KameraAyar.Damga = !KameraAyar.Damga; KameraAyar.Uygula(); Yaz(); });
+        Yazi(km, "Vücut kamerası görüntüsü: balıkgözü, gölgede gren, keskinleştirme, köşe kararması ve tarih-saat damgası. Varsayılan temiz.", 18, new Vector2(0.04f, 0.14f), new Vector2(0.96f, 0.26f), Soluk, FontStyle.Normal, TextAnchor.UpperLeft);
         // GÖRÜNTÜ
         var gr = sekmeler[1].transform;
         onAyarYazi = SecenekIki(gr, "ÖN AYAR", 0.71f, y => { GrafikAyar.OnAyar = (GrafikAyar.OnAyar + y + 4) % 4; GrafikAyar.Uygula(); if (olcekKaydirici) olcekKaydirici.value = GrafikAyar.Olcek * 100f; Yaz(); });
@@ -311,6 +321,14 @@ public class OyunMenu : MonoBehaviour
 
     void Devam() => Goster(null);
 
+    /// <summary>Görsel test (Vitrin): 0 ana menü, 1 maç kur, 2 ayarlar/görüntü, 3 ayarlar/kamera, -1 kapat.</summary>
+    void VitrinPanel(int i)
+    {
+        if (i < 0) { Goster(null); return; }
+        Goster(i == 0 ? anaPanel : (i == 1 ? macPanel : ayarPanel));
+        if (i >= 2) SekmeSec(i == 2 ? 1 : 2);
+    }
+
     void Yaz()
     {
         if (tarafYazi) tarafYazi.text = taraf == 0 ? "ÖZEL HAREKÂT" : "SİLAHLI GRUP";
@@ -326,6 +344,9 @@ public class OyunMenu : MonoBehaviour
         if (vsyncYazi) vsyncYazi.text = GrafikAyar.DikeyEsitleme ? "AÇIK" : "KAPALI";
         if (fpsYazi) { int f = GrafikAyar.FPS_SINIR[GrafikAyar.FpsSinirI]; fpsYazi.text = f == 0 ? "SINIRSIZ" : f + " FPS"; }
         if (gostergeYazi) gostergeYazi.text = new[] { "KAPALI", "FPS", "AYRINTILI" }[GrafikAyar.Gosterge];
+        if (isabetYazi) isabetYazi.text = IsabetGostergesi.Acik ? "AÇIK" : "KAPALI";
+        if (kamHazirYazi) kamHazirYazi.text = KameraAyar.HAZIR[KameraAyar.Hazir];
+        if (kamDamgaYazi) kamDamgaYazi.text = KameraAyar.Damga ? "AÇIK" : "KAPALI";
         if (haritaKart != null)
             for (int i = 0; i < haritaKart.Length; i++)
             {

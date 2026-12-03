@@ -23,6 +23,7 @@ public class OtoTest : MonoBehaviour
         aktif = true;
         if (Ornek != null) { Destroy(gameObject); return; }   // raunt arası sahne yenilense de test sürer
         Ornek = this; transform.SetParent(null); DontDestroyOnLoad(gameObject);
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += (sc, m) => { if (aktif) OyunMenu.MacSuruyor = true; };   // maç bitip sahne yenilenince yeni maç kendiliğinden başlar
         if (a.Length > i + 1 && int.TryParse(a[i + 1], out var tr)) OyunMenu.SecilenTaraf = tr;
         if (a.Length > i + 2 && float.TryParse(a[i + 2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var s)) sure = s;
         if (a.Length > i + 3) klasor = a[i + 3];
@@ -30,7 +31,7 @@ public class OtoTest : MonoBehaviour
         OyunMenu.MacSuruyor = true;
         int mod = PlayerPrefs.GetInt("ototest_mod", 0); PlayerPrefs.SetInt("mod", mod); PlayerPrefs.DeleteKey("ototest_mod");
         Time.maximumDeltaTime = 0.2f;   // yazılımsal GPU'da kare başına en çok 0,2 sn oyun zamanı
-        silahTestiAcik = PlayerPrefs.GetInt("silahtest", 0) == 1; PlayerPrefs.DeleteKey("silahtest");
+        silahTestiAcik = PlayerPrefs.GetInt("silahtest", 0) == 1 && mod == 0; PlayerPrefs.DeleteKey("silahtest"); PlayerPrefs.Save();
         Debug.Log($"OTOTEST basladi taraf={OyunMenu.SecilenTaraf} sure={sure} harita={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
     }
 
@@ -71,9 +72,9 @@ public class OtoTest : MonoBehaviour
             if (!b) continue;
             if (!sonHareket.TryGetValue(b, out var h) || (b.transform.position - h.p).sqrMagnitude > 1.5f * 1.5f) sonHareket[b] = (b.transform.position, Time.time);
             else if (Time.time - h.t > 20f && !b.GetComponent<Asker>().Olu && Bot.Aktif && !b.Duruyor) takilanlar.Add(b.name + "@" + b.transform.position.ToString("F0"));
-            if (b.Duruyor || !Bot.Aktif) sonHareket[b] = (b.transform.position, Time.time);
+            if (b.Duruyor || !Bot.Aktif || Time.time - b.SonAtes < 3f) sonHareket[b] = (b.transform.position, Time.time);
         }
-        topSure += Time.deltaTime; t = topSure;   // oyun zamanı (raundlar boyunca birikir)
+        topSure += Time.timeScale > 0 ? Time.deltaTime : Time.unscaledDeltaTime; t = topSure;   // oyun zamanı (raundlar boyunca birikir; menüde de akar)
         if (t >= sonrakiCek) { sonrakiCek += aralik; Cek(); }
         if (t >= sonrakiLog)
         {

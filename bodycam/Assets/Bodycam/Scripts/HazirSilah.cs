@@ -259,6 +259,7 @@ public class HazirSilah : MonoBehaviour
 
     public void Ates()
     {
+        Hazirla();
         if (yakin) { Sapla(); return; }
         ates = atisAraligi; mermi--;
         Oynat(cAtes); olay?.Invoke("ates");
@@ -290,7 +291,8 @@ public class HazirSilah : MonoBehaviour
         if (Physics.Raycast(c.position, atisYon, out var hit, 200f, ~0, QueryTriggerInteraction.Ignore))
         {
             var hedef = hit.collider.GetComponentInParent<IVurulabilir>();
-            if (hedef != null) { Istatistik.Atan = Istatistik.OyuncuAdi; hedef.Vur(hasar, hit.point, atisYon, takim); if (hedef.Takim != takim) olay?.Invoke("isabet"); continue; }
+            if (hedef != null) { Istatistik.Atan = Istatistik.OyuncuAdi; hedef.Vur(hasar, hit.point, atisYon, takim); if (hedef.Takim != takim) { olay?.Invoke("isabet"); IsabetGostergesi.Isabet(hedef, hit.point); } continue; }
+            if (Application.isPlaying) Baskila(c.position, atisYon, hit.distance);
             var iz = GameObject.CreatePrimitive(PrimitiveType.Quad); Yok(iz.GetComponent<Collider>());
             iz.transform.position = hit.point + hit.normal * 0.002f; iz.transform.rotation = Quaternion.LookRotation(-hit.normal);
             iz.transform.localScale = Vector3.one * 0.03f; iz.GetComponent<Renderer>().sharedMaterial = mermiIziMalzeme;
@@ -329,7 +331,7 @@ public class HazirSilah : MonoBehaviour
         if (Physics.SphereCast(c.position, 0.12f, c.forward, out var hit, yakinMenzil, ~0, QueryTriggerInteraction.Ignore))
         {
             var hedef = hit.collider.GetComponentInParent<IVurulabilir>();
-            if (hedef != null) { Istatistik.Atan = Istatistik.OyuncuAdi; hedef.Vur(hasar, hit.point, c.forward, takim); olay?.Invoke("bicak_et"); }
+            if (hedef != null) { Istatistik.Atan = Istatistik.OyuncuAdi; hedef.Vur(hasar, hit.point, c.forward, takim); olay?.Invoke("bicak_et"); IsabetGostergesi.Isabet(hedef, hit.point); }
             else { olay?.Invoke("bicak_duvar"); if (BodycamEfekt.Ornek) BodycamEfekt.Ornek.Vurus(hit.point, hit.normal); }
         }
     }
@@ -352,6 +354,17 @@ public class HazirSilah : MonoBehaviour
             }
         }
         return bulundu ? Vector3.RotateTowards(yon, enYon, enAci * Mathf.Deg2Rad * 0.85f, 0) : yon;
+    }
+
+    /// <summary>Oyuncunun mermisi düşman botun yakınından geçti: baskı (sipere iter, isabetini bozar).</summary>
+    void Baskila(Vector3 kaynak, Vector3 yon, float menzil)
+    {
+        foreach (var b in Bot.Hepsi)
+        {
+            if (!b || b.Asker == null || b.Asker.Olu || b.Asker.takim == takim || !b.Asker.Gogus) continue;
+            var gp = b.Asker.Gogus.position; float t = Vector3.Dot(gp - kaynak, yon); if (t < 1f || t > menzil + 1f) continue;
+            if (Vector3.Distance(kaynak + yon * t, gp) < 1.6f) b.Bastir(kaynak, 0.3f);
+        }
     }
 
     public void SarjorDegistir()

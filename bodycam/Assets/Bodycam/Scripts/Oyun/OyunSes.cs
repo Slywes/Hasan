@@ -27,11 +27,10 @@ public class OyunSes : MonoBehaviour
     AudioReverbFilter yanki; float yeraltiOran;
     float oncekiFaz; float nefesHedef; float telsizSure = 18f;
 
-    void Awake() { Ornek = this; }
+    void Awake() { Ornek = this; ikiBoyut = gameObject.AddComponent<AudioSource>(); ikiBoyut.spatialBlend = 0; ikiBoyut.playOnAwake = false; }
 
     void Start()
     {
-        ikiBoyut = gameObject.AddComponent<AudioSource>(); ikiBoyut.spatialBlend = 0; ikiBoyut.playOnAwake = false;
         yuzeyKaynak = Dongu(ortam, 0.6f, null);
         yeraltiKaynak = Dongu(ortamYeralti, 0f, null);
         sehirKaynak = Dongu(ortamSehir, 0f, null);

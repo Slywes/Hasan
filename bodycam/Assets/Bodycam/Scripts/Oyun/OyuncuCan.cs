@@ -41,7 +41,7 @@ public class OyuncuCan : MonoBehaviour
         if (olu || koruma > 0) return;
         if (zirh > 0) { float emilen = Mathf.Min(zirh, miktar * 0.5f); zirh -= emilen; miktar -= emilen; }
         Istatistik.Hasar(Istatistik.OyuncuAdi, Mathf.Min(miktar, Mathf.Max(0, can)));
-        can -= miktar; kirmizi = 1f; sonHasar = Time.time; SonHasarYonu = nereden;
+        can -= miktar; kirmizi = 1f; sonHasar = Time.time; SonHasarYonu = nereden; IsabetGostergesi.Vuruldu(nereden);
         var k = GetComponent<BodycamKontrol>(); if (k) k.Sars(7f);
         if (OyunSes.Ornek) { OyunSes.Ornek.Cal(OyunSes.Ornek.isabet, 1f); OyunSes.Ornek.Cal(OyunSes.Ornek.kulak, 0.5f); }
         if (can <= 0) Ol();

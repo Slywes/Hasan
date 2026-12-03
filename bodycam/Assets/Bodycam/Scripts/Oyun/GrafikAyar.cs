@@ -69,6 +69,7 @@ public static class GrafikAyar
             Ac(FrameSettingsField.SubsurfaceScattering, o >= 1);
             Ac(FrameSettingsField.Transmission, o >= 1);
         }
+        KameraAyar.Uygula();
         // gölge mesafesi (genel hacim profilinin oyun içi kopyası)
         var v = System.Array.Find(Object.FindObjectsByType<Volume>(FindObjectsSortMode.None), x => x.isGlobal);
         if (v)

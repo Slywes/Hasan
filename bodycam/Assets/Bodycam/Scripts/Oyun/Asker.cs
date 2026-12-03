@@ -28,6 +28,8 @@ public class Asker : MonoBehaviour, IVurulabilir
     float sendeleme; Vector3 sendelemeYon;
     Vector3 sonSilahYon = Vector3.forward; Transform kalca;
     public bool Silahsiz { get; private set; }
+    public Uzuv SonUzuv { get; private set; }
+    bool olumAnim; float olumT;                 // ölüm animasyonu oynarken (ragdolldan önce)
     public bool Sendeliyor => sendeleme > 0;
 
     public Transform Kafa => kafa;
@@ -74,7 +76,8 @@ public class Asker : MonoBehaviour, IVurulabilir
 
     void Update()
     {
-        if (!grafVar || Olu) return;
+        if (olumAnim) { olumT -= Time.deltaTime; if (olumT <= 0) RagdollaGec(olumNokta, olumYon); }
+        if (!grafVar || Olu && !olumAnim) return;
         float top = 0;
         for (int i = 0; i < ag.Length; i++) { ag[i] = Mathf.MoveTowards(ag[i], hedefAg[i], Time.deltaTime * gecisHiz); top += ag[i]; }
         for (int i = 0; i < ag.Length; i++) karisim.SetInputWeight(i, top > 0 ? ag[i] / top : 0);
@@ -83,6 +86,7 @@ public class Asker : MonoBehaviour, IVurulabilir
     void LateUpdate()
     {
         if (Olu) return;
+        AyakIK();
         // nişan: gövde (omurga + göğüs) hedefe doğru eğilir/döner
         if (nisanAgirlik > 0.01f && omurga && gogus)
         {
@@ -143,6 +147,46 @@ public class Asker : MonoBehaviour, IVurulabilir
         SilahYerlestir();
     }
 
+    // ---- ayak IK ----
+    float kalcaIn;
+    void AyakIK()
+    {
+        if (!an || !kalca) return;
+        var ajan = GetComponent<UnityEngine.AI.NavMeshAgent>(); if (ajan && ajan.enabled && ajan.velocity.magnitude > 3f) return;   // koşarken gerek yok
+        var sol = (an.GetBoneTransform(HumanBodyBones.LeftUpperLeg), an.GetBoneTransform(HumanBodyBones.LeftLowerLeg), an.GetBoneTransform(HumanBodyBones.LeftFoot));
+        var sag = (an.GetBoneTransform(HumanBodyBones.RightUpperLeg), an.GetBoneTransform(HumanBodyBones.RightLowerLeg), an.GetBoneTransform(HumanBodyBones.RightFoot));
+        if (!sol.Item3 || !sag.Item3) return;
+        float taban = transform.position.y;
+        float Fark(Transform ayak, out Vector3 hedef)
+        {
+            hedef = ayak.position; float yuk = ayak.position.y - taban;               // animasyondaki ayak yüksekliği (düz zemine göre)
+            if (!Physics.Raycast(ayak.position + Vector3.up * 0.55f, Vector3.down, out var h, 1.3f, ~0, QueryTriggerInteraction.Ignore) || h.collider.transform.IsChildOf(transform)) return 0f;
+            hedef = new Vector3(ayak.position.x, h.point.y + yuk, ayak.position.z);
+            return Mathf.Clamp(hedef.y - ayak.position.y, -0.45f, 0.45f);
+        }
+        float fs = Fark(sol.Item3, out var hs), fg = Fark(sag.Item3, out var hg);
+        float istenen = Mathf.Min(0f, Mathf.Min(fs, fg));
+        kalcaIn = Mathf.Lerp(kalcaIn, istenen, 1f - Mathf.Exp(-Time.deltaTime * 12f));
+        if (Mathf.Abs(kalcaIn) < 0.005f && Mathf.Abs(fs) < 0.02f && Mathf.Abs(fg) < 0.02f) return;
+        kalca.position += Vector3.up * kalcaIn;
+        IkiKemik(sol.Item1, sol.Item2, sol.Item3, hs);
+        IkiKemik(sag.Item1, sag.Item2, sag.Item3, hg);
+    }
+
+    /// <summary>İki kemikli IK: üst-alt bacak, uç (ayak) hedefe; diz karakterin önüne doğru bükülür.</summary>
+    void IkiKemik(Transform ust, Transform alt, Transform uc, Vector3 hedef)
+    {
+        if (!ust || !alt || !uc) return;
+        float a = Vector3.Distance(ust.position, alt.position), b = Vector3.Distance(alt.position, uc.position);
+        var h = hedef - ust.position; float c = Mathf.Clamp(h.magnitude, Mathf.Abs(a - b) + 0.01f, a + b - 0.005f);
+        var d = h.normalized;
+        var ipucu = Vector3.ProjectOnPlane(transform.forward, d).normalized; if (ipucu.sqrMagnitude < 0.01f) ipucu = transform.forward;
+        float cosA = Mathf.Clamp((a * a + c * c - b * b) / (2f * a * c), -1f, 1f), sinA = Mathf.Sqrt(1f - cosA * cosA);
+        var dizHedef = ust.position + (d * cosA + ipucu * sinA) * a;
+        ust.rotation = Quaternion.FromToRotation(alt.position - ust.position, dizHedef - ust.position) * ust.rotation;
+        alt.rotation = Quaternion.FromToRotation(uc.position - alt.position, hedef - alt.position) * alt.rotation;
+    }
+
     // tüfek: kabza sağ elde, namlu sol ele doğru (animasyon paketleri tüfekle kaydedildi; eller zaten tutuş pozunda)
     void SilahYerlestir()
     {
@@ -159,6 +203,7 @@ public class Asker : MonoBehaviour, IVurulabilir
     }
 
     public void AtesTepme() { tepme = 1f; }
+    public void Tekmele() => Durum("A_Kicking", 0.1f, true);
 
     /// <summary>İsabet noktasına en yakın kemiğe göre uzuv.</summary>
     (Uzuv, Transform) UzuvBul(Vector3 nokta)
@@ -178,7 +223,7 @@ public class Asker : MonoBehaviour, IVurulabilir
     public void Vur(float hasar, Vector3 nokta, Vector3 yon, int vuranTakim)
     {
         if (Olu || vuranTakim == takim) return;
-        var (uzuv, kemik) = UzuvBul(nokta);
+        var (uzuv, kemik) = UzuvBul(nokta); SonUzuv = uzuv;
         float onceki = can;
         switch (uzuv)
         {
@@ -195,6 +240,7 @@ public class Asker : MonoBehaviour, IVurulabilir
         if (BodycamEfekt.Ornek) { BodycamEfekt.Ornek.Kan(nokta, yon); if (uzuv == Uzuv.Kafa) BodycamEfekt.Ornek.Kan(nokta + yon * 0.1f, yon); }
         irkilme = 0; irkilmeYon = yon; irkilmeKemik = kemik; irkilmeGuc = uzuv == Uzuv.Kafa ? 1.6f : 1f;
         if (can <= 0) Ol(nokta, yon * (uzuv == Uzuv.Kafa ? 1.3f : 1f), vuranTakim);
+        else { var bot = GetComponent<Bot>(); if (bot) bot.Vuruldu(yon); }
     }
 
     /// <summary>İtilme (tekme, kapı çarpması, yakın patlama): sendeler, gövde sarsılır; az hasar.</summary>
@@ -222,13 +268,22 @@ public class Asker : MonoBehaviour, IVurulabilir
     void Ol(Vector3 nokta, Vector3 yon, int vuranTakim)
     {
         Olu = true; nisanAgirlik = 0; Istatistik.Olum(ad, takim);
-        if (grafVar) { graf.Destroy(); grafVar = false; }
-        if (an) an.enabled = false;
         var ag = GetComponent<UnityEngine.AI.NavMeshAgent>(); if (ag) ag.enabled = false;
-        foreach (var r in govdeler) { r.isKinematic = false; r.linearVelocity = yon * 1.2f; }
-        Rigidbody en = null; float d = float.MaxValue;
-        foreach (var r in govdeler) { float e = (r.worldCenterOfMass - nokta).sqrMagnitude; if (e < d) { d = e; en = r; } }
-        if (en) en.AddForceAtPosition(yon * 45f, nokta, ForceMode.Impulse);
+        // ölüm animasyonu seçimi: önden vurulduysa ve klip varsa kısa animasyon, sonra ragdoll
+        bool onden = Vector3.Dot(Duz(yon), transform.forward) < 0.2f;
+        string klip = null;
+        if (SonUzuv == Uzuv.Kafa) klip = onden && Random.value < 0.5f ? "B_death_from_front_headshot" : null;
+        else if (Durumu == "B_crouch_firing") klip = "B_crouch_death";
+        else if (SonUzuv == Uzuv.Bacak) klip = "B_dying";
+        else klip = Random.value < 0.6f ? (onden ? "B_dying" : null) : null;
+        if (klip != null && grafVar && Indeks(klip) >= 0)
+        {
+            olumAnim = true; olumT = SonUzuv == Uzuv.Kafa ? 0.35f : Random.Range(0.55f, 0.85f);
+            int k = Indeks(klip); for (int i = 0; i < hedefAg.Length; i++) hedefAg[i] = i == k ? 1 : 0;
+            gecisHiz = 1f / 0.1f; oyn[k].SetTime(0); oyn[k].SetSpeed(1f); Durumu = klip;
+            olumNokta = nokta; olumYon = yon * 0.5f;
+        }
+        else RagdollaGec(nokta, yon);
         if (silah)
         {
             silah.SetParent(null, true); Destroy(silah.gameObject, 30f);
@@ -239,6 +294,18 @@ public class Asker : MonoBehaviour, IVurulabilir
         if (OyunSes.Ornek) OyunSes.Ornek.Cal3B(OyunSes.Ornek.dusme, transform.position, 0.9f);
         Invoke(nameof(KanGolu), 1.4f);
         oldu?.Invoke(this, vuranTakim);
+    }
+
+    Vector3 olumNokta, olumYon;
+    void RagdollaGec(Vector3 nokta, Vector3 yon)
+    {
+        olumAnim = false;
+        if (grafVar) { graf.Destroy(); grafVar = false; }
+        if (an) an.enabled = false;
+        foreach (var r in govdeler) { r.isKinematic = false; r.linearVelocity = yon * 1.2f; }
+        Rigidbody en = null; float d = float.MaxValue;
+        foreach (var r in govdeler) { float e = (r.worldCenterOfMass - nokta).sqrMagnitude; if (e < d) { d = e; en = r; } }
+        if (en) en.AddForceAtPosition(yon * 45f, nokta, ForceMode.Impulse);
     }
 
     void KanGolu() { var k = an ? an.GetBoneTransform(HumanBodyBones.Chest) : null; if (BodycamEfekt.Ornek && k) BodycamEfekt.Ornek.KanGolu(k.position, 1.1f); }

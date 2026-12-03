@@ -98,6 +98,7 @@ public class Kapi : MonoBehaviour, IEtkilesim
                     if (!b) continue;
                     var ag = b.GetComponent<UnityEngine.AI.NavMeshAgent>(); if (!ag || !ag.enabled || ag.velocity.sqrMagnitude < 0.2f) continue;
                     var p = b.transform.position + Vector3.up; if ((p - Merkez).sqrMagnitude > 1.8f * 1.8f) continue;
+                    if (b.Alarmda && Random.value < 0.6f) { Tekme(b.transform); b.Asker.Tekmele(); break; }
                     Ac(b.transform.position, 95f, 300f);
                     if (OyunSes.Ornek && Time.time - sesT > 1f) { sesT = Time.time; OyunSes.Ornek.Cal3B(OyunSes.Ornek.kapi, Merkez, 0.5f, 1.2f, 2f, 30f); }
                     break;

@@ -120,6 +120,32 @@ public static class TaktikKur
         Debug.Log($"TAKTIK kapı={hb.kapilar?.Length ?? 0} bölge={mac.bombaBolge.Length} rehine={mac.rehineNokta.Length} kurtarma={mac.kurtarmaMerkez}");
     }
 
+    /// <summary>Oyuncu gövdesi: Özel Harekât (SWAT) ve Silahlı Grup (FSB) modelleri; her birinin yalnız-gölge kopyası. Oyun içinde takıma uyan görünür.</summary>
+    public static void GovdeKur(GameObject oyuncu)
+    {
+        TakimKur.AnimHazirla(); AnimasyonKur.Hazirla();
+        var kontrol = oyuncu.GetComponent<BodycamKontrol>();
+        foreach (var (model, takim) in new[] { ("SWAT", 0), ("FSB", 1) })
+        {
+            GameObject Yap(string ad, bool golge)
+            {
+                var g = TakimKur.Olustur(model, oyuncu.transform.position, oyuncu.transform.eulerAngles.y, takim, ad);
+                TakimKur.SilahGizle(g, model);
+                foreach (var r in g.GetComponentsInChildren<Renderer>())
+                {
+                    r.shadowCastingMode = golge ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.Off;
+                    if (r is SkinnedMeshRenderer smr) { smr.updateWhenOffscreen = true; smr.forceMatrixRecalculationPerRender = !golge; }
+                }
+                return g;
+            }
+            var govde = Yap($"OyuncuGovde_{takim}", false); var golgeK = Yap($"OyuncuGovdeGolge_{takim}", true);
+            var gan = golgeK.GetComponent<Animator>(); if (gan) gan.enabled = false;   // gölge kopyası pozu gövdeden alır
+            var p = govde.AddComponent<PolisGovde>(); p.kontrol = kontrol; p.takim = takim; p.golge = golgeK.transform;
+            p.bekleme = TakimKur.Klip("A_Rifle_Idle"); p.yuru = TakimKur.Klip("A_Walk_With_Rifle"); p.kos = TakimKur.Klip("A_Rifle_Run_1");
+            p.comelBekle = TakimKur.Klip("B_crouch_firing"); p.comelYuru = AnimasyonKur.Klip("Crouch_Fwd_Loop");
+        }
+    }
+
     static GameObject ElBombasi(Transform eb, Material govde, Material metal)
     {
         var g = new GameObject("Sablon_ElBombasi"); g.transform.SetParent(eb, false);

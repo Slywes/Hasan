@@ -22,7 +22,7 @@ Shader "Hidden/Bodycam/Sikistirma"
     TEXTURE2D_X(_MainTex);
     TEXTURE2D(_BodycamDamga);
     float4 _BodycamDamgaBoyut;   // genişlik, yükseklik (doku pikseli), kenar boşluğu (ekran pikseli), ölçek
-    float _Yogunluk, _Blok, _Keskin, _Parazit, _Renk;
+    float _Yogunluk, _Blok, _Keskin, _Parazit, _Renk, _Kararma;
 
     // OSD damgası: sağ üst köşe; beyaz yazı + koyu gölge (2 px)
     float3 Damga(float3 c, float2 uv)
@@ -84,12 +84,28 @@ Shader "Hidden/Bodycam/Sikistirma"
         UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
         float2 uv = input.texcoord;
         float2 px = 1.0 / _ScreenSize.xy;
-        // temiz görüntü: yalnız balıkgözü lens (çift doğrusal örnekleme) + kenarlarda çok hafif renk sapması.
-        // Keskinleştirme, renk alt örneklemesi, blok, gürültü ve bantlaşma kaldırıldı (piksellenme/glitch/gren yapıyordu).
+        // vücut kamerası sensörü (hepsi ayarlardan; varsayılan kapalı):
+        //  • balıkgözü lens + kenarlarda hafif renk sapması (Ornek)
+        //  • kamera keskinleştirmesi: ince kenar halesi (bulanık örnekten fark)
+        //  • sensör gürültüsü: karanlıkta belirgin, aydınlıkta neredeyse yok; her karede değişir, hafif renkli
         float3 c = Ornek(uv);
+        if (_Keskin > 0.001)
+        {
+            float3 b = (Ornek(uv + float2(px.x, 0)) + Ornek(uv - float2(px.x, 0)) + Ornek(uv + float2(0, px.y)) + Ornek(uv - float2(0, px.y))) * 0.25;
+            c = max(0, c + (c - b) * _Keskin * 1.6);
+        }
+        if (_Parazit > 0.001)
+        {
+            float l = Luminance(c);
+            float karanlik = 1.0 - smoothstep(0.02, 0.45, l);                 // gölgede gren, ışıkta temiz
+            float2 tohum = floor(uv * _ScreenSize.xy) + frac(_Time.y * 7.31) * 911.0;
+            float g = Hash(tohum) - 0.5, gr = Hash(tohum + 17.3) - 0.5, gb = Hash(tohum + 41.9) - 0.5;
+            float guc = _Parazit * (0.015 + 0.10 * karanlik);
+            c = max(0, c + (g + float3(gr, 0, gb) * 0.35) * guc);
+        }
         // doğal lens kararması (çember yok): köşelere doğru yumuşak
         float2 pv = (uv - 0.5) * float2(_ScreenSize.x / _ScreenSize.y, 1.0);
-        c *= 1.0 - 0.32 * smoothstep(0.45, 1.05, length(pv));
+        c *= 1.0 - _Kararma * smoothstep(0.45, 1.05, length(pv));
         c = Damga(c, uv);                       // kamera yazılımının damgası en üstte, sıkıştırmadan etkilenmez
         return float4(c, 1);
     }

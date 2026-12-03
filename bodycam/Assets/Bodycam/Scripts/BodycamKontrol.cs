@@ -138,6 +138,7 @@ public class BodycamKontrol : MonoBehaviour
     }
 
     public float Egim { get => egim; set => egim = value; }
+    public float ComelOran => comelOran;
     public float KosuOran { get; private set; }          // 0..1 yumuşak (silah koşu pozu, adım uzunluğu)
     public float NefesDalga { get; private set; }        // -0,6..0,6 (silah da nefesle kalkar)
     float nefesFazi, nefesHizi = 1.6f, yanYatma;

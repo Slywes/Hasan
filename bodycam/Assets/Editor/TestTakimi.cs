@@ -118,6 +118,11 @@ public static class TestTakimi
             var eksikTaktik = new List<string>();
             if (es) { if (!es.patlama) eksikTaktik.Add("patlama"); if (!es.flas) eksikTaktik.Add("flaş"); if (!es.sisTislama) eksikTaktik.Add("sis"); if (!es.bombaBip) eksikTaktik.Add("bomba bip"); if (es.kapiTekme == null || es.kapiTekme.Length == 0) eksikTaktik.Add("kapı tekmesi"); if (!es.isabetTik) eksikTaktik.Add("isabet tıkı"); }
             Sonuc(es && eksikTaktik.Count == 0, "Taktik sesler atanmış", eksikTaktik.Count > 0 ? "eksik: " + string.Join(", ", eksikTaktik) : "");
+            var tz = Object.FindFirstObjectByType<Telsiz>();
+            Sonuc(tz && tz.sesler != null && tz.sesler.Length >= 40, "Telsiz seslenmeleri", tz && tz.sesler != null ? $"{tz.sesler.Length} kayıt" : "yok");
+            var gv = Object.FindObjectsByType<PolisGovde>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Sonuc(gv.Length == 2 && gv.All(g => g.golge && g.bekleme && g.yuru), "Oyuncu gövdesi (iki takım + gölge)", $"{gv.Length} gövde");
+            Sonuc(Object.FindFirstObjectByType<IsabetGostergesi>(), "İsabet göstergesi");
         }
 
         // 4) silahlar

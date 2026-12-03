@@ -46,12 +46,12 @@ public static class OyunKur
         IsikSekmesi.LambaSekmeleri();
         var fener = GameObject.Find("Fener").GetComponent<Light>();
         var sek = kam.gameObject.AddComponent<IsikSekmesi>(); sek.fener = fener;
-        SupheliKur.PolisGovdeKur(oyuncu);
+        TaktikKur.GovdeKur(oyuncu);   // oyuncunun kendi gövdesi: takımının asker modeli + gölge kopyası
         var can = oyuncu.AddComponent<OyuncuCan>();
 
         // takım maçı: 5'e 5 bot (eski şüpheli görevi yerine)
         var mac = TakimKur.MacKur(oyuncu, kam, h.alevMalzeme, harita);
-        var ot = new GameObject("OtoTest"); ot.AddComponent<OtoTest>(); ot.AddComponent<VideoKayit>();
+        var ot = new GameObject("OtoTest"); ot.AddComponent<OtoTest>(); ot.AddComponent<VideoKayit>(); ot.AddComponent<Vitrin>();
         kam.gameObject.AddComponent<YuzSansur>().kam = kam;   // bütün askerlerin yüzü sansürlü
 
         // ses
@@ -81,6 +81,9 @@ public static class OyunKur
         ses.kapiKapan = S("kapi_kapan"); ses.kapiCarp = S("kapi_carp"); ses.sekme = SS("sekme_0", "sekme_1", "sekme_2", "sekme_3"); ses.kapiTekme = SS("kapi_tekme_0", "kapi_tekme_1"); ses.vizilti = SS("vizilti_0", "vizilti_1");
         ses.bombaBip = S("bomba_bip"); ses.bombaBipSon = S("bomba_bip_son"); ses.bombaTus = S("bomba_tus"); ses.bombaKuruldu = S("bomba_kuruldu"); ses.telKes = S("tel_kes"); ses.bombaCozuldu = S("bomba_cozuldu");
         ses.isabetTik = S("isabet_tik"); ses.kafaTik = S("kafa_tik"); ses.oldurmeTik = S("oldurme_tik");
+        var tz = oyuncu.AddComponent<Telsiz>();
+        tz.sesler = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Bodycam/Ses/Telsiz" }).Select(g => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g))).Where(c => c).ToArray();
+        oyuncu.AddComponent<IsabetGostergesi>();
 
         var ar = new GameObject("OyunArayuz").AddComponent<OyunArayuz>(); ar.fener = fener; ar.kam = kam; ar.supheliler = new SupheliYZ[0];
         var menu = new GameObject("OyunMenu").AddComponent<OyunMenu>(); menu.silah = yon.Aktif;
@@ -148,6 +151,14 @@ public static class OyunKur
         else Kur();
         PlayerPrefs.SetInt("ototest", 1); PlayerPrefs.SetInt("ototest_taraf", 0); PlayerPrefs.SetFloat("ototest_sure", 44f); PlayerPrefs.SetInt("ototest_mod", 0);
         PlayerPrefs.SetInt("videokayit", 1); PlayerPrefs.Save();
+        EditorApplication.isPlaying = true;
+    }
+
+    /// <summary>Görsel doğrulama: yeni özelliklerin kareleri (Logs/vitrin).</summary>
+    public static void VitrinTest()
+    {
+        if (File.Exists(SAHNE) && File.Exists("Assets/Bodycam/Scenes/Oyun/LightingData.asset")) EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single); else Kur();
+        PlayerPrefs.SetInt("vitrin", 1); PlayerPrefs.Save();
         EditorApplication.isPlaying = true;
     }
 

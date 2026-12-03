@@ -17,7 +17,7 @@ public static class TakimKur
         foreach (var yol in new[] { $"{AN}/AskerAnimA.fbx", $"{AN}/AskerAnimB.fbx" })
         {
             var mi = (ModelImporter)AssetImporter.GetAtPath(yol); if (mi == null) { Debug.LogError("HATA yok " + yol); continue; }
-            if (mi.animationType == ModelImporterAnimationType.Human && mi.userData == "insan2" && mi.clipAnimations.Length > 0) continue;
+            if (mi.animationType == ModelImporterAnimationType.Human && mi.userData == "insan3" && mi.clipAnimations.Length > 0) continue;
             // humanoid tanımı SWAT modelinden: kemik eşlemesi + T-poz iskelet (paketin kendi bekleme pozu T-poz değil, otomatik eşleme başarısız)
             ModelHazirla("SWAT");
             var swatAv = AssetDatabase.LoadAllAssetsAtPath($"{AS}/SWAT/SWAT.fbx").OfType<Avatar>().FirstOrDefault();
@@ -37,7 +37,7 @@ public static class TakimKur
             }
             hd.skeleton = isk.ToArray(); hd.human = hd.human.Where(h => adlar.Contains(h.boneName)).ToArray();
             mi.humanDescription = hd; mi.animationType = ModelImporterAnimationType.Human; mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
-            mi.materialImportMode = ModelImporterMaterialImportMode.None; mi.importAnimation = true; mi.userData = "insan2";
+            mi.materialImportMode = ModelImporterMaterialImportMode.None; mi.importAnimation = true; mi.userData = "insan3";
             mi.SaveAndReimport();
             var kl = mi.defaultClipAnimations;
             foreach (var k in kl)
@@ -45,7 +45,8 @@ public static class TakimKur
                 k.name = k.name.Contains("|") ? k.name.Substring(k.name.LastIndexOf('|') + 1) : k.name;
                 bool olum = k.name.Contains("death") || k.name.Contains("dying") || k.name.Contains("nade") || k.name.Contains("jump") || k.name.Contains("Jump") || k.name.Contains("Kick") || k.name.Contains("Punch");
                 k.loopTime = !olum && DONGU.Any(d => k.name.Contains(d));
-                k.lockRootRotation = true; k.lockRootHeightY = !olum; k.lockRootPositionXZ = true;
+                bool zipla = k.name.Contains("jump") || k.name.Contains("Jump");
+                k.lockRootRotation = true; k.lockRootHeightY = !zipla; k.lockRootPositionXZ = true;   // ölüm kliplerinde de yükseklik poza gömülü: kalça yere iner
                 k.keepOriginalOrientation = true; k.keepOriginalPositionY = true; k.keepOriginalPositionXZ = true;
             }
             mi.clipAnimations = kl; mi.SaveAndReimport();
@@ -141,7 +142,8 @@ public static class TakimKur
         return g;
     }
 
-    static readonly string[] KLIPLER = { "A_Rifle_Idle", "A_Walk_With_Rifle", "A_Rifle_Run_1", "A_Rifle_Aiming_Idle", "B_standing_firing", "B_walking_firing", "B_crouch_firing" };
+    static readonly string[] KLIPLER = { "A_Rifle_Idle", "A_Walk_With_Rifle", "A_Rifle_Run_1", "A_Rifle_Aiming_Idle", "B_standing_firing", "B_walking_firing", "B_crouch_firing",
+                                         "B_throwing_nade", "A_Kicking", "B_death_from_front_headshot", "B_dying", "B_crouch_death" };
 
     /// <summary>Dünya tüfeği: kök kabzada, namlu +Z, üst +Y, boy metre. Dönüş: (kök, namlu uzunluğu).</summary>
     public static (Transform, float) Tufek(string ad, float boy)
@@ -177,7 +179,7 @@ public static class TakimKur
         return (kok, on - kabza.z);
     }
 
-    static void SilahGizle(GameObject g, string model)
+    public static void SilahGizle(GameObject g, string model)
     {
         string[] adlar = model == "FSB" ? new[] { "Krinkov", "Magazine", "Null" } : new[] { "lambert1", "material", "Material" };
         foreach (var r in g.GetComponentsInChildren<Renderer>())
