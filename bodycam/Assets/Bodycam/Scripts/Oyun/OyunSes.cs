@@ -151,6 +151,12 @@ public class OyunSes : MonoBehaviour
         }
         telsizSure -= Time.deltaTime;
         if (telsizSure <= 0 && !BodycamKontrol.Duraklatildi) { telsizSure = UnityEngine.Random.Range(25f, 45f); Cal(telsiz, 0.35f); }   // omuz telsizinden uzak anonslar
-        if (nefesKaynak) { nefesHedef = Mathf.MoveTowards(nefesHedef, 0, Time.deltaTime / 9f); nefesKaynak.volume = Mathf.Lerp(nefesKaynak.volume, nefesHedef * 0.35f, Time.deltaTime * 2f); }
+        if (nefesKaynak)
+        {   // nefes: ateş sonrası gerginlik + koşu yorgunluğu (koşunca yükselir ve hızlanır, dinlenince sakinleşir)
+            nefesHedef = Mathf.MoveTowards(nefesHedef, 0, Time.deltaTime / 9f);
+            float yorgun = kontrol ? 1f - kontrol.Dayaniklilik : 0f;
+            nefesKaynak.volume = Mathf.Lerp(nefesKaynak.volume, Mathf.Max(nefesHedef * 0.35f, yorgun * 0.55f), Time.deltaTime * 2f);
+            nefesKaynak.pitch = Mathf.Lerp(nefesKaynak.pitch, 1f + yorgun * 0.3f, Time.deltaTime);
+        }
     }
 }

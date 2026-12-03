@@ -42,6 +42,7 @@ public class OyunMenu : MonoBehaviour
         QualitySettings.SetQualityLevel(PlayerPrefs.GetInt("kalite", Mathf.Min(1, QualitySettings.names.Length - 1)), true);
         Zorluk = PlayerPrefs.GetInt("zorluk", 1); Hedef = PlayerPrefs.GetInt("hedef", 50); SureDk = PlayerPrefs.GetInt("sure", 10);
         var kam = Camera.main; if (kam) kam.fieldOfView = PlayerPrefs.GetFloat("fov", kam.fieldOfView);
+        BulaniklikUygula(PlayerPrefs.GetFloat("bulaniklik", 0f));
         Harita = Mathf.Max(0, System.Array.FindIndex(HARITALAR, h => h.sahne == SceneManager.GetActiveScene().name));
         Kur();
         taraf = SecilenTaraf; Yaz();
@@ -109,7 +110,8 @@ public class OyunMenu : MonoBehaviour
         Kaydirici(ayarPanel.transform, "FARE HASSASİYETİ", 0.64f, 0.2f, 3f, PlayerPrefs.GetFloat("fare", 1f), d => { PlayerPrefs.SetFloat("fare", d); var k = FindFirstObjectByType<BodycamKontrol>(); if (k) k.fareCarpani = d; });
         Kaydirici(ayarPanel.transform, "GÖRÜŞ AÇISI (DİKEY °)", 0.52f, 55f, 85f, Camera.main ? Camera.main.fieldOfView : 72f, d => { PlayerPrefs.SetFloat("fov", d); if (Camera.main) Camera.main.fieldOfView = d; });
         Kaydirici(ayarPanel.transform, "ANA SES", 0.40f, 0f, 1f, AudioListener.volume, d => { PlayerPrefs.SetFloat("ses", d); AudioListener.volume = d; });
-        kaliteYazi = Secenek(ayarPanel.transform, "GRAFİK KALİTESİ", 0.26f, () => KaliteDegistir());
+        Kaydirici(ayarPanel.transform, "HAREKET BULANIKLIĞI", 0.28f, 0f, 1f, PlayerPrefs.GetFloat("bulaniklik", 0f), d => { PlayerPrefs.SetFloat("bulaniklik", d); BulaniklikUygula(d); });
+        kaliteYazi = Secenek(ayarPanel.transform, "GRAFİK KALİTESİ", 0.15f, () => KaliteDegistir());
         var ag = Kutu(ayarPanel.transform, "Geri", new Vector2(0.04f, 0.03f), new Vector2(0.24f, 0.12f), new Color(1, 1, 1, 0.06f));
         ag.AddComponent<Button>().onClick.AddListener(() => Goster(oyunBasladi ? durakPanel : anaPanel));
         Yazi(ag.transform, "‹ GERİ", 26, Vector2.zero, Vector2.one, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
@@ -249,6 +251,14 @@ public class OyunMenu : MonoBehaviour
                 bool var = Application.isPlaying && (Application.CanStreamedLevelBeLoaded(HARITALAR[i].sahne) || i == MevcutHarita);
                 haritaKart[i].color = i == Harita ? new Color(0.95f, 0.62f, 0.22f, 0.28f) : new Color(1, 1, 1, var ? 0.05f : 0.02f);
             }
+    }
+
+    /// <summary>Hareket bulanıklığı (ayarlardan, varsayılan kapalı): genel hacim profilinin kopyasında şiddet.</summary>
+    static void BulaniklikUygula(float d)
+    {
+        var v = System.Array.Find(FindObjectsByType<Volume>(FindObjectsSortMode.None), x => x.isGlobal); if (!v) return;
+        if (!v.profile.TryGet<UnityEngine.Rendering.HighDefinition.MotionBlur>(out var mb)) mb = v.profile.Add<UnityEngine.Rendering.HighDefinition.MotionBlur>(true);
+        mb.active = true; mb.intensity.Override(d * 0.6f);
     }
 
     void KaliteDegistir()

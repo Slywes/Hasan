@@ -138,6 +138,9 @@ public class BodycamKontrol : MonoBehaviour
     }
 
     public float Egim { get => egim; set => egim = value; }
+    public float KosuOran { get; private set; }          // 0..1 yumuşak (silah koşu pozu, adım uzunluğu)
+    public float NefesDalga { get; private set; }        // -0,6..0,6 (silah da nefesle kalkar)
+    float nefesFazi, nefesHizi = 1.6f, yanYatma;
 
     /// <summary>Göğüs kamerasını hıza göre salla (oyun içinde Update'ten, senaryo kaydında dışarıdan çağrılır).</summary>
     public void KameraGuncelle(float dt, float yatayHiz, bool comel, float bakisYaw = 0)
@@ -151,16 +154,25 @@ public class BodycamKontrol : MonoBehaviour
         float dikeyHizK = (transform.position.y - oncekiY) / Mathf.Max(dt, 1e-4f); oncekiY = transform.position.y;
         float merdiven = Mathf.Clamp01(Mathf.Abs(dikeyHizK) * 2.5f);
 
-        // adım ritmi
-        adimFazi += yatayHiz / adimBoyu * Mathf.PI * dt;
-        float hareket = Mathf.Clamp01(yatayHiz / yuruyus); Hareket = hareket;
+        // adım ritmi: koşuda adım uzar (kadans çılgınca artmasın)
         float kosuEk = Mathf.Clamp01((yatayHiz - yuruyus) / (kosu - yuruyus));
+        KosuOran = Yay.Yaklas(KosuOran, kosuEk, 0.12f, dt);
+        adimFazi += yatayHiz / Mathf.Lerp(adimBoyu, adimBoyu * 1.45f, KosuOran) * Mathf.PI * dt;
+        float hareket = Mathf.Clamp01(yatayHiz / yuruyus); Hareket = hareket;
+        // yan adım: gövde adım yönüne hafif yatar
+        float yanHiz = Vector3.Dot(cc ? cc.velocity : Vector3.zero, transform.right);
+        yanYatma = Yay.Yaklas(yanYatma, Mathf.Clamp(-yanHiz * 0.55f, -1.8f, 1.8f), 0.12f, dt);
         comelOran = Yay.Yaklas(comelOran, comel ? 1 : 0, 0.07f, dt);   // çömelme/kalkma ~0,25 sn, yumuşak
 
-        // nefes ve el titremesi (düşük frekanslı gürültü)
+        // nefes: dinlenirken ~15/dk sakin, koşudan sonra ~35/dk derin; göğüs kalkar, kamera hafif yukarı bakar
         gurultuT += dt;
         float nx = (Mathf.PerlinNoise(gurultuT * 0.35f, 0.1f) - 0.5f), ny = (Mathf.PerlinNoise(0.7f, gurultuT * 0.3f) - 0.5f);
-        float nefes = Mathf.Sin(gurultuT * 1.6f) * 0.004f;
+        float yorgun = 1f - Dayaniklilik;
+        nefesHizi = Yay.Yaklas(nefesHizi, Mathf.Lerp(1.6f, 3.7f, Mathf.Max(yorgun, KosuOran * 0.6f)), 0.8f, dt);
+        nefesFazi += nefesHizi * dt;
+        float nefesDalga = Mathf.Sin(nefesFazi) * 0.5f + Mathf.Sin(nefesFazi * 2f + 1.2f) * 0.12f;   // nefes alma uzun, verme kısa
+        NefesDalga = nefesDalga;
+        float nefes = nefesDalga * Mathf.Lerp(0.006f, 0.016f, yorgun) * (1f - hareket * 0.5f);
 
         // travma sarsıntısı: sarsıntı = travma² × yüksek frekanslı gürültü; travma saniyede ~1,4 azalır
         travma = Mathf.Max(0, travma - dt * 1.4f); travmaT += dt * 22f;
@@ -169,16 +181,19 @@ public class BodycamKontrol : MonoBehaviour
         // kamera tepmesi yayla geri gelir (kalıcı pay Tepme() içinde eğime işlendi)
         Yay.Kritik(ref kamTepme, ref kamTepmeHiz, Vector2.zero, kamToparlanma, dt);
 
-        float s = Mathf.Sin(adimFazi), c = Mathf.Cos(adimFazi * 0.5f);
-        Vector3 bob = new Vector3(c * yanSallanti, -Mathf.Abs(s) * dikeySallanti * 2f + dikeySallanti, 0) * (hareket + kosuEk * 1.4f);
+        // yumuşak adım eğrisi: sin² (ayak basınca keskin kırılma yok), yan salınım yarım frekansta (sekiz çizer)
+        float s = Mathf.Sin(adimFazi), c = Mathf.Cos(adimFazi * 0.5f), s2 = s * s;
+        float adimG = hareket + KosuOran * 1.5f;
+        Vector3 bob = new Vector3(c * yanSallanti * (1f + KosuOran * 0.6f), -s2 * dikeySallanti * 2f + dikeySallanti, 0) * adimG;
         bob *= 1f + merdiven * 0.7f;
-        float basamak = -Mathf.Pow(Mathf.Abs(s), 10f) * 0.018f * merdiven;                 // ayak basamağa vurunca kısa sarsıntı
+        float basamak = -Mathf.Pow(s2, 5f) * 0.018f * merdiven;                 // ayak basamağa vurunca kısa sarsıntı
         nefes *= 1f + (1f - Dayaniklilik) * 2.5f; nx *= 1f + (1f - Dayaniklilik) * 1.8f; ny *= 1f + (1f - Dayaniklilik) * 1.8f;
         Vector3 yatmaKonum = new Vector3(Yatma * yatmaMesafe, -Mathf.Abs(Yatma) * 0.05f, 0);
         Vector3 konum = gogusKonumu + bob + yatmaKonum + new Vector3(0, nefes - comelOran * 0.45f + basamak, 0) + sarsinti * 0.02f;
         kamera.localPosition = konum;
-        float roll = c * yuvarlanma * (hareket + kosuEk * 1.8f) + nx * 1.2f + sarsinti.x * 5f - donusYatma;
-        float pitch = egim + gogusEgimi + Mathf.Abs(s) * 0.8f * hareket + ny * 1.0f - sarsinti.y * 4f + egimYay + basamak * 60f - kamTepme.x;
+        float roll = c * yuvarlanma * (hareket + KosuOran * 1.8f) + nx * 1.2f + sarsinti.x * 5f - donusYatma + yanYatma;
+        float pitch = egim + gogusEgimi + s2 * 0.8f * hareket + ny * 1.0f - sarsinti.y * 4f + egimYay + basamak * 60f - kamTepme.x
+                      + KosuOran * 3.5f - nefesDalga * Mathf.Lerp(0.25f, 0.9f, yorgun) * (1f - hareket * 0.5f);   // koşuda öne eğilir; nefeste göğüs kalkar
         float yaw = nx * 0.8f + sarsinti.z * 3f + bakisYaw + kamTepme.y;
         kamera.localRotation = Quaternion.Euler(pitch + BasKayma.y, yaw + BasKayma.x, roll - Yatma * yatmaAci);
     }

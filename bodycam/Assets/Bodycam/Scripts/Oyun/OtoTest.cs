@@ -29,12 +29,48 @@ public class OtoTest : MonoBehaviour
         Directory.CreateDirectory(klasor);
         OyunMenu.MacSuruyor = true;
         Time.maximumDeltaTime = 0.2f;   // yazılımsal GPU'da kare başına en çok 0,2 sn oyun zamanı
-        Debug.Log($"OTOTEST basladi taraf={OyunMenu.SecilenTaraf} sure={sure}");
+        silahTestiAcik = PlayerPrefs.GetInt("silahtest", 0) == 1; PlayerPrefs.DeleteKey("silahtest");
+        Debug.Log($"OTOTEST basladi taraf={OyunMenu.SecilenTaraf} sure={sure} harita={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
+    }
+
+    // test ölçümleri: hata/istisna sayısı (editör arama dizini gürültüsü hariç), takılan botlar, silah testi
+    static int hataSayisi; static readonly System.Collections.Generic.List<string> hatalar = new System.Collections.Generic.List<string>();
+    readonly System.Collections.Generic.Dictionary<Bot, (Vector3 p, float t)> sonHareket = new System.Collections.Generic.Dictionary<Bot, (Vector3, float)>();
+    readonly System.Collections.Generic.HashSet<string> takilanlar = new System.Collections.Generic.HashSet<string>();
+    int silahAdim = -1; float silahT = 4f; string silahRapor = "";
+    void OnEnable() { Application.logMessageReceived += Gunluk; }
+    void OnDisable() { Application.logMessageReceived -= Gunluk; }
+    static void Gunluk(string m, string iz, LogType t)
+    {
+        if ((t == LogType.Exception || t == LogType.Error) && !iz.Contains("SearchDatabase") && !m.Contains("SearchDatabase") && !m.StartsWith("OTOTEST"))
+        { hataSayisi++; if (hatalar.Count < 8) hatalar.Add(m.Split('\n')[0]); }
+    }
+
+    bool silahTestiAcik;
+    void SilahTesti()
+    {
+        if (!silahTestiAcik) return;
+        var y = FindFirstObjectByType<SilahYonetici>(); if (!y || y.silahlar == null) return;
+        silahT -= Time.deltaTime; if (silahT > 0) return;
+        silahAdim++;
+        int i = silahAdim / 3, adim = silahAdim % 3;
+        if (i >= y.silahlar.Length) { if (silahAdim == y.silahlar.Length * 3) Debug.Log("OTOTEST silah testi: " + silahRapor); silahT = 999; return; }
+        var s = y.silahlar[i];
+        if (adim == 0) { y.Sec(i); silahT = 1.2f; }
+        else if (adim == 1) { int once = s.mermi; s.Ates(); silahRapor += $"{s.ad}: ateş {(s.yakin ? "savurma" : (s.mermi < once ? "OK" : "YOK"))} "; silahT = 0.9f; }
+        else { int once = s.mermi; s.SarjorDegistir(); silahRapor += $"şarjör {(s.yakin ? "inceleme" : "başladı")} | "; silahT = 2.5f; }
     }
 
     void Update()
     {
         if (!aktif) return;
+        SilahTesti();
+        foreach (var b in Bot.Hepsi)
+        {
+            if (!b) continue;
+            if (!sonHareket.TryGetValue(b, out var h) || (b.transform.position - h.p).sqrMagnitude > 1.5f * 1.5f) sonHareket[b] = (b.transform.position, Time.time);
+            else if (Time.time - h.t > 20f && !b.GetComponent<Asker>().Olu) takilanlar.Add(b.name + "@" + b.transform.position.ToString("F0"));
+        }
         topSure += Time.deltaTime; t = topSure;   // oyun zamanı (raundlar boyunca birikir)
         if (t >= sonrakiCek) { sonrakiCek += aralik; Cek(); }
         if (t >= sonrakiLog)
@@ -47,6 +83,9 @@ public class OtoTest : MonoBehaviour
         if (t >= sure)
         {
             Debug.Log("OTOTEST istatistik: " + string.Join(" | ", Istatistik.K.Values.OrderByDescending(k => k.oldurme).Select(k => $"{k.ad}({k.takim}) {k.oldurme}/{k.olum}/{k.asist}")));
+            Debug.Log($"OTOTEST hata={hataSayisi} " + string.Join(" || ", hatalar));
+            Debug.Log($"OTOTEST takilan={takilanlar.Count} " + string.Join(", ", takilanlar));
+            Debug.Log($"OTOTEST oldurme_toplam={Istatistik.K.Values.Sum(k => k.oldurme)} olum_toplam={Istatistik.K.Values.Sum(k => k.olum)}");
             Debug.Log("OTOTEST bitti"); aktif = false;
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);

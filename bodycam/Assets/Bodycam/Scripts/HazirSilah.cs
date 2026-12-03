@@ -217,9 +217,17 @@ public class HazirSilah : MonoBehaviour
         float faz = govdeKontrol ? govdeKontrol.AdimFazi : 0, hz = govdeKontrol ? govdeKontrol.Hareket : 0;
         float n = Mathf.SmoothStep(0, 1, nisanYumusak), al = 1 - n;
         // adım: kollar gövdeyle birlikte sallanır (nişandayken daha az)
-        float bobG = hz * (1f - 0.55f * n);
-        Vector3 bob = new Vector3(Mathf.Cos(faz * 0.5f) * 0.016f, -Mathf.Abs(Mathf.Sin(faz)) * 0.014f + 0.006f, 0) * bobG;
-        Vector3 bobAci = new Vector3(Mathf.Abs(Mathf.Sin(faz)) * 1.0f, Mathf.Cos(faz * 0.5f) * 0.8f, Mathf.Cos(faz * 0.5f) * 1.4f) * bobG;
+        float kosu = govdeKontrol ? govdeKontrol.KosuOran : 0f, nfs = govdeKontrol ? govdeKontrol.NefesDalga : 0f;
+        float bobG = hz * (1f - 0.55f * n) * (1f + kosu * 0.8f);
+        float sn = Mathf.Sin(faz), sn2 = sn * sn, cy = Mathf.Cos(faz * 0.5f);
+        // yumuşak sekiz: yatayda yarım frekans, dikeyde sin² (adım vuruşunda kırılma yok), hafif gecikmeli (eller gövdeyi izler)
+        Vector3 bob = new Vector3(cy * 0.014f, -sn2 * 0.012f + 0.005f, -sn2 * 0.004f) * bobG;
+        Vector3 bobAci = new Vector3(sn2 * 1.1f, cy * 0.9f, cy * 1.6f) * bobG;
+        // nefes: silah göğüsle kalkar-iner (nişanda az)
+        bob += new Vector3(0, nfs * 0.0035f, 0) * (1f - 0.7f * n); bobAci += new Vector3(-nfs * 0.6f, 0, 0) * (1f - 0.7f * n);
+        // koşu pozu: namlu aşağı ve içe, silah göğse çekilir (nişan alınırsa iptal)
+        float kp = kosu * (1f - n);
+        bob += new Vector3(-0.03f, -0.045f, -0.03f) * kp; bobAci += new Vector3(14f, -24f, 16f) * kp;
         // alçak tutuş ↔ nişan
         Vector3 durusKonum = Vector3.Lerp(alcakKonum, nisanKonum, n);
         Vector3 durusAci = Vector3.Lerp(alcakAci, nisanAci, n);

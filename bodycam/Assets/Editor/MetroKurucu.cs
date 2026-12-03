@@ -467,7 +467,7 @@ public static class MetroKurucu
         {
             FabKoy("VV_MilitaryCrate", new Vector3(sx * 31.5f, 0, 8.5f), 0); FabKoy("VV_Weapon_Supply_Crate", new Vector3(sx * 31.8f, 0, -8.5f), 90);
             FabKoy("VV_ammo_crate", new Vector3(sx * 29.5f, 0, -10f), 20); FabKoy("VV_Medical_Crate", new Vector3(sx * 29.8f, 0, 10.2f), 0);
-            FabKoy("SM_Light_Stand_02a", new Vector3(sx * 33f, 0, 0f), sx > 0 ? -90 : 90);
+            FabKoy("SM_Light_Stand_02a", new Vector3(sx * 33.2f, 0, 5.5f), sx > 0 ? -120 : 120);   // doğma noktalarının dışında
         }
         // duvar dışı arka plan binaları
         HaritaHazir.Koy("sovyet_apartman", new Vector3(-8f, 0, 44f), 180, 40f, 'x', A.esyalar); HaritaHazir.Koy("sovyet_apartman", new Vector3(58f, 0, 4f), -90, 40f, 'x', A.esyalar);

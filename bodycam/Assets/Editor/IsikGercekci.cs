@@ -78,7 +78,8 @@ public static class IsikGercekci
             if (sahte) continue;
             // performans: nokta ışığı 6 gölge haritası çizer (spot 1) → nokta ışıklarda gölge yok; temas gölgesi yalnız güneş ve fenerde
             bool anaIsik = l.type == LightType.Directional || l.name == "Fener";
-            l.shadows = l.type == LightType.Point ? LightShadows.None : LightShadows.Soft;
+            // gölge kararı ışığı kurana ait: yalnız zaten gölgeli olanlar yumuşak gölge alır (hepsini gölgeli yapmak FPS'i düşürüyordu)
+            l.shadows = l.type == LightType.Point || l.shadows == LightShadows.None ? LightShadows.None : LightShadows.Soft;
             hd.shadowResolution.useOverride = true;
             hd.shadowResolution.@override = l.type == LightType.Directional ? 2048 : (anaIsik ? 1024 : 512);
             hd.useContactShadow.useOverride = true; hd.useContactShadow.@override = anaIsik;

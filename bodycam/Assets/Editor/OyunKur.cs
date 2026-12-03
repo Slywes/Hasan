@@ -113,9 +113,14 @@ public static class OyunKur
     }
 
     /// <summary>Editör oyun modunda otomatik maç testi (Logs/ototest: oyuncu bakışı + yukarıdan harita kareleri).</summary>
-    public static void OynaTest()
+    public static void OynaTestIstasyon() => OynaTest(1);
+    public static void OynaTest() => OynaTest(0);
+    static void OynaTest(int harita)
     {
-        Kur();
+        string pis = harita == 1 ? SAHNE2 : SAHNE;   // pişmiş sahne varsa onu aç (derlemedeki hali), yoksa kur
+        if (File.Exists(pis) && File.Exists(Path.Combine(Path.GetDirectoryName(pis), Path.GetFileNameWithoutExtension(pis), "LightingData.asset"))) EditorSceneManager.OpenScene(pis, OpenSceneMode.Single);
+        else Kur(harita);
+        PlayerPrefs.SetInt("silahtest", 1);
         if (System.IO.Directory.Exists("Logs/ototest")) System.IO.Directory.Delete("Logs/ototest", true);
         System.IO.Directory.CreateDirectory("Logs/ototest");
         PlayerPrefs.SetInt("ototest", 1); PlayerPrefs.SetInt("ototest_taraf", 0); PlayerPrefs.SetFloat("ototest_sure", 45f); PlayerPrefs.Save();
