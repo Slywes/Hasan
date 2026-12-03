@@ -22,6 +22,7 @@ public class OyunSes : MonoBehaviour
     public AudioClip patlama, patlamaUzak, flas, sisTislama, pimCek, kasik, kapiKapan, kapiCarp;
     public AudioClip bombaBip, bombaBipSon, bombaTus, bombaKuruldu, telKes, bombaCozuldu, isabetTik, kafaTik, oldurmeTik;
     public AudioClip[] sekme, kapiTekme, vizilti;
+    public AudioClip kelepce, geceAc, geceKapa;
 
     AudioSource ikiBoyut, nefesKaynak, yuzeyKaynak, yeraltiKaynak, sehirKaynak;
     AudioReverbFilter yanki; float yeraltiOran;

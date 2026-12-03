@@ -22,7 +22,7 @@ Shader "Hidden/Bodycam/Sikistirma"
     TEXTURE2D_X(_MainTex);
     TEXTURE2D(_BodycamDamga);
     float4 _BodycamDamgaBoyut;   // genişlik, yükseklik (doku pikseli), kenar boşluğu (ekran pikseli), ölçek
-    float _Yogunluk, _Blok, _Keskin, _Parazit, _Renk, _Kararma;
+    float _Yogunluk, _Blok, _Keskin, _Parazit, _Renk, _Kararma, _Gece, _GeceBeyaz;
 
     // OSD damgası: sağ üst köşe; beyaz yazı + koyu gölge (2 px)
     float3 Damga(float3 c, float2 uv)
@@ -102,6 +102,21 @@ Shader "Hidden/Bodycam/Sikistirma"
             float g = Hash(tohum) - 0.5, gr = Hash(tohum + 17.3) - 0.5, gb = Hash(tohum + 41.9) - 0.5;
             float guc = _Parazit * (0.015 + 0.10 * karanlik);
             c = max(0, c + (g + float3(gr, 0, gb) * 0.35) * guc);
+        }
+        // gece görüş gözlüğü: ışık yükseltme (yumuşak eğri), fosfor rengi, karanlıkta yoğun gren, yuvarlak tüp, parlakta beyazlama
+        if (_Gece > 0.001)
+        {
+            float l = Luminance(c);
+            float kaz = saturate(pow(saturate(l * 3.5), 0.5));
+            float2 t2 = floor(uv * _ScreenSize.xy * 0.5) + frac(_Time.y * 13.7) * 733.0;
+            float g = (Hash(t2) - 0.5) * (0.28 * (1.0 - kaz) + 0.07);
+            float v = saturate(kaz + g);
+            float3 fosfor = lerp(float3(0.30, 1.0, 0.42), float3(0.86, 0.95, 1.0), _GeceBeyaz);
+            float3 nv = v * fosfor;
+            float2 pt = (uv - 0.5) * float2(_ScreenSize.x / _ScreenSize.y, 1.0);
+            nv *= smoothstep(0.66, 0.52, length(pt));
+            nv = lerp(nv, fosfor * 1.15, saturate((l - 0.8) * 3.0));
+            c = lerp(c, nv, _Gece);
         }
         // doğal lens kararması (çember yok): köşelere doğru yumuşak
         float2 pv = (uv - 0.5) * float2(_ScreenSize.x / _ScreenSize.y, 1.0);

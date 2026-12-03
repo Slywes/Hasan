@@ -66,6 +66,7 @@ public class Etkilesim : MonoBehaviour
             return;
         }
         if (k != null && k.vKey.wasPressedThisFrame && Time.time - tekmeT > 0.8f && !HazirSilah.AtesYasak) Tekmele();
+        if (yeni && hedef == null && GorevKarne.Aktif) { Bagirma.Oyuncu(transform); return; }
         if (yeni && hedef != null)
         {
             if (hedef.Sure <= 0f) hedef.Tamam(transform);

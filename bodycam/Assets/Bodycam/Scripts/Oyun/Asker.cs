@@ -240,7 +240,7 @@ public class Asker : MonoBehaviour, IVurulabilir
         if (BodycamEfekt.Ornek) { BodycamEfekt.Ornek.Kan(nokta, yon); if (uzuv == Uzuv.Kafa) BodycamEfekt.Ornek.Kan(nokta + yon * 0.1f, yon); }
         irkilme = 0; irkilmeYon = yon; irkilmeKemik = kemik; irkilmeGuc = uzuv == Uzuv.Kafa ? 1.6f : 1f;
         if (can <= 0) Ol(nokta, yon * (uzuv == Uzuv.Kafa ? 1.3f : 1f), vuranTakim);
-        else { var bot = GetComponent<Bot>(); if (bot) bot.Vuruldu(yon); }
+        else { var bot = GetComponent<Bot>(); if (bot) bot.Vuruldu(yon); var uy = GetComponent<Uyum>(); if (uy) uy.MoralDus(uzuv == Uzuv.Kafa ? 0.5f : 0.3f, 0.3f); }
     }
 
     /// <summary>İtilme (tekme, kapı çarpması, yakın patlama): sendeler, gövde sarsılır; az hasar.</summary>
@@ -252,6 +252,21 @@ public class Asker : MonoBehaviour, IVurulabilir
     }
 
     static Vector3 Duz(Vector3 v) { v.y = 0; return v.sqrMagnitude > 1e-4f ? v.normalized : Vector3.zero; }
+
+    /// <summary>Teslim olurken silahı yere bırakır (delil olur). Dönüş: bırakılan silah.</summary>
+    public Transform SilahiBirak(Vector3 itme)
+    {
+        if (!silah || Silahsiz) return null;
+        var s = silah; SilahDusur(itme * 0.4f); return s;
+    }
+
+    /// <summary>Yerdeki silahını geri alır (sahte teslim).</summary>
+    public void SilahiAl(Transform s)
+    {
+        if (!s) return;
+        var rb = s.GetComponent<Rigidbody>(); if (rb) Destroy(rb);
+        s.SetParent(transform, true); silah = s; Silahsiz = false;
+    }
 
     /// <summary>Silah elden düşer (koldan vuruş): fizikli düşer, asker silahsız kalır (kaçar, ateş edemez).</summary>
     void SilahDusur(Vector3 yon)

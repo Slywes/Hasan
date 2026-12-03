@@ -291,7 +291,14 @@ public class HazirSilah : MonoBehaviour
         if (Physics.Raycast(c.position, atisYon, out var hit, 200f, ~0, QueryTriggerInteraction.Ignore))
         {
             var hedef = hit.collider.GetComponentInParent<IVurulabilir>();
-            if (hedef != null) { Istatistik.Atan = Istatistik.OyuncuAdi; hedef.Vur(hasar, hit.point, atisYon, takim); if (hedef.Takim != takim) { olay?.Invoke("isabet"); IsabetGostergesi.Isabet(hedef, hit.point); } continue; }
+            if (hedef != null)
+            {
+                Istatistik.Atan = Istatistik.OyuncuAdi; hedef.Vur(hasar, hit.point, atisYon, takim);
+                if (hedef.Takim != takim) { olay?.Invoke("isabet"); IsabetGostergesi.Isabet(hedef, hit.point); }
+                if (hedef is Asker ha) { var uy = ha.GetComponent<Uyum>(); if (uy) GorevKarne.Isabet(uy, ha.Olu); }
+                else if (hedef.Takim == takim && hedef is Asker) GorevKarne.Olay(GorevKarne.Tur.DostAtes, null);
+                continue;
+            }
             if (Application.isPlaying) Baskila(c.position, atisYon, hit.distance);
             var iz = GameObject.CreatePrimitive(PrimitiveType.Quad); Yok(iz.GetComponent<Collider>());
             iz.transform.position = hit.point + hit.normal * 0.002f; iz.transform.rotation = Quaternion.LookRotation(-hit.normal);

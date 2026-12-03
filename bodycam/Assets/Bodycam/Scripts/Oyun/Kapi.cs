@@ -39,6 +39,7 @@ public class Kapi : MonoBehaviour, IEtkilesim
         var s = OyunSes.Ornek;
         if (s && s.kapiTekme != null && s.kapiTekme.Length > 0) s.Cal3B(s.kapiTekme[Random.Range(0, s.kapiTekme.Length)], Merkez, 1f, Random.Range(0.95f, 1.05f), 3f, 50f);
         OyunSes.SilahSesiYay(Merkez);
+        foreach (var u in Uyum.Hepsi) if (u && (u.transform.position - Merkez).sqrMagnitude < 8f * 8f) u.MoralDus(0.08f, 0.2f);
         float y = Mathf.Abs(aci) > 5f ? Mathf.Sign(aci) : Yon(kim.position);
         // arkasındakiler sendeler
         var arka = Merkez - transform.forward * y * -0.8f;

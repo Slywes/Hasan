@@ -54,6 +54,12 @@ public class FirlatilanNesne : MonoBehaviour
             float guc = FlasGucu(p, kam.transform.position, kam.transform.forward);
             Firlatma.Ornek.Kor(guc, Mathf.Lerp(1.2f, 4.5f, guc));
         }
+        // uyum (şüpheli, sivil): sersemletme
+        foreach (var u in Uyum.Hepsi.ToArray())
+        {
+            if (!u) continue; float g = FlasGucu(p, u.Gogus.position + Vector3.up * 0.4f, u.transform.forward);
+            if (g > 0.1f) u.Sersemletildi(g);
+        }
         // botlar
         foreach (var b in Bot.Hepsi.ToArray())
         {

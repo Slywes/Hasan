@@ -23,6 +23,8 @@ public class Telsiz : MonoBehaviour
         {"arka", "Arkayı tutuyorum."}, {"yardim", "Destek lazım, baskı altındayım!"}, {"temiz", "Temiz."}, {"ses_duydum", "Ses duydum, kontrol ediyorum."},
         {"sis", "Sis atıyorum!"}, {"ilerle", "İlerliyoruz."}, {"kaybettim", "Gözden kaybettim."},
         {"rehine_yardim", "Lütfen ateş etmeyin! Yardım edin!"}, {"rehine_tamam", "Tamam, tamam, geliyorum!"},
+        {"merkez_basla", "Baskın onaylandı, girişe hazırlanın."}, {"merkez_tamam", "Bölge güvenli, tebrikler."},
+        {"rapor_supheli", "Bir şüpheli gözaltında."}, {"rapor_etkisiz", "Bir şüpheli etkisiz."}, {"rapor_sivil", "Sivil güvenceye alındı."},
     };
 
     void Awake()
@@ -55,7 +57,14 @@ public class Telsiz : MonoBehaviour
     }
 
     /// <summary>Rehine gibi telsizsiz konuşmalar (3B).</summary>
-    public static void Bagir(Vector3 p, string anahtar, float ses = 0.9f) { var c = Ornek ? Ornek.Sec(anahtar) : null; if (c && OyunSes.Ornek) OyunSes.Ornek.Cal3B(c, p, ses, 1f, 2.5f, 25f); }
+    public static void Bagir(Vector3 p, string anahtar, float ses = 0.9f, float perde = 1f) { var c = Ornek ? Ornek.Sec(anahtar) : null; if (c && OyunSes.Ornek) OyunSes.Ornek.Cal3B(c, p, ses, perde, 2.5f, 28f); }
+
+    /// <summary>Merkez (operasyon odası) telsizden konuşur: 2B, yazılı akışta "MERKEZ".</summary>
+    public void Merkez(string anahtar)
+    {
+        var c = Sec(anahtar); if (c && OyunSes.Ornek) OyunSes.Ornek.CalPerde(c, 0.8f, 0.97f);
+        akis.Add(("MERKEZ", METIN.TryGetValue(anahtar, out var m) ? m : anahtar, 0, Time.time)); if (akis.Count > 5) akis.RemoveAt(0);
+    }
 
     AudioClip Sec(string k) => klip.TryGetValue(k, out var l) && l.Count > 0 ? l[Random.Range(0, l.Count)] : null;
 

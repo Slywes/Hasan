@@ -15,6 +15,8 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
     public ClampedFloatParameter renkKaymasi = new ClampedFloatParameter(0.5f, 0f, 1f);
     public ClampedFloatParameter lens = new ClampedFloatParameter(0.8f, 0f, 2f);       // balıkgözü bükülmesi
     public ClampedFloatParameter kararma = new ClampedFloatParameter(0.32f, 0f, 1f);   // köşe kararması
+    public ClampedFloatParameter gece = new ClampedFloatParameter(0f, 0f, 1f);         // gece görüş gözlüğü
+    public ClampedFloatParameter geceBeyaz = new ClampedFloatParameter(0f, 0f, 1f);    // beyaz fosfor
     Material mat;
 
     public bool IsActive() => mat != null && yogunluk.value > 0f;
@@ -31,7 +33,7 @@ public sealed class BodycamSikistirma : CustomPostProcessVolumeComponent, IPostP
     {
         if (mat == null) return;
         mat.SetFloat("_Yogunluk", yogunluk.value); mat.SetFloat("_Blok", bloklanma.value);
-        mat.SetFloat("_Keskin", keskinlik.value); mat.SetFloat("_Parazit", parazit.value); mat.SetFloat("_Renk", renkKaymasi.value); mat.SetFloat("_BodycamLens", lens.value); mat.SetFloat("_Kararma", kararma.value);
+        mat.SetFloat("_Keskin", keskinlik.value); mat.SetFloat("_Parazit", parazit.value); mat.SetFloat("_Renk", renkKaymasi.value); mat.SetFloat("_BodycamLens", lens.value); mat.SetFloat("_Kararma", kararma.value); mat.SetFloat("_Gece", gece.value); mat.SetFloat("_GeceBeyaz", geceBeyaz.value);
         mat.SetTexture("_MainTex", source);
         HDUtils.DrawFullScreen(cmd, mat, destination, shaderPassId: 0);
     }
