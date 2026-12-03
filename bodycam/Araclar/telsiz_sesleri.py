@@ -51,7 +51,7 @@ def oda(x):
 for yol in sorted(glob.glob(os.path.join(KAYNAK, "*.wav"))):
     ad = os.path.splitext(os.path.basename(yol))[0]
     x = oku(yol)
-    y = oda(x) if ad.startswith("rehine") else telsiz(x)
+    y = oda(x) if ad.startswith(("rehine", "polis_", "supheli_", "sivil_")) else telsiz(x)   # yüz yüze bağırışlar telsizsiz
     wavfile.write(os.path.join(HEDEF, ad + ".wav"), SR, (y * 32767).astype(np.int16)); print("SES", ad, f"{len(y) / SR:.2f}s")
 
 k = os.path.join(HEDEF, "KAYNAKLAR.md")
