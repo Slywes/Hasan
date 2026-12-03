@@ -34,6 +34,45 @@ MonoBehaviour:
   kararma:
     m_OverrideState: 0
     m_Value: 0.32
+  gece:
+    m_OverrideState: 0
+    m_Value: 0
+  geceFosfor:
+    m_OverrideState: 0
+    m_Value: 0
+  geceTup:
+    m_OverrideState: 0
+    m_Value: 1
+  geceIsinma:
+    m_OverrideState: 0
+    m_Value: 0
+  geceGriBeyaz:
+    m_OverrideState: 0
+    m_Value: 0
+  geceSis:
+    m_OverrideState: 0
+    m_Value: 0
+  geceBeyazlat:
+    m_OverrideState: 0
+    m_Value: 0
+  geceKalicilik:
+    m_OverrideState: 0
+    m_Value: 0.08
+  geceHedef:
+    m_OverrideState: 0
+    m_Value: 0.3
+  geceKazancEnAz:
+    m_OverrideState: 0
+    m_Value: 0.35
+  geceKazancEnCok:
+    m_OverrideState: 0
+    m_Value: 120
+  geceGren:
+    m_OverrideState: 0
+    m_Value: 1
+  geceKayma:
+    m_OverrideState: 0
+    m_Value: {x: 0, y: 0}
 --- !u!114 &-8293460350617523500
 MonoBehaviour:
   m_ObjectHideFlags: 3
