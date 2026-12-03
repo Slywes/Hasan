@@ -60,8 +60,8 @@ public class HavaDurumu : MonoBehaviour
         yagmur.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var ana = yagmur.main; ana.loop = true; ana.duration = 5f; ana.startLifetime = 1.6f; ana.startSpeed = new ParticleSystem.MinMaxCurve(10f, 13f);
         ana.startSize3D = true; ana.startSizeX = new ParticleSystem.MinMaxCurve(0.008f, 0.014f); ana.startSizeY = new ParticleSystem.MinMaxCurve(0.35f, 0.6f); ana.startSizeZ = 1f;
-        ana.simulationSpace = ParticleSystemSimulationSpace.World; ana.maxParticles = 9000; ana.gravityModifier = 0.4f; ana.startColor = new Color(1, 1, 1, 0.5f);
-        var em = yagmur.emission; em.rateOverTime = 5200f;
+        ana.simulationSpace = ParticleSystemSimulationSpace.World; ana.maxParticles = GrafikAyar.OnAyar > 0 ? 7000 : 3500; ana.gravityModifier = 0.4f; ana.startColor = new Color(1, 1, 1, 0.5f);
+        var em = yagmur.emission; em.rateOverTime = GrafikAyar.OnAyar > 0 ? 4000f : 1800f;   // düşük ön ayarda yarısı (Mac performansı)
         var sh = yagmur.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(26f, 26f, 0.5f);   // yerel XY yatay düzlem (döndürülmüş)
         g.transform.rotation = Quaternion.Euler(90f, 0, 0);   // kutu yukarıda, damlalar aşağı (+Z yerel = dünya aşağı)
         sh.rotation = Vector3.zero;

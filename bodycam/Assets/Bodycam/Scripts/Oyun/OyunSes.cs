@@ -28,7 +28,15 @@ public class OyunSes : MonoBehaviour
     AudioReverbFilter yanki; float yeraltiOran;
     float oncekiFaz; float nefesHedef; float telsizSure = 18f;
 
-    void Awake() { Ornek = this; ikiBoyut = gameObject.AddComponent<AudioSource>(); ikiBoyut.spatialBlend = 0; ikiBoyut.playOnAwake = false; }
+    void Awake()
+    {
+        Ornek = this; ikiBoyut = gameObject.AddComponent<AudioSource>(); ikiBoyut.spatialBlend = 0; ikiBoyut.playOnAwake = false;
+        // gerçek kayıtlar (Freesound CC0, Resources/Ortam2): kapı kırma tekme havuzuna eklenir, flaş sonrası kulak çınlaması
+        var kk = Resources.Load<AudioClip>("Ortam2/kapi_kir");
+        if (kk) { var l = new System.Collections.Generic.List<AudioClip>(kapiTekme ?? new AudioClip[0]) { kk }; kapiTekme = l.ToArray(); }
+        var cn = Resources.Load<AudioClip>("Ortam2/cinlama"); if (cn && !kulak) kulak = cn;
+        var fl = Resources.Load<AudioClip>("Ortam2/flas"); if (fl && !flas) flas = fl;
+    }
 
     void Start()
     {

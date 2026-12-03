@@ -67,11 +67,18 @@ public static class SilahKur
     {
         if (AssetDatabase.LoadAssetAtPath<GameObject>(t.govde) == null) { Debug.LogWarning("GOVDE yok " + t.govde); return; }
         var ana = silahR.OrderByDescending(r => r.bounds.size.magnitude).FirstOrDefault(); if (!ana) return;
-        var b = ana.bounds;
         Vector3 L(Vector3 w) => kam.InverseTransformPoint(w);
-        // eski gövdenin kamera uzayındaki kutusu
+        // eski gövdenin kamera uzayındaki kutusu: iskeletli ağın bekleme pozundaki gerçek köşe noktalarından (editörde SMR.bounds güncellenmez)
         Vector3 mn = Vector3.positiveInfinity, mx = Vector3.negativeInfinity;
-        foreach (var x in new[] { -1f, 1f }) foreach (var y in new[] { -1f, 1f }) foreach (var z in new[] { -1f, 1f }) { var p = L(b.center + Vector3.Scale(b.extents, new Vector3(x, y, z))); mn = Vector3.Min(mn, p); mx = Vector3.Max(mx, p); }
+        foreach (var r in silahR)
+        {
+            Vector3[] vs; Matrix4x4 m;
+            if (r is SkinnedMeshRenderer sm && sm.sharedMesh) { var bm = new Mesh(); sm.BakeMesh(bm); vs = bm.vertices; m = Matrix4x4.TRS(sm.transform.position, sm.transform.rotation, Vector3.one); Object.DestroyImmediate(bm); }
+            else if (r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh) { vs = mf.sharedMesh.vertices; m = r.transform.localToWorldMatrix; }
+            else continue;
+            foreach (var v in vs) { var p = L(m.MultiplyPoint3x4(v)); mn = Vector3.Min(mn, p); mx = Vector3.Max(mx, p); }
+        }
+        if (!(mx.x > mn.x)) { var bb = ana.bounds; mn = L(bb.min); mx = L(bb.max); }
         foreach (var r in silahR) r.enabled = false;
         var (kok, nb) = TakimKur.TufekYol(t.govde, t.govdeBoy, t.ad, t.ad == "Vector" ? VectorMalzeme() : null);
         kok.SetParent(kam, false); kok.localRotation = Quaternion.identity;
