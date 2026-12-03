@@ -46,5 +46,31 @@ SESLER
 Freesound kullanıcıları (CC0) — ayrıntı: Ses/Gercek/KAYNAKLAR.md
 Geçici seslendirme: Piper TTS (MIT), tr_TR-dfki-medium ses modeli (DFKI MaryTTS, CC BY-NC-SA 4.0)
 
+ORTAM SESLERİ VE MÜZİK (Freesound, CC0 — Resources/Ortam2)
+  Night Ambience 01 - Aug 2 2013 - Back Yard — rgbrobot (freesound.org/s/195969, CC0)
+  Suburban evening — danieldouch (freesound.org/s/218096, CC0)
+  Thunderstorm / Gewitter-bei-Nacht-02.wav /Thunderstorm at ni — BlueDelta (freesound.org/s/332692, CC0)
+  Ext-amb_late-fall-night_Distant-Dog-going-bizerk-fallcricket — nmscher (freesound.org/s/85574, CC0)
+  Night Ambience — brunoboselli (freesound.org/s/459675, CC0)
+  dogbark2min.mp3 — Faceonmars (freesound.org/s/105319, CC0)
+  Helicopter Flyby / Pass — mil0001 (freesound.org/s/241190, CC0)
+  Sirens, fire, police, close pass, distant, urban, CALGARY, 2 — TRP (freesound.org/s/577312, CC0)
+  Distant Ambulance Siren — brunoboselli (freesound.org/s/469363, CC0)
+  Rain_06.wav — Q.K. (freesound.org/s/56311, CC0)
+  Rain from inside.wav — allrealsound (freesound.org/s/161705, CC0)
+  Thunder Clap OWB KY 441x16.wav — Dave Welsh (freesound.org/s/194364, CC0)
+  Thriller Ambient — unfa (freesound.org/s/157133, CC0)
+  Refrigerator.wav — jakobhandersen (freesound.org/s/133827, CC0)
+  continuous static.wav — Jace (freesound.org/s/35291, CC0)
+  Action music loop with dark ambient drones — burning-mir (freesound.org/s/155139, CC0)
+  Suspense Motif — jhumbucker (freesound.org/s/250542, CC0)
+  Orchestral Suspense Loop 1 — awrmacd (freesound.org/s/387223, CC0)
+  Kicking/Forcing/Breaking Wooden Door — qubodup (freesound.org/s/160213, CC0)
+  Glass Break — unfa (freesound.org/s/221528, CC0)
+  flashbang.wav — Streety (freesound.org/s/27879, CC0)
+  UH‑60 Black Hawk Helicopter Hover Loop 1 — qubodup (freesound.org/s/854493, CC0)
+  heart beat.mp3 — greyseraphim (freesound.org/s/21409, CC0)
+  tinnitus.wav — tnturner (freesound.org/s/377205, CC0)
+
 ANİMASYON
 Universal Animation Library ve proje içi animasyonlar
