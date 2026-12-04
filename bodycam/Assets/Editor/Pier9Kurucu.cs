@@ -133,6 +133,52 @@ public static class Pier9Kurucu
         hd.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)FrameSettingsField.VolumetricClouds] = true;   // belgeler: bulut hem varlıkta hem çerçeve ayarında açık olmalı
         hd.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.VolumetricClouds, true);
     }
+    const string KIT = "Assets/Vanta/Kit/Cephe/";
+    static Vector3 kitGenislik, kitDis; static float kitOlcek = 1f; static bool kitAyarli;
+    /// <summary>Kit FBX'lerinde malzeme yuvalarını HDRP malzemelerimize eşle; içe aktarma yönünü panel modülünden ölç.</summary>
+    static void KitHazirla(Dictionary<string, Material> eslem)
+    {
+        foreach (var yol in Directory.GetFiles(KIT, "*.fbx"))
+        {
+            var mi = AssetImporter.GetAtPath(yol.Replace("\\", "/")) as ModelImporter; if (mi == null) continue;
+            bool d = false;
+            if (mi.materialImportMode != ModelImporterMaterialImportMode.ImportViaMaterialDescription) { mi.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription; d = true; }
+            if (mi.importAnimation || mi.importCameras || mi.importLights) { mi.importAnimation = false; mi.importCameras = false; mi.importLights = false; d = true; }
+            var mevcut = mi.GetExternalObjectMap();
+            foreach (var kv in eslem)
+            {
+                var id = new AssetImporter.SourceAssetIdentifier(typeof(Material), kv.Key);
+                if (!mevcut.TryGetValue(id, out var o) || o != kv.Value) { mi.AddRemap(id, kv.Value); d = true; }
+            }
+            if (d) mi.SaveAndReimport();
+        }
+        // yön ölçümü: panel 4 m genişlik, 0,3 m derinlik; YON_DIS dış yüzün 0,5 m önünde ve genişliğin ortasında
+        var src = AssetDatabase.LoadAssetAtPath<GameObject>(KIT + "SM_Cephe_Panel.fbx");
+        var g = (GameObject)Object.Instantiate(src); g.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        var b = Sinir(g); var yon = g.GetComponentsInChildren<Transform>().First(t => t.name == "YON_DIS").position;
+        bool xGenis = b.size.x > b.size.z; float gen = xGenis ? b.size.x : b.size.z;
+        kitOlcek = 4f / Mathf.Max(gen, 1e-4f);
+        kitGenislik = xGenis ? new Vector3(Mathf.Sign(yon.x), 0, 0) : new Vector3(0, 0, Mathf.Sign(yon.z));
+        kitDis = xGenis ? new Vector3(0, 0, Mathf.Sign(yon.z)) : new Vector3(Mathf.Sign(yon.x), 0, 0);
+        Debug.Log($"KIT yön: genişlik={kitGenislik} dış={kitDis} ölçek={kitOlcek} sınır={b.size}");
+        Object.DestroyImmediate(g); kitAyarli = true;
+    }
+    /// <summary>Kit modülünü S→E hattına, dış yüzü n yönüne bakacak, tabanı y0'da olacak şekilde yerleştirir (pivot: sol-alt-dış köşe).</summary>
+    static GameObject KitKoy(string ad, Vector3 S, Vector3 E, Vector3 n, float y0)
+    {
+        var src = AssetDatabase.LoadAssetAtPath<GameObject>(KIT + ad + ".fbx");
+        if (!src || !kitAyarli) { eksik.Add(KIT + ad); return null; }
+        var g = (GameObject)Object.Instantiate(src); g.name = ad; g.transform.SetParent(esya, true);
+        Vector3 w = (E - S); w.y = 0; w.Normalize();
+        var R = Quaternion.LookRotation(n, Vector3.up) * Quaternion.Inverse(Quaternion.LookRotation(kitDis, Vector3.up));
+        Vector3 bas = Vector3.Dot(R * kitGenislik, w) > 0 ? S : E;   // aynalı el yönünde başlangıcı karşı uca al
+        g.transform.SetPositionAndRotation(new Vector3(bas.x, y0, bas.z), R);
+        g.transform.localScale *= kitOlcek;
+        foreach (var t in g.GetComponentsInChildren<Transform>(true)) { t.gameObject.isStatic = true; if (t.name == "YON_DIS") t.gameObject.SetActive(false); }
+        foreach (var mf in g.GetComponentsInChildren<MeshFilter>(true)) if (mf.sharedMesh) mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+        foreach (var r in g.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+        return g;
+    }
     /// <summary>Gerçek cam: saydam, yansıtıcı (içerideki ışıklar dışarıdan görünür).</summary>
     static Material Cam()
     {
@@ -386,27 +432,46 @@ public static class Pier9Kurucu
         K("Doseme2_Hali", 0, y2, 9, 30, y2 + 0.02f, D, karoHali, false);
         K("Cati", -0.5f, y3, -0.5f, W + 0.5f, y3 + 0.4f, D + 0.5f, betonPanel);
 
-        // ---- dış cephe: antrasit beton panel + bant pencereler + dikey siyah çelik fin ----
+        // ---- dış cephe: Blender'da modellenen modüler prekast kit (Araclar/vanta_kit/cephe_kiti.py), 4 m × 4,2 m modüller ----
+        KitHazirla(new Dictionary<string, Material> {
+            { "Beton_Prekast", betonPanel }, { "Derz", Renk("Derz", new Color(0.05f, 0.05f, 0.055f), 0.2f) },
+            { "Aluminyum", Renk("Aluminyum", new Color(0.32f, 0.33f, 0.34f), 0.62f, 1f) }, { "Cam", camM },
+            { "Celik_Koyu", celik }, { "Kapi_Kol", Renk("PaslanmazKol", new Color(0.8f, 0.8f, 0.82f), 0.8f, 1f) } });
+        const float DY = 0.15f;   // dış yüz hattı (eski duvar ekseninden 15 cm dışarıda; iç düzen değişmez)
         for (int kat = 0; kat < 3; kat++)
         {
-            float y0 = kat * KH, yt = y0 + KH;
-            var gPen = new List<A.Bosluk>();
-            for (float x = 1f; x < W - 3; x += 3.8f) if (!(kat == 0 && x > 22)) gPen.Add(kat == 0 && x > 8 && x < 14 ? Kapi(x, y0, 3.4f, 3.4f) : Pen(x, y0));
-            if (kat == 0) gPen.Add(new A.Bosluk(27, 6, 0, 3.6f));
-            A.Duvar($"DisG_{kat}", 'x', 0, 0, W, y0, yt, betonPanel, DK, gPen.ToArray());
-            var kPen = new List<A.Bosluk>(); for (float x = 1f; x < W - 3; x += 3.8f) kPen.Add(Pen(x, y0));
-            A.Duvar($"DisK_{kat}", 'x', D, 0, W, y0, yt, betonPanel, DK, kPen.ToArray());
-            A.Duvar($"DisB_{kat}", 'z', 0, 0, D, y0, yt, betonPanel, DK, Pen(2, y0), Pen(8, y0), Pen(14, y0), Pen(19.5f, y0, 3f));
-            A.Duvar($"DisD_{kat}", 'z', W, 0, D, y0, yt, betonPanel, DK, Pen(2, y0), Pen(8, y0), Pen(17, y0));
-            foreach (var b in gPen) if (b.alt > y0 + 0.1f) { K("Cam", b.bas, b.alt, -0.02f, b.bas + b.gen, b.ust, 0.02f, camM, false); K("Fin", b.bas + b.gen + 0.25f, y0, -0.45f, b.bas + b.gen + 0.35f, yt, -0.18f, celik, false); }
-            foreach (var b in kPen) K("Cam", b.bas, b.alt, D - 0.02f, b.bas + b.gen, b.ust, D + 0.02f, camM, false);
-            foreach (var z in new[] { 2f, 8f, 14f }) { K("Cam", -0.02f, y0 + 0.5f, z, 0.02f, y0 + 3.8f, z + 3.2f, camM, false); K("Cam", W - 0.02f, y0 + 0.5f, z, W + 0.02f, y0 + 3.8f, z + 3.2f, camM, false); }
+            float y0 = kat * KH;
+            for (int i = 0; i < 10; i++)   // ön (sokak): 10 modül
+            {
+                string m = (i == 0 || i == 9) ? "SM_Cephe_Panel" : "SM_Cephe_Pencere";
+                if (kat == 0) m = (i == 2 || i == 3) ? "SM_Cephe_Giris" : (i == 7 || i == 8) ? "SM_Cephe_Garaj" : (i == 6 || i == 9) ? "SM_Cephe_Panel" : m;
+                KitKoy(m, new Vector3(i * 4, 0, -DY), new Vector3(i * 4 + 4, 0, -DY), Vector3.back, y0);
+            }
+            for (int i = 0; i < 10; i++)   // arka (rıhtım): silah kasası ve merdiven önü dolu panel
+            {
+                string m = (i >= 6) ? "SM_Cephe_Panel" : "SM_Cephe_Pencere";
+                KitKoy(m, new Vector3(i * 4, 0, D + DY), new Vector3(i * 4 + 4, 0, D + DY), Vector3.forward, y0);
+            }
+            for (int i = 0; i < 6; i++)   // sol yan: pencere + lamel perdesi
+            {
+                KitKoy(i == 5 ? "SM_Cephe_Panel" : "SM_Cephe_Pencere", new Vector3(-DY, 0, i * 4), new Vector3(-DY, 0, i * 4 + 4), Vector3.left, y0);
+                for (int k = 0; k < 4; k++) KitKoy("SM_Cephe_Lamel", new Vector3(-DY, 0, i * 4 + k + 0.46f), new Vector3(-DY, 0, i * 4 + k + 0.54f), Vector3.left, y0);
+            }
+            for (int i = 0; i < 6; i++)   // sağ yan: garaj tarafı zemin kat dolu
+                KitKoy((kat == 0 && i < 4) || i == 5 ? "SM_Cephe_Panel" : "SM_Cephe_Pencere", new Vector3(W + DY, 0, i * 4), new Vector3(W + DY, 0, i * 4 + 4), Vector3.right, y0);
+            // köşe kolonları
+            KitKoy("SM_Cephe_Kose", new Vector3(-DY, 0, -DY), new Vector3(0.15f, 0, -DY), Vector3.back, y0);
+            KitKoy("SM_Cephe_Kose", new Vector3(W - DY, 0, -DY), new Vector3(W + 0.15f, 0, -DY), Vector3.back, y0);
+            KitKoy("SM_Cephe_Kose", new Vector3(-DY, 0, D - DY), new Vector3(0.15f, 0, D - DY), Vector3.back, y0);
+            KitKoy("SM_Cephe_Kose", new Vector3(W - DY, 0, D - DY), new Vector3(W + 0.15f, 0, D - DY), Vector3.back, y0);
         }
+        for (int i = 0; i < 10; i++) KitKoy("SM_Cephe_Harpusta", new Vector3(i * 4, 0, D + DY), new Vector3(i * 4 + 4, 0, D + DY), Vector3.forward, y3 + 0.4f);
+        for (int i = 0; i < 6; i++) KitKoy("SM_Cephe_Harpusta", new Vector3(W + DY, 0, i * 4), new Vector3(W + DY, 0, i * 4 + 4), Vector3.right, y3 + 0.4f);
         K("Sacak", 6, 3.6f, -2.5f, 18, 3.8f, 0, celik);
         K("SacakLed", 6.2f, 3.58f, -2.4f, 17.8f, 3.6f, -2.3f, ledM, false);
         // cephe tabelası: siyah kompozit pano üzerinde, panodan 8 cm öne çıkık metal levha + arkasında LED hale
         K("DisLogoPano", 10.3f, 4.55f, -0.62f, 13.7f, 7.95f, -0.5f, logoZemin, false);
-        for (float x = 2.9f; x < W; x += 3.8f)   // cephe yıkama: zemine gömülü yukarı bakan dar spotlar, panel derzlerini sıyırır
+        for (float x = 2f; x < W; x += 4f)   // cephe yıkama: zemine gömülü yukarı bakan dar spotlar, panel derzlerini sıyırır
         {
             K($"CepheUplight_{x}", x - 0.12f, 0, -0.9f, x + 0.12f, 0.03f, -0.66f, celik, false);
             Isik($"CepheYikama_{x}", LightType.Spot, new Vector3(x, 0.05f, -0.78f), 750, 3200, 14, false, 28).transform.rotation = Quaternion.LookRotation(new Vector3(0, 1, 0.07f));
@@ -419,8 +484,6 @@ public static class Pier9Kurucu
         K("CatiBandi_OnLed", -0.66f, y3 - 0.12f, -0.66f, W + 0.66f, y3 - 0.08f, -0.6f, ledM, false);
         K("CatiBandi_YanLed", -0.66f, y3 - 0.12f, -0.66f, -0.6f, y3 - 0.08f, D + 0.66f, ledM, false);
         VantaAmblem.CepheYazisi("YanCepheVANTA", new Vector3(-0.65f, y3 + 0.75f, D / 2), Vector3.left, 1.15f, esya);
-        for (float z = 0.9f; z < D - 0.5f; z += 1.25f)
-            K($"Lamel_{z:0.0}", -0.62f, 0.4f, z - 0.04f, -0.12f, y3 - 0.2f, z + 0.04f, lamelM, false);
         for (float z = 1.55f; z < D; z += 2.5f)
         {
             K($"YanUplight_{z:0.0}", -0.95f, 0, z - 0.12f, -0.7f, 0.03f, z + 0.12f, celik, false);
@@ -609,6 +672,36 @@ public static class Pier9Kurucu
         AssetDatabase.SaveAssets();
         EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single);
         Goruntule();
+        if (Application.isBatchMode) EditorApplication.Exit(0);
+    }
+
+    /// <summary>Teşhis: kayıtlı sahnede özellikleri tek tek kapatıp aynı bakışı çizer (siyah/bozuk görüntünün kaynağı).</summary>
+    public static void Teshis()
+    {
+        EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single); ShaderUtil.allowAsyncCompilation = false;
+        Directory.CreateDirectory("Logs/teshis");
+        var prof = AssetDatabase.LoadAssetAtPath<VolumeProfile>(PROFIL);
+        var cam = AssetDatabase.LoadAssetAtPath<Material>($"{KOK}/Malzemeler/Vanta_CamSaydam.mat");
+        var g = new GameObject("TeshisKamera"); var kam = g.AddComponent<Camera>(); kam.fieldOfView = 72; var hd = g.AddComponent<HDAdditionalCameraData>(); hd.stopNaNs = true; SsgiAc(hd);
+        var rt = new RenderTexture(640, 360, 24, RenderTextureFormat.ARGB32); kam.targetTexture = rt; var tex = new Texture2D(640, 360, TextureFormat.RGB24, false);
+        void Kapat<T>() where T : VolumeComponent { if (prof.TryGet<T>(out var c)) c.active = false; }
+        void Ciz(string ad)
+        {
+            foreach (var (bak, p, h) in new[] { ("dis", new Vector3(20, 3.5f, -26), new Vector3(16, 5, 0)), ("lobi", new Vector3(12, 1.7f, 9.2f), new Vector3(12, 2.2f, D)) })
+            {
+                kam.transform.position = p; kam.transform.LookAt(h);
+                for (int i = 0; i < 10; i++) kam.Render();
+                RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); tex.Apply(); RenderTexture.active = null;
+                File.WriteAllBytes($"Logs/teshis/{ad}_{bak}.png", tex.EncodeToPNG());
+            }
+            Debug.Log("TESHIS " + ad);
+        }
+        Ciz("0_hepsi");
+        Kapat<GlobalIllumination>(); Ciz("1_ssgi_yok");
+        Kapat<VolumetricClouds>(); Ciz("2_bulut_yok");
+        if (cam) { cam.SetFloat("_SurfaceType", 0f); HDMaterial.ValidateMaterial(cam); } Ciz("3_cam_opak");
+        Kapat<ScreenSpaceReflection>(); Ciz("4_ssr_yok");
+        var ve = prof.TryGet<VisualEnvironment>(out var v) ? v : null; if (ve) ve.skyType.Override((int)SkyType.Gradient); Ciz("5_gok_gradyan");
         if (Application.isBatchMode) EditorApplication.Exit(0);
     }
 
