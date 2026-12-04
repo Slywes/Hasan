@@ -412,7 +412,7 @@ public static class Pier9Blender
             l.type = k.tur == "SPOT" ? LightType.Spot : k.tur == "AREA" ? LightType.Rectangle : LightType.Point;
             if (l.type == LightType.Spot) { l.spotAngle = Mathf.Clamp(k.koni, 1, 179); l.innerSpotAngle = l.spotAngle * 0.7f; }
             if (l.type == LightType.Rectangle) l.areaSize = new Vector2(Mathf.Max(0.05f, k.boy[0]), Mathf.Max(0.05f, k.boy[1]));
-            l.lightUnit = LightUnit.Lumen; l.intensity = k.guc * carpan; l.color = new Color(k.renk[0], k.renk[1], k.renk[2]);
+            l.lightUnit = LightUnit.Lumen; l.intensity = k.guc * carpan * (l.type == LightType.Rectangle ? 0.08f : 1f); l.color = new Color(k.renk[0], k.renk[1], k.renk[2]);
             l.range = Mathf.Clamp(Mathf.Sqrt(k.guc) * 3f, 6f, 60f);
             l.shadows = n < golgeli && l.type != LightType.Rectangle ? LightShadows.Soft : LightShadows.None; n++;
         }
@@ -459,9 +459,9 @@ public static class Pier9Blender
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         A.kok = new GameObject("Mekan").transform; A.isiklar = new GameObject("Isiklar").transform; A.esyalar = new GameObject("Esyalar").transform;
         Yerlestir("dis.gltf", Vector3.zero, A.kok);
-        IsiklariKur("dis", Vector3.zero, A.isiklar);
+        IsiklariKur("dis", Vector3.zero, A.isiklar, 3f);
         var gun = new GameObject("Gunes").AddComponent<Light>(); gun.gameObject.AddComponent<HDAdditionalLightData>(); gun.type = LightType.Directional;
-        gun.lightUnit = LightUnit.Lux; gun.intensity = 4f; gun.useColorTemperature = true; gun.colorTemperature = 9500; gun.transform.rotation = Quaternion.Euler(12, 235, 0);
+        gun.lightUnit = LightUnit.Lux; gun.intensity = 400f; gun.useColorTemperature = true; gun.colorTemperature = 3400; gun.transform.rotation = Quaternion.LookRotation(new Vector3(0.342f, -0.06f, 0.940f));   // Blender sahnesindeki güneş: ufkun 1,2° üstü (akşam), Nishita ile aynı yön
         Profil(true);
         Directory.CreateDirectory(Path.GetDirectoryName(SAHNE_DIS));
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), SAHNE_DIS);
