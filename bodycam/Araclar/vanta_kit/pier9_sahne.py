@@ -151,6 +151,21 @@ def islak_asfalt(ad):
     cmx.inputs[7].default_value = (0.45, 0.45, 0.47, 1); L.new(cmx.outputs[2], p.inputs["Base Color"])
     return m
 
+def doseme_tasi(ad):
+    """Beton döşeme taşı: 60 × 30 cm, 6 mm derz, taş başına ton oynaması, derzlerde kir, hafif ıslaklık."""
+    m = bpy.data.materials.new(ad); m.use_nodes = True; n = m.node_tree.nodes; L = m.node_tree.links
+    p = next(x for x in n if x.type == "BSDF_PRINCIPLED"); geo = n.new("ShaderNodeNewGeometry")
+    b = n.new("ShaderNodeTexBrick"); b.inputs["Scale"].default_value = 1.0; b.inputs["Mortar Size"].default_value = 0.008
+    b.inputs["Brick Width"].default_value = 0.6; b.inputs["Row Height"].default_value = 0.3; b.offset = 0.5
+    b.inputs["Color1"].default_value = (0.42, 0.42, 0.41, 1); b.inputs["Color2"].default_value = (0.33, 0.33, 0.33, 1); b.inputs["Mortar"].default_value = (0.08, 0.08, 0.08, 1)
+    L.new(geo.outputs["Position"], b.inputs["Vector"])
+    nz = n.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 3; L.new(geo.outputs["Position"], nz.inputs[0])
+    mx = n.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"; mx.inputs["Factor"].default_value = 0.5
+    L.new(b.outputs["Color"], mx.inputs[6]); L.new(nz.outputs["Color"], mx.inputs[7]); L.new(mx.outputs[2], p.inputs["Base Color"])
+    rr = n.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value = 0.35; rr.inputs["To Max"].default_value = 0.85; L.new(nz.outputs[0], rr.inputs[0]); L.new(rr.outputs[0], p.inputs["Roughness"])
+    bm = n.new("ShaderNodeBump"); bm.inputs["Strength"].default_value = 0.4; L.new(b.outputs["Fac"], bm.inputs["Height"]); L.new(bm.outputs[0], p.inputs["Normal"])
+    return m
+
 M = dict(
     beton=islenmis_beton("Beton_Prekast", "concrete_wall_008", 2.4, (0.74, 0.79, 0.95)),
     derz=pbr("Derz", None, ton=(0.03, 0.03, 0.035), puruz=0.9),
@@ -159,7 +174,7 @@ M = dict(
     celik=pbr("Celik_Koyu", None, ton=(0.035, 0.037, 0.04), puruz=0.45, metal=1.0),
     kol=pbr("Kapi_Kol", None, ton=(0.8, 0.8, 0.82), puruz=0.18, metal=1.0),
     asfalt=islak_asfalt("Asfalt"), granit=granit("Granit"),
-    kaldirim=pbr("Kaldirim", "concrete_floor_worn_001", 2.5, (0.85, 0.85, 0.83), 0.7, nesne_uzay=True),
+    kaldirim=doseme_tasi("Kaldirim"),
     rihtim=pbr("Rihtim", "concrete_floor_worn_001", 3.0, (0.7, 0.7, 0.69), 0.75, nesne_uzay=True),
     bordur=pbr("Bordur", None, ton=(0.55, 0.55, 0.53), puruz=0.8),
     deniz=pbr("Deniz", None, ton=(0.006, 0.018, 0.026), puruz=0.04),
@@ -352,9 +367,9 @@ def gltf(yol, konum, rotz=0, hedef_boy=None):
     bos.location = konum; bos.rotation_euler = (0, 0, math.radians(rotz)); return bos
 for x in range(-44, 100, 16):
     # modern LED sokak direği (tarihî fener değil): koyu çelik direk + yatay kol + ince LED başlık
-    silindir(f"Direk{x}", x, -7.4, 0, 7.5, 0.09, M["celik"], 16); kutu(f"Kol{x}", x - 0.05, -7.4, 7.35, x + 0.05, -6.2, 7.45, M["celik"])
-    kutu(f"Bas{x}", x - 0.2, -6.7, 7.25, x + 0.2, -5.9, 7.38, M["celik"]); kutu(f"BasLed{x}", x - 0.15, -6.65, 7.24, x + 0.15, -5.95, 7.25, M["led"])
-    isik(f"Lamba{x}", "SPOT", (x, -6.3, 7.2), 1100, (1, 0.86, 0.7), yon=(0, 0.1, -1), aci=120, boy=0.15)
+    silindir(f"Direk{x}", x, -7.6, 0, 7.5, 0.09, M["celik"], 16); kutu(f"Kol{x}", x - 0.05, -9.0, 7.35, x + 0.05, -7.6, 7.45, M["celik"])
+    kutu(f"Bas{x}", x - 0.2, -9.7, 7.25, x + 0.2, -8.9, 7.38, M["celik"]); kutu(f"BasLed{x}", x - 0.15, -9.65, 7.24, x + 0.15, -8.95, 7.25, M["led"])
+    isik(f"Lamba{x}", "SPOT", (x, -9.3, 7.2), 1100, (1, 0.86, 0.7), yon=(0, -0.05, -1), aci=120, boy=0.15)
 # rıhtım projektör direkleri
 for x in (-30, 0, 30, 60, 90):
     silindir(f"Mast{x}", x, D + 10, 0, 16, 0.15, M["celik"]); kutu(f"MastBas{x}", x - 1.2, D + 9.6, 16, x + 1.2, D + 10.4, 16.3, M["led"])
@@ -372,16 +387,26 @@ for vx in (-40, -5, 30, 65):
     kutu(f"VincK{vx}", vx - 10, vy - 60, 44, vx + 10, vy + 25, 48, M["vinc"]); kutu(f"VincT{vx}", vx - 1, vy - 1, 46, vx + 1, vy + 1, 62, M["vinc"])
     kutu(f"VincI{vx}", vx - 0.4, vy - 0.4, 62, vx + 0.4, vy + 0.4, 62.8, M["ikaz"])
 kutu("KarsiKiyi", -500, D + 205, -1.9, 500, D + 900, 0.6, M["zemin_koyu"])
-for sira in range(3):
-    x = -480.0
-    while x < 480:
-        en, der = 14 + random.random() * 26, 14 + random.random() * 20
-        boy = (9 + random.random() * 18) if sira == 0 else (20 + random.random() * 45) if sira == 1 else (40 + random.random() * 90)
-        y = D + 245 + sira * 70 + random.random() * 25
-        kutu(f"Sehir{sira}_{int(x)}", x, y, 0.6, x + en, y + der, 0.6 + boy, M["sehir"])
-        if boy > 60: kutu(f"SehirI{sira}_{int(x)}", x + en / 2 - 0.4, y + der / 2 - 0.4, 0.6 + boy, x + en / 2 + 0.4, y + der / 2 + 0.4, 1.4 + boy, M["ikaz"])
-        x += en + 2 + random.random() * 10
-
+# karşı kıyı: gerçek şehir modelleri (Sketchfab CC-BY, kredilerde), üç derinlik katmanı; bağlı kopyalar (bellek dostu)
+SH = KOK + "Assets/Fab/Vanta/sehir/"
+def kopya(bos, konum, rotz, olcek=1.0):
+    yeni = bpy.data.objects.new("kopya", None); sc.collection.objects.link(yeni)
+    def kopyala(o, ebeveyn):
+        c = bpy.data.objects.new(o.name + "_k", o.data); sc.collection.objects.link(c)
+        c.matrix_parent_inverse = o.matrix_parent_inverse.copy(); c.location = o.location; c.rotation_euler = o.rotation_euler; c.rotation_quaternion = o.rotation_quaternion
+        c.rotation_mode = o.rotation_mode; c.scale = o.scale; c.parent = ebeveyn
+        for k in o.children: kopyala(k, c)
+    for k in bos.children: kopyala(k, yeni)
+    yeni.scale = tuple(v * olcek for v in bos.scale); yeni.location = konum; yeni.rotation_euler = (0, 0, math.radians(rotz))
+    return yeni
+blok = gltf(SH + "sehir_blok/sehir_blok.glb", (-120, D + 320, 0.6), 0, 70)
+for i, x in enumerate((60, 240, -300)): kopya(blok, (x, D + 330 + (i % 2) * 40, 0.6), 90 * (i + 1))
+paket = gltf(SH + "sehir_paket7/sehir_paket7.glb", (-20, D + 470, 0.6), 15, 160)
+for i, x in enumerate((-260, 220, 420)): kopya(paket, (x, D + 480 + (i % 2) * 50, 0.6), 120 * (i + 1), 0.9 + 0.1 * (i % 2))
+gece = gltf(SH + "gece_silueti/gece_silueti.glb", (120, D + 650, 0.6), 0, 190)
+for i, x in enumerate((-180, -420, 360)): kopya(gece, (x, D + 640 + (i % 2) * 60, 0.6), 60 * i, 0.85 + 0.15 * (i % 2))
+for (x, y, h) in ((-120, D + 330, 72), (60, D + 340, 72), (-20, D + 470, 165), (120, D + 650, 195), (-180, D + 640, 170)):   # uçak ikaz ışıkları
+    kutu(f"Ikaz{x}", x - 0.5, y - 0.5, h, x + 0.5, y + 0.5, h + 1.0, M["ikaz"])
 # ------------------------------------------------------------------ askerî üs + istihbarat katmanı
 # çevre çiti: 2,4 m direkler + tel örgü (yarı saydam düzlem) + jiletli tel (spiral silindir dizisi)
 tel_orgu = bpy.data.materials.new("TelOrgu"); tel_orgu.use_nodes = True
@@ -430,39 +455,90 @@ for x in (-4.5, -1.5): kutu(f"SUV{x}", x, -5.4, 0.35, x + 2.0, -0.8, 1.9, M["cel
 
 # ------------------------------------------------------------------ CANLILIK: insanlar, nöbetçiler, araçlar, helikopter
 exec(open(KOK + "Araclar/vanta_kit/insanlar.py").read())
-def arac(yol, konum, yon_deg, uzunluk, isik_on=False):
-    """glTF araç: uzun yatay ekseni bulup yon_deg yönüne hizalar (0 = +y), uzunluğa ölçekler."""
+def arac(yol, konum, yon_deg, boy, isik_on=False):
+    """glTF araç: gölge düzlemi / sergi zemini gibi yassı-büyük parçaları atar, yalnız gövdeye göre
+    gerçek YÜKSEKLİĞE (boy, m) ölçekler; uzun yatay ekseni yon_deg yönüne (0 = +y) hizalar."""
     once = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=yol)
-    yeni = [o for o in bpy.data.objects if o not in once]
-    for o in yeni:
+    adlar = [o.name for o in bpy.data.objects if o not in once]
+    def canli(): return [bpy.data.objects[a] for a in adlar if a in bpy.data.objects]
+    for o in canli():
         if o.type in ("LIGHT", "CAMERA"): bpy.data.objects.remove(o)
-    yeni = [o for o in yeni if o.name in bpy.data.objects]
+    bpy.context.view_layer.update()
+    def kutu_(o):
+        pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        return [max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(3)]
+    govde = []
+    for o in canli():
+        if o.type != "MESH": continue
+        d = kutu_(o); mats = " ".join(m.name.lower() for m in o.data.materials if m)
+        if "shadow" in mats or "ground" in o.name.lower() or "plane" in o.name.lower() or (d[2] < 0.02 * max(d[0], d[1], 1e-6)):
+            bpy.data.objects.remove(o); continue
+        govde.append(o.name)
+    govde = [bpy.data.objects[a] for a in govde if a in bpy.data.objects]
+    # aykırı büyük parça (sergi kutusu vb.): medyan boyutun 2,5 katından büyük olanları at
+    if len(govde) > 3:
+        ol = sorted(max(kutu_(o)) for o in govde); med = ol[len(ol) // 2]
+        for o in list(govde):
+            if max(kutu_(o)) > med * 6 and max(kutu_(o)) > 2 * ol[int(len(ol) * 0.75)]: govde.remove(o); bpy.data.objects.remove(o)
+    yeni = canli()
     bos = bpy.data.objects.new("arac", None); sc.collection.objects.link(bos)
     for o in yeni:
         if o.parent is None: o.parent = bos
     bpy.context.view_layer.update()
-    pts = [o.matrix_world @ Vector(c) for o in yeni if o.type == "MESH" for c in o.bound_box]
-    dx = max(p.x for p in pts) - min(p.x for p in pts); dy = max(p.y for p in pts) - min(p.y for p in pts); zmin = min(p.z for p in pts)
-    uzun = max(dx, dy); temel = 0 if dy >= dx else 90   # uzun eksen y değilse 90° döndür
-    bos.scale = (uzunluk / uzun,) * 3; bos.rotation_euler = (0, 0, math.radians(temel + yon_deg))
+    pts = [o.matrix_world @ Vector(c) for o in govde for c in o.bound_box]
+    dx = max(p.x for p in pts) - min(p.x for p in pts); dy = max(p.y for p in pts) - min(p.y for p in pts); dz = max(p.z for p in pts) - min(p.z for p in pts)
+    temel = 0 if dy >= dx else 90
+    bos.scale = (boy / dz,) * 3; bos.rotation_euler = (0, 0, math.radians(temel + yon_deg))
     bpy.context.view_layer.update()
-    pts = [o.matrix_world @ Vector(c) for o in yeni if o.type == "MESH" for c in o.bound_box]
+    pts = [o.matrix_world @ Vector(c) for o in govde for c in o.bound_box]
     cx = (max(p.x for p in pts) + min(p.x for p in pts)) / 2; cy = (max(p.y for p in pts) + min(p.y for p in pts)) / 2; zmin = min(p.z for p in pts)
+    uz = max(max(p.x for p in pts) - min(p.x for p in pts), max(p.y for p in pts) - min(p.y for p in pts))
     bos.location = (bos.location.x + konum[0] - cx, bos.location.y + konum[1] - cy, bos.location.z + konum[2] - zmin)
+    print("ARAC", yol.split("/")[-1], "uzunluk", round(uz, 2), "yukseklik", boy)
     if isik_on:
         f = Vector((-math.sin(math.radians(yon_deg)), math.cos(math.radians(yon_deg)), 0)); y = Vector((f.y, -f.x, 0))
-        for k in (-0.65, 0.65):
-            c = Vector(konum) + f * (uzunluk / 2 + 0.1) + y * k + Vector((0, 0, 0.7))
+        for k in (-0.6, 0.6):
+            c = Vector(konum) + f * (uz / 2 + 0.1) + y * k + Vector((0, 0, 0.75))
             isik("Far", "SPOT", c, 220, (1, 0.95, 0.85), yon=tuple(f + Vector((0, 0, -0.12))), aci=45, boy=0.05)
-            r = Vector(konum) - f * (uzunluk / 2 + 0.05) + y * k + Vector((0, 0, 0.8))
+            r = Vector(konum) - f * (uz / 2 + 0.05) + y * k + Vector((0, 0, 0.85))
             isik("Stop", "POINT", r, 8, (1, 0.05, 0.03), boy=0.05)
     return bos
 ARAC = KOK + "Assets/Fab/Baskin/arac/"
-arac(ARAC + "swat_minibus/swat_minibus.glb", (30.3, -12.0, 0), 0, 5.6, True)      # kapıda sırada
-arac(ARAC + "bearcat_g3/bearcat_g3.glb", (45.5, 4.0, 0), 180, 6.2)                 # yan avluda
-arac(ARAC + "bearcat_g3/bearcat_g3.glb", (45.5, 11.0, 0), 180, 6.2)
-arac(ARAC + "md500/md500.glb", (26, 12, Y3 + 0.06), 35, 9.0)                       # heli pistinde
-arac(ARAC + "polis_arabasi/polis_arabasi.glb", (38, -12.4, -0.12), 90, 4.9, True)  # caddede seyir
+arac(ARAC + "swat_minibus/swat_minibus.glb", (30.3, -12.0, 0), 0, 2.9, True)      # kapıda sırada
+arac(ARAC + "bearcat_g3/bearcat_g3.glb", (45.5, 4.0, 0), 180, 2.7)                 # yan avluda
+arac(ARAC + "bearcat_g3/bearcat_g3.glb", (45.5, 11.0, 0), 180, 2.7)
+arac(ARAC + "md500/md500.glb", (26, 12, Y3 + 0.06), 35, 2.7)                       # heli pistinde
+V = KOK + "Assets/Fab/Vanta/arac/"
+def boya(bos, renk, puruz=0.18):
+    """Aracın gövde boyasını değiştir: en çok kullanılan ve metalik/boya adlı malzemeler."""
+    for o in bos.children_recursive:
+        if o.type != "MESH": continue
+        for sl in o.material_slots:
+            m = sl.material
+            if not m or not m.use_nodes: continue
+            n_ = m.name.lower()
+            if any(k in n_ for k in ("paint", "body", "car", "exterior", "boya", "metal")) and not any(k in n_ for k in ("glass", "window", "light", "chrome", "tire", "wheel", "rim", "interior")):
+                pr = next((x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"), None)
+                if pr:
+                    for l in list(pr.inputs["Base Color"].links): m.node_tree.links.remove(l)
+                    pr.inputs["Base Color"].default_value = (*renk, 1); pr.inputs["Roughness"].default_value = puruz
+                    pr.inputs["Metallic"].default_value = 0.6; pr.inputs["Coat Weight"].default_value = 1.0
+def tepe_lambasi(konum):
+    for k, c in ((-0.35, (1, 0.05, 0.05)), (0.35, (0.1, 0.25, 1.0))):
+        isik("TepeLamba", "POINT", (konum[0] + k, konum[1], konum[2]), 60, c, boy=0.05)
+ex = arac(V + "polis_explorer/polis_explorer.glb", (25.6, -10.2, 0), 180, 1.8)   # kapı önünde iki polis SUV'si (model çift araç)
+for o in ex.children_recursive:
+    if o.type == "MESH":
+        for sl in o.material_slots:
+            if sl.material and sl.material.use_nodes:
+                pr = next((x for x in sl.material.node_tree.nodes if x.type == "BSDF_PRINCIPLED"), None)
+                if pr and sl.material.name.startswith("Material.001"):
+                    for l in list(pr.inputs["Base Color"].links): sl.material.node_tree.links.remove(l)
+                    pr.inputs["Base Color"].default_value = (0.015, 0.02, 0.04, 1); pr.inputs["Coat Weight"].default_value = 1.0; pr.inputs["Roughness"].default_value = 0.2
+tepe_lambasi((24.4, -10.2, 2.0)); tepe_lambasi((26.8, -10.2, 2.0))
+k1 = arac(V + "koruma_suv/koruma_suv.glb", (5.0, -9.4, -0.12), -90, 1.72, True); boya(k1, (0.01, 0.01, 0.012))   # köşk önünde koruma SUV'leri
+k2 = arac(V + "koruma_suv/koruma_suv.glb", (-1.2, -9.4, -0.12), -90, 1.72, True); boya(k2, (0.01, 0.01, 0.012))
+arac(V + "polis_suv/polis_suv.glb", (44, -12.4, -0.12), 90, 1.7, True)   # caddede seyir
 # kapı ve köşk: nöbetçiler (SWAT Operator) — varsayılan bakış -y (sokağa)
 swat((30.0, -6.4, 0), 0); swat((34.6, -7.3, 0), -25); swat((8.1, -7.4, 0), 10); swat((16.0, -7.4, 0), -10)
 # ziyaretçiler ve yayalar (Rocketbox)
@@ -472,6 +548,33 @@ insan("Male_Adult_01", (-3.0, -5.4, 0), 90, "yuru"); insan("Female_Adult_03", (2
 insan("Male_Adult_02", (19.5, -5.0, 0), 90, "yuru"); insan("Female_Adult_01", (38.5, -6.0, 0), -90, "yuru")
 insan("Male_Adult_04", (6.0, 0.3, 2 * KH + 0.06), 0, "dur")       # terasta
 insan("Male_Adult_06", (24.0, -2.6, KH), 0, "dur"); insan("Female_Adult_04", (27.5, -2.2, 2 * KH), 20, "dur")   # yönetim kutusunda
+for x in (0.5, 20.0, 37.0): gltf(PH + "metal_trash_can/metal_trash_can_2k.gltf", (x, -6.9, 0), 0, 0.95)
+gltf(PH + "fire_hydrant/fire_hydrant_2k.gltf", (-5.5, -7.2, 0), 30, 0.8)
+koni = pbr("Koni", None, ton=(0.9, 0.3, 0.02), puruz=0.5)
+for i, x in enumerate((26.6, 27.4, 33.6, 34.4)):
+    bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=0.17, radius2=0.03, depth=0.7, location=(x, -8.6 - (i % 2) * 0.6, 0.35)); bpy.context.object.data.materials.append(koni)
+yasak = alfa_malzeme("Yasak", KOK + "Assets/Vanta/Dokular/tabela_yasak.png", puruz=0.5)
+for y in (2.0, 10.0, 18.0):
+    for x in (-8.05, W + 8.05):
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(x, y, 1.5)); t = bpy.context.object; t.scale = (0.8, 0.5, 1)
+        t.rotation_euler = (math.radians(90), 0, math.radians(90 if x < 0 else -90)); t.data.materials.append(yasak)
+rogar = pbr("Rogar", None, ton=(0.05, 0.05, 0.055), puruz=0.5, metal=0.9)
+for x in (-20, 4, 30, 56):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.35, depth=0.02, location=(x, -14.0, -0.115)); bpy.context.object.data.materials.append(rogar)
+    kutu(f"Izgara{x}", x + 5, -8.6, -0.125, x + 5.8, -8.25, -0.11, rogar)
+for i in range(8): kutu(f"YayaGecidi{i}", 28.0 + i * 0.7, -15.9, -0.12, 28.4 + i * 0.7, -8.4, -0.115, M["beyaz"])
+# daha fazla insan: gruplar, devriye, personel, sigara molası
+insan("Male_Adult_09", (9.8, -9.2, 0), 200, "dur"); insan("Female_Adult_11", (10.6, -9.6, 0), 150, "dur"); insan("Male_Adult_12", (10.3, -8.6, 0), 10, "dur")   # köşk önünde konuşan grup
+swat((-6.8, 6.0, 0), 90); swat((W + 6.8, 15.0, 0), -90); swat((W + 6.8, -2.0, 0), -100)   # çit boyunca devriye
+insan("Male_Adult_17", (42.5, 1.5, 0), 0, "yuru"); insan("Female_Adult_12", (43.4, 6.5, 0), 180, "yuru")   # otopark ↔ yan kapı
+insan("Male_Adult_18", (37.6, -1.6, 0), 60, "dur"); insan("Female_Adult_17", (38.4, -1.0, 0), 230, "dur")   # garaj önünde mola
+insan("Business_Male_02", (3.0, 1.2, 2 * KH + 0.06), 200, "dur"); insan("Female_Adult_03", (14.0, 0.8, 2 * KH + 0.06), 160, "dur")   # terasta
+# yan avluda personel otoparkı: koruma SUV bağlı kopyaları (siyah, gri, beyaz) + park çizgileri
+for i, renk in enumerate([(0.01, 0.01, 0.012), (0.25, 0.26, 0.27), (0.01, 0.01, 0.012), (0.75, 0.76, 0.77), (0.04, 0.05, 0.07), (0.01, 0.01, 0.012)]):
+    yv = -2.0 + i * 3.0
+    kutu(f"ParkCizgi{i}", 49.0, yv - 1.55, 0.001, 54.0, yv - 1.45, 0.006, M["beyaz"])
+    c = kopya(k1, (51.5, yv, -0.12), 0); boya(c, renk)
+for x in (20.0, 23.0): insan("Male_Adult_01", (x, D + 8.0, 0), 90 if x < 21 else -90, "dur")   # rıhtımda iki işçi
 # cephe aydınlatması: zemine gömülü yıkayıcılar (ön + sol), mavi saatte binayı okutur
 for x in range(2, 40, 4):
     if 7 < x < 17: continue
@@ -485,6 +588,13 @@ try: sky.sky_type = "MULTIPLE_SCATTERING"
 except Exception: pass
 sky.sun_elevation = math.radians(-2.5); sky.sun_rotation = math.radians(250); sky.air_density = 1.2; sky.aerosol_density = 2.0
 bg.inputs["Strength"].default_value = 3.5
+# pus: sınırlı hacim kutusu (dünya hacmi gökyüzünü yutuyordu); uzak şehir havaya karışır, lamba konileri görünür
+pus = bpy.data.materials.new("Pus"); pus.use_nodes = True; pn = pus.node_tree.nodes
+for x in list(pn):
+    if x.type == "BSDF_PRINCIPLED": pn.remove(x)
+vol = pn.new("ShaderNodeVolumePrincipled"); vol.inputs["Density"].default_value = 0.0005; vol.inputs["Anisotropy"].default_value = 0.45
+vol.inputs["Color"].default_value = (0.78, 0.83, 0.92, 1); pus.node_tree.links.new(vol.outputs[0], pn["Material Output"].inputs["Volume"])
+kp = kutu("PusHacmi", -350, -120, -2, 350, D + 330, 90, pus); kp.visible_shadow = False
 gun = bpy.data.lights.new("Gunes", "SUN"); gun.energy = 0.0; gun.color = (1.0, 0.62, 0.38); gun.angle = math.radians(0.6)
 go = bpy.data.objects.new("Gunes", gun); sc.collection.objects.link(go); go.rotation_euler = (math.radians(88.8), 0, math.radians(250 - 90 + 180))
 
@@ -501,7 +611,7 @@ cd = bpy.data.cameras.new("Kam"); cd.lens = lens; cd.clip_end = 3000
 co = bpy.data.objects.new("Kam", cd); sc.collection.objects.link(co); co.location = p
 co.rotation_euler = (Vector(h) - Vector(p)).to_track_quat("-Z", "Y").to_euler(); sc.camera = co
 sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.device = "CPU"; sc.cycles.use_denoising = True
-sc.cycles.max_bounces = 6; sc.cycles.transparent_max_bounces = 16
+sc.cycles.max_bounces = 6; sc.cycles.volume_step_rate = 4.0; sc.cycles.volume_max_steps = 64; sc.cycles.transparent_max_bounces = 16
 sc.render.resolution_x = GEN; sc.render.resolution_y = int(GEN * 9 / 16)
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = 0.0
 sc.render.filepath = CIKTI

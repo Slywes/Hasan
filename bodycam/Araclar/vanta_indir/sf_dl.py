@@ -19,6 +19,12 @@ items = [
  ("pier9","su_sebili","4b88c4c4e94c497ca39f831f374e89fc"),
  ("pier9","dosya_dolabi","7ef1ca295ff14af2abcbe0ae0168a241"),
  ("pier9","otomat","f537e142a592428d85ca7a940be221d3"),
+ ("arac","polis_suv","259fc16c23d548ba8d5802c563d8ebdc"),
+ ("arac","koruma_suv","f8024595e11c48119877c9c7cc554abc"),
+ ("arac","polis_explorer","fbf7348d2f8f44858e86272a7c2d1aa4"),
+ ("sehir","sehir_paket7","6550e37439814c348e2c884aa740ca3c"),
+ ("sehir","gece_silueti","b0035b8713b048bb8ddf311ee67c28c8"),
+ ("sehir","sehir_blok","1f50f0d6ec5a493d8e91d7db1106b324"),
 ]
 def getj(url):
     out = subprocess.run(["curl","-s","--max-time","60",url],capture_output=True,text=True).stdout
