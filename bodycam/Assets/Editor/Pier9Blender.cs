@@ -217,6 +217,94 @@ public static class Pier9Blender
         Debug.Log($"PIER9B personel {n} kişi");
     }
 
+    /// <summary>Canlı ekranlar: CCTV ve dron malzemeli ekranlar (Blender'daki Ekran_cctv*/Ekran_iha*) gerçek oyun kameralarının RenderTexture'ını gösterir.</summary>
+    static void CanliEkranlar(Transform e)
+    {
+        const string D = "Assets/Vanta/Veri/ekran/"; Directory.CreateDirectory(D);
+        var kok = new GameObject("CanliKameralar").transform; kok.SetParent(e, false);
+        var tanim = new (string ad, Vector3 p, Vector3 h)[] {
+            ("CCTV_Lobi", new Vector3(1.0f, 6.4f, 0.8f), new Vector3(12, 0, 11)),
+            ("CCTV_ZeminKoridor", new Vector3(24.6f, 3.3f, 8.6f), new Vector3(38, 0.5f, 12)),
+            ("CCTV_Cephanelik", new Vector3(37.4f, 3.1f, 15.0f), new Vector3(29, 0.6f, 22)),
+            ("CCTV_Kat2", new Vector3(38.9f, 2 * KH + 3.1f, 15.4f), new Vector3(22, 2 * KH, 10.5f)),
+            ("IHA", new Vector3(16, 7.6f, 8), new Vector3(12, 0, 8)),
+        };
+        var kams = new List<Camera>(); var rts = new List<RenderTexture>();
+        foreach (var (ad, p, h) in tanim)
+        {
+            var rt = AssetDatabase.LoadAssetAtPath<RenderTexture>(D + ad + ".renderTexture");
+            if (!rt) { rt = new RenderTexture(640, 360, 24, RenderTextureFormat.ARGB32) { name = ad }; AssetDatabase.CreateAsset(rt, D + ad + ".renderTexture"); }
+            var g = new GameObject(ad); g.transform.SetParent(kok, false); g.transform.position = p; g.transform.LookAt(h);
+            var k = g.AddComponent<Camera>(); k.fieldOfView = ad == "IHA" ? 50 : 78; k.nearClipPlane = 0.1f; k.farClipPlane = 80; k.targetTexture = rt; k.enabled = false;
+            var hd = g.AddComponent<HDAdditionalCameraData>(); hd.stopNaNs = true; hd.antialiasing = HDAdditionalCameraData.AntialiasingMode.None;
+            // güvenlik kamerası görüntüsü: ağır ekran-uzayı efektleri kapalı (bellek + performans; CCTV zaten düz görüntü)
+            hd.customRenderingSettings = true; var fs = hd.renderingPathCustomFrameSettings; var mk = hd.renderingPathCustomFrameSettingsOverrideMask;
+            foreach (var f in new[] { FrameSettingsField.SSGI, FrameSettingsField.SSR, FrameSettingsField.Volumetrics, FrameSettingsField.VolumetricClouds, FrameSettingsField.ContactShadows, FrameSettingsField.MotionVectors, FrameSettingsField.TransparentSSR })
+            { mk.mask[(uint)f] = true; fs.SetEnabled(f, false); }
+            hd.renderingPathCustomFrameSettings = fs; hd.renderingPathCustomFrameSettingsOverrideMask = mk;
+            kams.Add(k); rts.Add(rt);
+        }
+        var ce = kok.gameObject.AddComponent<CanliEkran>(); ce.kameralar = kams.ToArray(); ce.dron = kams[4].transform; ce.dronMerkez = new Vector3(12, 7.6f, 8); ce.dronYaricap = 4f;
+        // ekran malzemelerini değiştir: aynı parlaklık, ışıyan doku = kamera görüntüsü
+        var kopya = new Dictionary<(Material, int), Material>(); int sayi = 0, cctvSira = 0;
+        foreach (var r in e.GetComponentsInChildren<Renderer>(true))
+        {
+            var ms = r.sharedMaterials; bool d = false;
+            for (int i = 0; i < ms.Length; i++)
+            {
+                if (!ms[i]) continue; string n = ms[i].name.ToLowerInvariant();
+                int idx = n.Contains("cctv") ? (cctvSira++ % 4) : n.Contains("iha") ? 4 : -1; if (idx < 0) continue;
+                if (!kopya.TryGetValue((ms[i], idx), out var m))
+                {
+                    m = new Material(ms[i]) { name = $"Vanta_P9B_Canli_{tanim[idx].ad}" };
+                    foreach (var tp in m.GetTexturePropertyNames()) if (tp.ToLowerInvariant().Contains("emissi") || tp.ToLowerInvariant().Contains("basecolor") || tp == "baseColorTexture") if (m.GetTexture(tp)) m.SetTexture(tp, rts[idx]);
+                    string yol = $"Assets/Bodycam/Malzemeler/{m.name}_{kopya.Count}.mat"; AssetDatabase.DeleteAsset(yol); AssetDatabase.CreateAsset(m, yol);
+                    kopya[(ms[i], idx)] = m;
+                }
+                ms[i] = m; d = true; sayi++;
+            }
+            if (d) r.sharedMaterials = ms;
+        }
+        Debug.Log($"PIER9B canlı ekran {sayi} yüzey, {kams.Count} kamera");
+    }
+
+    /// <summary>Kapı kanatları (oyunun Kapi sistemi: F aç/kapat, basılı tut aralık bırak, V tekme). Açıklıklar Blender sahnelerindeki kapı boşlukları.
+    /// mentese: menteşe köşesi (dünya), yon: kanadın uzandığı yön için Y dönüşü (0 → +X, −90 → +Z).</summary>
+    static void Kapilar(Transform e)
+    {
+        var kok = new GameObject("Kapilar").transform; kok.SetParent(e, false);
+        var ahsap = Malzemeler.Al("dark_wooden_planks", 1f, false, new Color(0.55f, 0.5f, 0.46f));
+        var celik = Mt("KapiCelik", new Color(0.07f, 0.075f, 0.08f), 0.45f, 0.85f);
+        var kasaM = Mt("KapiKasa", new Color(0.04f, 0.04f, 0.045f), 0.5f, 0.9f);
+        var kolM = Mt("KapiKolu", new Color(0.6f, 0.6f, 0.58f), 0.75f, 1f);
+        void LK(Transform eb, string ad, Vector3 merkez, Vector3 boyut, Material m, bool carp = true)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.name = ad; g.transform.SetParent(eb, false); g.transform.localPosition = merkez; g.transform.localScale = boyut;
+            g.GetComponent<Renderer>().sharedMaterial = m; if (!carp) Object.DestroyImmediate(g.GetComponent<Collider>());
+        }
+        var liste = new (string ad, Vector3 mentese, float yon, float gen, bool metal)[] {
+            ("Lobi_Koridor_A", new Vector3(24.15f, 0, 11.5f), -90, 1.0f, false), ("Lobi_Koridor_B", new Vector3(24.15f, 0, 12.5f), -90, 1.0f, false),
+            ("Ops", new Vector3(20.0f, 2 * KH, 10.0f), -90, 1.4f, false),
+            ("Brifing", new Vector3(25.0f, KH, 14.0f), 0, 1.2f, false),
+            ("Cephanelik", new Vector3(30.0f, 0, 14.5f), 0, 1.4f, true),
+            ("Kenan", new Vector3(25.0f, 2 * KH, 16.0f), 0, 1.2f, false),
+            ("Sunucu", new Vector3(28.0f, 2 * KH, 8.0f), 0, 1.4f, true),
+        };
+        foreach (var (ad, p, yon, gen, metal) in liste)
+        {
+            var m = new GameObject("Kapi_" + ad).transform; m.SetParent(kok, false); m.position = p; m.rotation = Quaternion.Euler(0, yon, 0);
+            var kanat = new GameObject("Kanat").transform; kanat.SetParent(m, false);
+            float h = 2.24f, w = gen - 0.03f;
+            LK(kanat, "Panel", new Vector3(w / 2 + 0.015f, h / 2 + 0.01f, 0), new Vector3(w, h, 0.05f), metal ? celik : ahsap);
+            if (metal) LK(kanat, "Pencere", new Vector3(w / 2, 1.55f, 0), new Vector3(0.18f, 0.5f, 0.055f), kasaM, false);   // dar tel camlı göz
+            foreach (float z in new[] { -0.05f, 0.05f }) LK(kanat, "Kol", new Vector3(w - 0.1f, 1.02f, z), new Vector3(0.13f, 0.025f, 0.03f), kolM, false);
+            LK(m, "Kasa_Sol", new Vector3(-0.03f, h / 2 + 0.03f, 0), new Vector3(0.06f, h + 0.06f, 0.14f), kasaM);
+            LK(m, "Kasa_Sag", new Vector3(gen + 0.03f, h / 2 + 0.03f, 0), new Vector3(0.06f, h + 0.06f, 0.14f), kasaM);
+            var k = m.gameObject.AddComponent<Kapi>(); k.kanat = kanat; k.genislik = gen; k.kirilabilir = !metal;
+        }
+        Debug.Log($"PIER9B kapı {liste.Length}");
+    }
+
     [MenuItem("VANTA/Pier 9 (Blender) İç Kur")]
     public static void KurIc()
     {
@@ -225,6 +313,8 @@ public static class Pier9Blender
         foreach (var (d, o) in IC) Yerlestir(d, o, A.kok);
         Baglantilar(A.kok);
         Personel(A.kok);
+        CanliEkranlar(A.kok);
+        Kapilar(A.kok);
         var I = A.isiklar;
         // lobi: atriyum + logo duvarı + anma duvarı
         for (int i = 0; i < 3; i++) Isik(I, $"LobiAsili{i}", LightType.Point, new Vector3(12, 6.6f, 3 + i * 4), 6000, 4200, 16);
@@ -249,6 +339,11 @@ public static class Pier9Blender
         for (int i = 0; i < 3; i++) Alan($"LobiTavan{i}", new Vector3(12, 6.7f, 3 + i * 4), 20, 1.2f, 30000, 4000, i == 1);
         Alan("LobiGaleri", new Vector3(20.5f, 8.2f, 9), 6, 12, 15000, 4000, false);
         for (float x = 3; x < 20; x += 4) Alan($"OpsTavan{x}", new Vector3(x, 2 * KH + 3.65f, 16.5f), 0.6f, 13, 9000, 4500, x == 11);
+        {   // video duvarının ekran ışığı odaya vurur (HDRP'de ışıyan yüzey kendiliğinden aydınlatmaz): 12 × 3,2 m dikdörtgen, soğuk mavi
+            var g = new GameObject("VideoDuvarIsigi"); g.transform.SetParent(I, false); g.transform.SetPositionAndRotation(new Vector3(0.7f, 2 * KH + 2.3f, 16.5f), Quaternion.LookRotation(Vector3.right));
+            var l = g.AddComponent<Light>(); g.AddComponent<HDAdditionalLightData>(); l.type = LightType.Rectangle; l.areaSize = new Vector2(12f, 3.2f);
+            l.lightUnit = LightUnit.Lumen; l.intensity = 7000f; l.useColorTemperature = true; l.colorTemperature = 9500; l.color = new Color(0.75f, 0.88f, 1f); l.range = 22f; l.shadows = LightShadows.None;
+        }
         Alan("BrifingTavan", new Vector3(31, KH + 3.45f, 19), 12, 7, 26000, 4000);
         Alan("CephanelikTavan", new Vector3(32, 3.3f, 19), 10, 7, 11000, 5000);
         Alan("KenanTavan", new Vector3(26, 2 * KH + 3.3f, 19), 6, 4, 9000, 3300);
@@ -295,6 +390,10 @@ public static class Pier9Blender
             ("8_merdiven", new Vector3(40.5f, 1.7f, 8.8f), new Vector3(40.5f, 2.6f, 14.5f)),
             ("9_kat2_koridor", new Vector3(38.5f, 2 * KH + 1.7f, 9.0f), new Vector3(20f, 2 * KH + 1.4f, 12.5f)),
             ("10_ops_operator", new Vector3(14.6f, 2 * KH + 1.9f, 9.6f), new Vector3(9f, 2 * KH + 0.9f, 15f)),
+            ("13_cctv_lobi", new Vector3(1.0f, 6.4f, 0.8f), new Vector3(12, 0, 11)),
+            ("14_cctv_cephanelik", new Vector3(37.4f, 3.1f, 15.0f), new Vector3(29, 0.6f, 22)),
+            ("15_kapi_cephanelik", new Vector3(30.7f, 1.6f, 11.0f), new Vector3(30.7f, 1.2f, 14.5f)),
+            ("12_video_duvari", new Vector3(9f, 2 * KH + 1.8f, 16.5f), new Vector3(0.5f, 2 * KH + 2.2f, 16.5f)),
             ("11_brifing_dinleyici", new Vector3(36.6f, KH + 2.2f, 15.2f), new Vector3(27f, KH + 0.9f, 19f)),
         };
         // lavapipe: saydam malzemeler bozuk piksel → önizlemede opak koyu cam (sahne kaydedilmez)
@@ -311,7 +410,17 @@ public static class Pier9Blender
             }
             Debug.Log("ONIZLEME saydam → opak: " + n);
         }
-        var rt = new RenderTexture(1280, 720, 24); kam.targetTexture = rt; var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+        var rt = new RenderTexture(1280, 720, 24); kam.targetTexture = rt;
+        // canlı ekranlara bir kare: lavapipe'ta her ek HDRP kamerası bellek ayırır (OOM) → CCTV görüntüsünü önizleme kamerasıyla çizip ekran dokusuna kopyala
+        if (System.Environment.GetEnvironmentVariable("CCTV_ONIZLE") != null) foreach (var ce in Object.FindObjectsByType<CanliEkran>(FindObjectsSortMode.None))
+            foreach (var k in ce.kameralar)
+            {
+                if (!k || !k.targetTexture) continue;
+                kam.transform.SetPositionAndRotation(k.transform.position, k.transform.rotation); kam.fieldOfView = k.fieldOfView;
+                for (int i = 0; i < 6; i++) kam.Render();
+                Graphics.Blit(rt, k.targetTexture);
+            }
+        kam.fieldOfView = 70; var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
         foreach (var (ad, p, h) in bak)
         {
             kam.transform.position = p; kam.transform.LookAt(h);
@@ -321,5 +430,7 @@ public static class Pier9Blender
         }
         Debug.Log("TAMAM pier9b görüntü " + bak.Length);
     }
+    public static void IcGoruntuleCik() { IcGoruntule(); if (Application.isBatchMode) EditorApplication.Exit(0); }   // kurulu sahneden yalnız önizleme (bellek: ayrı süreç)
+    public static void KurIcCik() { KurIc(); if (Application.isBatchMode) EditorApplication.Exit(0); }
     public static void KurIcGoruntule() { KurIc(); IcGoruntule(); if (Application.isBatchMode) EditorApplication.Exit(0); }
 }

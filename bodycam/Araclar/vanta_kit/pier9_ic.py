@@ -36,10 +36,10 @@ def cam_m():
 def buzlu_m():
     m = bpy.data.materials.new("Buzlu"); m.use_nodes = True; p = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
     p.inputs["Base Color"].default_value = (0.25, 0.28, 0.3, 1); p.inputs["Roughness"].default_value = 0.3; p.inputs["Transmission Weight"].default_value = 0.6; return m
-M = dict(hali=hali("Hali"), duvar=malz("Duvar", (0.11, 0.115, 0.125), 0.7), tavan=malz("Tavan", (0.05, 0.052, 0.058), 0.8),
+M = dict(hali=hali("Hali"), duvar=malz("Duvar", (0.22, 0.225, 0.235), 0.7), tavan=malz("Tavan", (0.14, 0.142, 0.15), 0.8),
          baffle=malz("Akustik", (0.07, 0.072, 0.08), 0.95), led=malz("LED", (1, 1, 1), 0.5, isima=(1.0, 0.95, 0.88), guc=25), ledm=malz("LEDMavi", (0.2, 0.5, 1), 0.5, isima=(0.2, 0.5, 1.0), guc=12),
-         masa=malz("MasaUst", (0.02, 0.021, 0.024), 0.3, 0.2), masaon=malz("MasaOn", (0.06, 0.062, 0.068), 0.45, 0.6), cerceve=malz("MonitorCerceve", (0.01, 0.01, 0.012), 0.35, 0.3),
-         celik=malz("Celik", (0.04, 0.042, 0.046), 0.4, 0.9), kademe=malz("Kademe", (0.035, 0.036, 0.04), 0.6), cam=cam_m(), buzlu=buzlu_m(), ahsap=malz("Ahsap", (0.18, 0.11, 0.06), 0.45))
+         masa=malz("MasaUst", (0.02, 0.021, 0.024), 0.3, 0.2), masaon=malz("MasaOn", (0.12, 0.122, 0.13), 0.45, 0.6), cerceve=malz("MonitorCerceve", (0.01, 0.01, 0.012), 0.35, 0.3),
+         celik=malz("Celik", (0.04, 0.042, 0.046), 0.4, 0.9), kademe=malz("Kademe", (0.09, 0.092, 0.1), 0.6), cam=cam_m(), buzlu=buzlu_m(), ahsap=malz("Ahsap", (0.18, 0.11, 0.06), 0.45))
 
 def kutu(ad, x0, y0, z0, x1, y1, z1, m, pah=0.0):
     me = bpy.data.meshes.new(ad); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
