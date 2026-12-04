@@ -341,6 +341,88 @@ public static class Pier9Blender
         Debug.Log($"PIER9B kapı {liste.Length}");
     }
 
+    // ======================= sinematikler =======================
+    static VantaSinematik.Cekim Cek(string ad, Vector3 p, Vector3 h, float sure, float ilerle, float yana, float fov, string baslik = null, string alt = null, bool siyah = false)
+    {
+        var ileri = (h - p).normalized; var sag = Vector3.Cross(Vector3.up, ileri).normalized;
+        var son = p + (h - p) * ilerle + sag * yana;
+        return new VantaSinematik.Cekim { ad = ad, sure = sure, bas = p, basBakis = h, son = son, sonBakis = h + sag * yana * 0.4f, fov = fov, baslik = baslik, alt = alt, siyahGecis = siyah };
+    }
+    /// <summary>Dış giriş sinematiği (~30 sn): liman arkasından gün batımı → kuşbakışı kampüs → rıhtım vinçleri → sokak → çakarlı araçlar → giriş. Sonra iç sahne.</summary>
+    static void DisSinematik()
+    {
+        var d = JsonUtility.FromJson<KameraDosya>(File.ReadAllText("Assets/Vanta/Veri/pier9_isik/dis_kamera.json"));
+        VantaSinematik.Cekim K(string ad, float sure, float ilerle, float yana, string b = null, string a = null, bool siyah = false)
+        {
+            var k = d.kameralar.First(x => x.ad == ad); var p = new Vector3(k.konum[0], k.konum[2], k.konum[1]); var yon = new Vector3(k.ileri[0], k.ileri[2], k.ileri[1]);
+            return Cek(ad, p, p + yon * 40f, sure, ilerle * 0.025f, yana, k.fov, b, a, siyah);
+        }
+        var g = new GameObject("Sinematik_Giris"); var s = g.AddComponent<VantaSinematik>();
+        s.cekimler = new[] {
+            K("arka", 6.5f, 1.2f, 3f, "PIER 9", "VANTA OPERASYON MERKEZİ  ·  LİMAN BÖLGESİ  ·  19:42"),
+            K("uzak", 5f, 0.8f, -6f, null, null, true),
+            K("rihtim", 4.5f, 0.6f, 4f, null, null, true),
+            K("sokak", 5f, 1.4f, 0f, null, null, true),
+            K("araclar", 4f, 0.5f, -1.2f, null, null, true),
+            K("giris", 5.5f, 2.2f, 0f, "VANTA", "İstihbarat · Müdahale · Gözetim", true),
+        };
+        s.sonrakiSahne = Path.GetFileNameWithoutExtension(SAHNE_IC);
+    }
+    /// <summary>İç varış sinematiği (~24 sn): lobi → galeri → operasyon merkezi → video duvarı → operatör; sonra kontrol oyuncuda.</summary>
+    static void IcSinematik(GameObject oyuncu)
+    {
+        var g = new GameObject("Sinematik_Varis"); var s = g.AddComponent<VantaSinematik>(); s.oyuncu = oyuncu;
+        float y2 = 2 * KH;
+        s.cekimler = new[] {
+            Cek("lobi", new Vector3(12, 1.7f, 0.8f), new Vector3(12, 3f, 16), 6f, 0.22f, 0f, 55, "PIER 9", "Kat 0  ·  Lobi  ·  19:44"),
+            Cek("galeri", new Vector3(22.5f, 5.9f, 2.6f), new Vector3(6, 1.4f, 12.5f), 4.5f, 0.12f, 1.5f, 55, null, null, true),
+            Cek("ops", new Vector3(19.4f, y2 + 2.35f, 22.6f), new Vector3(0, y2 + 2f, 15.8f), 6f, 0.15f, -1.5f, 55, "OPERASYON MERKEZİ", "Kat 2  ·  7/24 gözetim", true),
+            Cek("duvar", new Vector3(9f, y2 + 1.8f, 16.5f), new Vector3(0.5f, y2 + 2.2f, 16.5f), 4f, 0.35f, 0f, 50, null, null, true),
+            Cek("operator", new Vector3(14.6f, y2 + 1.9f, 9.6f), new Vector3(9f, y2 + 0.9f, 15f), 4.5f, 0.15f, 0.6f, 45, null, null, true),
+        };
+    }
+    /// <summary>Editörde sinematiği kare kare çizer (Logs/sinematik_&lt;ad&gt;/k#####.jpg + kareler.json: siyah örtü, başlık) → ffmpeg ile videoya.</summary>
+    public static void SinematikKaydet(string sahne, string ad, float fps, int w, int h)
+    {
+        EditorSceneManager.OpenScene(sahne, OpenSceneMode.Single); ShaderUtil.allowAsyncCompilation = false;
+        var s = Object.FindFirstObjectByType<VantaSinematik>(); string kl = "Logs/sinematik_" + ad; Directory.CreateDirectory(kl);
+        foreach (var f in Directory.GetFiles(kl)) File.Delete(f);
+        bool lava = SystemInfo.graphicsDeviceName.ToLowerInvariant().Contains("llvmpipe") || SystemInfo.graphicsDeviceName.ToLowerInvariant().Contains("lavapipe");
+        if (lava)
+        {
+            foreach (var v in Object.FindObjectsByType<Volume>(FindObjectsSortMode.None)) if (v.sharedProfile && v.sharedProfile.TryGet<VolumetricClouds>(out var vc)) vc.active = false;
+            var opak = new Material(Shader.Find("HDRP/Lit")); opak.SetColor("_BaseColor", new Color(0.04f, 0.05f, 0.06f)); opak.SetFloat("_Smoothness", 0.95f);
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            { var ms = r.sharedMaterials; bool deg = false; for (int i = 0; i < ms.Length; i++) if (ms[i] && (ms[i].name.StartsWith("Cam") || ms[i].name.StartsWith("Buzlu") || ms[i].name.ToLowerInvariant().Contains("glass"))) { ms[i] = opak; deg = true; } if (deg) r.sharedMaterials = ms; }
+        }
+        foreach (var c in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None)) c.enabled = false;
+        var go = new GameObject("KayitKamera"); var kam = go.AddComponent<Camera>(); kam.nearClipPlane = 0.1f; kam.farClipPlane = 3000f; var hd = go.AddComponent<HDAdditionalCameraData>(); hd.stopNaNs = true;
+        var rt = new RenderTexture(w, h, 24); kam.targetTexture = rt; var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+        int n = Mathf.CeilToInt(s.Toplam * fps); var sb = new System.Text.StringBuilder("[");
+        for (int i = 0; i < n; i++)
+        {
+            var (p, r, fov, siyah, b, a) = s.Poz(i / fps);
+            kam.transform.SetPositionAndRotation(p, r); kam.fieldOfView = fov;
+            for (int j = 0; j < (i == 0 ? 12 : 2); j++) kam.Render();
+            RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply(); RenderTexture.active = null;
+            File.WriteAllBytes($"{kl}/k{i:D5}.jpg", tex.EncodeToJPG(92));
+            sb.Append($"{(i > 0 ? "," : "")}{{\"siyah\":{siyah.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)},\"baslik\":\"{b ?? ""}\",\"alt\":\"{a ?? ""}\"}}");
+            if (i % 24 == 0) Debug.Log($"SINEMATIK {ad} {i}/{n}");
+        }
+        File.WriteAllText($"{kl}/kareler.json", sb.Append("]").ToString());
+        Debug.Log($"TAMAM sinematik {ad} {n} kare");
+    }
+    public static void DisSinematikKaydet() { SinematikKaydet(SAHNE_DIS, "dis", float.Parse(System.Environment.GetEnvironmentVariable("SIN_FPS") ?? "8"), 960, 540); if (Application.isBatchMode) EditorApplication.Exit(0); }
+    public static void IcSinematikKaydet() { SinematikKaydet(SAHNE_IC, "ic", float.Parse(System.Environment.GetEnvironmentVariable("SIN_FPS") ?? "8"), 960, 540); if (Application.isBatchMode) EditorApplication.Exit(0); }
+
+    /// <summary>İki sahne derleme listesinde: dış sinematik → iç sahne geçişi çalışsın.</summary>
+    static void DerlemeListesi()
+    {
+        var l = EditorBuildSettings.scenes.ToList();
+        foreach (var y in new[] { SAHNE_DIS, SAHNE_IC }) if (!l.Any(x => x.path == y)) l.Add(new EditorBuildSettingsScene(y, true));
+        EditorBuildSettings.scenes = l.ToArray();
+    }
+
     [MenuItem("VANTA/Pier 9 (Blender) İç Kur")]
     public static void KurIc()
     {
@@ -388,6 +470,7 @@ public static class Pier9Blender
         YerelPozlama("CephanelikPozlama", new Vector3(26, 0, 14.5f), new Vector3(38, 3.5f, 23.5f), -1.4f);   // gri beton oda otomatik pozlamada beyaza kaçıyordu
         var oy = A.OyuncuKur(new Vector3(12, 0, 1.5f), 0, "Assets/Bodycam/Settings/VantaIcProfil.asset");
         foreach (var hd in oy.GetComponentsInChildren<HDAdditionalCameraData>(true)) hd.stopNaNs = true;
+        IcSinematik(oy); DerlemeListesi();
         Directory.CreateDirectory(Path.GetDirectoryName(SAHNE_IC));
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), SAHNE_IC);
         Debug.Log("PIER9B iç sahne kuruldu");
@@ -403,8 +486,20 @@ public static class Pier9Blender
         var d = JsonUtility.FromJson<IsikDosya>(File.ReadAllText(yol)); var kok = new GameObject("Isiklar_" + sahne).transform; kok.SetParent(eb, false);
         // en güçlü birkaç ışık gölge düşürür (bellek/performans)
         // bina İÇİ alan ışıkları atlanır: gölgesiz dikdörtgen ışık duvardan geçip dış zemini yakıyor; pencereleri zaten ışıyan cam aydınlatıyor
-        bool Ic(string a) => a.Contains("_Ic") || a.StartsWith("IcAlan") || a.StartsWith("KutuIc") || a.StartsWith("KoskIc");
+        bool Ic(string a) => a.Contains("_Ic") || a.StartsWith("IcAlan") || a.StartsWith("KutuIc");
         var sirali = d.isiklar.Where(k => k.tur != "SUN" && !(k.tur == "AREA" && Ic(k.ad))).OrderByDescending(k => k.guc).ToList(); int n = 0;
+        // atlanan bina içi ışıklarının yerine: yan binaların (hangar, veri merkezi, lojistik, deniz birimi) dört cephesine yer projektörü
+        foreach (var k in d.isiklar.Where(k => k.tur == "AREA" && k.ad.Contains("_Ic") && k.ad.EndsWith("0")))
+        {
+            var c = ofset + new Vector3(k.konum[0], 0, k.konum[1]); float hx = k.boy[0] / 2 + 5f, hz = k.boy[1] / 2 + 5f;
+            foreach (var (dx, dz) in new[] { (1f, 0f), (-1f, 0f), (0f, 1f), (0f, -1f) })
+            {
+                var pp = c + new Vector3(dx * hx, 0.4f, dz * hz); var hedef = c + new Vector3(dx * (hx - 5f), 5f, dz * (hz - 5f));
+                var gp = new GameObject($"YanCephe_{k.ad}_{dx}{dz}"); gp.transform.SetParent(kok, false); gp.transform.position = pp; gp.transform.rotation = Quaternion.LookRotation(hedef - pp);
+                var lp = gp.AddComponent<Light>(); gp.AddComponent<HDAdditionalLightData>(); lp.type = LightType.Spot; lp.spotAngle = 95; lp.innerSpotAngle = 50;
+                lp.lightUnit = LightUnit.Lumen; lp.intensity = 9000; lp.useColorTemperature = true; lp.colorTemperature = 4000; lp.range = 30; lp.shadows = LightShadows.None;
+            }
+        }
         foreach (var k in sirali)
         {
             var g = new GameObject(k.ad); g.transform.SetParent(kok, false);
@@ -478,6 +573,7 @@ public static class Pier9Blender
         }
         var gun = new GameObject("Gunes").AddComponent<Light>(); gun.gameObject.AddComponent<HDAdditionalLightData>(); gun.type = LightType.Directional;
         gun.lightUnit = LightUnit.Lux; gun.intensity = 400f; gun.useColorTemperature = true; gun.colorTemperature = 3400; gun.transform.rotation = Quaternion.LookRotation(new Vector3(0.342f, 0.03f, 0.940f));   // güneş ufkun ~2° altında: mavi saat, ışık gökyüzünden (Blender: güneş gücü 0, Nishita)   // Blender sahnesindeki güneş: ufkun 1,2° üstü (akşam), Nishita ile aynı yön
+        DisSinematik(); DerlemeListesi();
         Profil(true);
         {   // gökyüzü ışığı cepheleri okutsun (Blender'da Nishita + sis bunu yapıyordu): dolaylı ışık çarpanı, yerel değil küresel
             var v = Object.FindObjectsByType<Volume>(FindObjectsSortMode.None).First(x => x.isGlobal);
