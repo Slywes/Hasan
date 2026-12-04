@@ -8,19 +8,23 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using A = AtolyeKurucu;
 
-// VANTA — Pier 9 (VANTA karargâhı, eski gümrük binası). Bölüm 1 açılışı (gezilir) ve Bölüm 4A (karanlıkta basılır).
-// Tasarım: research_notes/Hikaye/10 Harita Tasarimi - Prolog ve Pier 9.md
-// Koordinat: +X doğu, +Z kuzey (liman kuzeyde). Bina 40 × 24 m, 3 kat (kat yüksekliği 4,2 m), kuzeyinde rıhtım.
-// Zemin: lobi/gümrük salonu (x 0–24) · garaj (x 24–40, z 0–14) · cephanelik (x 24–34, z 14–24) · merdiven (x 34–40, z 14–24)
-// 1. kat: brifing (x 0–14, z 12–24) · ofisler (x 14–26) · soyunma (x 26–34) · koridor (z 9–12) · mutfak/dinlenme (x 0–14, z 0–9) · arşiv (x 14–34, z 0–9)
-// 2. kat: operasyon merkezi (x 0–20, z 9–24) · Kenan'ın ofisi (x 20–30, z 12–24) · sunucu odası (x 20–34, z 0–9) · koridor
+// VANTA — Pier 9: modern bağımsız istihbarat ve taktik müdahale merkezi (Bölüm 1 açılışı, Bölüm 4A).
+// Tasarım dili (araştırma: SOC/komuta merkezi, SWAT tesisi, güvenli tesis ilkeleri):
+//  · koyu antrasit beton, cilalı koyu zemin, siyah çelik, buzlu cam bölmeler, ahşap çıta akustik paneller
+//  · doğrusal LED armatürler + kısılabilir, düşük parlamalı aydınlatma; ekran ışığı; mavi/beyaz vurgu, VANTA kırmızısı tek vurgu
+//  · operasyon merkezi video duvarı ve kademeli konsollar etrafında; teçhizat dolapları brifing odasının yanında
+//  · silah kasası dış duvardan uzakta, kafesli, teslim gişeli; hassas alanlarda kartlı geçiş (okuyucu + yeşil/kırmızı LED)
+// Yerleşim: bina 40 × 24 m, 3 kat (4,2 m). Zemin: lobi + güvenlik turnikeleri (x 0–24) · garaj (x 24–40, z 0–14) · silah kasası (x 24–34, z 14–24) · merdiven (x 34–40, z 14–24)
+// 1. kat: brifing (x 0–14, z 12–24) · teçhizat/soyunma (x 14–26) · analiz ofisi (x 26–34) · koridor (z 9–12) · mutfak (x 0–14, z 0–9) · delil odası (x 14–34, z 0–9)
+// 2. kat: operasyon merkezi (x 0–20, z 9–24) · direktör ofisi (x 20–30, z 12–24) · sunucu odası (x 20–34, z 0–9) · koridor
 public static class Pier9Kurucu
 {
-    const string KOK = "Assets/Bodycam", FAB = "Assets/Fab/Vanta/pier9/", ESKI = "Assets/Fab/Baskin/";
+    const string KOK = "Assets/Bodycam", FAB = "Assets/Fab/Vanta/pier9/", ESKI = "Assets/Fab/Baskin/", SILAH = "Assets/Bodycam/Hazir/DunyaSilah/", VV = "Assets/vicevoxel/Military Supplies-URP/prefab/";
     public const string SAHNE = "Assets/Vanta/Scenes/Pier9.unity", PROFIL = KOK + "/Settings/VantaProfil.asset";
     const float KH = 4.2f, DK = 0.35f, IK = 0.15f, W = 40f, D = 24f;
     static Transform esya, isik;
     static readonly List<string> eksik = new List<string>();
+    static Material ledM, ledMavi, ledKirmizi, ekranM, ekranHarita, ekranVeri, celik, camM, buzluM, kapiM, okuyucuM, okuyucuYesil;
 
     static Material Mat(string ad, float olcek, Color? ton = null) => Malzemeler.Al(ad, olcek, true, ton);
     static Material Renk(string ad, Color c, float puruz = 0.4f, float metal = 0f, Color? isima = null)
@@ -29,24 +33,48 @@ public static class Pier9Kurucu
         var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
         if (!m) { m = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(m, yol); }
         m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", puruz); m.SetFloat("_Metallic", metal);
-        if (isima.HasValue) { m.SetColor("_EmissiveColor", isima.Value); m.EnableKeyword("_EMISSIVE_COLOR_MAP"); m.SetFloat("_UseEmissiveIntensity", 0f); }
+        m.SetColor("_EmissiveColor", isima ?? Color.black); m.SetFloat("_UseEmissiveIntensity", 0f);
         HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
+    }
+    static Material Ton(Material kaynak, string ad, Color ton, float puruz = -1)
+    {
+        string yol = $"{KOK}/Malzemeler/Vanta_{ad}.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
+        if (!m) { m = new Material(kaynak); AssetDatabase.CreateAsset(m, yol); }
+        m.CopyPropertiesFromMaterial(kaynak); m.SetColor("_BaseColor", ton);
+        if (puruz >= 0 && m.HasProperty("_SmoothnessRemapMax")) { m.SetFloat("_SmoothnessRemapMin", puruz * 0.8f); m.SetFloat("_SmoothnessRemapMax", puruz); }
+        EditorUtility.SetDirty(m); return m;
     }
     static GameObject K(string ad, float x0, float y0, float z0, float x1, float y1, float z1, Material m, bool carpis = true)
     {
-        var g = A.Kutu(ad, new Vector3(x0, y0, z0), new Vector3(x1, y1, z1), m, A.kok);
+        var g = A.Kutu(ad, new Vector3(Mathf.Min(x0, x1), Mathf.Min(y0, y1), Mathf.Min(z0, z1)), new Vector3(Mathf.Max(x0, x1), Mathf.Max(y0, y1), Mathf.Max(z0, z1)), m, A.kok);
         if (!carpis) Object.DestroyImmediate(g.GetComponent<Collider>());
         return g;
     }
     static A.Bosluk Kapi(float bas, float y0, float gen = 1.2f, float h = 2.4f) => new A.Bosluk(bas, gen, y0, y0 + h);
-    static A.Bosluk Pen(float bas, float y0, float gen = 2.4f, float alt = 1.0f, float ust = 3.6f) => new A.Bosluk(bas, gen, y0 + alt, y0 + ust);
+    static A.Bosluk Pen(float bas, float y0, float gen = 3.2f, float alt = 0.5f, float ust = 3.8f) => new A.Bosluk(bas, gen, y0 + alt, y0 + ust);
 
-    static Light Isik(string ad, LightType tip, Vector3 p, float lumen, float kelvin, float menzil, bool golge = false, float aci = 0f)
+    static Light Isik(string ad, LightType tip, Vector3 p, float lumen, float kelvin, float menzil, bool golge = false, float aci = 0f, Color? renk = null)
     {
         var l = A.Isik(ad, tip, p, tip == LightType.Spot ? new Vector3(90, 0, 0) : Vector3.zero, lumen, kelvin, menzil, golge);
         l.transform.SetParent(isik, true);
-        if (tip == LightType.Spot && aci > 0) { l.spotAngle = aci; l.innerSpotAngle = aci * 0.55f; }
+        if (tip == LightType.Spot && aci > 0) { l.spotAngle = aci; l.innerSpotAngle = aci * 0.6f; }
+        if (renk.HasValue) { l.useColorTemperature = false; l.color = renk.Value; }
         return l;
+    }
+    /// <summary>Doğrusal LED armatür: ışıyan çubuk + altında yumuşak spot. eksen 'x' ya da 'z' boyunca uzar.</summary>
+    static void LedHat(string ad, float x, float y, float z, float boy, char eksen, float lumen, float kelvin, bool golge = false)
+    {
+        if (eksen == 'x') K(ad + "_Cubuk", x - boy / 2, y - 0.04f, z - 0.05f, x + boy / 2, y, z + 0.05f, ledM, false);
+        else K(ad + "_Cubuk", x - 0.05f, y - 0.04f, z - boy / 2, x + 0.05f, y, z + boy / 2, ledM, false);
+        Isik(ad, LightType.Spot, new Vector3(x, y - 0.06f, z), lumen, kelvin, 9, golge, 150);
+    }
+    /// <summary>Kartlı kapı okuyucu: duvar yüzeyinde küçük siyah kutu + LED.</summary>
+    static void Okuyucu(string ad, Vector3 p, char yuzEksen, bool yesil = true)
+    {
+        Vector3 s = yuzEksen == 'x' ? new Vector3(0.09f, 0.14f, 0.03f) : new Vector3(0.03f, 0.14f, 0.09f);
+        K(ad, p.x - s.x / 2, p.y - s.y / 2, p.z - s.z / 2, p.x + s.x / 2, p.y + s.y / 2, p.z + s.z / 2, okuyucuM, false);
+        var l = p + Vector3.up * 0.045f; K(ad + "_LED", l.x - 0.012f, l.y - 0.006f, l.z - 0.012f, l.x + 0.012f, l.y + 0.006f, l.z + 0.012f, yesil ? okuyucuYesil : ledKirmizi, false);
     }
 
     static Bounds Sinir(GameObject g)
@@ -55,7 +83,6 @@ public static class Pier9Kurucu
         if (rs.Length == 0) return new Bounds(g.transform.position, Vector3.zero);
         var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds); return b;
     }
-    /// <summary>glTF yerleştir: tabanı p.y'de, yatay merkezi p.xz'de; en uzun yatay kenar (ya da yukseklik ise boy) 'olcu' metre.</summary>
     static GameObject Koy(string yol, Vector3 p, float yon, float olcu, bool yukseklik = false, bool carpis = true)
     {
         var src = AssetDatabase.LoadAssetAtPath<GameObject>(yol);
@@ -75,12 +102,76 @@ public static class Pier9Kurucu
         return g;
     }
     static GameObject P(string ad, Vector3 p, float yon, float olcu, bool yuk = false, bool carpis = true) => Koy($"{FAB}{ad}/{ad}.glb", p, yon, olcu, yuk, carpis);
+    static GameObject Pref(string yol, Vector3 p, float yon, float olcu, bool yuk = false) => Koy(yol, p, yon, olcu, yuk, true);
 
-    // merdiven: x0–x1 genişlik, z0'dan z1'e yükselen basamaklar, y0'dan y1'e
     static void Merdiven(string ad, float x0, float x1, float z0, float z1, float y0, float y1, Material m)
     {
         int n = Mathf.RoundToInt((y1 - y0) / 0.175f); float dz = (z1 - z0) / n, dy = (y1 - y0) / n;
         for (int i = 0; i < n; i++) K($"{ad}_{i}", x0, y0, z0 + i * dz, x1, y0 + (i + 1) * dy, z0 + (i + 1) * dz, m);
+    }
+
+    static GameObject Yerel(Transform kok, string n, Vector3 mn, Vector3 mx, Material m, bool c = true)
+    {
+        var g = A.Kutu(n, mn, mx, m, kok); g.transform.localPosition = (mn + mx) / 2; g.transform.localRotation = Quaternion.identity; g.transform.localScale = mx - mn;
+        if (!c) Object.DestroyImmediate(g.GetComponent<Collider>()); return g;
+    }
+    /// <summary>Konsol masası (operasyon merkezi): siyah tezgâh, 3 ekran, ekran ışığı.</summary>
+    static void Konsol(string ad, float x, float y, float z, float yon)
+    {
+        var kok = new GameObject(ad).transform; kok.SetParent(esya); kok.position = new Vector3(x, y, z); kok.rotation = Quaternion.Euler(0, yon, 0);
+        var tezgah = Renk("KonsolTezgah", new Color(0.06f, 0.065f, 0.07f), 0.55f, 0.2f);
+        Yerel(kok, "Tezgah", new Vector3(-1.4f, 0.72f, -0.45f), new Vector3(1.4f, 0.76f, 0.4f), tezgah);
+        Yerel(kok, "Govde", new Vector3(-1.4f, 0f, 0.1f), new Vector3(1.4f, 0.72f, 0.4f), tezgah);
+        Yerel(kok, "LedAlt", new Vector3(-1.38f, 0.02f, 0.08f), new Vector3(1.38f, 0.04f, 0.1f), ledMavi, false);
+        for (int i = -1; i <= 1; i++)
+        {
+            float ax = i * 0.82f; var r = Quaternion.Euler(0, i * -18f, 0);
+            var e = Yerel(kok, "Ekran" + i, new Vector3(ax - 0.38f, 0.92f, 0.22f), new Vector3(ax + 0.38f, 1.36f, 0.25f), i == 0 ? ekranHarita : ekranVeri, false); e.transform.localRotation = r;
+            var c = Yerel(kok, "Cerceve" + i, new Vector3(ax - 0.4f, 0.9f, 0.25f), new Vector3(ax + 0.4f, 1.38f, 0.28f), celik, false); c.transform.localRotation = r;
+            Yerel(kok, "Ayak" + i, new Vector3(ax - 0.03f, 0.76f, 0.26f), new Vector3(ax + 0.03f, 0.92f, 0.29f), celik, false);
+        }
+        Yerel(kok, "Klavye", new Vector3(-0.25f, 0.76f, -0.25f), new Vector3(0.25f, 0.78f, -0.08f), celik, false);
+        var ek = new GameObject("EkranIsigi").AddComponent<Light>(); ek.gameObject.AddComponent<HDAdditionalLightData>(); ek.transform.SetParent(kok, false);
+        ek.transform.localPosition = new Vector3(0, 1.1f, 0.05f); ek.type = LightType.Point; ek.lightUnit = LightUnit.Lumen; ek.intensity = 90; ek.range = 2.2f; ek.color = new Color(0.55f, 0.75f, 1f);
+        foreach (var t in kok.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
+    }
+    /// <summary>Video duvarı: n×m panel ızgarası, ince siyah çerçeve, ortada harita.</summary>
+    static void VideoDuvar(string ad, float x, float y0, float z0, float z1, int sutun, int satir, float h)
+    {
+        float gz = (z1 - z0) / sutun, gy = h / satir;
+        K(ad + "_Arka", x - 0.12f, y0 - 0.05f, z0 - 0.05f, x, y0 + h + 0.05f, z1 + 0.05f, celik, false);
+        for (int i = 0; i < sutun; i++) for (int j = 0; j < satir; j++)
+        {
+            bool merkez = i >= sutun / 2 - 1 && i <= sutun / 2;
+            K($"{ad}_{i}_{j}", x, y0 + j * gy + 0.015f, z0 + i * gz + 0.015f, x + 0.03f, y0 + (j + 1) * gy - 0.015f, z0 + (i + 1) * gz - 0.015f, merkez ? ekranHarita : (j + i) % 3 == 0 ? ekranM : ekranVeri, false);
+        }
+        var l = Isik(ad + "_Isik", LightType.Spot, new Vector3(x + 0.6f, y0 + h / 2, (z0 + z1) / 2), 1800, 7000, 14, false, 120, new Color(0.45f, 0.7f, 1f));
+        l.transform.rotation = Quaternion.LookRotation(Vector3.right);
+    }
+    /// <summary>Silah dolabı: siyah çelik dolap, içinde dikey tüfekler.</summary>
+    static void SilahDolabi(string ad, float x, float y, float z, float yon, string tufek)
+    {
+        var kok = new GameObject(ad).transform; kok.SetParent(esya); kok.position = new Vector3(x, y, z); kok.rotation = Quaternion.Euler(0, yon, 0);
+        var dolap = Renk("SilahDolabi", new Color(0.08f, 0.085f, 0.09f), 0.35f, 0.7f);
+        Yerel(kok, "Arka", new Vector3(-1.1f, 0, 0.25f), new Vector3(1.1f, 2.1f, 0.3f), dolap);
+        Yerel(kok, "Taban", new Vector3(-1.1f, 0, -0.3f), new Vector3(1.1f, 0.12f, 0.3f), dolap);
+        Yerel(kok, "Ust", new Vector3(-1.1f, 1.98f, -0.3f), new Vector3(1.1f, 2.1f, 0.3f), dolap);
+        Yerel(kok, "Sol", new Vector3(-1.12f, 0, -0.3f), new Vector3(-1.08f, 2.1f, 0.3f), dolap);
+        Yerel(kok, "Sag", new Vector3(1.08f, 0, -0.3f), new Vector3(1.12f, 2.1f, 0.3f), dolap);
+        Yerel(kok, "Tutucu", new Vector3(-1.05f, 1.2f, 0.12f), new Vector3(1.05f, 1.26f, 0.25f), dolap);
+        Yerel(kok, "Led", new Vector3(-1.05f, 1.95f, -0.25f), new Vector3(1.05f, 1.97f, -0.2f), ledM, false);
+        var src = AssetDatabase.LoadAssetAtPath<GameObject>(SILAH + tufek + ".glb");
+        if (src)
+            for (int i = 0; i < 6; i++)
+            {
+                var t = (GameObject)Object.Instantiate(src, kok); t.name = tufek;
+                var b0 = Sinir(t); float uzun = Mathf.Max(b0.size.x, Mathf.Max(b0.size.y, b0.size.z)); t.transform.localScale *= 0.95f / uzun;
+                t.transform.localRotation = Quaternion.Euler(0, 0, 90) * Quaternion.Euler(0, 90, 0);   // namlu yukarı
+                var b = Sinir(t); var hedef = kok.TransformPoint(new Vector3(-0.85f + i * 0.34f, 0.14f, 0.05f));
+                t.transform.position += hedef - new Vector3(b.center.x, b.min.y, b.center.z);
+            }
+        else eksik.Add(SILAH + tufek);
+        foreach (var tr in kok.GetComponentsInChildren<Transform>(true)) tr.gameObject.isStatic = true;
     }
 
     [MenuItem("VANTA/Pier 9 Kur")]
@@ -93,186 +184,208 @@ public static class Pier9Kurucu
         esya = A.esyalar; isik = A.isiklar;
         Malzemeler.DokuAyarla(); AssetDatabase.Refresh();
 
-        // ---- malzemeler ----
-        Material tugla = Mat("red_brick_03", 0.45f), tuglaIc = Mat("red_brick_03", 0.5f, new Color(0.82f, 0.72f, 0.66f)),
-                 beton = Mat("concrete_floor_worn_001", 0.3f), betonDuvar = Mat("concrete_wall_008", 0.4f), siva = Mat("painted_plaster_wall", 0.5f, new Color(0.84f, 0.84f, 0.82f)),
-                 parke = Mat("dark_wooden_planks", 0.55f), tahta = Mat("old_planks_02", 0.5f, new Color(0.55f, 0.42f, 0.3f)), tavan = Mat("ceiling_interior", 0.4f),
-                 karo = Mat("large_grey_tiles", 0.7f), asfalt = Mat("asphalt_02", 0.22f), sac = Mat("corrugated_iron_02", 0.5f, new Color(0.35f, 0.38f, 0.4f));
-        var celik = Renk("Celik", new Color(0.13f, 0.14f, 0.15f), 0.45f, 0.9f);
-        var yesilCelik = Renk("YesilKolon", new Color(0.16f, 0.24f, 0.2f), 0.35f, 0.6f);
-        var cam = Renk("Cam", new Color(0.05f, 0.07f, 0.09f), 0.95f, 0.2f);
-        var cerceve = Renk("Cerceve", new Color(0.08f, 0.09f, 0.1f), 0.5f, 0.8f);
-        var ekran = Renk("Ekran", new Color(0.02f, 0.03f, 0.04f), 0.9f, 0f, new Color(0.25f, 0.45f, 0.55f) * 6f);
-        var ekranHarita = Renk("EkranHarita", new Color(0.02f, 0.03f, 0.04f), 0.9f, 0f, new Color(0.15f, 0.55f, 0.4f) * 5f);
-        var kirmizi = Renk("VantaKirmizi", new Color(0.78f, 0.06f, 0.18f), 0.4f);
-        var halı = Renk("Hali", new Color(0.12f, 0.13f, 0.15f), 0.1f);
+        // ---- modern malzeme paleti ----
+        var betonPanel = Ton(Mat("concrete_wall_008", 0.25f), "BetonPanel", new Color(0.36f, 0.37f, 0.39f));
+        var betonIc = Ton(Mat("concrete_wall_006", 0.4f), "BetonIc", new Color(0.42f, 0.43f, 0.45f));
+        var cilaliZemin = Ton(Mat("concrete_floor_worn_001", 0.25f), "CilaliZemin", new Color(0.2f, 0.21f, 0.22f), 0.78f);
+        var karoHali = Renk("KaroHali", new Color(0.09f, 0.1f, 0.115f), 0.08f);
+        var duvarBoya = Renk("DuvarAntrasit", new Color(0.17f, 0.18f, 0.2f), 0.25f);
+        var duvarAcik = Renk("DuvarGri", new Color(0.52f, 0.53f, 0.55f), 0.3f);
+        var ahsapCita = Ton(Mat("dark_wooden_planks", 0.9f), "AhsapCita", new Color(0.55f, 0.42f, 0.32f));
+        var tavanPanel = Renk("TavanPanel", new Color(0.16f, 0.165f, 0.17f), 0.2f);
+        var asfalt = Mat("asphalt_02", 0.22f);
+        celik = Renk("SiyahCelik", new Color(0.05f, 0.052f, 0.055f), 0.5f, 0.85f);
+        camM = Renk("CamPerde", new Color(0.04f, 0.06f, 0.08f), 0.96f, 0.3f);
+        buzluM = Renk("BuzluCam", new Color(0.55f, 0.6f, 0.64f), 0.85f, 0.1f);
+        kapiM = Renk("Kapi", new Color(0.1f, 0.105f, 0.11f), 0.4f, 0.4f);
+        ledM = Renk("LED", new Color(0.9f, 0.92f, 0.95f), 0.5f, 0f, new Color(1f, 0.98f, 0.94f) * 900f);
+        ledMavi = Renk("LEDMavi", new Color(0.2f, 0.4f, 0.8f), 0.5f, 0f, new Color(0.25f, 0.5f, 1f) * 300f);
+        ledKirmizi = Renk("LEDKirmizi", new Color(0.8f, 0.05f, 0.1f), 0.5f, 0f, new Color(1f, 0.05f, 0.12f) * 400f);
+        okuyucuM = Renk("Okuyucu", new Color(0.03f, 0.03f, 0.035f), 0.7f, 0.2f);
+        okuyucuYesil = Renk("LEDYesil", new Color(0.1f, 0.8f, 0.3f), 0.5f, 0f, new Color(0.1f, 1f, 0.35f) * 300f);
+        ekranM = Renk("Ekran", new Color(0.02f, 0.03f, 0.04f), 0.9f, 0f, new Color(0.25f, 0.45f, 0.6f) * 160f);
+        ekranHarita = Renk("EkranHarita", new Color(0.02f, 0.03f, 0.04f), 0.9f, 0f, new Color(0.12f, 0.5f, 0.42f) * 180f);
+        ekranVeri = Renk("EkranVeri", new Color(0.02f, 0.03f, 0.04f), 0.9f, 0f, new Color(0.18f, 0.3f, 0.55f) * 140f);
+        var kirmizi = Renk("VantaKirmizi", new Color(0.78f, 0.06f, 0.18f), 0.4f, 0f, new Color(1f, 0.05f, 0.15f) * 220f);
+        var logoZemin = Renk("LogoZemin", new Color(0.02f, 0.02f, 0.025f), 0.65f, 0.3f);
+        var kafes = Renk("Kafes", new Color(0.12f, 0.12f, 0.13f), 0.4f, 0.8f);
+        var beyazUst = Renk("BankoUst", new Color(0.85f, 0.85f, 0.86f), 0.7f);
 
         float y1 = KH, y2 = 2 * KH, y3 = 3 * KH;
 
-        // ---- dış zemin: rıhtım ve sokak ----
+        // ---- dış: sokak, rıhtım, deniz ----
         K("Sokak", -30, -0.3f, -20, 70, 0, 0, asfalt);
-        K("Rihtim", -30, -0.3f, D, 70, 0, D + 22, beton);
+        K("Rihtim", -30, -0.3f, D, 70, 0, D + 22, Ton(Mat("concrete_floor_worn_001", 0.3f), "Rihtim", new Color(0.5f, 0.5f, 0.5f)));
         K("Deniz", -60, -2.2f, D + 22, 100, -2.0f, D + 140, Renk("Deniz", new Color(0.02f, 0.05f, 0.07f), 0.96f, 0.1f), false);
-        K("RihtimKenari", -30, -2.2f, D + 21.6f, 70, 0, D + 22, betonDuvar);
 
-        // ---- döşemeler / tavanlar ----
-        K("Zemin_Lobi", 0, -0.1f, 0, 24, 0, D, karo);
-        K("Zemin_Garaj", 24, -0.1f, 0, W, 0, D, beton);
-        K("Doseme1", 0, y1 - 0.3f, 0, W, y1, D, beton, true);
-        K("Doseme1_Parke", 0, y1, 9, 34, y1 + 0.02f, D, parke, false);
-        K("Doseme2", 0, y2 - 0.3f, 0, W, y2, D, beton, true);
-        K("Doseme2_Hali", 0, y2, 9, 30, y2 + 0.02f, D, halı, false);
-        K("Cati", -0.5f, y3, -0.5f, W + 0.5f, y3 + 0.4f, D + 0.5f, sac);
-        // merdiven boşluğu: döşemelerde açıklık (x 34–40, z 14–24) — döşemeyi parçalı kur
-        foreach (var t in new[] { "Doseme1", "Doseme2" }) { var g = GameObject.Find(t); if (g) Object.DestroyImmediate(g); }
+        // ---- döşemeler ----
+        K("Zemin_Lobi", 0, -0.1f, 0, 24, 0, D, cilaliZemin);
+        K("Zemin_Garaj", 24, -0.1f, 0, W, 0, D, Ton(Mat("concrete_floor_worn_001", 0.3f), "GarajZemin", new Color(0.3f, 0.31f, 0.32f)));
         foreach (var (ad, yy) in new[] { ("Doseme1", y1), ("Doseme2", y2) })
         {
-            K(ad + "_A", 0, yy - 0.3f, 0, 34, yy, D, beton);
-            K(ad + "_B", 34, yy - 0.3f, 0, W, yy, 14, beton);
+            K(ad + "_A", 0, yy - 0.3f, 0, 34, yy, D, betonIc);
+            K(ad + "_B", 34, yy - 0.3f, 0, W, yy, 14, betonIc);
         }
-        // tavan kirişleri (gümrük salonu: açıkta demir kirişler, ahşap tavan)
-        K("Lobi_Tavan", 0, y1 - 0.32f, 0, 24, y1 - 0.3f, D, tahta, false);
-        for (float x = 2; x < 24; x += 4) K("Kiris_L" + x, x - 0.15f, y1 - 0.75f, 0, x + 0.15f, y1 - 0.32f, D, celik, false);
+        K("Doseme1_Hali", 0, y1, 12, 34, y1 + 0.02f, D, karoHali, false);
+        K("Doseme1_Koridor", 0, y1, 0, 34, y1 + 0.015f, 12, cilaliZemin, false);
+        K("Doseme2_Hali", 0, y2, 9, 30, y2 + 0.02f, D, karoHali, false);
+        K("Cati", -0.5f, y3, -0.5f, W + 0.5f, y3 + 0.4f, D + 0.5f, betonPanel);
 
-        // ---- dış duvarlar (tuğla) ----
+        // ---- dış cephe: antrasit beton panel + bant pencereler + dikey siyah çelik fin ----
         for (int kat = 0; kat < 3; kat++)
         {
             float y0 = kat * KH, yt = y0 + KH;
-            var gPen = new List<A.Bosluk>(); for (float x = 1.5f; x < W - 3; x += 4f) gPen.Add(kat == 0 && x > 8 && x < 14 ? Kapi(x, y0, 3.0f, 3.2f) : Pen(x, y0));
-            A.Duvar($"DisG_{kat}", 'x', 0, 0, W, y0, yt, tugla, DK, kat == 0 ? gPen.Where(b => b.bas < 22 || b.bas > 38).Append(new A.Bosluk(27, 6, 0, 3.6f)).ToArray() : gPen.ToArray());
-            var kPen = new List<A.Bosluk>(); for (float x = 1.5f; x < W - 3; x += 4f) kPen.Add(kat == 0 && x > 26 && x < 32 ? new A.Bosluk(x, 3.4f, y0, y0 + 3.4f) : Pen(x, y0));
-            A.Duvar($"DisK_{kat}", 'x', D, 0, W, y0, yt, tugla, DK, kPen.ToArray());
-            A.Duvar($"DisB_{kat}", 'z', 0, 0, D, y0, yt, tugla, DK, Pen(3, y0), Pen(9, y0), Pen(15, y0), Pen(20, y0, 2.0f));
-            A.Duvar($"DisD_{kat}", 'z', W, 0, D, y0, yt, tugla, DK, Pen(3, y0), Pen(9, y0), Pen(18, y0));
+            var gPen = new List<A.Bosluk>();
+            for (float x = 1f; x < W - 3; x += 3.8f) if (!(kat == 0 && x > 22)) gPen.Add(kat == 0 && x > 8 && x < 14 ? Kapi(x, y0, 3.4f, 3.4f) : Pen(x, y0));
+            if (kat == 0) gPen.Add(new A.Bosluk(27, 6, 0, 3.6f));
+            A.Duvar($"DisG_{kat}", 'x', 0, 0, W, y0, yt, betonPanel, DK, gPen.ToArray());
+            var kPen = new List<A.Bosluk>(); for (float x = 1f; x < W - 3; x += 3.8f) kPen.Add(Pen(x, y0));
+            A.Duvar($"DisK_{kat}", 'x', D, 0, W, y0, yt, betonPanel, DK, kPen.ToArray());
+            A.Duvar($"DisB_{kat}", 'z', 0, 0, D, y0, yt, betonPanel, DK, Pen(2, y0), Pen(8, y0), Pen(14, y0), Pen(19.5f, y0, 3f));
+            A.Duvar($"DisD_{kat}", 'z', W, 0, D, y0, yt, betonPanel, DK, Pen(2, y0), Pen(8, y0), Pen(17, y0));
+            foreach (var b in gPen) if (b.alt > y0 + 0.1f) { K("Cam", b.bas, b.alt, -0.02f, b.bas + b.gen, b.ust, 0.02f, camM, false); K("Fin", b.bas + b.gen + 0.25f, y0, -0.45f, b.bas + b.gen + 0.35f, yt, -0.18f, celik, false); }
+            foreach (var b in kPen) K("Cam", b.bas, b.alt, D - 0.02f, b.bas + b.gen, b.ust, D + 0.02f, camM, false);
+            foreach (var z in new[] { 2f, 8f, 14f }) { K("Cam", -0.02f, y0 + 0.5f, z, 0.02f, y0 + 3.8f, z + 3.2f, camM, false); K("Cam", W - 0.02f, y0 + 0.5f, z, W + 0.02f, y0 + 3.8f, z + 3.2f, camM, false); }
         }
-        // pencere camları ve çerçeveler (çarpıştırıcısız)
-        foreach (var r in A.kok.GetComponentsInChildren<Transform>().Where(t => t.name.StartsWith("Dis")).ToArray()) { }
-        void Cam(char eksen, float sabit, float bas, float gen, float a, float u)
+        K("Sacak", 6, 3.6f, -2.5f, 18, 3.8f, 0, celik);
+        K("SacakLed", 6.2f, 3.58f, -2.4f, 17.8f, 3.6f, -2.3f, ledM, false);
+        K("DisLogoCizgi", 11.95f, 4.6f, -0.22f, 12.05f, 7.6f, -0.2f, kirmizi, false);
+
+        // ---- ZEMİN KAT: lobi + güvenlik ----
+        K("Lobi_Tavan", 0, y1 - 0.62f, 0, 24, y1 - 0.6f, D, tavanPanel, false);
+        A.Duvar("Z_GarajLobi", 'z', 24, 0, D, 0, KH, duvarBoya, IK, Kapi(4, 0, 3.6f, 3.4f), Kapi(18, 0));
+        A.Duvar("Z_Kasa", 'x', 14, 24, 34, 0, KH, betonIc, 0.3f, Kapi(30, 0, 1.4f));
+        A.Duvar("Z_KasaD", 'z', 34, 14, D, 0, KH, betonIc, 0.3f, Kapi(15, 0));
+        K("Guvenlik_CamSol", 0.2f, 0, 7.95f, 8, 2.4f, 8.05f, buzluM, true);
+        K("Guvenlik_CamSag", 16, 0, 7.95f, 23.8f, 2.4f, 8.05f, buzluM, true);
+        for (int i = 0; i < 5; i++) { float x = 8.6f + i * 1.5f; K($"Turnike_{i}", x - 0.12f, 0, 7.4f, x + 0.12f, 1.05f, 8.6f, celik); K($"TurnikeLed_{i}", x - 0.13f, 1.05f, 7.45f, x + 0.13f, 1.08f, 7.6f, i == 2 ? okuyucuYesil : ledMavi, false); }
+        K("Banko", 9, 0, 3.0f, 15, 1.05f, 4.0f, logoZemin); K("BankoUst", 8.9f, 1.05f, 2.9f, 15.1f, 1.1f, 4.1f, beyazUst);
+        K("BankoLed", 9.02f, 0.05f, 2.96f, 14.98f, 0.08f, 2.99f, ledM, false);
+        K("LogoDuvar", 5, 0, D - IK - 0.08f, 19, y1 - 0.62f, D - IK - 0.02f, ahsapCita);
+        K("LogoPano", 8.5f, 1.2f, D - IK - 0.12f, 15.5f, 3.2f, D - IK - 0.08f, logoZemin, false);
+        K("LogoCizgi", 11.95f, 1.35f, D - IK - 0.15f, 12.05f, 3.05f, D - IK - 0.12f, kirmizi, false);
+        for (float x = 6; x < 24; x += 6) for (float z = 12; z < D; z += 6) K($"Kolon_{x}_{z}", x - 0.2f, 0, z - 0.2f, x + 0.2f, y1 - 0.6f, z + 0.2f, celik);
+        P("soyunma_banki", new Vector3(3, 0, 4), 90, 1.7f); P("soyunma_banki", new Vector3(21, 0, 4), 90, 1.7f);
+        P("su_sebili", new Vector3(22.8f, 0, 22.5f), 180, 1.4f, true);
+        for (float x = 3; x < 24; x += 6) LedHat($"LobiLed_{x}", x, y1 - 0.62f, 12, 18, 'z', 3200, 4000, x == 9);
+        K("LobiKenarLed", 0.2f, y1 - 0.64f, 0.2f, 23.8f, y1 - 0.62f, 0.3f, ledMavi, false);
+
+        // ---- garaj ----
+        Koy(ESKI + "arac/bearcat_g3/bearcat_g3.glb", new Vector3(29, 0, 6), 90, 6.2f);
+        Koy(ESKI + "arac/swat_minibus/swat_minibus.glb", new Vector3(36, 0, 6), 90, 5.6f);
+        for (float x = 26; x < 40; x += 4.5f) LedHat($"GarajLed_{x}", x, y1 - 0.3f, 7, 10, 'z', 2800, 5000, x == 30.5f);
+        Pref(VV + "VV_MilitaryCrate.prefab", new Vector3(38.5f, 0, 12.5f), 0, 1.4f);
+        Pref(VV + "VV_ammo_crate.prefab", new Vector3(26.2f, 0, 12.8f), 0, 1.0f);
+
+        // ---- silah kasası ----
+        K("Kasa_Zemin", 24.2f, 0.005f, 14.2f, 33.8f, 0.01f, 23.8f, Ton(Mat("concrete_floor_worn_001", 0.3f), "KasaZemin", new Color(0.24f, 0.25f, 0.26f)), false);
+        for (int i = 0; i < 3; i++) SilahDolabi($"SilahDolabi_M4_{i}", 26.4f + i * 2.4f, 0, 23.3f, 180, "M4A1");
+        SilahDolabi("SilahDolabi_AK", 33.3f, 0, 19.5f, 270, "AKM");
+        K("Gise_Tezgah", 28.5f, 0, 14.4f, 32.5f, 1.05f, 15.0f, logoZemin);
+        for (float x = 28.5f; x <= 32.5f; x += 0.25f) K("Kafes", x - 0.01f, 1.05f, 14.68f, x + 0.01f, 3.4f, 14.72f, kafes, false);
+        Pref(VV + "VV_ammo_can_small.prefab", new Vector3(25.2f, 0, 15.5f), 0, 0.45f); Pref(VV + "VV_ammobox_001.prefab", new Vector3(25.2f, 0.0f, 16.6f), 0, 0.7f);
+        Pref(VV + "VV_grenades.prefab", new Vector3(29.4f, 1.05f, 14.7f), 0, 0.5f);
+        LedHat("KasaLed1", 29, y1 - 0.3f, 17, 8, 'x', 2600, 5600, true); LedHat("KasaLed2", 29, y1 - 0.3f, 21, 8, 'x', 2200, 5600);
+        Okuyucu("KasaOkuyucu", new Vector3(31.0f, 1.2f, 13.82f), 'x', false);
+
+        // ---- 1. KAT ----
+        K("K1_Tavan", 0, y2 - 0.62f, 0, 34, y2 - 0.6f, D, tavanPanel, false);
+        A.Duvar("K1_Koridor", 'x', 9, 0, 34, y1, y2, duvarAcik, IK, Kapi(5, y1), Kapi(18, y1), Kapi(28, y1));
+        A.Duvar("K1_KoridorK", 'x', 12, 0, 34, y1, y2, buzluM, 0.06f, Kapi(6, y1, 1.6f), Kapi(19, y1), Kapi(29, y1));
+        A.Duvar("K1_Brifing", 'z', 14, 12, D, y1, y2, ahsapCita, IK);
+        A.Duvar("K1_Techizat", 'z', 26, 12, D, y1, y2, duvarBoya, IK);
+        A.Duvar("K1_D", 'z', 34, 0, D, y1, y2, duvarAcik, IK, Kapi(10, y1, 1.4f));
+        A.Duvar("K1_Mutfak", 'z', 14, 0, 9, y1, y2, duvarAcik, IK);
+        Okuyucu("BrifingOkuyucu", new Vector3(7.5f, y1 + 1.2f, 11.92f), 'x'); Okuyucu("TechizatOkuyucu", new Vector3(18.6f, y1 + 1.2f, 11.92f), 'x');
+        Okuyucu("DelilOkuyucu", new Vector3(19.5f, y1 + 1.2f, 9.08f), 'x', false);
+        K("BrifingEkranCerceve", 0.18f, y1 + 0.95f, 14.4f, 0.3f, y1 + 3.15f, 21.6f, celik, false);
+        K("BrifingEkran", 0.3f, y1 + 1.0f, 14.5f, 0.33f, y1 + 3.1f, 21.5f, ekranHarita, false);
+        P("toplanti_masasi", new Vector3(7.5f, y1, 18), 90, 6.0f);
+        P("sorusturma_panosu", new Vector3(13.75f, y1 + 0.9f, 18), 90, 2.4f, false, false);
+        for (float x = 3; x < 13; x += 3) LedHat($"BrifLed_{x}", x, y2 - 0.62f, 18, 8, 'z', 1600, 3500, x == 6);
+        for (int i = 0; i < 8; i++) P("soyunma_odasi", new Vector3(14.9f + i * 1.35f, y1, D - IK - 0.55f), 180, 1.9f, true);
+        P("soyunma_banki", new Vector3(20f, y1, 18.2f), 0, 1.7f);
+        Koy(ESKI + "ekipman/balistik_kalkan/balistik_kalkan.glb", new Vector3(25.2f, y1, 15f), 270, 1.2f, true);
+        for (float x = 16; x < 26; x += 4.5f) LedHat($"TecLed_{x}", x, y2 - 0.62f, 18, 8, 'z', 1800, 5000);
+        for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) Konsol($"AnalizKonsol_{i}_{j}", 28.5f + i * 3.5f, y1, 15f + j * 4.5f, 180);
+        LedHat("AnalizLed", 30, y2 - 0.62f, 18, 8, 'z', 1400, 4500);
+        for (float x = 3; x < 34; x += 6) LedHat($"K1Kor_{x}", x, y2 - 0.62f, 10.5f, 2.2f, 'z', 700, 4000);
+        K("Tezgah", 0.4f, y1, 1, 1.05f, y1 + 0.92f, 8, logoZemin); K("TezgahUst", 0.35f, y1 + 0.92f, 0.95f, 1.1f, y1 + 0.96f, 8.05f, beyazUst);
+        P("su_sebili", new Vector3(12.8f, y1, 1.2f), 0, 1.4f, true);
+        LedHat("MutfakLed", 7, y2 - 0.62f, 4.5f, 6, 'x', 1500, 3200);
+        for (int i = 0; i < 4; i++)
         {
-            if (eksen == 'x') { K("Cam", bas, a, sabit - 0.02f, bas + gen, u, sabit + 0.02f, cam, false); K("Kayit", bas + gen / 2 - 0.04f, a, sabit - 0.05f, bas + gen / 2 + 0.04f, u, sabit + 0.05f, cerceve, false); K("KayitY", bas, (a + u) / 2 - 0.04f, sabit - 0.05f, bas + gen, (a + u) / 2 + 0.04f, sabit + 0.05f, cerceve, false); }
-            else { K("Cam", sabit - 0.02f, a, bas, sabit + 0.02f, u, bas + gen, cam, false); K("Kayit", sabit - 0.05f, a, bas + gen / 2 - 0.04f, sabit + 0.05f, u, bas + gen / 2 + 0.04f, cerceve, false); }
+            float x = 16f + i * 4.5f; K($"DelilRaf_{i}", x, y1, 1.0f, x + 3.2f, y1 + 0.05f, 1.6f, kafes);
+            for (int r = 0; r < 4; r++) K($"DelilRafKat_{i}_{r}", x, y1 + 0.3f + r * 0.5f, 0.95f, x + 3.2f, y1 + 0.33f + r * 0.5f, 1.65f, kafes, false);
+            foreach (var dx in new[] { 0f, 3.15f }) K($"DelilRafDik_{i}_{dx}", x + dx, y1, 0.95f, x + dx + 0.05f, y1 + 2.2f, 1.65f, kafes, false);
+            Koy(ESKI + "ekipman/delil_torbasi/delil_torbasi.glb", new Vector3(x + 0.8f, y1 + 0.83f, 1.3f), 0, 0.35f, false, false);
+            Koy(ESKI + "ekipman/delil_torbasi/delil_torbasi.glb", new Vector3(x + 2.1f, y1 + 1.33f, 1.3f), 30, 0.35f, false, false);
         }
-        for (int kat = 0; kat < 3; kat++)
+        LedHat("DelilLed", 24, y2 - 0.62f, 4.5f, 16, 'x', 1600, 5200);
+
+        // ---- 2. KAT ----
+        K("K2_Tavan", 0, y3 - 0.42f, 0, 34, y3 - 0.4f, D, tavanPanel, false);
+        A.Duvar("K2_Koridor", 'x', 9, 0, 34, y2, y3, duvarAcik, IK, Kapi(26, y2), Kapi(8, y2, 1.6f));
+        A.Duvar("K2_Ops", 'z', 20, 9, D, y2, y3, camM, 0.06f, Kapi(11, y2, 1.2f));
+        A.Duvar("K2_Kenan", 'z', 30, 9, D, y2, y3, duvarBoya, IK, Kapi(11, y2));
+        A.Duvar("K2_Sunucu", 'z', 20, 0, 9, y2, y3, betonIc, IK);
+        A.Duvar("K2_D", 'z', 34, 0, D, y2, y3, duvarAcik, IK, Kapi(10, y2, 1.4f));
+        Okuyucu("OpsOkuyucu", new Vector3(10.0f, y2 + 1.2f, 9.08f), 'x'); Okuyucu("SunucuOkuyucu", new Vector3(27.5f, y2 + 1.2f, 8.92f), 'x', false);
+        VideoDuvar("VideoDuvar", 0.3f, y2 + 0.6f, 10.5f, 22.5f, 8, 3, 3.0f);
+        for (int sira = 0; sira < 3; sira++)
         {
-            float y0 = kat * KH;
-            for (float x = 1.5f; x < W - 3; x += 4f)
-            {
-                if (!(kat == 0 && ((x > 8 && x < 14) || (x > 22 && x < 38)))) Cam('x', 0, x, 2.4f, y0 + 1, y0 + 3.6f);
-                if (!(kat == 0 && x > 26 && x < 32)) Cam('x', D, x, 2.4f, y0 + 1, y0 + 3.6f);
-            }
-            foreach (var z in new[] { 3f, 9f, 15f }) { Cam('z', 0, z, 2.4f, y0 + 1, y0 + 3.6f); Cam('z', W, z, 2.4f, y0 + 1, y0 + 3.6f); }
+            float x = 4.5f + sira * 4.2f, yy = y2 + sira * 0.25f;
+            if (sira > 0) K($"Kademe_{sira}", x - 1.2f, y2, 10.2f, x + 2.2f, yy, 23.6f, karoHali);
+            for (int k = 0; k < 4; k++) Konsol($"OpsKonsol_{sira}_{k}", x, yy, 12f + k * 3.2f, 270);
         }
+        K("Supervizor", 17.2f, y2, 13, 19.6f, y2 + 0.5f, 20, karoHali); Konsol("SupervizorKonsol", 18f, y2 + 0.5f, 16.5f, 270);
+        for (float z = 11; z < 24; z += 4) K($"OpsLed_{z}", 2, y3 - 0.44f, z - 0.05f, 19, y3 - 0.42f, z + 0.05f, ledM, false);
+        Isik("OpsGenel1", LightType.Spot, new Vector3(10, y3 - 0.5f, 13), 1800, 4500, 10, false, 150);
+        Isik("OpsGenel2", LightType.Spot, new Vector3(10, y3 - 0.5f, 20), 1800, 4500, 10, true, 150);
+        K("OpsKenarLed", 0.2f, y3 - 0.45f, 9.2f, 19.8f, y3 - 0.43f, 9.3f, ledMavi, false);
+        P("ofis_esyalari", new Vector3(25.5f, y2, 20.5f), 180, 2.9f);
+        K("KenanVurgu", 29.75f, y2 + 0.4f, 14, 29.82f, y3 - 0.8f, 14.08f, kirmizi, false);
+        K("KenanAkustik", 29.78f, y2, 15, 29.84f, y3 - 0.42f, 23.5f, ahsapCita, false);
+        Isik("KenanMasa", LightType.Spot, new Vector3(25.5f, y3 - 0.5f, 20.5f), 1300, 3000, 8, true, 70);
+        LedHat("KenanLed", 25, y3 - 0.42f, 13, 6, 'x', 900, 3500);
+        for (int i = 0; i < 6; i++) { P("sunucu_kabini", new Vector3(22f + i * 1.5f, y2, 2.0f), 0, 2.0f, true); P("sunucu_kabini", new Vector3(22f + i * 1.5f, y2, 6.6f), 180, 2.0f, true); }
+        K("SunucuKablo", 21, y3 - 0.9f, 1.6f, 31, y3 - 0.86f, 2.4f, kafes, false); K("SunucuKablo2", 21, y3 - 0.9f, 6.2f, 31, y3 - 0.86f, 7.0f, kafes, false);
+        K("SunucuZeminLed", 21, y2 + 0.01f, 4.2f, 31, y2 + 0.02f, 4.4f, ledMavi, false);
+        Isik("SunucuMavi", LightType.Point, new Vector3(26, y3 - 0.8f, 4.3f), 900, 9000, 9, false, 0, new Color(0.45f, 0.65f, 1f));
+        for (float x = 3; x < 34; x += 6) LedHat($"K2Kor_{x}", x, y3 - 0.42f, 4.5f, 2.2f, 'z', 600, 4200);
 
-        // ---- zemin kat iç bölmeleri ----
-        A.Duvar("Z_GarajLobi", 'z', 24, 0, D, 0, KH, tuglaIc, IK, Kapi(4, 0, 3.6f, 3.4f), Kapi(18, 0));
-        A.Duvar("Z_Cephanelik", 'x', 14, 24, 34, 0, KH, betonDuvar, IK, Kapi(30, 0, 1.4f));
-        A.Duvar("Z_CephanelikD", 'z', 34, 14, D, 0, KH, betonDuvar, IK, Kapi(15, 0));
-        // demir kolonlar (lobi)
-        for (float x = 6; x < 24; x += 6) for (float z = 6; z < D; z += 6) K($"Kolon_{x}_{z}", x - 0.22f, 0, z - 0.22f, x + 0.22f, y1 - 0.3f, z + 0.22f, yesilCelik);
-        // güvenlik bankosu, VANTA duvarı
-        K("Banko", 9, 0, 4, 15, 1.1f, 5.2f, Renk("Banko", new Color(0.18f, 0.18f, 0.19f), 0.5f, 0.3f));
-        K("Banko_Ust", 8.9f, 1.1f, 3.9f, 15.1f, 1.15f, 5.3f, celik);
-        K("VantaDuvar", 7, 0.5f, D - IK - 0.06f, 17, 3.5f, D - IK - 0.02f, Renk("VantaPano", new Color(0.03f, 0.03f, 0.035f), 0.6f), false);
-        K("VantaCizgi", 11.96f, 0.8f, D - IK - 0.09f, 12.04f, 3.2f, D - IK - 0.05f, kirmizi, false);
-
-        // ---- 1. kat ----
-        A.Duvar("K1_Koridor", 'x', 9, 0, 34, y1, y2, siva, IK, Kapi(5, y1), Kapi(18, y1), Kapi(28, y1));
-        A.Duvar("K1_KoridorK", 'x', 12, 0, 34, y1, y2, siva, IK, Kapi(6, y1, 1.6f), Kapi(19, y1), Kapi(29, y1));
-        A.Duvar("K1_Brifing", 'z', 14, 12, D, y1, y2, Mat("concrete_wall_006", 0.45f), IK);
-        A.Duvar("K1_Soyunma", 'z', 26, 12, D, y1, y2, siva, IK);
-        A.Duvar("K1_SoyunmaD", 'z', 34, 0, D, y1, y2, siva, IK, Kapi(10, y1, 1.4f));
-        A.Duvar("K1_Mutfak", 'z', 14, 0, 9, y1, y2, siva, IK);
-        K("K1_Tavan", 0, y2 - 0.62f, 9, 34, y2 - 0.6f, D, tavan, false);
-        // ---- 2. kat ----
-        A.Duvar("K2_Koridor", 'x', 9, 0, 34, y2, y3, siva, IK, Kapi(26, y2), Kapi(8, y2, 1.6f));
-        A.Duvar("K2_Ops", 'z', 20, 9, D, y2, y3, Renk("CamBolme", new Color(0.12f, 0.14f, 0.16f), 0.9f, 0.4f), 0.06f, Kapi(11, y2, 1.2f), new A.Bosluk(14, 9, y2 + 1.0f, y2 + 3.2f));
-        A.Duvar("K2_Kenan", 'z', 30, 9, D, y2, y3, siva, IK, Kapi(11, y2));
-        A.Duvar("K2_Sunucu", 'z', 20, 0, 9, y2, y3, betonDuvar, IK);
-        A.Duvar("K2_SunucuD", 'z', 34, 0, D, y2, y3, siva, IK, Kapi(10, y2, 1.4f));
-        K("K2_Tavan", 0, y3 - 0.42f, 0, 34, y3 - 0.4f, D, tavan, false);
-
-        // ---- merdiven (x 34–40, z 14–24): iki kol ----
-        var basamak = Renk("Basamak", new Color(0.3f, 0.3f, 0.31f), 0.3f, 0.2f);
+        // ---- merdiven ----
+        var basamak = Renk("Basamak", new Color(0.12f, 0.12f, 0.13f), 0.35f, 0.3f);
         Merdiven("Merd_Z1", 34.3f, 37f, 14.2f, 23.0f, 0, y1, basamak); K("Sahanlik1", 34.3f, y1 - 0.3f, 23f, 39.7f, y1, 23.8f, basamak);
-        Merdiven("Merd_12", 37f, 39.7f, 23.0f, 14.2f, y1, y2, basamak);
-        // geri dönüş için ters merdiven: z 23 → 14,2 (azalan z) — basamakları elle
-        foreach (var t in A.kok.GetComponentsInChildren<Transform>().Where(t => t.name.StartsWith("Merd_12")).ToArray()) Object.DestroyImmediate(t.gameObject);
         { int n = Mathf.RoundToInt(KH / 0.175f); float dz = (23f - 14.2f) / n, dy = KH / n; for (int i = 0; i < n; i++) K($"Merd_12_{i}", 37f, y1, 23f - (i + 1) * dz, 39.7f, y1 + (i + 1) * dy, 23f - i * dz, basamak); }
         K("Sahanlik2", 34.3f, y2 - 0.3f, 13.4f, 39.7f, y2, 14.2f, basamak);
         Merdiven("Merd_2C", 34.3f, 37f, 14.2f, 23.0f, y2, y3 - 0.4f, basamak);
-        K("Korkuluk", 36.95f, 0, 14.2f, 37.05f, y3 - 0.4f, 23f, celik);
+        K("Korkuluk", 36.97f, 0, 14.2f, 37.03f, y3 - 0.4f, 23f, buzluM);
+        for (int k = 0; k < 3; k++) K($"MerdLed_{k}", 34.32f, k * KH + 0.1f, 14.2f, 34.36f, k * KH + 0.14f, 23f, ledM, false);
+        Isik("Merdiven", LightType.Point, new Vector3(37, y2 + 1.5f, 18), 900, 4000, 12);
 
-        // ---- eşyalar: zemin ----
-        var bearcat = Koy(ESKI + "arac/bearcat_g3/bearcat_g3.glb", new Vector3(29, 0, 6), 90, 6.2f);
-        var minibus = Koy(ESKI + "arac/swat_minibus/swat_minibus.glb", new Vector3(36, 0, 6), 90, 5.6f);
-        for (int i = 0; i < 3; i++) P("sunucu_kabini", new Vector3(25.2f, 0, 16f + i * 2.2f), 90, 2.0f, true); // cephanelik rafları yerine kabin (geçici)
-        P("dosya_dolabi", new Vector3(31f, 0, 21f), 180, 2.2f, true);
-        P("su_sebili", new Vector3(16.5f, 0, 22.8f), 180, 1.4f, true);
-        P("soyunma_banki", new Vector3(12, 0, 15), 0, 1.7f);
-        P("soyunma_banki", new Vector3(12, 0, 9), 0, 1.7f);
-
-        // ---- eşyalar: 1. kat brifing ----
-        P("toplanti_masasi", new Vector3(7, y1, 18), 90, 6.0f);
-        P("sorusturma_panosu", new Vector3(13.75f, y1 + 0.9f, 18), 90, 2.4f, false, false);
-        K("BrifingEkran", 0.2f, y1 + 1.0f, 14.5f, 0.28f, y1 + 3.2f, 21.5f, ekranHarita, false);
-        P("beyaz_tahta", new Vector3(7, y1 + 1.0f, D - IK - 0.05f), 180, 2.2f, false, false);
-        // ofisler
-        for (int i = 0; i < 3; i++) P("ofis_esyalari", new Vector3(17f + i * 3.2f, y1, 19.5f), 0, 2.9f);
-        // soyunma
-        for (int i = 0; i < 5; i++) P("soyunma_odasi", new Vector3(27.4f + i * 1.3f, y1, D - IK - 0.6f), 180, 1.8f, true);
-        P("soyunma_banki", new Vector3(30f, y1, 18.5f), 0, 1.7f);
-        // mutfak/dinlenme
-        K("Tezgah", 0.4f, y1, 1, 1.0f, y1 + 0.92f, 8, Renk("Tezgah", new Color(0.22f, 0.22f, 0.23f), 0.6f));
-        P("su_sebili", new Vector3(12.8f, y1, 1.2f), 0, 1.4f, true);
-        // arşiv
-        P("dosya_dolabi", new Vector3(20f, y1, 4.5f), 0, 2.2f, true);
-        P("dosya_dolabi", new Vector3(28f, y1, 4.5f), 0, 2.2f, true);
-
-        // ---- 2. kat: operasyon merkezi ----
-        K("EkranDuvari", 0.2f, y2 + 0.8f, 11, 0.3f, y2 + 3.4f, 22, ekran, false);
-        for (int i = 0; i < 4; i++) for (int j = 0; j < 2; j++) P("ofis_esyalari", new Vector3(5f + i * 3.6f, y2, 13f + j * 5f), 270, 2.9f);
-        // Kenan'ın ofisi
-        P("ofis_esyalari", new Vector3(26f, y2, 20f), 180, 2.9f);
-        P("dosya_dolabi", new Vector3(28.6f, y2, 13.5f), 270, 2.2f, true);
-        // sunucu odası
-        for (int i = 0; i < 6; i++) { P("sunucu_kabini", new Vector3(22f + i * 1.5f, y2, 2.2f), 0, 2.0f, true); P("sunucu_kabini", new Vector3(22f + i * 1.5f, y2, 6.4f), 180, 2.0f, true); }
-
-        // ---- ışıklar: B1 (sıcak, gece yarısı mesai) ----
-        for (float x = 4; x < 24; x += 8) for (float z = 4; z < D; z += 8)
-        {
-            P("tavan_lambasi", new Vector3(x, y1 - 1.6f, z), 0, 1.25f, true, false);
-            Isik($"Lobi_{x}_{z}", LightType.Spot, new Vector3(x, y1 - 1.75f, z), 2600, 3000, 14, x == 12 && z == 12, 110);
-        }
-        for (float x = 4; x < 34; x += 7) { Isik($"K1Kor_{x}", LightType.Point, new Vector3(x, y2 - 0.9f, 10.5f), 700, 4000, 7); Isik($"K2Kor_{x}", LightType.Point, new Vector3(x, y3 - 0.7f, 4.5f), 600, 4200, 7); }
-        foreach (var (x, z) in new[] { (4f, 18f), (10f, 18f) }) { P("tavan_lambasi", new Vector3(x, y2 - 1.8f, z), 0, 1.25f, true, false); Isik($"Brif_{x}", LightType.Spot, new Vector3(x, y2 - 1.95f, z), 2200, 2900, 10, x == 4, 100); }
-        for (float x = 17; x < 26; x += 4) Isik($"Ofis_{x}", LightType.Point, new Vector3(x, y2 - 0.9f, 18), 900, 3800, 8);
-        Isik("Soyunma", LightType.Point, new Vector3(30, y2 - 0.9f, 18), 1100, 5200, 9);
-        Isik("Mutfak", LightType.Point, new Vector3(7, y2 - 0.9f, 4.5f), 1000, 3600, 9);
-        for (float x = 4; x < 20; x += 5) Isik($"Ops_{x}", LightType.Point, new Vector3(x, y3 - 0.7f, 16), 900, 5600, 9);
-        Isik("Kenan", LightType.Spot, new Vector3(25, y3 - 0.6f, 18), 1400, 3000, 9, true, 90);
-        Isik("Sunucu", LightType.Point, new Vector3(27, y3 - 0.7f, 4.5f), 600, 7500, 9);
-        Isik("Merdiven", LightType.Point, new Vector3(37, y2 + 1.5f, 18), 800, 4000, 10);
-        Isik("Garaj", LightType.Point, new Vector3(32, y1 - 0.8f, 7), 2200, 4500, 16, true);
-        // dışarı: liman ışıkları
-        for (float x = -10; x < 60; x += 14) Isik($"Liman_{x}", LightType.Spot, new Vector3(x, 9, D + 12), 9000, 2100, 30, false, 80);
+        // ---- dış ışıklar ----
+        for (float x = -10; x < 60; x += 14) Isik($"Liman_{x}", LightType.Spot, new Vector3(x, 9, D + 12), 9000, 2200, 30, false, 80);
+        for (float x = -6; x < 50; x += 12) Isik($"Sokak_{x}", LightType.Spot, new Vector3(x, 6, -6), 4000, 4500, 18, false, 90);
+        Isik("SacakIsik", LightType.Spot, new Vector3(12, 3.5f, -1.2f), 3000, 4000, 8, true, 120);
         var ay = new GameObject("Ay").AddComponent<Light>(); ay.gameObject.AddComponent<HDAdditionalLightData>(); ay.transform.SetParent(isik);
         ay.type = LightType.Directional; ay.lightUnit = LightUnit.Lux; ay.intensity = 0.3f; ay.useColorTemperature = true; ay.colorTemperature = 7800; ay.color = Color.white;
         ay.shadows = LightShadows.Soft; ay.transform.rotation = Quaternion.Euler(35f, 200f, 0f);
 
-        // ---- profil: gece gökyüzü, hafif sis ----
+        // ---- profil ----
         if (!File.Exists(PROFIL)) AssetDatabase.CopyAsset(KOK + "/Settings/BaskinProfil.asset", PROFIL);
-        { var p0 = AssetDatabase.LoadAssetAtPath<VolumeProfile>(PROFIL); if (p0 && p0.TryGet<BodycamSikistirma>(out var bs)) { bs.active = false; EditorUtility.SetDirty(p0); } }   // VANTA bodycam değil: damga/sıkıştırma kapalı
         var prof = AssetDatabase.LoadAssetAtPath<VolumeProfile>(PROFIL);
+        if (prof.TryGet<BodycamSikistirma>(out var bs)) bs.active = false;
         string hy = KOK + "/Hazir/HDRI/satara_night_no_lamps_2k.exr";
         var sky = IsikGercekci.Bilesen<HDRISky>(prof); sky.hdriSky.Override(AssetDatabase.LoadAssetAtPath<Cubemap>(hy)); sky.exposure.Override(0f);
         var ve = IsikGercekci.Bilesen<VisualEnvironment>(prof); ve.skyType.Override((int)SkyType.HDRI); ve.skyAmbientMode.Override(SkyAmbientMode.Dynamic);
-        var sis = IsikGercekci.Bilesen<Fog>(prof); sis.enabled.Override(true); sis.enableVolumetricFog.Override(true); sis.meanFreePath.Override(60f); sis.maximumHeight.Override(14f);
-        if (prof.TryGet<Exposure>(out var poz)) { poz.mode.Override(ExposureMode.AutomaticHistogram); poz.limitMin.Override(-1f); poz.limitMax.Override(10f); poz.compensation.Override(-0.3f); poz.histogramPercentages.Override(new Vector2(55, 97)); }
+        var sis = IsikGercekci.Bilesen<Fog>(prof); sis.enabled.Override(true); sis.enableVolumetricFog.Override(true); sis.meanFreePath.Override(70f); sis.maximumHeight.Override(14f);
+        if (prof.TryGet<Exposure>(out var poz)) { poz.mode.Override(ExposureMode.AutomaticHistogram); poz.limitMin.Override(-1f); poz.limitMax.Override(10f); poz.compensation.Override(0.2f); poz.histogramPercentages.Override(new Vector2(50, 96)); }
         EditorUtility.SetDirty(prof); AssetDatabase.SaveAssets();
         IsikGercekci.DisMekan = false;
 
-        var oyuncu = A.OyuncuKur(new Vector3(12, 0, 2), 0, PROFIL);
-        foreach (var hd in oyuncu.GetComponentsInChildren<HDAdditionalCameraData>(true)) hd.stopNaNs = true;   // bazı glTF malzemeleri NaN üretiyor: kare kararmasın
+        var oyuncu = A.OyuncuKur(new Vector3(12, 0, 1.5f), 0, PROFIL);
+        foreach (var hd in oyuncu.GetComponentsInChildren<HDAdditionalCameraData>(true)) hd.stopNaNs = true;
         var fener = GameObject.Find("Fener"); if (fener) fener.GetComponent<Light>().enabled = false;
 
         Directory.CreateDirectory(Path.GetDirectoryName(SAHNE));
@@ -282,11 +395,15 @@ public static class Pier9Kurucu
 
     public static void GoruntuleCik() { Goruntule(); if (Application.isBatchMode) EditorApplication.Exit(0); }
     public static void KurGoruntule() { Kur(); Goruntule(); if (Application.isBatchMode) EditorApplication.Exit(0); }
+    /// <summary>Kur → APV pişir → kaydet → yeniden aç → görüntüle (pişirme sonrası ilk render çökmesine karşı).</summary>
     public static void KurPisirGoruntule()
     {
         Kur();
         EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single);
         MetroKurucu.ApvPisir();
+        EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single);
         Goruntule();
         if (Application.isBatchMode) EditorApplication.Exit(0);
     }
@@ -302,27 +419,29 @@ public static class Pier9Kurucu
         float y1 = KH, y2 = 2 * KH;
         var bak = new (string ad, Vector3 p, Vector3 h)[]
         {
-            ("01_dis_sokak", new Vector3(-10, 3, -16), new Vector3(20, 6, 8)),
+            ("01_dis_sokak", new Vector3(-8, 2.5f, -14), new Vector3(18, 5, 6)),
             ("02_dis_rihtim", new Vector3(50, 4, D + 18), new Vector3(20, 5, D)),
-            ("03_lobi", new Vector3(2, 1.7f, 2), new Vector3(16, 1.6f, 20)),
-            ("04_lobi_vanta", new Vector3(12, 1.7f, 8), new Vector3(12, 2, D)),
+            ("03_lobi_giris", new Vector3(12, 1.7f, 1.2f), new Vector3(12, 1.6f, 20)),
+            ("04_lobi_logo", new Vector3(12, 1.7f, 12), new Vector3(12, 2.2f, D)),
             ("05_garaj", new Vector3(25, 1.8f, 1.5f), new Vector3(36, 1, 10)),
-            ("06_brifing", new Vector3(12.5f, y1 + 1.7f, 13), new Vector3(2, y1 + 1.2f, 20)),
-            ("07_ofisler", new Vector3(15, y1 + 1.7f, 13), new Vector3(24, y1 + 1, 21)),
-            ("08_soyunma", new Vector3(27, y1 + 1.7f, 13), new Vector3(32, y1 + 1, D)),
+            ("06_silah_kasasi", new Vector3(30.5f, 1.7f, 15.4f), new Vector3(28, 1.2f, 23)),
+            ("07_brifing", new Vector3(12.5f, y1 + 1.7f, 13), new Vector3(1, y1 + 1.6f, 18)),
+            ("08_techizat", new Vector3(15, y1 + 1.7f, 13), new Vector3(22, y1 + 1.2f, D)),
             ("09_koridor1", new Vector3(1, y1 + 1.7f, 10.5f), new Vector3(33, y1 + 1.5f, 10.5f)),
-            ("10_operasyon", new Vector3(18.5f, y2 + 1.7f, 10.5f), new Vector3(2, y2 + 1.5f, 18)),
-            ("11_kenan", new Vector3(21, y2 + 1.7f, 13), new Vector3(28, y2 + 1, 21)),
-            ("12_sunucu", new Vector3(21, y2 + 1.7f, 4.3f), new Vector3(33, y2 + 1, 4.3f)),
-            ("13_merdiven", new Vector3(35.5f, 1.7f, 14.8f), new Vector3(35.5f, y1, 23)),
-            ("14_ustten", new Vector3(20, 40, -18), new Vector3(20, 0, 12)),
+            ("10_delil", new Vector3(15, y1 + 1.7f, 7.5f), new Vector3(30, y1 + 1.2f, 1)),
+            ("11_operasyon", new Vector3(18.5f, y2 + 2.0f, 21.5f), new Vector3(1, y2 + 2.0f, 15)),
+            ("12_operasyon2", new Vector3(14, y2 + 1.7f, 10.5f), new Vector3(1, y2 + 2.0f, 20)),
+            ("13_direktor", new Vector3(21, y2 + 1.7f, 13), new Vector3(28, y2 + 1, 21)),
+            ("14_sunucu", new Vector3(21, y2 + 1.7f, 4.3f), new Vector3(33, y2 + 1, 4.3f)),
+            ("15_analiz", new Vector3(27, y1 + 1.7f, 13), new Vector3(33, y1 + 1, 21)),
+            ("16_merdiven", new Vector3(35.5f, 1.7f, 14.8f), new Vector3(35.5f, y1, 23)),
         };
         var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32); kam.targetTexture = rt;
         var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
         foreach (var (ad, p, h) in bak)
         {
             kam.transform.position = p; kam.transform.LookAt(h);
-            for (int i = 0; i < 20; i++) kam.Render();
+            for (int i = 0; i < 24; i++) kam.Render();
             RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); tex.Apply(); RenderTexture.active = null;
             File.WriteAllBytes($"Logs/pier9/{ad}.png", tex.EncodeToPNG());
         }
