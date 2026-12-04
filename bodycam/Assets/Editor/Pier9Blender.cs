@@ -393,12 +393,73 @@ public static class Pier9Blender
         Debug.Log("PIER9B iç sahne kuruldu");
     }
 
+    [System.Serializable] class IsikKayit { public string ad, tur, sekil; public float[] konum, yon, renk, boy; public float guc, koni; }
+    [System.Serializable] class IsikDosya { public IsikKayit[] isiklar; }
+    /// <summary>Blender sahnesindeki ışıklar (disa_aktar.py → Assets/Vanta/Veri/pier9_isik/&lt;sahne&gt;.json) HDRP ışığı olarak.
+    /// Blender (x,y,z) → Unity (x,z,y) + ofset; güç W → lümen (≈ ×40, Blender'ın sahne ölçeğine göre ayarlı); güneş atlanır (sahnenin kendi güneşi var).</summary>
+    static int IsiklariKur(string sahne, Vector3 ofset, Transform eb, float carpan = 40f, int golgeli = 12)
+    {
+        var yol = "Assets/Vanta/Veri/pier9_isik/" + sahne + ".json"; if (!File.Exists(yol)) { Debug.LogWarning("PIER9B ışık verisi yok " + yol); return 0; }
+        var d = JsonUtility.FromJson<IsikDosya>(File.ReadAllText(yol)); var kok = new GameObject("Isiklar_" + sahne).transform; kok.SetParent(eb, false);
+        // en güçlü birkaç ışık gölge düşürür (bellek/performans)
+        var sirali = d.isiklar.Where(k => k.tur != "SUN").OrderByDescending(k => k.guc).ToList(); int n = 0;
+        foreach (var k in sirali)
+        {
+            var g = new GameObject(k.ad); g.transform.SetParent(kok, false);
+            g.transform.position = ofset + new Vector3(k.konum[0], k.konum[2], k.konum[1]);
+            var yon = new Vector3(k.yon[0], k.yon[2], k.yon[1]); if (yon.sqrMagnitude > 1e-4f) g.transform.rotation = Quaternion.LookRotation(yon);
+            var l = g.AddComponent<Light>(); g.AddComponent<HDAdditionalLightData>();
+            l.type = k.tur == "SPOT" ? LightType.Spot : k.tur == "AREA" ? LightType.Rectangle : LightType.Point;
+            if (l.type == LightType.Spot) { l.spotAngle = Mathf.Clamp(k.koni, 1, 179); l.innerSpotAngle = l.spotAngle * 0.7f; }
+            if (l.type == LightType.Rectangle) l.areaSize = new Vector2(Mathf.Max(0.05f, k.boy[0]), Mathf.Max(0.05f, k.boy[1]));
+            l.lightUnit = LightUnit.Lumen; l.intensity = k.guc * carpan; l.color = new Color(k.renk[0], k.renk[1], k.renk[2]);
+            l.range = Mathf.Clamp(Mathf.Sqrt(k.guc) * 3f, 6f, 60f);
+            l.shadows = n < golgeli && l.type != LightType.Rectangle ? LightShadows.Soft : LightShadows.None; n++;
+        }
+        Debug.Log($"PIER9B ışık {sahne}: {n}");
+        return n;
+    }
+
+    [System.Serializable] class KameraKayit { public string ad; public float[] konum, ileri, yukari; public float fov; }
+    [System.Serializable] class KameraDosya { public KameraKayit[] kameralar; }
+    /// <summary>Dış sahne önizlemesi: Blender'daki sinematik kamera açılarından (pier9_isik/dis_kamera.json).</summary>
+    public static void DisGoruntule()
+    {
+        EditorSceneManager.OpenScene(SAHNE_DIS, OpenSceneMode.Single); ShaderUtil.allowAsyncCompilation = false; Directory.CreateDirectory("Logs/pier9b_dis");
+        var d = JsonUtility.FromJson<KameraDosya>(File.ReadAllText("Assets/Vanta/Veri/pier9_isik/dis_kamera.json"));
+        bool lava = SystemInfo.graphicsDeviceName.ToLowerInvariant().Contains("llvmpipe") || SystemInfo.graphicsDeviceName.ToLowerInvariant().Contains("lavapipe");
+        if (lava)
+        {   // lavapipe: hacimsel bulut siyah kare, saydam cam bozuk piksel → yalnız önizlemede kapat (sahne kaydedilmez)
+            foreach (var v in Object.FindObjectsByType<Volume>(FindObjectsSortMode.None)) if (v.sharedProfile && v.sharedProfile.TryGet<VolumetricClouds>(out var vc)) vc.active = false;
+            var opak = new Material(Shader.Find("HDRP/Lit")); opak.SetColor("_BaseColor", new Color(0.04f, 0.05f, 0.06f)); opak.SetFloat("_Smoothness", 0.95f);
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            { var ms = r.sharedMaterials; bool deg = false; for (int i = 0; i < ms.Length; i++) if (ms[i] && (ms[i].name.StartsWith("Cam") || ms[i].name.ToLowerInvariant().Contains("glass"))) { ms[i] = opak; deg = true; } if (deg) r.sharedMaterials = ms; }
+        }
+        var g = new GameObject("K"); var kam = g.AddComponent<Camera>(); kam.nearClipPlane = 0.1f; kam.farClipPlane = 3000f; var hd = g.AddComponent<HDAdditionalCameraData>(); hd.stopNaNs = true;
+        var rt = new RenderTexture(1280, 720, 24); kam.targetTexture = rt; var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+        var secim = System.Environment.GetEnvironmentVariable("ONIZ_LISTE");
+        foreach (var k in d.kameralar)
+        {
+            if (!string.IsNullOrEmpty(secim) && !secim.Split(',').Any(x => k.ad.Contains(x))) continue;
+            kam.transform.position = new Vector3(k.konum[0], k.konum[2], k.konum[1]);
+            kam.transform.rotation = Quaternion.LookRotation(new Vector3(k.ileri[0], k.ileri[2], k.ileri[1]), new Vector3(k.yukari[0], k.yukari[2], k.yukari[1]));
+            kam.fieldOfView = k.fov;
+            for (int i = 0; i < 16; i++) kam.Render();
+            RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); tex.Apply(); RenderTexture.active = null;
+            File.WriteAllBytes($"Logs/pier9b_dis/{k.ad}.png", tex.EncodeToPNG());
+        }
+        Debug.Log("TAMAM pier9b dış görüntü " + d.kameralar.Length);
+        if (Application.isBatchMode) EditorApplication.Exit(0);
+    }
+    public static void KurDisCik() { KurDis(); if (Application.isBatchMode) EditorApplication.Exit(0); }
+
     [MenuItem("VANTA/Pier 9 (Blender) Dış Kur")]
     public static void KurDis()
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         A.kok = new GameObject("Mekan").transform; A.isiklar = new GameObject("Isiklar").transform; A.esyalar = new GameObject("Esyalar").transform;
-        Yerlestir("dis.glb", Vector3.zero, A.kok);
+        Yerlestir("dis.gltf", Vector3.zero, A.kok);
+        IsiklariKur("dis", Vector3.zero, A.isiklar);
         var gun = new GameObject("Gunes").AddComponent<Light>(); gun.gameObject.AddComponent<HDAdditionalLightData>(); gun.type = LightType.Directional;
         gun.lightUnit = LightUnit.Lux; gun.intensity = 4f; gun.useColorTemperature = true; gun.colorTemperature = 9500; gun.transform.rotation = Quaternion.Euler(12, 235, 0);
         Profil(true);

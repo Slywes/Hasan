@@ -1,8 +1,28 @@
 # Sahne betiklerinin sonunda exec edilir: DISA=<dosya.glb> ortam değişkeni varsa çizim yerine oyun için GLB üretir.
 # Atılanlar: iskeletli karakterler (Unity'de animasyonlu NPC olarak gelecek), ışıklar, kameralar, pus/hacim kutuları, stüdyo zemini.
-import bpy, os, sys
+import bpy, os, sys, math
 _hedef = os.environ.get("DISA")
 if _hedef:
+    # ışıklar dışa aktarılmaz → listesi Unity'ye (Pier9Blender.IsiklariKur): tür, konum, yön, güç (W), renk, koni, alan boyu
+    import json as _j
+    _isik = []
+    for o in bpy.data.objects:
+        if o.type != "LIGHT" or o.hide_render or o.matrix_world.translation.z < -1000: continue
+        L_ = o.data; mw = o.matrix_world; yon = (mw.to_3x3() @ __import__("mathutils").Vector((0, 0, -1))).normalized()
+        _isik.append(dict(ad=o.name, tur=L_.type, konum=[round(v, 3) for v in mw.translation], yon=[round(v, 4) for v in yon], guc=round(L_.energy, 2),
+                          renk=[round(v, 3) for v in L_.color], koni=round(math.degrees(getattr(L_, "spot_size", 0.0)), 2),
+                          boy=[round(getattr(L_, "size", 0.1), 3), round(getattr(L_, "size_y", getattr(L_, "size", 0.1)), 3)], sekil=getattr(L_, "shape", "")))
+    _nd2 = "/home/user/Hasan/bodycam/Assets/Vanta/Veri/pier9_isik/"; os.makedirs(_nd2, exist_ok=True)
+    with open(_nd2 + os.path.splitext(os.path.basename(_hedef))[0] + ".json", "w") as _f: _j.dump({"isiklar": _isik}, _f, indent=0)
+    print(f"@@ISIK {len(_isik)} ışık")
+    _kam = []   # sinematik kamera açıları (Unity önizleme / sinematik)
+    for o in bpy.data.objects:
+        if o.type != "CAMERA": continue
+        mw = o.matrix_world; ileri = (mw.to_3x3() @ __import__("mathutils").Vector((0, 0, -1))).normalized(); yukari = (mw.to_3x3() @ __import__("mathutils").Vector((0, 1, 0))).normalized()
+        _kam.append(dict(ad=o.name, konum=[round(v, 3) for v in mw.translation], ileri=[round(v, 4) for v in ileri], yukari=[round(v, 4) for v in yukari],
+                         fov=round(math.degrees(o.data.angle_y), 2)))
+    with open(_nd2 + os.path.splitext(os.path.basename(_hedef))[0] + "_kamera.json", "w") as _f: _j.dump({"kameralar": _kam}, _f, indent=0)
+    print(f"@@KAMERA {len(_kam)}")
     sil = set()
     for o in bpy.data.objects:
         if o.type in ("LIGHT", "CAMERA", "ARMATURE"): sil.add(o)
