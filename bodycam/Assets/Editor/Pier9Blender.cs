@@ -65,7 +65,7 @@ public static class Pier9Blender
         {   // iç mekân: gökyüzü yalnız camdan; pozlama iç mekâna göre, sis kapalı
             if (prof.TryGet<Fog>(out var f)) f.enabled.Override(false);
             if (prof.TryGet<VolumetricClouds>(out var vc)) vc.active = false;   // iç mekânda bulut gerekmez (ve lavapipe'ta siyah kare yapar)
-            if (prof.TryGet<Exposure>(out var e)) { e.mode.Override(ExposureMode.AutomaticHistogram); e.limitMin.Override(2f); e.limitMax.Override(9f); e.compensation.Override(0.5f); }
+            if (prof.TryGet<Exposure>(out var e)) { e.mode.Override(ExposureMode.AutomaticHistogram); e.limitMin.Override(2f); e.limitMax.Override(9f); e.compensation.Override(0.0f); }
             EditorUtility.SetDirty(prof); AssetDatabase.SaveAssets();
         }
         var v = new GameObject("GlobalVolume").AddComponent<Volume>(); v.isGlobal = true; v.sharedProfile = prof;
@@ -90,6 +90,20 @@ public static class Pier9Blender
         Isik(I, "Cephanelik", LightType.Point, new Vector3(32, 3.1f, 19), 6000, 5500, 12, null, 0, true);
         Isik(I, "Kenan", LightType.Spot, new Vector3(26, 2 * KH + 3.2f, 20), 3000, 3200, 8, Vector3.down, 80, true);
         Isik(I, "Sunucu", LightType.Point, new Vector3(29, 2 * KH + 2.9f, 4.5f), 3000, 9000, 10);
+        // Blender'daki gibi geniş yumuşak tavan ışıkları (HDRP dikdörtgen alan ışığı), aşağı bakar
+        void Alan(string ad, Vector3 p, float en, float boy, float lumen, float kelvin)
+        {
+            var g = new GameObject(ad); g.transform.SetParent(I, false); g.transform.position = p; g.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+            var l = g.AddComponent<Light>(); g.AddComponent<HDAdditionalLightData>(); l.type = LightType.Rectangle; l.areaSize = new Vector2(en, boy);
+            l.lightUnit = LightUnit.Lumen; l.intensity = lumen * 0.35f; l.useColorTemperature = true; l.colorTemperature = kelvin; l.range = 18f; l.shadows = LightShadows.None;
+        }
+        for (int i = 0; i < 3; i++) Alan($"LobiTavan{i}", new Vector3(12, 6.7f, 3 + i * 4), 20, 1.2f, 30000, 4000);
+        Alan("LobiGaleri", new Vector3(20.5f, 8.2f, 9), 6, 12, 15000, 4000);
+        for (float x = 3; x < 20; x += 4) Alan($"OpsTavan{x}", new Vector3(x, 2 * KH + 3.65f, 16.5f), 0.6f, 13, 9000, 4500);
+        Alan("BrifingTavan", new Vector3(31, KH + 3.45f, 19), 12, 7, 26000, 4000);
+        Alan("CephanelikTavan", new Vector3(32, 3.3f, 19), 10, 7, 30000, 5500);
+        Alan("KenanTavan", new Vector3(26, 2 * KH + 3.3f, 19), 6, 4, 9000, 3300);
+        Alan("SunucuTavan", new Vector3(29, 2 * KH + 3.1f, 4.5f), 12, 2, 10000, 8000);
         Profil(false);
         var oy = A.OyuncuKur(new Vector3(12, 0, 1.5f), 0, "Assets/Bodycam/Settings/VantaIcProfil.asset");
         foreach (var hd in oy.GetComponentsInChildren<HDAdditionalCameraData>(true)) hd.stopNaNs = true;
