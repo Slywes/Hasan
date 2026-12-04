@@ -24,6 +24,39 @@ for i, ad in enumerate(SIRA):
     for o in [o for o in objs if o.parent is None]: o.location += Vector((hedef_x - cx, -cy, 0))
     bilgi[ad] = Vector((hedef_x, 0, zmax))
     print("@@YUKLENDI", ad, round(zmax, 3))
+# iskelet testi: kollar aşağı (T-poz → doğal duruş), kafa ve gövde hafif dönük — kafa gövdeyle dönmeli
+if os.environ.get("POZ"):
+    from mathutils import Matrix
+    def dondur(arm, adlar, eksen, aci):
+        b = next((arm.pose.bones[n] for n in adlar if n in arm.pose.bones), None)
+        if not b: return False
+        R = Matrix.Rotation(math.radians(aci), 3, eksen)
+        rest = b.bone.matrix_local.to_3x3(); b.rotation_mode = "QUATERNION"
+        b.rotation_quaternion = (rest.inverted() @ (arm.matrix_world.to_3x3().inverted() @ R @ arm.matrix_world.to_3x3()) @ rest).to_quaternion() @ b.rotation_quaternion
+        return True
+    import re
+    def kol_kemigi(arm, taraf):   # taraf: "l"/"r" — ayrı kelime eşleşmesi (Bip01 L UpperArm, mixamorig:LeftArm, Character3_LeftArm_014)
+        uzun = "left" if taraf == "l" else "right"
+        for b in arm.pose.bones:
+            n = b.name.lower(); kel = re.split(r"[^a-z0-9]+", n)
+            if "fore" in n or "twist" in n or "hand" in n: continue
+            if (uzun + "arm") in n.replace(" ", "").replace("_", "") or (taraf in kel and ("upperarm" in kel or "arm" in kel)): return b
+    def kol_indir(arm, b, isaret):
+        """kolu yönü ne olursa olsun doğal duruşa (aşağı, ~16° dışa) çevirir; birkaç adımda yaklaşır (eksen düzeninden bağımsız)"""
+        if not b: return False
+        t = Vector((isaret * 0.28, 0.03, -0.96)).normalized(); b.rotation_mode = "QUATERNION"
+        for _ in range(4):
+            bpy.context.view_layer.update()
+            mw3 = arm.matrix_world.to_3x3().normalized(); uc = b.children[0].head if b.children else b.tail; d = (mw3 @ (uc - b.head)).normalized()   # FBX/glTF kemik ucu kol yönünü göstermeyebilir → alt kemiğin başı
+            if d.dot(t) > 0.999: break
+            Rarm = mw3.inverted() @ d.rotation_difference(t).to_matrix() @ mw3; cur = b.matrix.to_3x3().normalized()
+            b.rotation_quaternion = (b.rotation_quaternion.to_matrix() @ (cur.inverted() @ Rarm @ cur)).to_quaternion()
+        return d.dot(t)
+    for arm in [o for o in sc.objects if o.type == "ARMATURE"]:
+        sol = kol_indir(arm, kol_kemigi(arm, "l"), 1); sag = kol_indir(arm, kol_kemigi(arm, "r"), -1)
+        dondur(arm, ("mixamorig:Spine1", "Bip01 Spine1"), "Z", 12); dondur(arm, ("mixamorig:Head", "Bip01 Head"), "Z", 28)
+        print("@@POZ", arm.name, round(sol, 3) if sol else sol, round(sag, 3) if sag else sag)
+    bpy.context.view_layer.update()
 # ışık: geniş stüdyo
 w = bpy.data.worlds.new("D"); sc.world = w; w.node_tree.nodes["Background"].inputs[0].default_value = (0.01, 0.011, 0.013, 1)
 def alan(ad, konum, hedef, guc, renk, boy_):

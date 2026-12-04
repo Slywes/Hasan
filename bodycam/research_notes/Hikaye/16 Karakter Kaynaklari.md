@@ -26,7 +26,7 @@ Bu modeller ticari kullanıma açıktır; emeği geçenler ekranında aşağıda
 - author:	restore50 (https://sketchfab.com/restore50)
 - license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
-## Selin Arıkan
+## Nadia Brooks
 - title:	Police Officer in Uniform with Duty Gear
 - source:	https://sketchfab.com/3d-models/police-officer-in-uniform-with-duty-gear-c0841100758b4773ab9508f8e8694537
 - author:	restore50 (https://sketchfab.com/restore50)
@@ -38,7 +38,7 @@ Bu modeller ticari kullanıma açıktır; emeği geçenler ekranında aşağıda
 - author:	restore50 (https://sketchfab.com/restore50)
 - license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
-## Nadia Brooks
+## Selin Arıkan
 - title:	Ivory Steele – Corporate Precision
 - source:	https://sketchfab.com/3d-models/ivory-steele-corporate-precision-9fadf250831d40fd88e43824f497eb35
 - author:	XRProfXR (https://sketchfab.com/pinckneyb)
