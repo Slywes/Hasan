@@ -428,14 +428,64 @@ for x in (14, 17, 33, 36): kutu(f"Sogutucu{x}", x, 12, Y3, x + 2.4, 14.4, Y3 + 1
 # park hâlinde araçlar yerine şimdilik siyah SUV silüetleri (sonra gerçek model)
 for x in (-4.5, -1.5): kutu(f"SUV{x}", x, -5.4, 0.35, x + 2.0, -0.8, 1.9, M["celik"], 0.15)
 
+# ------------------------------------------------------------------ CANLILIK: insanlar, nöbetçiler, araçlar, helikopter
+exec(open(KOK + "Araclar/vanta_kit/insanlar.py").read())
+def arac(yol, konum, yon_deg, uzunluk, isik_on=False):
+    """glTF araç: uzun yatay ekseni bulup yon_deg yönüne hizalar (0 = +y), uzunluğa ölçekler."""
+    once = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=yol)
+    yeni = [o for o in bpy.data.objects if o not in once]
+    for o in yeni:
+        if o.type in ("LIGHT", "CAMERA"): bpy.data.objects.remove(o)
+    yeni = [o for o in yeni if o.name in bpy.data.objects]
+    bos = bpy.data.objects.new("arac", None); sc.collection.objects.link(bos)
+    for o in yeni:
+        if o.parent is None: o.parent = bos
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ Vector(c) for o in yeni if o.type == "MESH" for c in o.bound_box]
+    dx = max(p.x for p in pts) - min(p.x for p in pts); dy = max(p.y for p in pts) - min(p.y for p in pts); zmin = min(p.z for p in pts)
+    uzun = max(dx, dy); temel = 0 if dy >= dx else 90   # uzun eksen y değilse 90° döndür
+    bos.scale = (uzunluk / uzun,) * 3; bos.rotation_euler = (0, 0, math.radians(temel + yon_deg))
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ Vector(c) for o in yeni if o.type == "MESH" for c in o.bound_box]
+    cx = (max(p.x for p in pts) + min(p.x for p in pts)) / 2; cy = (max(p.y for p in pts) + min(p.y for p in pts)) / 2; zmin = min(p.z for p in pts)
+    bos.location = (bos.location.x + konum[0] - cx, bos.location.y + konum[1] - cy, bos.location.z + konum[2] - zmin)
+    if isik_on:
+        f = Vector((-math.sin(math.radians(yon_deg)), math.cos(math.radians(yon_deg)), 0)); y = Vector((f.y, -f.x, 0))
+        for k in (-0.65, 0.65):
+            c = Vector(konum) + f * (uzunluk / 2 + 0.1) + y * k + Vector((0, 0, 0.7))
+            isik("Far", "SPOT", c, 220, (1, 0.95, 0.85), yon=tuple(f + Vector((0, 0, -0.12))), aci=45, boy=0.05)
+            r = Vector(konum) - f * (uzunluk / 2 + 0.05) + y * k + Vector((0, 0, 0.8))
+            isik("Stop", "POINT", r, 8, (1, 0.05, 0.03), boy=0.05)
+    return bos
+ARAC = KOK + "Assets/Fab/Baskin/arac/"
+arac(ARAC + "swat_minibus/swat_minibus.glb", (30.3, -12.0, 0), 0, 5.6, True)      # kapıda sırada
+arac(ARAC + "bearcat_g3/bearcat_g3.glb", (45.5, 4.0, 0), 180, 6.2)                 # yan avluda
+arac(ARAC + "bearcat_g3/bearcat_g3.glb", (45.5, 11.0, 0), 180, 6.2)
+arac(ARAC + "md500/md500.glb", (26, 12, Y3 + 0.06), 35, 9.0)                       # heli pistinde
+arac(ARAC + "polis_arabasi/polis_arabasi.glb", (38, -12.4, -0.12), 90, 4.9, True)  # caddede seyir
+# kapı ve köşk: nöbetçiler (SWAT Operator) — varsayılan bakış -y (sokağa)
+swat((30.0, -6.4, 0), 0); swat((34.6, -7.3, 0), -25); swat((8.1, -7.4, 0), 10); swat((16.0, -7.4, 0), -10)
+# ziyaretçiler ve yayalar (Rocketbox)
+insan("Business_Male_02", (11.2, -9.6, 0), 180, "yuru")          # köşke yürüyor
+insan("Business_Female_02", (13.0, -7.7, 0), 160, "dur")        # köşk kapısında
+insan("Male_Adult_01", (-3.0, -5.4, 0), 90, "yuru"); insan("Female_Adult_03", (2.5, -4.9, 0), -90, "yuru")
+insan("Male_Adult_02", (19.5, -5.0, 0), 90, "yuru"); insan("Female_Adult_01", (38.5, -6.0, 0), -90, "yuru")
+insan("Male_Adult_04", (6.0, 0.3, 2 * KH + 0.06), 0, "dur")       # terasta
+insan("Male_Adult_06", (24.0, -2.6, KH), 0, "dur"); insan("Female_Adult_04", (27.5, -2.2, 2 * KH), 20, "dur")   # yönetim kutusunda
+# cephe aydınlatması: zemine gömülü yıkayıcılar (ön + sol), mavi saatte binayı okutur
+for x in range(2, 40, 4):
+    if 7 < x < 17: continue
+    isik(f"CepheYikaOn{x}", "SPOT", (x, -0.75, 0.05), 260, (1, 0.9, 0.78), yon=(0, 0.12, 1), aci=22, boy=0.03)
+for y in range(2, 24, 4): isik(f"CepheYikaSol{y}", "SPOT", (-1.0, y, 0.05), 260, (1, 0.9, 0.78), yon=(0.12, 0, 1), aci=22, boy=0.03)
+
 # ------------------------------------------------------------------ gök, güneş, kamera, render
 w = bpy.data.worlds.new("Aksam"); sc.world = w; w.use_nodes = True
 sky = w.node_tree.nodes.new("ShaderNodeTexSky"); bg = w.node_tree.nodes["Background"]; w.node_tree.links.new(sky.outputs[0], bg.inputs[0])
 try: sky.sky_type = "MULTIPLE_SCATTERING"
 except Exception: pass
-sky.sun_elevation = math.radians(1.2); sky.sun_rotation = math.radians(250); sky.air_density = 1.4; sky.aerosol_density = 3.0
-bg.inputs["Strength"].default_value = 0.6
-gun = bpy.data.lights.new("Gunes", "SUN"); gun.energy = 1.2; gun.color = (1.0, 0.62, 0.38); gun.angle = math.radians(0.6)
+sky.sun_elevation = math.radians(-2.5); sky.sun_rotation = math.radians(250); sky.air_density = 1.2; sky.aerosol_density = 2.0
+bg.inputs["Strength"].default_value = 3.5
+gun = bpy.data.lights.new("Gunes", "SUN"); gun.energy = 0.0; gun.color = (1.0, 0.62, 0.38); gun.angle = math.radians(0.6)
 go = bpy.data.objects.new("Gunes", gun); sc.collection.objects.link(go); go.rotation_euler = (math.radians(88.8), 0, math.radians(250 - 90 + 180))
 
 kameralar = {
