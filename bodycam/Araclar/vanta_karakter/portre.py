@@ -1,6 +1,6 @@
 # Hazır karakter modelini (glTF) sinematik portre ışığında Cycles ile render eder: yüz otomatik bulunur (en üstteki ağın tepesi).
 # blender -b --factory-startup -P portre.py -- <model.gltf> <cikti.png> [ornek=128] [genislik=900] [aci=30] [yakinlik=0.62]
-import bpy, math, sys
+import bpy, math, sys, os
 from mathutils import Vector
 A = sys.argv[sys.argv.index("--") + 1:]
 YOL, CIKTI = A[0], A[1]; ORNEK = int(A[2]) if len(A) > 2 else 128; GEN = int(A[3]) if len(A) > 3 else 900
@@ -11,13 +11,16 @@ mesh = [o for o in sc.objects if o.type == "MESH"]
 bpy.context.view_layer.update()
 pts = [o.matrix_world @ Vector(c) for o in mesh for c in o.bound_box]
 zmin = min(p.z for p in pts); zmax = max(p.z for p in pts); boy = zmax - zmin
-s = 1.8 / boy if boy > 2.5 or boy < 1.2 else 1.0     # ölçek düzelt (tam boy ~1,8 m)
+derin = max(p.y for p in pts) - min(p.y for p in pts); gen_ = max(p.x for p in pts) - min(p.x for p in pts)
+bust = boy / max(derin, 1e-6) < 2.2 and boy / max(gen_, 1e-6) < 2.2 and not (gen_ > boy * 0.8 and derin < boy * 0.25)   # büst/kafa: boy ≈ derinlik
+if bust: s = 0.36 / boy if not (0.2 < boy < 0.6) else 1.0      # kafa/büst ~0,36 m
+else: s = 1.8 / boy if boy > 2.5 or boy < 1.2 else 1.0     # ölçek düzelt (tam boy ~1,8 m)
 if abs(s - 1) > 0.01:
     kok = [o for o in sc.objects if o.parent is None]
     for o in kok: o.scale = o.scale * s
     bpy.context.view_layer.update(); pts = [o.matrix_world @ Vector(c) for o in mesh for c in o.bound_box]; zmax = max(p.z for p in pts); zmin = min(p.z for p in pts)
 # yüz yüksekliği: tam boy ise tepeden ~0,12 m aşağı; büst/kafa ise ortası
-tam = (zmax - zmin) > 1.2
+tam = (zmax - zmin) > 1.2 and not bust
 # yüz merkezi: en üst %8'lik dilimdeki köşelerin x,y ortası
 dg = bpy.context.evaluated_depsgraph_get(); ust = []
 for o in mesh:
@@ -28,8 +31,11 @@ for o in mesh:
     e.to_mesh_clear()
 cx = sum(p.x for p in ust) / len(ust); cy = sum(p.y for p in ust) / len(ust)
 ymin = min(p.y for p in ust)   # yüzün önü (−Y)
-yz = zmax - 0.115 if tam else zmin + (zmax - zmin) * 0.55
+yz = zmax - 0.115 if tam else zmin + (zmax - zmin) * 0.6
 yuz = Vector((cx, (ymin + cy) / 2, yz))
+if os.environ.get("ARKA"):   # model +Y'ye bakıyorsa: kamerayı arkaya al (yüzü 180° döndürmek yerine sahneyi çevir)
+    for o in [o for o in sc.objects if o.parent is None]: o.rotation_euler.z += math.pi
+    bpy.context.view_layer.update(); yuz = Vector((-yuz.x, -yuz.y, yuz.z)); cx, cy = -cx, -cy   # dünya merkezi etrafında 180°
 # cilt malzemesine SSS
 for m in bpy.data.materials:
     if not m.use_nodes: continue
