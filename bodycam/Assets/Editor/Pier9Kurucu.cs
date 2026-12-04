@@ -441,7 +441,7 @@ public static class Pier9Kurucu
         K("LogoPano", 8.5f, 1.2f, D - IK - 0.12f, 15.5f, 3.2f, D - IK - 0.08f, logoZemin, false);
         VantaAmblem.HaleliTabela("LobiAmblem", new Vector3(12, 2.2f, D - IK - 0.12f), Vector3.back, 1.8f, esya, 500f, 0.06f);
         Isik("LobiAmblemIsik", LightType.Spot, new Vector3(12, y1 - 0.75f, D - 1.4f), 700, 3500, 5, false, 45).transform.rotation = Quaternion.LookRotation(new Vector3(0, -0.6f, 0.8f));
-        VantaAmblem.Pul("LobiZeminAmblem", new Vector3(12, 0.0035f, 15.5f), Vector3.up, 3.2f, esya, VantaAmblem.ZeminKakma(), Vector3.forward * -1);   // zemine gömülü kakma (yüzeyle aynı hizada)
+        VantaAmblem.Pul("LobiZeminAmblem", new Vector3(12, 0.0035f, 15.5f), Vector3.up, 3.2f, esya, VantaAmblem.ZeminKakma(), Vector3.forward);   // zemine gömülü kakma (yüzeyle aynı hizada)
         for (float x = 6; x < 24; x += 6) for (float z = 12; z < D; z += 6) K($"Kolon_{x}_{z}", x - 0.2f, 0, z - 0.2f, x + 0.2f, y1 - 0.6f, z + 0.2f, celik);
         P("soyunma_banki", new Vector3(3, 0, 4), 90, 1.7f); P("soyunma_banki", new Vector3(21, 0, 4), 90, 1.7f);
         P("su_sebili", new Vector3(22.8f, 0, 22.5f), 180, 1.4f, true);

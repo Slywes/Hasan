@@ -96,7 +96,7 @@ public static class VantaAmblem
         HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
     }
     /// <summary>Ekran içeriği: piksel ızgaralı, taramalı ışıyan görüntü (video duvarı paneli).</summary>
-    public static Material Ekran(float nit = 60f)
+    public static Material Ekran(float nit = 260f)
     {
         var m = Lit("M_Amblem_Ekran"); var e = Tx("ekran_isima.png");
         m.SetTexture("_BaseColorMap", null); m.SetColor("_BaseColor", new Color(0.01f, 0.01f, 0.012f));
