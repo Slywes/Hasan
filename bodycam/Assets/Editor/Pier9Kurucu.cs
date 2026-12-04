@@ -260,7 +260,8 @@ public static class Pier9Kurucu
         ay.shadows = LightShadows.Soft; ay.transform.rotation = Quaternion.Euler(35f, 200f, 0f);
 
         // ---- profil: gece gökyüzü, hafif sis ----
-        if (!File.Exists(PROFIL)) AssetDatabase.CopyAsset(KOK + "/Settings/BodycamProfil.asset", PROFIL);
+        if (!File.Exists(PROFIL)) AssetDatabase.CopyAsset(KOK + "/Settings/BaskinProfil.asset", PROFIL);
+        { var p0 = AssetDatabase.LoadAssetAtPath<VolumeProfile>(PROFIL); if (p0 && p0.TryGet<BodycamSikistirma>(out var bs)) { bs.active = false; EditorUtility.SetDirty(p0); } }   // VANTA bodycam değil: damga/sıkıştırma kapalı
         var prof = AssetDatabase.LoadAssetAtPath<VolumeProfile>(PROFIL);
         string hy = KOK + "/Hazir/HDRI/satara_night_no_lamps_2k.exr";
         var sky = IsikGercekci.Bilesen<HDRISky>(prof); sky.hdriSky.Override(AssetDatabase.LoadAssetAtPath<Cubemap>(hy)); sky.exposure.Override(0f);
@@ -271,6 +272,7 @@ public static class Pier9Kurucu
         IsikGercekci.DisMekan = false;
 
         var oyuncu = A.OyuncuKur(new Vector3(12, 0, 2), 0, PROFIL);
+        foreach (var hd in oyuncu.GetComponentsInChildren<HDAdditionalCameraData>(true)) hd.stopNaNs = true;   // bazı glTF malzemeleri NaN üretiyor: kare kararmasın
         var fener = GameObject.Find("Fener"); if (fener) fener.GetComponent<Light>().enabled = false;
 
         Directory.CreateDirectory(Path.GetDirectoryName(SAHNE));
@@ -278,6 +280,8 @@ public static class Pier9Kurucu
         Debug.Log($"PIER9 kuruldu eksik={eksik.Count} {string.Join(",", eksik)}");
     }
 
+    public static void GoruntuleCik() { Goruntule(); if (Application.isBatchMode) EditorApplication.Exit(0); }
+    public static void KurGoruntule() { Kur(); Goruntule(); if (Application.isBatchMode) EditorApplication.Exit(0); }
     public static void KurPisirGoruntule()
     {
         Kur();
@@ -294,7 +298,7 @@ public static class Pier9Kurucu
         Directory.CreateDirectory("Logs/pier9");
         var oy = GameObject.Find("Oyuncu"); var oyKam = oy ? oy.GetComponentInChildren<Camera>() : null; if (oyKam) oyKam.enabled = false;
         foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => oy && r.transform.IsChildOf(oy.transform))) r.enabled = false;
-        var g = new GameObject("DenetimKamera"); var kam = g.AddComponent<Camera>(); kam.fieldOfView = 72; kam.nearClipPlane = 0.05f; g.AddComponent<HDAdditionalCameraData>();
+        var g = new GameObject("DenetimKamera"); var kam = g.AddComponent<Camera>(); kam.fieldOfView = 72; kam.nearClipPlane = 0.05f; g.AddComponent<HDAdditionalCameraData>().stopNaNs = true;
         float y1 = KH, y2 = 2 * KH;
         var bak = new (string ad, Vector3 p, Vector3 h)[]
         {
