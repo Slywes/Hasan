@@ -749,6 +749,16 @@ public static class Pier9Kurucu
         var aracA = GameObject.Find("AracAmblem"); if (aracA) { var f = aracA.transform.forward; liste.Add(("19b_arac_folyo_yakin", aracA.transform.position + f * 0.13f - f * 1.4f + Vector3.up * 0.15f, aracA.transform.position + f * 0.12f)); liste.Add(("19a_arac_folyo_uzak", aracA.transform.position - f * 6.5f + Vector3.up * 1.2f + Vector3.right * 2f, aracA.transform.position)); }
         if (yalnizAmblem) liste = liste.Where(v => string.CompareOrdinal(v.ad, "17") >= 0 && string.CompareOrdinal(v.ad, "25") < 0).ToList();
         bak = liste.ToArray();
+        // Teşhis (4 Aralık): yazılımsal Vulkan'da (lavapipe) hacimsel bulut = siyah kare, saydam cam = renkli bozuk piksel.
+        // Oyuncunun ekran kartında ikisi de açık kalır; yalnız bu önizleme çiziminde geçici olarak kapatılır (kaydedilmez).
+        bool yazilimGpu = SystemInfo.graphicsDeviceName.ToLowerInvariant().Contains("llvmpipe") || SystemInfo.graphicsDeviceName.ToLowerInvariant().Contains("lavapipe");
+        var onProf = AssetDatabase.LoadAssetAtPath<VolumeProfile>(PROFIL); VolumetricClouds onBulut = null; Material onCam = AssetDatabase.LoadAssetAtPath<Material>($"{KOK}/Malzemeler/Vanta_CamSaydam.mat");
+        if (yazilimGpu)
+        {
+            if (onProf && onProf.TryGet(out onBulut)) onBulut.active = false;
+            if (onCam) { onCam.SetFloat("_SurfaceType", 0f); onCam.SetColor("_BaseColor", new Color(0.03f, 0.04f, 0.05f, 1f)); HDMaterial.ValidateMaterial(onCam); }
+            Debug.Log("ONIZLEME yazılımsal GPU: bulut ve saydam cam bu çizimde kapalı (" + SystemInfo.graphicsDeviceName + ")");
+        }
         var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32); kam.targetTexture = rt;
         var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
         foreach (var (ad, p, h) in bak)
@@ -759,6 +769,11 @@ public static class Pier9Kurucu
             File.WriteAllBytes($"Logs/pier9/{ad}.png", tex.EncodeToPNG());
         }
         Object.DestroyImmediate(g); if (oyKam) oyKam.enabled = true;
+        if (yazilimGpu)   // oyun ayarlarını geri yükle
+        {
+            if (onBulut) onBulut.active = true;
+            if (onCam) { Cam(); }
+        }
         Debug.Log("TAMAM pier9 görüntü " + bak.Length);
     }
 }
