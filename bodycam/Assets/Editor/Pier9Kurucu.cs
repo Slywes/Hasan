@@ -118,6 +118,125 @@ public static class Pier9Kurucu
             VantaAmblem.Folyo("AracAmblem", nokta, n, cap, esya, m);
         }
     }
+    static void SsgiAc(HDAdditionalCameraData hd)
+    {
+        hd.customRenderingSettings = true;
+        hd.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)FrameSettingsField.SSGI] = true;
+        hd.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.SSGI, true);
+    }
+    /// <summary>Gerçek cam: saydam, yansıtıcı (içerideki ışıklar dışarıdan görünür).</summary>
+    static Material Cam()
+    {
+        string yol = $"{KOK}/Malzemeler/Vanta_CamSaydam.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
+        if (!m) { m = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(m, yol); }
+        m.SetFloat("_SurfaceType", 1f); m.SetFloat("_BlendMode", 0f); m.SetFloat("_EnableBlendModePreserveSpecularLighting", 1f);
+        m.SetColor("_BaseColor", new Color(0.55f, 0.65f, 0.7f, 0.16f)); m.SetFloat("_Smoothness", 0.97f); m.SetFloat("_Metallic", 0f);
+        m.SetFloat("_DoubleSidedEnable", 1f);
+        HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
+    }
+    /// <summary>Üç yönlü (triplanar) eşlenen renk + ışıma dokulu malzeme (ölçek: dokunun metre karşılığı).</summary>
+    static Material Lit3(string ad, string renk, string isima, float metre, float nit)
+    {
+        string yol = $"{KOK}/Malzemeler/Vanta_{ad}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
+        if (!m) { m = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(m, yol); }
+        m.SetTexture("_BaseColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>(renk)); m.SetColor("_BaseColor", Color.white);
+        m.SetFloat("_UVBase", 5f); m.SetFloat("_TexWorldScale", 1f / metre); m.SetFloat("_InvTilingScale", metre);
+        m.SetTexture("_EmissiveColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>(isima)); m.SetFloat("_UVEmissive", 5f); m.SetFloat("_TexWorldScaleEmissive", 1f / metre);
+        m.SetFloat("_UseEmissiveIntensity", 1f); m.SetColor("_EmissiveColorLDR", Color.white); m.SetFloat("_EmissiveIntensity", nit); m.SetColor("_EmissiveColor", Color.white * nit);
+        m.SetFloat("_Smoothness", 0.6f);
+        HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
+    }
+    const string PH = "Assets/Fab/Baskin/polyhaven/";
+    /// <summary>Dış çevre: ıslak asfalt cadde, kaldırım + bordür, ön avlu, güvenlik kapısı (bariyer, kulübe, çit), sokak lambaları,
+    /// rıhtım (bollard, mast ışıkları, konteyner istifleri), deniz, karşı kıyıda liman vinçleri (uçak ikaz ışıklı).</summary>
+    static void DisCevre(Material asfalt)
+    {
+        var islakAsfalt = Ton(asfalt, "AsfaltIslak", new Color(0.55f, 0.55f, 0.56f), 0.72f);
+        var kaldirim = Ton(Mat("concrete_floor_worn_001", 0.5f), "Kaldirim", new Color(0.55f, 0.55f, 0.54f), 0.45f);
+        var bordur = Renk("Bordur", new Color(0.5f, 0.5f, 0.49f), 0.3f);
+        var serit = Renk("YolSerit", new Color(0.85f, 0.85f, 0.8f), 0.35f);
+        var rihtim = Ton(Mat("concrete_floor_worn_001", 0.3f), "Rihtim", new Color(0.48f, 0.48f, 0.47f), 0.5f);
+        var granit = Renk("RihtimKenar", new Color(0.12f, 0.12f, 0.13f), 0.45f);
+        var deniz = Renk("Deniz", new Color(0.015f, 0.035f, 0.05f), 0.97f, 0.05f);
+        var direk = Renk("Direk", new Color(0.18f, 0.19f, 0.2f), 0.4f, 0.8f);
+        // cadde + kaldırım
+        K("Cadde", -60, -0.3f, -24, 100, -0.12f, -8.2f, islakAsfalt);
+        for (float x = -58; x < 100; x += 6) K($"Serit_{x}", x, -0.12f, -16.1f, x + 3, -0.115f, -15.95f, serit, false);
+        K("Bordur", -60, -0.3f, -8.2f, 100, 0f, -7.95f, bordur);
+        K("Kaldirim", -60, -0.3f, -7.95f, 100, 0f, 0, kaldirim);
+        K("YanZemin", -60, -0.3f, 0, 0, 0f, D, kaldirim); K("YanZeminD", W, -0.3f, 0, 100, 0f, D, kaldirim);
+        // rıhtım + deniz
+        K("Rihtim", -60, -0.3f, D, 100, 0, D + 20, rihtim);
+        K("RihtimKenar", -60, -0.3f, D + 20, 100, 0.05f, D + 20.6f, granit);
+        K("RihtimDuvar", -60, -3.0f, D + 20.4f, 100, -0.3f, D + 20.6f, granit);
+        K("Deniz", -200, -1.9f, D + 20.6f, 260, -1.85f, D + 420, deniz, false);
+        for (float x = -50; x < 96; x += 9) { K($"Baba_{x}", x - 0.2f, 0.05f, D + 19.6f, x + 0.2f, 0.6f, D + 20.0f, direk); }
+        // sokak lambaları (Poly Haven street_lamp_01) + ışığı
+        for (float x = -44; x < 96; x += 16)
+        {
+            Koy(PH + "street_lamp_01/street_lamp_01_2k.gltf", new Vector3(x, 0, -7.4f), 0, 6.5f, true, false);
+            var l = Isik($"SokakLamba_{x}", LightType.Spot, new Vector3(x, 6.1f, -6.6f), 5200, 3300, 22, x > -20 && x < 60, 110);
+            l.transform.rotation = Quaternion.LookRotation(Vector3.down + Vector3.forward * 0.15f);
+        }
+        // rıhtım mast ışıkları (yüksek direk, sodyum renkli)
+        for (float x = -30; x < 96; x += 30)
+        {
+            K($"Mast_{x}", x - 0.15f, 0, D + 10 - 0.15f, x + 0.15f, 16, D + 10 + 0.15f, direk);
+            K($"MastBas_{x}", x - 1.2f, 16, D + 10 - 0.4f, x + 1.2f, 16.3f, D + 10 + 0.4f, ledM, false);
+            Isik($"MastIsik_{x}", LightType.Spot, new Vector3(x, 15.8f, D + 10), 26000, 2400, 40, false, 120);
+        }
+        // konteyner istifleri (rıhtımın doğusunda)
+        Color[] kr = { new Color(0.55f, 0.12f, 0.08f), new Color(0.1f, 0.25f, 0.45f), new Color(0.15f, 0.35f, 0.2f), new Color(0.6f, 0.45f, 0.12f), new Color(0.5f, 0.5f, 0.5f) };
+        var rng = new System.Random(9);
+        for (int i = 0; i < 6; i++) for (int k = 0; k < 3; k++)
+        {
+            int kat = rng.Next(1, 4);
+            for (int j = 0; j < kat; j++)
+            {
+                float x0 = 50 + i * 6.4f, z0 = D + 1.5f + k * 2.6f, y0 = j * 2.6f;
+                var km = Ton(Mat("corrugated_iron_02", 0.4f), $"Konteyner{(i + k + j) % kr.Length}", kr[(i + k + j) % kr.Length], 0.35f);
+                K($"Konteyner_{i}_{k}_{j}", x0, y0, z0, x0 + 6.06f, y0 + 2.59f, z0 + 2.44f, km);
+            }
+        }
+        // karşı kıyı: liman vinçleri (silüet + kırmızı uçak ikaz ışıkları)
+        var vincM = Renk("Vinc", new Color(0.35f, 0.1f, 0.08f), 0.4f, 0.6f);
+        foreach (var vx in new[] { -40f, -5f, 30f, 65f })
+        {
+            float vz = D + 230;
+            K($"VincAyakA_{vx}", vx - 9, 0, vz - 1, vx - 8, 46, vz + 1, vincM, false); K($"VincAyakB_{vx}", vx + 8, 0, vz - 1, vx + 9, 46, vz + 1, vincM, false);
+            K($"VincKiris_{vx}", vx - 10, 44, vz - 60, vx + 10, 48, vz + 25, vincM, false);
+            K($"VincKule_{vx}", vx - 1, 46, vz - 1, vx + 1, 62, vz + 1, vincM, false);
+            K($"VincIkaz_{vx}", vx - 0.4f, 62, vz - 0.4f, vx + 0.4f, 62.8f, vz + 0.4f, ledKirmizi, false);
+            K($"VincIkaz2_{vx}", vx - 0.4f, 48, vz - 60.4f, vx + 0.4f, 48.8f, vz - 59.6f, ledKirmizi, false);
+        }
+        K("KarsiKiyi", -400, -1.9f, D + 205, 460, 0.6f, D + 700, Renk("KarsiKiyi", new Color(0.08f, 0.08f, 0.085f), 0.3f), false);
+        // karşı kıyı şehir silueti: 3D bloklar, pencereleri yanan cepheler, çatıda ikaz ışıkları (fotoğraf yok)
+        var sehir = Lit3("SehirCephe", "Assets/Vanta/Dokular/sehir_renk.png", "Assets/Vanta/Dokular/sehir_isima.png", 12f, 40f);
+        var rs = new System.Random(21);
+        for (int sira = 0; sira < 3; sira++)
+            for (float x = -380; x < 440; )
+            {
+                float en = 14 + (float)rs.NextDouble() * 26, der = 14 + (float)rs.NextDouble() * 20;
+                float boy = sira == 0 ? 9 + (float)rs.NextDouble() * 18 : sira == 1 ? 20 + (float)rs.NextDouble() * 45 : 40 + (float)rs.NextDouble() * 90;
+                float z = D + 245 + sira * 70 + (float)rs.NextDouble() * 25;
+                K($"Sehir_{sira}_{x:0}", x, 0.6f, z, x + en, 0.6f + boy, z + der, sehir, false);
+                if (boy > 60) K($"SehirIkaz_{sira}_{x:0}", x + en / 2 - 0.4f, 0.6f + boy, z + der / 2 - 0.4f, x + en / 2 + 0.4f, 1.4f + boy, z + der / 2 + 0.4f, ledKirmizi, false);
+                x += en + 2 + (float)rs.NextDouble() * 10;
+            }
+        // güvenlik kapısı: garaj girişine bariyer + kulübe, çit
+        var kulube = Renk("Kulube", new Color(0.55f, 0.56f, 0.57f), 0.45f, 0.2f);
+        K("Kulube", 33.5f, 0, -6.6f, 36.0f, 2.7f, -4.4f, kulube); K("KulubeCam", 33.45f, 1.0f, -6.62f, 36.05f, 2.3f, -4.38f, camM, false);
+        K("KulubeCati", 33.2f, 2.7f, -6.9f, 36.3f, 2.85f, -4.1f, celik);
+        Isik("KulubeIc", LightType.Point, new Vector3(34.7f, 2.4f, -5.5f), 600, 4000, 5);
+        K("BariyerAyak", 27.2f, 0, -5.6f, 27.6f, 1.0f, -5.2f, kulube);
+        K("BariyerKol", 27.4f, 0.9f, -5.47f, 33.2f, 1.0f, -5.33f, Renk("BariyerKol", new Color(0.9f, 0.9f, 0.9f), 0.5f));
+        for (float x = 28; x < 33; x += 1.0f) K($"BariyerKirmizi_{x}", x, 0.899f, -5.48f, x + 0.5f, 1.001f, -5.32f, Renk("BariyerKirmizi", new Color(0.75f, 0.05f, 0.08f), 0.5f), false);
+        for (float z = 2; z < D + 18; z += 3.2f) Koy(PH + "modular_chainlink_fence/modular_chainlink_fence_2k.gltf", new Vector3(W + 6, 0, z), 90, 3.2f, false, true);
+        for (float z = 2; z < D + 18; z += 3.2f) Koy(PH + "modular_chainlink_fence/modular_chainlink_fence_2k.gltf", new Vector3(-6, 0, z), 90, 3.2f, false, true);
+        // cephe güvenlik projektörleri (Poly Haven security_light)
+        foreach (var px in new[] { 4f, 20f, 36f }) Koy(PH + "security_light/security_light_2k.gltf", new Vector3(px, 3.9f, -0.25f), 180, 0.35f, false, false);
+    }
+
     /// <summary>Lobide ve teçhizat odasında bekleyen VANTA operatörleri (SWAT Operator + işleme kol arması), bekleme pozunda.</summary>
     static void Operatorler(float y1)
     {
@@ -214,7 +333,7 @@ public static class Pier9Kurucu
         Malzemeler.DokuAyarla(); AssetDatabase.Refresh();
 
         // ---- modern malzeme paleti ----
-        var betonPanel = Ton(Mat("concrete_wall_008", 0.25f), "BetonPanel", new Color(0.36f, 0.37f, 0.39f));
+        var betonPanel = Ton(Mat("concrete_wall_008", 0.25f), "BetonPanel", new Color(0.62f, 0.62f, 0.6f));   // açık prekast beton (alacakaranlıkta silüet okunur)
         var betonIc = Ton(Mat("concrete_wall_006", 0.4f), "BetonIc", new Color(0.42f, 0.43f, 0.45f));
         var cilaliZemin = Ton(Mat("concrete_floor_worn_001", 0.25f), "CilaliZemin", new Color(0.2f, 0.21f, 0.22f), 0.78f);
         var karoHali = Renk("KaroHali", new Color(0.09f, 0.1f, 0.115f), 0.08f);
@@ -224,7 +343,7 @@ public static class Pier9Kurucu
         var tavanPanel = Renk("TavanPanel", new Color(0.16f, 0.165f, 0.17f), 0.2f);
         var asfalt = Mat("asphalt_02", 0.22f);
         celik = Renk("SiyahCelik", new Color(0.05f, 0.052f, 0.055f), 0.5f, 0.85f);
-        camM = Renk("CamPerde", new Color(0.04f, 0.06f, 0.08f), 0.96f, 0.3f);
+        camM = Cam();
         buzluM = Renk("BuzluCam", new Color(0.55f, 0.6f, 0.64f), 0.85f, 0.1f);
         kapiM = Renk("Kapi", new Color(0.1f, 0.105f, 0.11f), 0.4f, 0.4f);
         ledM = Renk("LED", new Color(0.9f, 0.92f, 0.95f), 0.5f, 0f, new Color(1f, 0.98f, 0.94f) * 900f);
@@ -243,9 +362,7 @@ public static class Pier9Kurucu
         float y1 = KH, y2 = 2 * KH, y3 = 3 * KH;
 
         // ---- dış: sokak, rıhtım, deniz ----
-        K("Sokak", -30, -0.3f, -20, 70, 0, 0, asfalt);
-        K("Rihtim", -30, -0.3f, D, 70, 0, D + 22, Ton(Mat("concrete_floor_worn_001", 0.3f), "Rihtim", new Color(0.5f, 0.5f, 0.5f)));
-        K("Deniz", -60, -2.2f, D + 22, 100, -2.0f, D + 140, Renk("Deniz", new Color(0.02f, 0.05f, 0.07f), 0.96f, 0.1f), false);
+        DisCevre(asfalt);
 
         // ---- döşemeler ----
         K("Zemin_Lobi", 0, -0.1f, 0, 24, 0, D, cilaliZemin);
@@ -429,28 +546,38 @@ public static class Pier9Kurucu
         Isik("Merdiven", LightType.Point, new Vector3(37, y2 + 1.5f, 18), 900, 4000, 12);
 
         // ---- dış ışıklar ----
-        for (float x = -10; x < 60; x += 14) Isik($"Liman_{x}", LightType.Spot, new Vector3(x, 9, D + 12), 9000, 2200, 30, false, 80);
-        for (float x = -6; x < 50; x += 12) Isik($"Sokak_{x}", LightType.Spot, new Vector3(x, 6, -6), 4000, 4500, 18, false, 90);
         Isik("SacakIsik", LightType.Spot, new Vector3(12, 3.5f, -1.2f), 3000, 4000, 8, true, 120);
         var ay = new GameObject("Ay").AddComponent<Light>(); ay.gameObject.AddComponent<HDAdditionalLightData>(); ay.transform.SetParent(isik);
-        ay.type = LightType.Directional; ay.lightUnit = LightUnit.Lux; ay.intensity = 0.3f; ay.useColorTemperature = true; ay.colorTemperature = 7800; ay.color = Color.white;
-        ay.shadows = LightShadows.Soft; ay.transform.rotation = Quaternion.Euler(35f, 200f, 0f);
+        ay.type = LightType.Directional; ay.lightUnit = LightUnit.Lux; ay.intensity = 100000f; ay.useColorTemperature = false; ay.color = Color.white;   // güneş: fiziksel gökyüzü atmosferden geçirip turuncuya boyar
+        ay.shadows = LightShadows.Soft; ay.transform.rotation = Quaternion.Euler(2.5f, 75f, 0f); ay.name = "Gunes";   // akşam: ufkun 2,5° üstünde, batıdan (ön cepheyi yalayarak)
 
         // ---- profil ----
         if (!File.Exists(PROFIL)) AssetDatabase.CopyAsset(KOK + "/Settings/BaskinProfil.asset", PROFIL);
         var prof = AssetDatabase.LoadAssetAtPath<VolumeProfile>(PROFIL);
         if (prof.TryGet<BodycamSikistirma>(out var bs)) bs.active = false;
-        string hy = KOK + "/Hazir/HDRI/satara_night_no_lamps_2k.exr";
-        var sky = IsikGercekci.Bilesen<HDRISky>(prof); sky.hdriSky.Override(AssetDatabase.LoadAssetAtPath<Cubemap>(hy)); sky.exposure.Override(0f);
-        var ve = IsikGercekci.Bilesen<VisualEnvironment>(prof); ve.skyType.Override((int)SkyType.HDRI); ve.skyAmbientMode.Override(SkyAmbientMode.Dynamic);
-        var sis = IsikGercekci.Bilesen<Fog>(prof); sis.enabled.Override(true); sis.enableVolumetricFog.Override(true); sis.meanFreePath.Override(70f); sis.maximumHeight.Override(14f);
-        if (prof.TryGet<Exposure>(out var poz)) { poz.mode.Override(ExposureMode.AutomaticHistogram); poz.limitMin.Override(-1f); poz.limitMax.Override(10f); poz.compensation.Override(0.2f); poz.histogramPercentages.Override(new Vector2(50, 96)); }
+        // gökyüzü: fotoğraf değil, fiziksel atmosfer (Rayleigh/Mie) + hacimsel bulutlar; arka plan derinliği 3D şehir siluetinden gelir
+        if (prof.TryGet<HDRISky>(out var eskiSky)) eskiSky.active = false;
+        var pbs = IsikGercekci.Bilesen<PhysicallyBasedSky>(prof);
+        pbs.active = true;
+        pbs.aerosolDensity.Override(0.035f); pbs.aerosolTint.Override(new Color(0.95f, 0.88f, 0.8f));   // liman puslu: Mie saçılması (turuncu ufuk)
+        var ve = IsikGercekci.Bilesen<VisualEnvironment>(prof); ve.skyType.Override((int)SkyType.PhysicallyBased); ve.skyAmbientMode.Override(SkyAmbientMode.Dynamic);
+        var bulut = IsikGercekci.Bilesen<VolumetricClouds>(prof); bulut.enable.Override(true); bulut.cloudPreset.Override(VolumetricClouds.CloudPresets.Sparse);
+        var sis = IsikGercekci.Bilesen<Fog>(prof); sis.enabled.Override(true); sis.enableVolumetricFog.Override(true); sis.meanFreePath.Override(180f); sis.maximumHeight.Override(30f); sis.albedo.Override(new Color(0.75f, 0.8f, 0.9f));
+        if (prof.TryGet<Exposure>(out var poz)) { poz.mode.Override(ExposureMode.AutomaticHistogram); poz.limitMin.Override(-1f); poz.limitMax.Override(14f); poz.compensation.Override(0.2f); poz.histogramPercentages.Override(new Vector2(50, 96)); }
+        // araştırma (HDRP aydınlatma rehberi, gece/akşam sahneleri): ışık sekmesi (SSGI), yansıma (SSR), temas gölgeleri, kontrollü bloom, ACES
+        var ssgi = IsikGercekci.Bilesen<GlobalIllumination>(prof); ssgi.enable.Override(true);   // pişirme çöktüğü için gerçek zamanlı dolaylı ışık: tavana/duvara sekme
+        var ssr = IsikGercekci.Bilesen<ScreenSpaceReflection>(prof); ssr.enabled.Override(true);   // ıslak asfalt, cilalı zemin, cam
+        var temas = IsikGercekci.Bilesen<ContactShadows>(prof); temas.enable.Override(true); temas.length.Override(0.25f);
+        var ao = IsikGercekci.Bilesen<ScreenSpaceAmbientOcclusion>(prof); ao.intensity.Override(1.2f); ao.radius.Override(1.5f);
+        var blm = IsikGercekci.Bilesen<Bloom>(prof); blm.intensity.Override(0.18f); blm.scatter.Override(0.65f); blm.threshold.Override(1f);
+        var ton = IsikGercekci.Bilesen<Tonemapping>(prof); ton.mode.Override(TonemappingMode.ACES);
+        var renkA = IsikGercekci.Bilesen<ColorAdjustments>(prof); renkA.contrast.Override(8f); renkA.saturation.Override(4f);
         EditorUtility.SetDirty(prof); AssetDatabase.SaveAssets();
         IsikGercekci.DisMekan = false;
 
         Operatorler(y1);
         var oyuncu = A.OyuncuKur(new Vector3(12, 0, 1.5f), 0, PROFIL);
-        foreach (var hd in oyuncu.GetComponentsInChildren<HDAdditionalCameraData>(true)) hd.stopNaNs = true;
+        foreach (var hd in oyuncu.GetComponentsInChildren<HDAdditionalCameraData>(true)) { hd.stopNaNs = true; SsgiAc(hd); }
         var fener = GameObject.Find("Fener"); if (fener) fener.GetComponent<Light>().enabled = false;
 
         Directory.CreateDirectory(Path.GetDirectoryName(SAHNE));
@@ -483,7 +610,7 @@ public static class Pier9Kurucu
         Directory.CreateDirectory("Logs/pier9");
         var oy = GameObject.Find("Oyuncu"); var oyKam = oy ? oy.GetComponentInChildren<Camera>() : null; if (oyKam) oyKam.enabled = false;
         foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => oy && r.transform.IsChildOf(oy.transform))) r.enabled = false;
-        var g = new GameObject("DenetimKamera"); var kam = g.AddComponent<Camera>(); kam.fieldOfView = 72; kam.nearClipPlane = 0.05f; g.AddComponent<HDAdditionalCameraData>().stopNaNs = true;
+        var g = new GameObject("DenetimKamera"); var kam = g.AddComponent<Camera>(); kam.fieldOfView = 72; kam.nearClipPlane = 0.05f; var dhd = g.AddComponent<HDAdditionalCameraData>(); dhd.stopNaNs = true; SsgiAc(dhd);
         float y1 = KH, y2 = 2 * KH;
         var bak = new (string ad, Vector3 p, Vector3 h)[]
         {
