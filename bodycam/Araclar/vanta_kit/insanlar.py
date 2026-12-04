@@ -28,10 +28,11 @@ def _poz(arm, kemikler, yuru, yon_rad):
     sag = Vector((math.cos(yon_rad), math.sin(yon_rad), 0))
     uL, fL, uR, fR, thL, caL, thR, caR = kemikler
     s = 0.35 if yuru else 0.0
-    _kemik_dondur(arm, uL, Vector((0, 0, -1)) - sag * KOL_ACIKLIK + ileri * (s * 0.6))
-    _kemik_dondur(arm, uR, Vector((0, 0, -1)) + sag * KOL_ACIKLIK - ileri * (s * 0.6))
-    _kemik_dondur(arm, fL, Vector((0, 0, -1)) + ileri * (0.35 + s * 0.5) - sag * 0.05)
-    _kemik_dondur(arm, fR, Vector((0, 0, -1)) + ileri * (0.35 - s * 0.2) + sag * 0.05)
+    # karakter -y'ye bakar: sol kol +x tarafında → dışa açılma +sag (önceden ters işaret kolları gövdeye gömüyordu)
+    _kemik_dondur(arm, uL, Vector((0, 0, -1)) + sag * KOL_ACIKLIK + ileri * (s * 0.6))
+    _kemik_dondur(arm, uR, Vector((0, 0, -1)) - sag * KOL_ACIKLIK - ileri * (s * 0.6))
+    _kemik_dondur(arm, fL, Vector((0, 0, -1)) + ileri * (0.35 + s * 0.5) + sag * 0.05)
+    _kemik_dondur(arm, fR, Vector((0, 0, -1)) + ileri * (0.35 - s * 0.2) - sag * 0.05)
     if yuru:
         _kemik_dondur(arm, thL, Vector((0, 0, -1)) + ileri * 0.38)
         _kemik_dondur(arm, thR, Vector((0, 0, -1)) - ileri * 0.3)

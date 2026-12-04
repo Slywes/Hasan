@@ -4,7 +4,7 @@ from mathutils import Vector
 ARG = sys.argv[sys.argv.index("--") + 1:]; OUT = ARG[0]; DESEN = ARG[1] if len(ARG) > 1 else "gece"; ORNEK = int(ARG[2]) if len(ARG) > 2 else 48
 KOK = "/home/user/Hasan/bodycam/"; exec(open(KOK + "Araclar/vanta_kit/insanlar.py").read())
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
-KOL_ACIKLIK = 0.42
+KOL_ACIKLIK = 0.3
 op = swat((0, 0, 0), 0, f"VANTA_{DESEN}")
 govde = max((o for o in op.children_recursive if o.type == "MESH"), key=lambda o: len(o.data.vertices))
 dg = bpy.context.evaluated_depsgraph_get(); e = govde.evaluated_get(dg); me = e.to_mesh(); pts = [e.matrix_world @ v.co for v in me.vertices]; e.to_mesh_clear()
@@ -26,8 +26,8 @@ def kimlik_paneli(y, z, gen, arka):
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, y + s_ * 0.012, z)); b = bpy.context.object; b.scale = (gen, 0.006, h_)
     bv = b.modifiers.new("Pah", "BEVEL"); bv.width = 0.004; bv.segments = 2; b.data.materials.append(panel_m); bagla(b, "Spine1")
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, y + s_ * 0.0156, z)); o = bpy.context.object
-    o.scale = (gen * 0.9, gen * 0.9 * 640 / 4096 / 0.875, 1); o.rotation_euler = (math.radians(-90 if arka else 90), 0, math.radians(180) if arka else 0)
-    if arka: o.scale.x *= -1   # sırttan bakınca ayna olmasın
+    o.scale = (gen * 0.9, gen * 0.9 * 640 / 4096 / 0.875, 1)
+    o.rotation_euler = (math.radians(90), 0, math.radians(180) if arka else 0)   # yazı her iki yönde de dışarıdan düz okunur
     o.data.materials.append(harf); bagla(o, "Spine1")
 def bolge_on_y(z, arka):
     b_ = [p for p in pts if abs(p.z - z) < 0.02 and abs(p.x) < 0.1]
