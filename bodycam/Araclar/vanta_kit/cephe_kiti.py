@@ -149,7 +149,41 @@ def lamel(ad):
     temizle(); m = M()
     return birlestir(ad, [kutu("Lamel", 0, -0.45, 0, 0.08, 0, H, m["alu"], 0.02)])
 
-uret = [("SM_Cephe_Panel", panel), ("SM_Cephe_Pencere", pencere), ("SM_Cephe_Giris", giris),
+def dar_pencere(ad):
+    """Masif prekast panel, üç dikey yarık pencere (0,55 × 2,9 m), 22 cm derin girinti — kale/istihbarat dili."""
+    temizle(); m = M(); p = [derz_arka(m)]
+    g = 0.01; alt, ust = 0.7, 3.6; yw = 0.55
+    xs = [0.55, 1.725, 2.9]
+    p.append(kutu("Alt", g, 0, g, W - g, T - 0.02, alt, m["beton"], 0.012))
+    p.append(kutu("Ust", g, 0, ust, W - g, T - 0.02, H - g, m["beton"], 0.012))
+    kenar = [g] + [x + yw for x in xs]; bas = xs + [W - g]
+    for i in range(4): p.append(kutu(f"Ayak{i}", kenar[i], 0, alt, bas[i], T - 0.02, ust, m["beton"], 0.012))
+    for x in xs:
+        y0 = 0.22
+        p.append(kutu(f"Cerceve{x}", x, y0, alt, x + yw, y0 + 0.06, ust, m["alu"], 0.003))
+        p.append(kutu(f"Cam{x}", x + 0.04, y0 + 0.03, alt + 0.04, x + yw - 0.04, y0 + 0.04, ust - 0.04, m["cam"]))
+        p.append(kutu(f"Denizlik{x}", x - 0.02, -0.03, alt - 0.04, x + yw + 0.02, y0, alt, m["alu"], 0.003))
+    return birlestir(ad, p)
+
+def giydirme(ad):
+    """Giydirme cephe: tam boy koyu cam, 4 m modülde 3 dikme (1,33 m) + dışa taşan şapkalar, döşeme ve tavan hizasında alüminyum bant."""
+    temizle(); m = M(); p = []
+    p.append(kutu("BantAlt", 0, 0, 0, W, 0.12, 0.45, m["alu"], 0.004))
+    p.append(kutu("BantUst", 0, 0, H - 0.5, W, 0.12, H, m["alu"], 0.004))
+    for i in range(4):
+        x = i * W / 3
+        p.append(kutu(f"Dikme{i}", max(0, x - 0.04), -0.12, 0.45, min(W, x + 0.04), 0.12, H - 0.5, m["alu"], 0.004))
+    p.append(kutu("Cam", 0, 0.05, 0.45, W, 0.062, H - 0.5, m["cam"]))
+    return birlestir(ad, p)
+
+def korkuluk(ad):
+    """Cam korkuluk: 1,1 m, alüminyum küpeşte ve alt profil."""
+    temizle(); m = M()
+    p = [kutu("AltProfil", 0, 0, 0, W, 0.08, 0.08, m["alu"], 0.004), kutu("Cam", 0, 0.03, 0.08, W, 0.045, 1.04, m["cam"]),
+         kutu("Kupeste", 0, -0.01, 1.04, W, 0.09, 1.1, m["alu"], 0.01)]
+    return birlestir(ad, p)
+
+uret = [("SM_Cephe_Dar", dar_pencere), ("SM_Cephe_Giydirme", giydirme), ("SM_Korkuluk", korkuluk), ("SM_Cephe_Panel", panel), ("SM_Cephe_Pencere", pencere), ("SM_Cephe_Giris", giris),
         ("SM_Cephe_Garaj", garaj), ("SM_Cephe_Kose", kose), ("SM_Cephe_Harpusta", harpusta), ("SM_Cephe_Lamel", lamel)]
 for ad, f in uret:
     o = f(ad)

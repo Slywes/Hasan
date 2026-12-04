@@ -139,7 +139,7 @@ def islak_asfalt(ad):
     m = pbr(ad, "asphalt_02", 3.0, (0.7, 0.7, 0.72), 0.6, nesne_uzay=True); n = m.node_tree.nodes; L = m.node_tree.links
     p = next(x for x in n if x.type == "BSDF_PRINCIPLED"); geo = n.new("ShaderNodeNewGeometry")
     nz = n.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 0.35; nz.inputs["Detail"].default_value = 5; L.new(geo.outputs["Position"], nz.inputs[0])
-    msk = n.new("ShaderNodeMapRange"); msk.inputs["From Min"].default_value = 0.55; msk.inputs["From Max"].default_value = 0.6; L.new(nz.outputs[0], msk.inputs[0])
+    msk = n.new("ShaderNodeMapRange"); msk.inputs["From Min"].default_value = 0.63; msk.inputs["From Max"].default_value = 0.66; L.new(nz.outputs[0], msk.inputs[0])
     eski_r = p.inputs["Roughness"].links[0].from_socket if p.inputs["Roughness"].links else None
     rmx = n.new("ShaderNodeMix"); rmx.data_type = "FLOAT"; L.new(msk.outputs[0], rmx.inputs[0])
     if eski_r: L.new(eski_r, rmx.inputs[2])
@@ -152,7 +152,7 @@ def islak_asfalt(ad):
     return m
 
 M = dict(
-    beton=islenmis_beton("Beton_Prekast", "concrete_wall_008", 2.4, (0.8, 0.81, 0.84)),
+    beton=islenmis_beton("Beton_Prekast", "concrete_wall_008", 2.4, (0.74, 0.79, 0.95)),
     derz=pbr("Derz", None, ton=(0.03, 0.03, 0.035), puruz=0.9),
     alu=pbr("Aluminyum", None, ton=(0.16, 0.17, 0.18), puruz=0.32, metal=1.0),
     cam=cam_malzeme(),
@@ -234,21 +234,44 @@ def kit(ad, x, y, rotz, z0):
     return o
 
 DY = 0.15
-for kat in range(3):
+GERI = 4.0   # üst kat (kat 2) ön cepheden geri çekilme
+for kat in range(2):   # zemin + 1. kat: masif, dar pencereli
     z0 = kat * KH
-    for i in range(10):   # ön
-        m = "SM_Cephe_Panel" if i in (0, 9) else "SM_Cephe_Pencere"
+    for i in range(10):
+        m = "SM_Cephe_Panel" if i in (0, 9) else "SM_Cephe_Dar"
         if kat == 0: m = "SM_Cephe_Giris" if i in (2, 3) else "SM_Cephe_Garaj" if i in (7, 8) else "SM_Cephe_Panel" if i in (6, 9) else m
         kit(m, i * 4, -DY, 0, z0)
-    for i in range(10):   # arka (rıhtım)
-        kit("SM_Cephe_Panel" if i >= 6 else "SM_Cephe_Pencere", i * 4 + 4, D + DY, 180, z0)
-    for i in range(6):   # sol yan + lamel perdesi
-        kit("SM_Cephe_Panel" if i == 5 else "SM_Cephe_Pencere", -DY, i * 4 + 4, -90, z0)
+    for i in range(10): kit("SM_Cephe_Panel" if i >= 6 else "SM_Cephe_Dar", i * 4 + 4, D + DY, 180, z0)
+    for i in range(6):
+        kit("SM_Cephe_Panel" if i == 5 else "SM_Cephe_Dar", -DY, i * 4 + 4, -90, z0)
         for k in range(4): kit("SM_Cephe_Lamel", -DY, i * 4 + k + 0.54, -90, z0)
-    for i in range(6):   # sağ yan
-        kit("SM_Cephe_Panel" if (kat == 0 and i < 4) or i == 5 else "SM_Cephe_Pencere", W + DY, i * 4, 90, z0)
+    for i in range(6): kit("SM_Cephe_Panel" if (kat == 0 and i < 4) or i == 5 else "SM_Cephe_Dar", W + DY, i * 4, 90, z0)
     for (x, y) in ((-DY, -DY), (W - DY, -DY), (-DY, D - DY), (W - DY, D - DY)): kit("SM_Cephe_Kose", x, y, 0, z0)
-
+z2 = 2 * KH   # üst kat: operasyon katı, her yanı koyu giydirme cam, önden geri çekik
+for i in range(10): kit("SM_Cephe_Giydirme", i * 4, GERI - DY, 0, z2)
+for i in range(10): kit("SM_Cephe_Giydirme", i * 4 + 4, D + DY, 180, z2)
+for i in range(1, 6): kit("SM_Cephe_Giydirme", -DY, i * 4 + 4, -90, z2); kit("SM_Cephe_Giydirme", W + DY, i * 4, 90, z2)
+for (x, y) in ((-DY, GERI - DY), (W - DY, GERI - DY), (-DY, D - DY), (W - DY, D - DY)): kit("SM_Cephe_Kose", x, y, 0, z2)
+for i in range(10):   # teras korkuluğu (kat 1 çatısı)
+    if not (5 <= i <= 7): kit("SM_Korkuluk", i * 4, -DY - 0.05, 0, z2)
+for i in range(10): kit("SM_Cephe_Harpusta", i * 4, GERI - DY, 0, Y3 + 0.4)
+# YÖNETİM KUTUSU: kat 1–2'de 4 m öne taşan koyu camlı hacim, kalın beton çerçeve (operasyon merkezi + direktör katı)
+bx0, bx1, by0 = 20.0, 32.0, -4.15
+for kat in (1, 2):
+    z0 = kat * KH
+    for i in range(3): kit("SM_Cephe_Giydirme", bx0 + i * 4, by0, 0, z0)
+    kit("SM_Cephe_Giydirme", bx0, -DY, -90, z0); kit("SM_Cephe_Giydirme", bx1, by0, 90, z0)
+kutu("KutuAlt", bx0 - 0.5, by0 - 0.5, KH - 0.55, bx1 + 0.5, GERI - 0.2, KH, M["beton"], 0.02)
+kutu("KutuUst", bx0 - 0.5, by0 - 0.5, Y3, bx1 + 0.5, GERI - 0.2, Y3 + 0.7, M["beton"], 0.02)
+kutu("KutuSol", bx0 - 0.5, by0 - 0.5, KH - 0.55, bx0 - 0.1, -0.15, Y3 + 0.7, M["beton"], 0.02)
+kutu("KutuSag", bx1 + 0.1, by0 - 0.5, KH - 0.55, bx1 + 0.5, -0.15, Y3 + 0.7, M["beton"], 0.02)
+kutu("KutuDoseme", bx0, by0, z2 - 0.25, bx1, -0.15, z2, M["ic_zemin"])
+for kat in (1, 2):
+    l = bpy.data.lights.new(f"KutuIc{kat}", "AREA"); l.size = 11; l.size_y = 3.5; l.energy = 5000; l.color = (0.85, 0.92, 1.0)
+    o = bpy.data.objects.new(l.name, l); sc.collection.objects.link(o); o.location = ((bx0 + bx1) / 2, (by0 - 0.15) / 2, kat * KH + 3.55)
+    kutu(f"KutuTavan{kat}", bx0, by0, kat * KH + 3.62, bx1, -0.15, kat * KH + 3.64, M["ic_tavan"])
+    for x in range(21, 32, 2): kutu(f"KutuEkran{kat}{x}", x - 0.5, by0 + 1.4, kat * KH + 0.8, x + 0.5, by0 + 1.45, kat * KH + 1.4, M["ledsoguk"])
+kutu("TerasDoseme", -0.15, -0.15, z2 + 0.0, W + 0.15, GERI - 0.15, z2 + 0.06, M["kaldirim"])
 # döşemeler, çatı, iç mekân (camdan görünen aydınlık katlar)
 for kat in range(4):
     z = kat * KH
@@ -269,13 +292,12 @@ for kat in range(3):
             kutu(f"Masa{kat}_{x}_{y}", x - 1.5, y - 0.4, z + 0.72, x + 1.5, y + 0.4, z + 0.76, M["beyaz"])
             kutu(f"Ekran{kat}_{x}_{y}", x - 0.6, y - 0.05, z + 0.8, x + 0.6, y, z + 1.2, M["ledsoguk"])
 # çatı bandı (ön + sol) ve VANTA harfleri
-kutu("CatiBandiOn", -0.65, -0.65, Y3 - 0.1, W + 0.65, -0.15, Y3 + 1.6, M["band"])
-kutu("CatiBandiYan", -0.65, -0.65, Y3 - 0.1, -0.15, D + 0.65, Y3 + 1.6, M["band"])
-kutu("BandLedOn", -0.66, -0.66, Y3 - 0.12, W + 0.66, -0.6, Y3 - 0.08, M["led"])
+kutu("CatiBandiYan", -0.65, GERI - 0.65, Y3 - 0.1, -0.15, D + 0.65, Y3 + 1.6, M["band"])
+kutu("BandLedYan", -0.66, GERI - 0.66, Y3 - 0.12, -0.6, D + 0.66, Y3 - 0.08, M["led"])
 harf = alfa_malzeme("Harf", LOGO + "harf_renk.png", metal=1.0, puruz=0.3)
-bpy.ops.mesh.primitive_plane_add(size=1, location=(-0.72, D / 2, Y3 + 0.75)); o = bpy.context.object; o.name = "VANTA_Harf"
+bpy.ops.mesh.primitive_plane_add(size=1, location=(-0.72, (D + GERI) / 2, Y3 + 0.75)); o = bpy.context.object; o.name = "VANTA_Harf"
 o.scale = (1.15 / 0.875 * 4096 / 640, 1.15 / 0.875, 1); o.rotation_euler = (math.radians(90), 0, math.radians(-90)); o.data.materials.append(harf)
-for i in range(5): isik(f"HarfHale{i}", "POINT", (-0.68, D / 2 + (i - 2) * 1.55, Y3 + 0.75), 60, (1, 0.95, 0.85), boy=0.05)
+for i in range(5): isik(f"HarfHale{i}", "POINT", (-0.68, (D + GERI) / 2 + (i - 2) * 1.55, Y3 + 0.75), 60, (1, 0.95, 0.85), boy=0.05)
 # granit kaide: tüm binanın zemin seviyesinde 0,9 m koyu granit kaplama (kale hissi, darbe dayanımı)
 kutu("KaideOn", -0.3, -0.32, -0.05, W + 0.3, -0.15, 0.9, M["granit"]); kutu("KaideArka", -0.3, D + 0.15, -0.05, W + 0.3, D + 0.32, 0.9, M["granit"])
 kutu("KaideSol", -0.32, -0.3, -0.05, -0.15, D + 0.3, 0.9, M["granit"]); kutu("KaideSag", W + 0.15, -0.3, -0.05, W + 0.32, D + 0.3, 0.9, M["granit"])
