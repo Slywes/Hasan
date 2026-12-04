@@ -161,5 +161,20 @@ co.rotation_euler = (Vector(h) - Vector(p)).to_track_quat("-Z", "Y").to_euler();
 sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.use_denoising = True; sc.cycles.denoiser = "OPENIMAGEDENOISE"
 sc.render.resolution_x = GEN; sc.render.resolution_y = int(GEN * 9 / 16)
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = 0.5
+# ------------------------------------------------------------------ yaşanmışlık: Poly Haven CC0 eşyalar
+PHM = KOK + "Assets/Bodycam/Hazir/PolyHaven/"
+def esya(ad, konum, rotz=0, boy=None, uz=None):
+    yol = PHM + f"{ad}/{ad}.gltf"
+    return gltf(yol, konum, rotz, boy=boy, uz=uz) if os.path.exists(yol) else None
+random.seed(41)
+for sira, (xr, zr) in enumerate(((5.0, 0.0), (9.0, 0.3), (13.0, 0.6))):
+    for k in range(4):
+        yc = 12.0 + k * 2.8; r_ = random.random()
+        esya("office_notepads", (xr + 0.2, yc + 0.45, zr + 0.78), random.uniform(-30, 30), uz=0.28)
+        if r_ < 0.4: esya("binder_notebook", (xr + 0.1, yc - 0.55, zr + 0.78), random.uniform(60, 120), uz=0.3)
+        elif r_ < 0.6: esya("classic_laptop", (xr + 0.15, yc - 0.5, zr + 0.78), 90, uz=0.34)
+for (x, y) in ((0.8, 9.7), (19.2, 23.3), (19.2, 9.7)): esya("potted_plant_02", (x, y, 0), random.uniform(0, 360), boy=1.3)
+esya("korean_fire_extinguisher_01", (19.6, 22.2, 0), 180, boy=0.6); esya("fire_alarm", (19.95, 22.2, 1.4), 90, boy=0.15)
+esya("potted_plant_04", (16.6, 18.6, 1.68), 0, boy=0.3)   # süpervizör masası
 exec(open(KOK + "Araclar/vanta_kit/disa_aktar.py").read())
 sc.render.filepath = CIKTI; bpy.ops.render.render(write_still=True); print("@@BITTI", CIKTI)

@@ -20,16 +20,39 @@ public static class Pier9Blender
 
     // (dosya, bina planındaki ofset: Blender yerel x → +ox, Blender yerel y → +oz, kat yüksekliği → oy)
     static readonly (string dosya, Vector3 ofset)[] IC = {
-        ("lobi.glb", new Vector3(0, 0, 0)),
-        ("ops.glb", new Vector3(0, 2 * KH, 0)),
-        ("oda_brifing.glb", new Vector3(24, KH, 14)),
-        ("oda_cephanelik.glb", new Vector3(26, 0, 14.5f)),
-        ("oda_kenan.glb", new Vector3(22, 2 * KH, 16)),
-        ("oda_sunucu.glb", new Vector3(22, 2 * KH, 1)),
+        ("lobi.gltf", new Vector3(0, 0, 0)),
+        ("ops.gltf", new Vector3(0, 2 * KH, 0)),
+        ("oda_brifing.gltf", new Vector3(24, KH, 14)),
+        ("oda_cephanelik.gltf", new Vector3(26, 0, 14.5f)),
+        ("oda_kenan.gltf", new Vector3(22, 2 * KH, 16)),
+        ("oda_sunucu.gltf", new Vector3(22, 2 * KH, 1)),
     };
+
+    /// <summary>.gltf'in yanındaki ayrı dokular (&lt;ad&gt;_doku/): normal haritası türü, doğrusal (sRGB değil) veri haritaları, sıkıştırma.
+    /// glTFast bunları Unity doku varlığı olarak kullanır → BC7/DXT sıkıştırılmış (GLB'ye gömülü doku ham RGBA32 kalıyordu: bellek ×4–8).</summary>
+    static void DokuAyarla(string dosya)
+    {
+        string klasor = G + Path.GetFileNameWithoutExtension(dosya) + "_doku";
+        if (!AssetDatabase.IsValidFolder(klasor)) return;
+        int n = 0;
+        foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { klasor }))
+        {
+            var yol = AssetDatabase.GUIDToAssetPath(guid); var ti = AssetImporter.GetAtPath(yol) as TextureImporter; if (ti == null) continue;
+            string ad = Path.GetFileNameWithoutExtension(yol).ToLowerInvariant(); bool d = false;
+            bool normal = ad.Contains("normal") || ad.Contains("_nor"), veri = ad.Contains("puruz") || ad.Contains("rough") || ad.Contains("metal") || ad.Contains("_arm") || ad.Contains("ao");
+            if (normal && ti.textureType != TextureImporterType.NormalMap) { ti.textureType = TextureImporterType.NormalMap; d = true; }
+            if (veri && ti.sRGBTexture) { ti.sRGBTexture = false; d = true; }
+            if (ti.textureCompression != TextureImporterCompression.CompressedHQ) { ti.textureCompression = TextureImporterCompression.CompressedHQ; d = true; }
+            if (ti.maxTextureSize > 2048) { ti.maxTextureSize = 2048; d = true; }
+            if (d) { ti.SaveAndReimport(); n++; }
+        }
+        if (n > 0) AssetDatabase.ImportAsset(G + dosya, ImportAssetOptions.ForceUpdate);   // malzemeler güncel dokuyu görsün
+        Debug.Log($"PIER9B doku ayarı {dosya}: {n} doku yeniden içe aktarıldı");
+    }
 
     static GameObject Yerlestir(string dosya, Vector3 ofset, Transform ebeveyn)
     {
+        if (dosya.EndsWith(".gltf")) DokuAyarla(dosya);
         var src = AssetDatabase.LoadAssetAtPath<GameObject>(G + dosya);
         if (!src) { Debug.LogError("HATA GLB yok " + G + dosya); return null; }
         var g = (GameObject)Object.Instantiate(src, ebeveyn); g.name = Path.GetFileNameWithoutExtension(dosya);
@@ -44,7 +67,8 @@ public static class Pier9Blender
         }
         foreach (var r in g.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
         var rs = g.GetComponentsInChildren<Renderer>(); var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds);
-        Debug.Log($"PIER9B {dosya} sınır min={bb.min} max={bb.max} renderer={rs.Length}");
+        var ornek = rs.SelectMany(r => r.sharedMaterials).Where(m => m).SelectMany(m => m.GetTexturePropertyNames().Select(m.GetTexture)).OfType<Texture2D>().FirstOrDefault(t => t.width >= 1024);
+        Debug.Log($"PIER9B {dosya} sınır min={bb.min} max={bb.max} renderer={rs.Length} örnek doku={(ornek ? ornek.name + " " + ornek.format + " " + ornek.width : "yok")}");
         return g;
     }
 
@@ -265,7 +289,19 @@ public static class Pier9Blender
             }
             if (d) r.sharedMaterials = ms;
         }
-        Debug.Log($"PIER9B canlı ekran {sayi} yüzey, {kams.Count} kamera");
+        // geri kalan ekranlar: harita kayar, veri akar, pano titreşir
+        var akis = kok.gameObject.AddComponent<EkranAkis>();
+        foreach (var r in e.GetComponentsInChildren<Renderer>(true))
+        {
+            var ms = r.sharedMaterials;
+            for (int i = 0; i < ms.Length; i++)
+            {
+                if (!ms[i]) continue; string n = ms[i].name.ToLowerInvariant(); if (!n.Contains("ekran")) continue;
+                EkranAkis.Tur? tur = n.Contains("harita") ? EkranAkis.Tur.Harita : n.Contains("veri") ? EkranAkis.Tur.Veri : (n.Contains("pano") || n.Contains("grafik") || n.Contains("yuz") || n.Contains("bekleme")) ? EkranAkis.Tur.Pano : (EkranAkis.Tur?)null;
+                if (tur.HasValue) akis.ekranlar.Add(new EkranAkis.Ekran { r = r, malzeme = i, tur = tur.Value });
+            }
+        }
+        Debug.Log($"PIER9B canlı ekran {sayi} yüzey, {kams.Count} kamera, akan ekran {akis.ekranlar.Count}");
     }
 
     /// <summary>Kapı kanatları (oyunun Kapi sistemi: F aç/kapat, basılı tut aralık bırak, V tekme). Açıklıklar Blender sahnelerindeki kapı boşlukları.
@@ -421,8 +457,10 @@ public static class Pier9Blender
                 Graphics.Blit(rt, k.targetTexture);
             }
         kam.fieldOfView = 70; var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+        var secim = System.Environment.GetEnvironmentVariable("ONIZ_LISTE");   // örn. "1_,3_,5_": bellek için önizlemeyi parçalara böl
         foreach (var (ad, p, h) in bak)
         {
+            if (!string.IsNullOrEmpty(secim) && !secim.Split(',').Any(x => ad.StartsWith(x))) continue;
             kam.transform.position = p; kam.transform.LookAt(h);
             for (int i = 0; i < 16; i++) kam.Render();
             RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); tex.Apply(); RenderTexture.active = null;

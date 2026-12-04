@@ -28,12 +28,33 @@ GERCEK = [("BetonIc", "concrete_wall_006", 1.0, 1.0), ("KoridorDuvar", "painted_
           ("Tavan", "ceiling_interior", 1.0, 0.8), ("Epoksi", "concrete_floor_worn_001", 0.45, 0.5), ("YukseltilmisDoseme", "large_grey_tiles", 0.8, 0.8),
           ("Kademe", "concrete_floor_worn_001", 0.7, 0.6), ("BoyaGri", "painted_plaster_wall", 0.55, 0.25), ("MasaOn", "painted_plaster_wall", 0.5, 0.2),
           ("Akustik", "fabric_pattern_05", 1.0, 1.0)]
+# prosedürel ahşabı gerçek kaplama dokusuyla değiştir (renkli doku, kendi tonu): ad → (set, pürüz çarpanı, normal, ton çarpanı)
+AHSAP = [("Ceviz", "american_walnut_veneer", 0.8, 0.5, 0.45), ("AhsapCita", "oak_veneer_01", 0.9, 0.5, 0.75), ("Ahsap", "american_walnut_veneer", 0.9, 0.5, 1.2)]
 _ortalama = {}
 def _ort(yol):
     if yol not in _ortalama:   # Blender'ın Python'unda PIL yok → bpy görüntüsünü küçült, piksel ortalaması (sRGB → doğrusal)
         im = bpy.data.images.load(yol); im.scale(32, 32); px = list(im.pixels); k = len(px) // 4
         _ortalama[yol] = [(sum(px[j * 4 + i] for j in range(k)) / k) ** 2.2 for i in range(3)]; bpy.data.images.remove(im)
     return _ortalama[yol]
+
+def ahsap_gercek(m):
+    """Dalga desenli prosedürel ahşap → fotoğraf kaplama (ceviz/meşe), renk dokudan; pişirilir."""
+    if not (m and m.use_nodes) or m.get("pisir"): return False
+    k = next((k for k in AHSAP if m.name.split(".")[0] == k[0]), None)
+    if not k: return False
+    _, setad, pc, ng, ton = k; d = DOKU + setad + "/" + setad
+    if not os.path.exists(d + "_renk.jpg"): return False
+    nt = m.node_tree; n = nt.nodes; L = nt.links; p = next((x for x in n if x.type == "BSDF_PRINCIPLED"), None)
+    for x in [x for x in n if x.type in PROSEDUREL or x.type in ("VALTORGB", "NEW_GEOMETRY")]: n.remove(x)
+    geo = n.new("ShaderNodeNewGeometry"); mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (0.5, 0.5, 0.5); L.new(geo.outputs["Position"], mp.inputs[0])
+    def tx(ek, renkli):
+        t = n.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(d + ek, check_existing=True)
+        if not renkli: t.image.colorspace_settings.name = "Non-Color"
+        L.new(mp.outputs[0], t.inputs[0]); return t
+    c = n.new("ShaderNodeVectorMath"); c.operation = "SCALE"; c.inputs["Scale"].default_value = ton; L.new(tx("_renk.jpg", True).outputs[0], c.inputs[0]); L.new(c.outputs[0], p.inputs["Base Color"])
+    pr = n.new("ShaderNodeMath"); pr.operation = "MULTIPLY"; pr.inputs[1].default_value = pc; L.new(tx("_puruz.jpg", False).outputs[0], pr.inputs[0]); L.new(pr.outputs[0], p.inputs["Roughness"])
+    nm = n.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = ng; L.new(tx("_normal.jpg", False).outputs[0], nm.inputs["Color"]); L.new(nm.outputs[0], p.inputs["Normal"])
+    m["pisir"] = True; m["cozunurluk"] = 2048; return True
 
 def gercekci(m):
     """Malzeme adı listede ise: orijinal renk/pürüz tonu korunarak doku seti bağlanır (konum tabanlı, 2 m karo) → pişirilecek."""
@@ -102,7 +123,7 @@ def hepsini_pisir(klasor):
     for o in bpy.data.objects: uv_ver(o)
     pisirilen = 0; gercek = 0
     for m in list(bpy.data.materials):
-        if m.users and gercekci(m): gercek += 1
+        if m.users and (ahsap_gercek(m) or gercekci(m)): gercek += 1
     print(f"@@GERCEK {gercek} malzemeye PBR doku")
     for m in list(bpy.data.materials):
         if m.users and prosedurel_mu(m):

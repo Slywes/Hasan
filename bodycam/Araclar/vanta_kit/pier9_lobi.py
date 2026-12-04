@@ -100,5 +100,16 @@ co.rotation_euler = (Vector(h) - Vector(p)).to_track_quat("-Z", "Y").to_euler();
 sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.use_denoising = True; sc.cycles.denoiser = "OPENIMAGEDENOISE"
 sc.render.resolution_x = GEN; sc.render.resolution_y = int(GEN * 9 / 16)
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = 0.3
+# ------------------------------------------------------------------ yaşanmışlık: Poly Haven CC0 eşyalar
+PHM = KOK + "Assets/Bodycam/Hazir/PolyHaven/"
+def esya(ad, konum, rotz=0, boy=None, uz=None):
+    yol = PHM + f"{ad}/{ad}.gltf"
+    return gltf(yol, konum, rotz, boy=boy, uz=uz) if os.path.exists(yol) else None
+random.seed(42)
+for (x, y) in ((1.2, 1.2), (22.8, 1.2), (16.3, 9.5), (7.7, 9.5)): esya("potted_plant_02", (x, y, 0), random.uniform(0, 360), boy=1.5)
+esya("security_camera_02", (1.0, 0.8, 6.3), -45, uz=0.4); esya("security_camera_02", (23.2, 15.2, 6.3), 135, uz=0.4)
+esya("korean_fire_extinguisher_01", (23.6, 10.8, 0), -90, boy=0.6); esya("fire_alarm", (23.95, 10.8, 1.4), -90, boy=0.15)
+esya("office_notepads", (10.0, 9.5, 1.15), 10, uz=0.28); esya("binder_notebook", (13.6, 9.5, 1.15), 80, uz=0.3)
+esya("wall_clock", (12.0, 15.6, 6.9), 0, uz=0.6)
 exec(open(KOK + "Araclar/vanta_kit/disa_aktar.py").read())
 sc.render.filepath = CIKTI; bpy.ops.render.render(write_still=True); print("@@BITTI", CIKTI)

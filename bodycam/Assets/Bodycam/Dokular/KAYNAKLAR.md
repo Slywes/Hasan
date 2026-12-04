@@ -2,6 +2,7 @@
 
 Tüm dokular Poly Haven (https://polyhaven.com), lisans CC0 (kamu malı).
 
+- american_walnut_veneer: https://polyhaven.com/a/american_walnut_veneer
 - asphalt_02: https://polyhaven.com/a/asphalt_02
 - beige_wall_002: https://polyhaven.com/a/beige_wall_002
 - brown_mud_leaves_01: https://polyhaven.com/a/brown_mud_leaves_01
@@ -21,6 +22,7 @@ Tüm dokular Poly Haven (https://polyhaven.com), lisans CC0 (kamu malı).
 - long_white_tiles: https://polyhaven.com/a/long_white_tiles
 - metal_grate_rusty: https://polyhaven.com/a/metal_grate_rusty
 - metal_plate: https://polyhaven.com/a/metal_plate
+- oak_veneer_01: https://polyhaven.com/a/oak_veneer_01
 - old_planks_02: https://polyhaven.com/a/old_planks_02
 - painted_plaster_wall: https://polyhaven.com/a/painted_plaster_wall
 - red_brick_03: https://polyhaven.com/a/red_brick_03

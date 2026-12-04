@@ -54,7 +54,7 @@ if ODA == "brifing":   # 14 × 10 m, amfi oturma, büyük ekran, Leo'nun kahve l
             if random.random() < 0.6:
                 kim = random.choice(["Male_Adult_06", "Business_Male_02", "Female_Adult_04"])
                 swat((x - 0.95, y + 0.2, z), -90 + random.uniform(-15, 15), "VANTA_gece", kayit=False) if r % 2 else insan(kim, (x - 0.95, y + 0.2, z), -90, "dur", kayit=False)
-                npc_kaydet("swat" if r % 2 else "rb", "VANTA_gece" if r % 2 else kim, (x - 0.72, y, z), 90, "otur")   # oyunda koltukta, ekrana dönük
+                npc_kaydet("swat" if r % 2 else "rb", "VANTA_gece" if r % 2 else kim, (x - 0.87, y, z), 90, "otur")   # oyunda koltukta, ekrana dönük
     insan("Business_Male_02", (12.6, 5.6, 0), 90, "dur", kayit=False); npc_kaydet("rb", "Business_Male_02", (12.6, 5.6, 0), -90, "konus")   # Kenan brifing veriyor (oyunda dinleyicilere dönük)
     gltf(P9 + "sorusturma_panosu/sorusturma_panosu.glb", (7.0, 9.6, 0), 180, boy=2.0)
     beyaz = malz("KagitBeyaz", (0.85, 0.84, 0.8), 0.8); kutu("KahveListesi", 2.2, 9.97, 1.4, 2.62, 9.99, 1.95, beyaz)   # Leo'nun kahve listesi
@@ -120,5 +120,29 @@ w = bpy.data.worlds.new("W"); sc.world = w; w.use_nodes = True; w.node_tree.node
 sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.use_denoising = True; sc.cycles.denoiser = "OPENIMAGEDENOISE"
 sc.render.resolution_x = GEN; sc.render.resolution_y = int(GEN * 9 / 16)
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = 0.3
+# ------------------------------------------------------------------ yaşanmışlık: Poly Haven CC0 eşyalar
+PHM = KOK + "Assets/Bodycam/Hazir/PolyHaven/"
+def esya(ad, konum, rotz=0, boy=None, uz=None):
+    yol = PHM + f"{ad}/{ad}.gltf"
+    return gltf(yol, konum, rotz, boy=boy, uz=uz) if os.path.exists(yol) else None
+random.seed(43)
+if ODA == "brifing":
+    for r in range(4):
+        x = 9.5 - r * 2.0; z = r * 0.18
+        for y in (2.2, 5.4, 8.2): esya("office_notepads", (x - 0.1, y, z + 0.76), random.uniform(-25, 25), uz=0.28)
+    esya("classic_laptop", (12.0, 4.2, 1.1), -90, uz=0.34); esya("potted_plant_02", (13.3, 0.6, 0), 0, boy=1.3)
+    esya("korean_fire_extinguisher_01", (0.4, 0.4, 0), 0, boy=0.6)
+elif ODA == "cephanelik":
+    for i, x in enumerate((2.0, 2.4, 6.5, 9.8)): esya("ammo_box", (x, 2.8, 1.09), random.uniform(-10, 10) + 90 * (i % 2), uz=0.32)
+    esya("medical_box", (11.7, 3.4, 1.4), -90, uz=0.4); esya("korean_fire_extinguisher_01", (3.6, 0.3, 0), 0, boy=0.6)
+    esya("security_camera_02", (11.4, 0.5, 3.1), 135, uz=0.4); esya("fire_alarm", (3.0, 0.05, 1.4), 0, boy=0.15)
+    for (x, y) in ((1.0, 6.8), (1.4, 6.6)): esya("ammo_box", (x, y, 0), random.uniform(0, 360), uz=0.32)
+elif ODA == "kenan":
+    esya("classic_laptop", (4.3, 4.0, 0.78), 180, uz=0.34); esya("binder_notebook", (3.1, 4.2, 0.78), 75, uz=0.3); esya("office_notepads", (4.9, 3.9, 0.78), -15, uz=0.28)
+    esya("potted_plant_02", (7.4, 0.6, 0), 0, boy=1.4); esya("potted_plant_04", (2.8, 4.4, 0.78), 0, boy=0.25)
+    esya("modern_arm_chair_01", (0.9, 1.0, 0), 45, boy=0.85)
+elif ODA == "sunucu":
+    esya("korean_fire_extinguisher_01", (0.4, 0.4, 0), 0, boy=0.6); esya("fire_alarm", (0.05, 1.0, 1.4), 90, boy=0.15)
+    esya("classic_laptop", (13.2, 0.8, 0.9), 180, uz=0.34)
 exec(open(KOK + "Araclar/vanta_kit/disa_aktar.py").read())
 sc.render.filepath = CIKTI; bpy.ops.render.render(write_still=True); print("@@BITTI", CIKTI)

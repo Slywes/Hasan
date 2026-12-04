@@ -24,8 +24,11 @@ if _hedef:
         print(f"@@NPC {len(NPC_KAYIT)} kişi")
     exec(open("/home/user/Hasan/bodycam/Araclar/vanta_kit/doku_pisir.py").read())
     hepsini_pisir(os.path.join(os.path.dirname(_hedef), "pisirilen", os.path.splitext(os.path.basename(_hedef))[0]))
-    bpy.ops.export_scene.gltf(filepath=_hedef, export_format="GLB", export_apply=True, export_lights=False, export_cameras=False,
+    # .gltf + ayrı dokular: Unity dokuları kendi TextureImporter'ıyla sıkıştırır (BC7/DXT); GLB'ye gömülüler sıkıştırılmadan (RGBA32) belleğe yüklenir
+    _ayri = _hedef.endswith(".gltf")
+    _kw = dict(export_texture_dir=os.path.splitext(os.path.basename(_hedef))[0] + "_doku") if _ayri else {}
+    bpy.ops.export_scene.gltf(filepath=_hedef, export_format="GLTF_SEPARATE" if _ayri else "GLB", **_kw, export_apply=True, export_lights=False, export_cameras=False,
                               export_yup=True, export_image_format="AUTO", export_texcoords=True, export_normals=True, export_materials="EXPORT")
     n = sum(1 for o in bpy.data.objects if o.type == "MESH")
-    print(f"@@DISA {_hedef} nesne={n} boyut={os.path.getsize(_hedef) / 1e6:.1f} MB")
+    print(f"@@DISA {_hedef} nesne={n} boyut={os.path.getsize(_hedef) / 1e6:.1f} MB (+ dokular)")
     sys.exit(0)
