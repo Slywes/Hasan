@@ -773,5 +773,6 @@ sc.cycles.max_bounces = 6; sc.cycles.volume_step_rate = 4.0; sc.cycles.volume_ma
 sc.render.resolution_x = GEN; sc.render.resolution_y = int(GEN * 9 / 16)
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = 0.0
 sc.render.filepath = CIKTI
+exec(open(KOK + "Araclar/vanta_kit/disa_aktar.py").read())
 bpy.ops.render.render(write_still=True)
 print("@@BITTI", CIKTI)

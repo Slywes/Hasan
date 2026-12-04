@@ -1,0 +1,24 @@
+# Sahne betiklerinin sonunda exec edilir: DISA=<dosya.glb> ortam değişkeni varsa çizim yerine oyun için GLB üretir.
+# Atılanlar: iskeletli karakterler (Unity'de animasyonlu NPC olarak gelecek), ışıklar, kameralar, pus/hacim kutuları, stüdyo zemini.
+import bpy, os, sys
+_hedef = os.environ.get("DISA")
+if _hedef:
+    sil = set()
+    for o in bpy.data.objects:
+        if o.type in ("LIGHT", "CAMERA", "ARMATURE"): sil.add(o)
+        if o.name.startswith(("PusHacmi", "Pus", "DisGece", "DisGokyuzu")): sil.add(o)
+        mats = [s.material for s in getattr(o, "material_slots", []) if s.material]
+        if any(m.name.startswith("Pus") for m in mats): sil.add(o)
+    for o in list(sil):   # iskeletin çocukları (gövde, kafa, yamalar) de gitsin
+        for c in o.children_recursive: sil.add(c)
+    for o in bpy.data.objects:
+        if o.type == "EMPTY" and o.name.startswith("insan"): sil.add(o); [sil.add(c) for c in o.children_recursive]
+    for o in sil:
+        try: bpy.data.objects.remove(o, do_unlink=True)
+        except ReferenceError: pass
+    os.makedirs(os.path.dirname(_hedef), exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=_hedef, export_format="GLB", export_apply=True, export_lights=False, export_cameras=False,
+                              export_yup=True, export_image_format="AUTO", export_texcoords=True, export_normals=True, export_materials="EXPORT")
+    n = sum(1 for o in bpy.data.objects if o.type == "MESH")
+    print(f"@@DISA {_hedef} nesne={n} boyut={os.path.getsize(_hedef) / 1e6:.1f} MB")
+    sys.exit(0)
