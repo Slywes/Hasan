@@ -21,14 +21,15 @@ def _kemik_dondur(arm, ad, hedef_yon, oran=1.0):
     pb.matrix = Matrix.Translation(bas) @ q.to_matrix().to_4x4() @ Matrix.Translation(-bas) @ pb.matrix
     bpy.context.view_layer.update()
 
+KOL_ACIKLIK = 0.12   # kolların gövdeden açılma oranı (önizlemede artırılabilir)
 def _poz(arm, kemikler, yuru, yon_rad):
     ileri = Vector((-math.sin(yon_rad), math.cos(yon_rad), 0))   # karakterin baktığı yön (Blender -Y ön kabul)
     ileri = -ileri
     sag = Vector((math.cos(yon_rad), math.sin(yon_rad), 0))
     uL, fL, uR, fR, thL, caL, thR, caR = kemikler
     s = 0.35 if yuru else 0.0
-    _kemik_dondur(arm, uL, Vector((0, 0, -1)) - sag * 0.12 + ileri * (s * 0.6))
-    _kemik_dondur(arm, uR, Vector((0, 0, -1)) + sag * 0.12 - ileri * (s * 0.6))
+    _kemik_dondur(arm, uL, Vector((0, 0, -1)) - sag * KOL_ACIKLIK + ileri * (s * 0.6))
+    _kemik_dondur(arm, uR, Vector((0, 0, -1)) + sag * KOL_ACIKLIK - ileri * (s * 0.6))
     _kemik_dondur(arm, fL, Vector((0, 0, -1)) + ileri * (0.35 + s * 0.5) - sag * 0.05)
     _kemik_dondur(arm, fR, Vector((0, 0, -1)) + ileri * (0.35 - s * 0.2) + sag * 0.05)
     if yuru:

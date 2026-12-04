@@ -87,7 +87,8 @@ for s in govde.material_slots:   # baş dokusu (yüz görünür; gövde kıyafet
     fs = [f for f in os.listdir(tx) if f.endswith(f"{an}_color.png")]
     if p and fs:
         t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(tx + fs[0], check_existing=True); m.node_tree.links.new(t.outputs[0], p.inputs["Base Color"])
-        if an == "opacity": m.node_tree.links.new(t.outputs[1], p.inputs["Alpha"])
+        if an == "opacity":
+            bw = m.node_tree.nodes.new("ShaderNodeRGBToBW"); m.node_tree.links.new(t.outputs[0], bw.inputs[0]); m.node_tree.links.new(bw.outputs[0], p.inputs["Alpha"])
 bpy.context.view_layer.update()
 GW = govde.matrix_world
 
@@ -122,9 +123,15 @@ GOVDE_K = K("Spine", "Spine1", "Spine2", "L Clavicle", "R Clavicle")
 KOL_K = K("L UpperArm", "R UpperArm", "L Forearm", "R Forearm")
 gomlek = bolge_kopya("Gomlek_Govde", GOVDE_K + ["Bip01 Neck"], 0.5, 0.012, 0.004, M["gomlek_govde"], haric=K("Head"))
 kollar = bolge_kopya("Gomlek_Kol", KOL_K, 0.5, 0.016, 0.004, M["gomlek_kol"], haric=K("L Hand", "R Hand"))
-pantolon = bolge_kopya("Pantolon", K("Pelvis", "L Thigh", "R Thigh", "L Calf", "R Calf"), 0.5, 0.018, 0.004, M["pantolon"], haric=K("L Foot", "R Foot", "Spine1"))
+pantolon = bolge_kopya("Pantolon", K("Pelvis", "L Thigh", "R Thigh", "L Calf", "R Calf"), 0.3, 0.018, 0.004, M["pantolon"], haric=K("Spine1"))
 botlar = bolge_kopya("Botlar", K("L Foot", "R Foot", "L Toe0", "R Toe0"), 0.3, 0.02, 0.006, M["deri"])
 eldiven = bolge_kopya("Eldiven", [f"Bip01 {s} {p}" for s in ("L", "R") for p in ("Hand", "Finger0", "Finger01", "Finger02", "Finger1", "Finger11", "Finger12", "Finger2", "Finger21", "Finger22", "Finger3", "Finger31", "Finger32", "Finger4", "Finger41", "Finger42")], 0.4, 0.004, 0.002, M["eldiven"])
+bpy.context.view_layer.update()
+_poz(arm, ("Bip01 L UpperArm", "Bip01 L Forearm", "Bip01 R UpperArm", "Bip01 R Forearm", "Bip01 L Thigh", "Bip01 L Calf", "Bip01 R Thigh", "Bip01 R Calf"), False, 0)
+bpy.context.view_layer.update()
+def pozlu_noktalar(o):
+    dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); me = e.to_mesh()
+    pts = [e.matrix_world @ v.co for v in me.vertices]; e.to_mesh_clear(); return pts
 # gövdenin kıyafet altında kalan kısmını gizle (iç içe geçme olmasın): baş dışını sil
 w_bas = grup_agirlik(govde, K("Head", "Neck"))
 bm = bmesh.new(); bm.from_mesh(govde.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if w_bas[v.index] < 0.25], context="VERTS"); bm.to_mesh(govde.data); bm.free()
@@ -142,16 +149,17 @@ def kutu(ad, mn, mx, m, pah=0.003, seg=2):
 
 def kemige_bagla(o, kemik):
     """Sert parçayı kemiğe bağla (dünya konumu korunur)."""
-    mw = o.matrix_world.copy(); o.parent = arm; o.parent_type = "BONE"; o.parent_bone = kemik
+    bpy.context.view_layer.update(); mw = o.matrix_world.copy(); o.parent = arm; o.parent_type = "BONE"; o.parent_bone = kemik
     bpy.context.view_layer.update(); o.matrix_world = mw
 
-def kemik_bas(ad): return arm.matrix_world @ arm.data.bones[ad].head_local
+def kemik_bas(ad): return arm.matrix_world @ arm.pose.bones[ad].head
 
 # gövde kesit ölçüleri (dinlenme pozu): göğüs bandı
 def kesit(z0, z1):
-    pts = [GW @ v.co for v in gomlek.data.vertices if z0 <= (GW @ v.co).z <= z1]
+    pts = [p for p in GOMLEK_P if z0 <= p.z <= z1]
     xs = [p.x for p in pts]; ys = [p.y for p in pts]
     return min(xs), max(xs), min(ys), max(ys)
+GOMLEK_P = pozlu_noktalar(gomlek); KOL_P = pozlu_noktalar(kollar)
 sp2 = kemik_bas("Bip01 Spine2"); sp1 = kemik_bas("Bip01 Spine1"); boyun = kemik_bas("Bip01 Neck"); pel = kemik_bas("Bip01 Pelvis")
 x0, x1, y0, y1 = kesit(sp1.z, boyun.z - 0.05)   # Rocketbox: ön = -y
 print("KESIT", round(x0, 3), round(x1, 3), round(y0, 3), round(y1, 3), "z", round(sp1.z, 3), round(boyun.z, 3))
@@ -190,7 +198,7 @@ yama("Yama_Gogus", (cx, y0 - 0.0715, alt + 0.245), 0.15, -1, "Bip01 Spine2")
 yama("Yama_Sirt", (cx, y1 + 0.0465, ust - 0.09), 0.28, 1, "Bip01 Spine2")
 
 # ------------------------------------------------------------------ KEMER + bacak tabanca kılıfı + dizlikler
-xp0, xp1, yp0, yp1 = kesit(pel.z - 0.02, pel.z + 0.06)
+GOMLEK_P = pozlu_noktalar(pantolon); xp0, xp1, yp0, yp1 = kesit(pel.z - 0.02, pel.z + 0.06); GOMLEK_P = pozlu_noktalar(gomlek)
 kemer = [kutu("Kemer_On", (xp0 - 0.01, yp0 - 0.02, pel.z), (xp1 + 0.01, yp0 + 0.005, pel.z + 0.05), M["serit"], 0.006),
          kutu("Kemer_Arka", (xp0 - 0.01, yp1 - 0.005, pel.z), (xp1 + 0.01, yp1 + 0.02, pel.z + 0.05), M["serit"], 0.006),
          kutu("Kemer_Toka", (cx - 0.03, yp0 - 0.03, pel.z + 0.005), (cx + 0.03, yp0 - 0.018, pel.z + 0.045), M["toka"], 0.004),
@@ -207,7 +215,7 @@ for s in ("L", "R"):
 
 # ------------------------------------------------------------------ KASK (yüksek kesim, NVG yuvası, raylar, kulaklık)
 bas = kemik_bas("Bip01 Head")
-hb = [GW @ v.co for v in govde.data.vertices]
+hb = pozlu_noktalar(govde)
 zt = max(p.z for p in hb); hx = (min(p.x for p in hb) + max(p.x for p in hb)) / 2; hy = (min(p.y for p in hb) + max(p.y for p in hb)) / 2
 r = 0.125
 bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=r, location=(hx, hy + 0.01, zt - r + 0.025))
@@ -231,17 +239,16 @@ for o in parcalar: kemige_bagla(o, "Bip01 Head")
 
 # ------------------------------------------------------------------ kol armaları (işleme): iki üst kola
 for s in ("L", "R"):
-    ua = arm.data.bones[f"Bip01 {s} UpperArm"]; a = arm.matrix_world @ ua.head_local; b = arm.matrix_world @ arm.data.bones[f"Bip01 {s} Forearm"].head_local
+    a = kemik_bas(f"Bip01 {s} UpperArm"); b = kemik_bas(f"Bip01 {s} Forearm")
     c = a + (b - a) * 0.3; disa = Vector((c.x - cx, 0, 0)).normalized()
-    pts = [GW @ v.co for v in kollar.data.vertices]
-    en_uc = max((p - c).dot(disa) for p in pts if abs((p - c).dot((b - a).normalized())) < 0.02)
+    yak = [(p - c).dot(disa) for p in KOL_P if abs((p - c).dot((b - a).normalized())) < 0.02 and (p - c).dot(disa) > 0]
+    en_uc = max(yak) if yak else 0.06
     bpy.ops.mesh.primitive_plane_add(size=0.095, location=c + disa * (en_uc + 0.006))
     o = bpy.context.object; o.name = f"Arma_{s}"
     o.rotation_euler = Vector(disa).to_track_quat("Z", "Y").to_euler(); o.data.materials.append(M["arma"]); kemige_bagla(o, f"Bip01 {s} UpperArm")
+    o.rotation_euler = o.rotation_euler   # (bağlandıktan sonra dünya yönü korunur)
 
 # ------------------------------------------------------------------ poz (kollar aşağı, hafif silah tutuşu yok) + stüdyo + çizim
-bpy.context.view_layer.update()
-_poz(arm, ("Bip01 L UpperArm", "Bip01 L Forearm", "Bip01 R UpperArm", "Bip01 R Forearm", "Bip01 L Thigh", "Bip01 L Calf", "Bip01 R Thigh", "Bip01 R Calf"), False, 0)
 bpy.ops.mesh.primitive_plane_add(size=30); zemin = bpy.context.object
 zm = bpy.data.materials.new("Studyo"); zm.use_nodes = True; next(x for x in zm.node_tree.nodes if x.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (0.18, 0.18, 0.19, 1); zemin.data.materials.append(zm)
 w = bpy.data.worlds.new("W"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (0.05, 0.055, 0.06, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.6
@@ -249,7 +256,7 @@ def alan(ad, konum, guc, boy, renk=(1, 1, 1)):
     l = bpy.data.lights.new(ad, "AREA"); l.energy = guc; l.size = boy; l.color = renk
     o = bpy.data.objects.new(ad, l); sc.collection.objects.link(o); o.location = konum
     o.rotation_euler = (Vector((0, 0, 1.0)) - Vector(konum)).to_track_quat("-Z", "Y").to_euler()
-alan("Anahtar", (-2.2, -2.6, 2.8), 900, 2.0, (1, 0.96, 0.9)); alan("Dolgu", (2.6, -2.0, 1.6), 250, 3.0, (0.85, 0.9, 1)); alan("Kontur", (0.5, 3.0, 2.6), 700, 1.5)
+alan("Anahtar", (-2.2, -2.6, 2.8), 160, 2.0, (1, 0.96, 0.9)); alan("Dolgu", (2.6, -2.0, 1.6), 45, 3.0, (0.85, 0.9, 1)); alan("Kontur", (0.5, 3.0, 2.6), 140, 1.5)
 cd = bpy.data.cameras.new("Kam"); cd.lens = 70; co = bpy.data.objects.new("Kam", cd); sc.collection.objects.link(co); sc.camera = co
 sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.use_denoising = True; sc.render.resolution_x = 1100; sc.render.resolution_y = 1400
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
