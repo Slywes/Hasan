@@ -70,3 +70,10 @@
 ## Sıradaki
 1. Bölüm 2 (liman + gemi), Bölüm 3 (Mavi Han apartmanı), Bölüm 4B (Villa Serrat) harita tasarımları.
 2. Prolog köyü için varlık araştırması (Sketchfab/Poly Haven/Fab: kerpiç köy, cami, helikopter kabini).
+
+---
+
+## PIER 9 — Kimlik ilkesi (kullanıcı kararı, 4 Aralık): "istihbarat merkezi + askerî üs" hissi çok güçlü olmalı
+**Askerî üs dili:** jiletli tel (concertina) çevre çiti, araç bariyerleri (New Jersey beton blok, çelik bollard, kama bariyer), kontrol noktası kulübesi + kalkan kollu bariyer, yüksek projektör direkleri, park hâlinde zırhlı araçlar, jeneratör/şalt üniteleri, VANTA bayrak direkleri, "RESTRICTED AREA / YASAK BÖLGE" tabelaları, nöbet kulesi.
+**İstihbarat dili:** çatıda uydu çanakları, radom (küre anten), anten/telsiz direği dizisi, helikopter pisti, koyu (yansıtıcı) cam, çatı soğutma üniteleri (sunucu), kartlı geçişler, güvenlik kameraları.
+**Üretim yolu:** her şey Blender'da modellenir/düzeltilir → FBX → Unity. Her değişiklik görselle kullanıcıya gösterilir.
