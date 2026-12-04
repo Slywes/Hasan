@@ -285,8 +285,30 @@ public static class Pier9Kurucu
             K($"CepheUplight_{x}", x - 0.12f, 0, -0.9f, x + 0.12f, 0.03f, -0.66f, celik, false);
             Isik($"CepheYikama_{x}", LightType.Spot, new Vector3(x, 0.05f, -0.78f), 750, 3200, 14, false, 28).transform.rotation = Quaternion.LookRotation(new Vector3(0, 1, 0.07f));
         }
+        // ---- yan (sol) cephe: çatı bandı + VANTA harfleri, dikey alüminyum lameller, yıkama ışıkları, güvenlik kameraları ----
+        var bandM = Renk("CatiBandi", new Color(0.035f, 0.037f, 0.04f), 0.55f, 0.6f);
+        var lamelM = Renk("Lamel", new Color(0.42f, 0.43f, 0.44f), 0.5f, 0.9f);
+        K("CatiBandi_Yan", -0.65f, y3 - 0.1f, -0.65f, -0.15f, y3 + 1.6f, D + 0.65f, bandM, false);
+        K("CatiBandi_On", -0.65f, y3 - 0.1f, -0.65f, W + 0.65f, y3 + 1.6f, -0.15f, bandM, false);
+        K("CatiBandi_OnLed", -0.66f, y3 - 0.12f, -0.66f, W + 0.66f, y3 - 0.08f, -0.6f, ledM, false);
+        K("CatiBandi_YanLed", -0.66f, y3 - 0.12f, -0.66f, -0.6f, y3 - 0.08f, D + 0.66f, ledM, false);
+        VantaAmblem.CepheYazisi("YanCepheVANTA", new Vector3(-0.65f, y3 + 0.75f, D / 2), Vector3.left, 1.15f, esya);
+        for (float z = 0.9f; z < D - 0.5f; z += 1.25f)
+            K($"Lamel_{z:0.0}", -0.62f, 0.4f, z - 0.04f, -0.12f, y3 - 0.2f, z + 0.04f, lamelM, false);
+        for (float z = 1.55f; z < D; z += 2.5f)
+        {
+            K($"YanUplight_{z:0.0}", -0.95f, 0, z - 0.12f, -0.7f, 0.03f, z + 0.12f, celik, false);
+            Isik($"YanYikama_{z:0.0}", LightType.Spot, new Vector3(-0.8f, 0.05f, z), 650, 3200, 14, false, 26).transform.rotation = Quaternion.LookRotation(new Vector3(0.07f, 1, 0));
+        }
+        foreach (var (pc, yonc) in new[] { (new Vector3(-0.2f, y1 - 0.4f, -0.2f), new Vector3(-1, -0.5f, -1)), (new Vector3(-0.2f, y1 - 0.4f, D + 0.2f), new Vector3(-1, -0.5f, 1)), (new Vector3(W + 0.2f, y1 - 0.4f, -0.2f), new Vector3(1, -0.5f, -1)) })
+        {
+            var cam = new GameObject("GuvenlikKamerasi").transform; cam.SetParent(esya); cam.position = pc; cam.rotation = Quaternion.LookRotation(yonc.normalized);
+            Yerel(cam, "Kol", new Vector3(-0.03f, -0.03f, -0.35f), new Vector3(0.03f, 0.03f, 0f), celik, false);
+            Yerel(cam, "Govde", new Vector3(-0.07f, -0.07f, 0f), new Vector3(0.07f, 0.07f, 0.32f), Renk("KameraGovde", new Color(0.85f, 0.86f, 0.87f), 0.6f), false);
+            Yerel(cam, "Lens", new Vector3(-0.04f, -0.04f, 0.32f), new Vector3(0.04f, 0.04f, 0.34f), camM, false);
+            Yerel(cam, "IR", new Vector3(-0.01f, 0.05f, 0.325f), new Vector3(0.01f, 0.06f, 0.335f), ledKirmizi, false);
+        }
         VantaAmblem.HaleliTabela("DisAmblem", new Vector3(12, 6.25f, -0.62f), Vector3.back, 3.0f, esya, 1400f, 0.08f);
-        Isik("DisAmblemIsik", LightType.Spot, new Vector3(12, 8.6f, -1.6f), 900, 4000, 6, false, 50).transform.rotation = Quaternion.LookRotation(new Vector3(0, -0.85f, 0.45f));
 
         // ---- ZEMİN KAT: lobi + güvenlik ----
         K("Lobi_Tavan", 0, y1 - 0.62f, 0, 24, y1 - 0.6f, D, tavanPanel, false);
@@ -488,13 +510,15 @@ public static class Pier9Kurucu
             ("22b_zemin_kakma_yakin", new Vector3(12, 1.3f, 13.4f), new Vector3(12, 0, 15.5f)),
             ("23a_video_duvar_uzak", new Vector3(18.5f, y2 + 2.0f, 16.5f), new Vector3(0.3f, y2 + 2.0f, 16.5f)),
             ("23b_video_duvar_yakin", new Vector3(3.2f, y2 + 2.0f, 16.0f), new Vector3(0.3f, y2 + 2.1f, 16.5f)),
+            ("24a_yan_cephe_uzak", new Vector3(-24, 3.5f, -14), new Vector3(0, 7, 12)),
+            ("24b_yan_cephe_yazi_yakin", new Vector3(-7, 10.5f, 5), new Vector3(0, 13.3f, 12)),
             ("16_merdiven", new Vector3(35.5f, 1.7f, 14.8f), new Vector3(35.5f, y1, 23)),
         };
         var liste = bak.ToList();
         var arma = GameObject.Find("Operatorler")?.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "Arma_Sol");
         if (arma) { var n = -arma.forward; liste.Add(("17b_kol_armasi_yakin", arma.position + n * 0.38f + Vector3.up * 0.05f, arma.position)); liste.Add(("17a_kol_armasi_uzak", arma.position + n * 1.6f + Vector3.up * 0.1f, arma.position + Vector3.down * 0.5f)); }
         var aracA = GameObject.Find("AracAmblem"); if (aracA) { var f = aracA.transform.forward; liste.Add(("19b_arac_folyo_yakin", aracA.transform.position + f * 0.13f - f * 1.4f + Vector3.up * 0.15f, aracA.transform.position + f * 0.12f)); liste.Add(("19a_arac_folyo_uzak", aracA.transform.position - f * 6.5f + Vector3.up * 1.2f + Vector3.right * 2f, aracA.transform.position)); }
-        if (yalnizAmblem) liste = liste.Where(v => string.CompareOrdinal(v.ad, "17") >= 0 && string.CompareOrdinal(v.ad, "24") < 0).ToList();
+        if (yalnizAmblem) liste = liste.Where(v => string.CompareOrdinal(v.ad, "17") >= 0 && string.CompareOrdinal(v.ad, "25") < 0).ToList();
         bak = liste.ToArray();
         var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32); kam.targetTexture = rt;
         var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);

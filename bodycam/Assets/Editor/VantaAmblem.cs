@@ -143,6 +143,33 @@ public static class VantaAmblem
         return levha;
     }
 
+    /// <summary>Cephe harfleri "VANTA": fırçalanmış paslanmaz çelik, duvardan öne çıkık, arkasında LED hale ışıkları.</summary>
+    public static GameObject CepheYazisi(string ad, Vector3 duvarYuzu, Vector3 normal, float harfBoyu, Transform ebeveyn, float aralik = 0.07f, float lumen = 260f)
+    {
+        var m = Lit("M_Harf_Celik");
+        m.SetTexture("_BaseColorMap", Tx("harf_renk.png", alfa: true)); m.SetColor("_BaseColor", Color.white);
+        MaskAc(m, Tx("harf_mask.png", dogrusal: true));
+        m.SetTexture("_NormalMap", Tx("harf_normal.png", normal: true)); m.SetFloat("_NormalScale", 1f);
+        m.SetFloat("_AlphaCutoffEnable", 1f); m.SetFloat("_AlphaCutoff", 0.5f);
+        HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m);
+        float en = harfBoyu * 4096f / 640f / 0.875f, boy = harfBoyu / 0.875f;   // dokuda harf yüksekliği ≈ %87,5
+        var g = GameObject.CreatePrimitive(PrimitiveType.Quad); g.name = ad; Object.DestroyImmediate(g.GetComponent<Collider>());
+        g.transform.SetParent(ebeveyn, true);
+        g.transform.SetPositionAndRotation(duvarYuzu + normal * aralik, Quaternion.LookRotation(-normal, Vector3.up));
+        g.transform.localScale = new Vector3(en, boy, 1);
+        var r = g.GetComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.On;
+        Vector3 yan = Vector3.Cross(Vector3.up, normal).normalized;
+        for (int i = 0; i < 5; i++)   // her harfin arkasında bir LED
+        {
+            var lg = new GameObject($"{ad}_Hale{i}"); lg.transform.SetParent(ebeveyn, true);
+            lg.transform.position = duvarYuzu + normal * (aralik * 0.4f) + yan * ((i - 2) * en * 0.205f);
+            var l = lg.AddComponent<Light>(); lg.AddComponent<HDAdditionalLightData>(); l.type = LightType.Point;
+            l.lightUnit = LightUnit.Lumen; l.intensity = lumen; l.useColorTemperature = true; l.colorTemperature = 4200; l.color = Color.white;
+            l.range = harfBoyu * 1.2f; l.shadows = LightShadows.None;
+        }
+        return g;
+    }
+
     /// <summary>Yüzü 'normal' yönüne bakan, çapı 'cap' metre amblem pulu (çarpıştırıcısız).</summary>
     public static GameObject Pul(string ad, Vector3 merkez, Vector3 normal, float cap, Transform ebeveyn, Material m, Vector3? yukari = null)
     {
