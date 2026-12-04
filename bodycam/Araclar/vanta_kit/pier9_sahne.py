@@ -746,7 +746,8 @@ for x in list(pn):
     if x.type == "BSDF_PRINCIPLED": pn.remove(x)
 vol = pn.new("ShaderNodeVolumePrincipled"); vol.inputs["Density"].default_value = 0.0005; vol.inputs["Anisotropy"].default_value = 0.45
 vol.inputs["Color"].default_value = (0.78, 0.83, 0.92, 1); pus.node_tree.links.new(vol.outputs[0], pn["Material Output"].inputs["Volume"])
-kp = None if os.environ.get("NET") else kutu("PusHacmi", -900, -1100, -2, 900, D + 900, 260, pus); if kp: kp.visible_shadow = False
+kp = None if os.environ.get("NET") else kutu("PusHacmi", -900, -1100, -2, 900, D + 900, 260, pus)
+if kp: kp.visible_shadow = False
 gun = bpy.data.lights.new("Gunes", "SUN"); gun.energy = 0.0; gun.color = (1.0, 0.62, 0.38); gun.angle = math.radians(0.6)
 go = bpy.data.objects.new("Gunes", gun); sc.collection.objects.link(go); go.rotation_euler = (math.radians(88.8), 0, math.radians(250 - 90 + 180))
 

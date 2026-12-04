@@ -45,3 +45,5 @@ Kaynak: FBI SWAT tanıtımı (kask + darbe dayanımlı gözlük + MOLLE yelek + 
 5. **LOD + FBX → Unity:** Humanoid, karakter başına parça değiştirilebilir (SkinnedMeshRenderer, aynı iskelet).
 
 Kaynaklar: fbi.gov SWAT tanıtımı (2008), Police & Security News "The Modern Tactical Team" (2026), LASD raid jacket kuralı (işlemeli rozet), ticari raid jacket/vest örnekleri.
+
+## Karar (4 Aralık): VANTA yazısı = **A — Cinzel** (klasik devlet çizgisi), geniş harf aralığı; açılım da Cinzel. Kaplama, yama, cephe harfleri, menü, başlıklarda standart.
