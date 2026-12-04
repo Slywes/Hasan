@@ -39,7 +39,7 @@ if ODA == "brifing":   # 14 × 10 m, amfi oturma, büyük ekran, Leo'nun kahve l
         if z: kutu(f"Basamak{r}", x - 1.0, 0.3, 0, x + 1.0, 9.7, z, M["kademe"])
         kutu(f"SiraMasa{r}", x - 0.35, 1.0, z + 0.72, x + 0.15, 9.0, z + 0.76, M["masa"], 0.01)
         for k in range(5):
-            y = 1.8 + k * 1.6; gltf(IC + "deri_koltuk/deri_koltuk.glb", (x - 0.8, y, z), -90 + random.uniform(-10, 10), boy=1.15)
+            y = 1.8 + k * 1.6; gltf(IC + "deri_koltuk/deri_koltuk.glb", (x - 0.8, y, z), 90 + random.uniform(-10, 10), boy=1.15)
             if random.random() < 0.6: swat((x - 0.95, y + 0.2, z), -90 + random.uniform(-15, 15), "VANTA_gece") if r % 2 else insan(random.choice(["Male_Adult_06", "Business_Male_02", "Female_Adult_04"]), (x - 0.95, y + 0.2, z), -90, "dur")
     insan("Business_Male_02", (12.6, 5.6, 0), 90, "dur")   # Kenan brifing veriyor
     gltf(P9 + "sorusturma_panosu/sorusturma_panosu.glb", (7.0, 9.6, 0), 180, boy=2.0)
@@ -74,8 +74,8 @@ elif ODA == "kenan":   # 8 × 6 m, ceviz masa, limana bakan cam, mühür, ödül
     for i in range(40):
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.25, location=(random.uniform(-60, 70), random.uniform(30, 90), random.uniform(0.5, 20)), segments=8, ring_count=6); bpy.context.object.data.materials.append(sl)
     kutu("Masa", 2.6, 3.6, 0.72, 5.4, 4.6, 0.78, M["ceviz"], 0.02); kutu("MasaAyak", 2.7, 3.7, 0, 5.3, 4.5, 0.72, M["ceviz"])
-    gltf(IC + "deri_koltuk/deri_koltuk.glb", (4.0, 5.1, 0), 180, boy=1.25)
-    for x in (3.0, 5.0): gltf(IC + "deri_koltuk/deri_koltuk.glb", (x, 2.6, 0), 0, boy=1.1)
+    gltf(IC + "deri_koltuk/deri_koltuk.glb", (4.0, 5.1, 0), 180 + (180), boy=1.25)
+    for x in (3.0, 5.0): gltf(IC + "deri_koltuk/deri_koltuk.glb", (x, 2.6, 0), 180 + (0), boy=1.1)
     for k in range(2): duzlem(f"KenanEkran{k}", (3.6 + k * 0.8, 4.25, 1.05), (0.65, 0.38), (0, -1, 0), ekran_m(["pano", "harita1"][k], 4.0))
     duzlem("KenanMuhur", (0.01, 3.0, 2.2), (1.1, 1.1), (1, 0, 0), M["muhur"])
     for i in range(0, 60): kutu(f"KCita{i}", 7.94, 0.3 + i * 0.09, 0, 8.0, 0.35 + i * 0.09, 3.4, M["ceviz"])

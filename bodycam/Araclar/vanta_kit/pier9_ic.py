@@ -134,7 +134,7 @@ for sira, (xr, zr) in enumerate(((5.0, 0.0), (9.0, 0.3), (13.0, 0.6))):
             kutu(f"MonAyak{sira}{k}{m_}", c.x + 0.08, c.y - 0.03, zr + 0.78, c.x + 0.12, c.y + 0.03, c.z - 0.1, M["celik"])
             fr = duzlem(f"MonCerceve{sira}{k}{m_}", c + Vector((0.012, 0, 0)), (0.62, 0.38), (-1, 0, 0), M["cerceve"]); fr.rotation_euler[2] += math.radians(-ac)
             sc_ = duzlem(f"Mon{sira}{k}{m_}", c, (0.59, 0.35), (-1, 0, 0), ekran_m(istasyon_icerik[(idx + m_) % len(istasyon_icerik)], 4.0)); sc_.rotation_euler[2] += math.radians(-ac)
-        gltf(koltuk_yol, (xr + 0.55, yc, zr), 90 + random.uniform(-15, 15), boy=1.15)
+        gltf(koltuk_yol, (xr + 0.55, yc, zr), 270 + random.uniform(-15, 15), boy=1.15)   # model önü ters: +180
         isik(f"MasaSpot{sira}{k}", "SPOT", (xr + 0.2, yc, H - 0.15), 60, (1, 0.88, 0.7), aci=50, boy=0.05)
         if random.random() < 0.75:   # operatör (ayakta / eğilmiş duruş)
             insan(kisiler[ki % len(kisiler)], (xr + 0.75, yc + random.uniform(-0.3, 0.3), zr), -90 + random.uniform(-20, 20), "dur"); ki += 1
