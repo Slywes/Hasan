@@ -52,6 +52,97 @@ public static class VantaAmblem
         HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
     }
 
+    static Texture2D Tx(string ad, bool normal = false, bool dogrusal = false, bool alfa = false)
+    {
+        string y = MDIR + ad; var imp = AssetImporter.GetAtPath(y) as TextureImporter; if (imp == null) { Debug.LogError("HATA amblem dokusu yok " + y); return null; }
+        bool d = false;
+        if (normal && imp.textureType != TextureImporterType.NormalMap) { imp.textureType = TextureImporterType.NormalMap; d = true; }
+        if (dogrusal && imp.sRGBTexture) { imp.sRGBTexture = false; d = true; }
+        if (alfa && !imp.alphaIsTransparency) { imp.alphaIsTransparency = true; d = true; }
+        if (imp.wrapMode != TextureWrapMode.Clamp || imp.anisoLevel < 8) { imp.wrapMode = TextureWrapMode.Clamp; imp.anisoLevel = 8; d = true; }
+        if (d) imp.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(y);
+    }
+    static Material Lit(string ad)
+    {
+        string yol = MDIR + ad + ".mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
+        if (!m) { m = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(m, yol); }
+        return m;
+    }
+    static void MaskAc(Material m, Texture2D mask)
+    {
+        m.SetTexture("_MaskMap", mask);
+        m.SetFloat("_MetallicRemapMin", 0); m.SetFloat("_MetallicRemapMax", 1); m.SetFloat("_SmoothnessRemapMin", 0); m.SetFloat("_SmoothnessRemapMax", 1); m.SetFloat("_AORemapMin", 0); m.SetFloat("_AORemapMax", 1);
+    }
+
+    /// <summary>Metal tabela: fırçalanmış pirinç kabartma çizgiler, lacivert emaye zemin (cephe, lobi duvarı).</summary>
+    public static Material Tabela()
+    {
+        var m = Lit("M_Amblem_Tabela");
+        m.SetTexture("_BaseColorMap", Tx("tabela_renk.png", alfa: true)); m.SetColor("_BaseColor", Color.white);
+        MaskAc(m, Tx("tabela_mask.png", dogrusal: true));
+        m.SetTexture("_NormalMap", Tx("tabela_normal.png", normal: true)); m.SetFloat("_NormalScale", 1.2f);
+        m.SetFloat("_AlphaCutoffEnable", 1f); m.SetFloat("_AlphaCutoff", 0.5f);
+        HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
+    }
+    /// <summary>Zemin kakma: cilalı pirinç şerit + koyu terrazzo, zemine gömülü.</summary>
+    public static Material ZeminKakma()
+    {
+        var m = Lit("M_Amblem_Zemin");
+        m.SetTexture("_BaseColorMap", Tx("zemin_renk.png", alfa: true)); m.SetColor("_BaseColor", Color.white);
+        MaskAc(m, Tx("zemin_mask.png", dogrusal: true));
+        m.SetTexture("_NormalMap", Tx("zemin_normal.png", normal: true)); m.SetFloat("_NormalScale", 1f);
+        m.SetFloat("_AlphaCutoffEnable", 1f); m.SetFloat("_AlphaCutoff", 0.5f);
+        HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
+    }
+    /// <summary>Ekran içeriği: piksel ızgaralı, taramalı ışıyan görüntü (video duvarı paneli).</summary>
+    public static Material Ekran(float nit = 60f)
+    {
+        var m = Lit("M_Amblem_Ekran"); var e = Tx("ekran_isima.png");
+        m.SetTexture("_BaseColorMap", null); m.SetColor("_BaseColor", new Color(0.01f, 0.01f, 0.012f));
+        m.SetFloat("_Metallic", 0f); m.SetFloat("_Smoothness", 0.9f);
+        m.SetTexture("_EmissiveColorMap", e); m.SetFloat("_UseEmissiveIntensity", 1f); m.SetColor("_EmissiveColorLDR", Color.white);
+        m.SetFloat("_EmissiveIntensity", nit); m.SetColor("_EmissiveColor", Color.white * nit);
+        HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
+    }
+    /// <summary>Araç vinil folyosu: decal (gövde eğrisine oturur, boya laciverti arkadan görünür).</summary>
+    public static Material Vinil()
+    {
+        string yol = MDIR + "M_Amblem_Vinil.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
+        if (!m) { m = new Material(Shader.Find("HDRP/Decal")); AssetDatabase.CreateAsset(m, yol); }
+        m.SetTexture("_BaseColorMap", Tx("vinil_renk.png", alfa: true)); m.SetColor("_BaseColor", Color.white);
+        m.SetFloat("_AffectAlbedo", 1f); m.SetFloat("_AffectNormal", 0f); m.SetFloat("_AffectSmoothness", 1f); m.SetFloat("_AffectMetal", 0f); m.SetFloat("_AffectAO", 0f);
+        m.SetFloat("_SmoothnessRemapMax", 0.55f); m.SetFloat("_DecalBlend", 1f);
+        HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
+    }
+    /// <summary>Decal projektörü: yüzeye 'normal' yönünden yansıtır, eğrilere oturur.</summary>
+    public static DecalProjector Folyo(string ad, Vector3 yuzey, Vector3 normal, float cap, Transform ebeveyn, Material m)
+    {
+        var g = new GameObject(ad); g.transform.SetParent(ebeveyn, true);
+        g.transform.SetPositionAndRotation(yuzey + normal * 0.12f, Quaternion.LookRotation(-normal, Vector3.up));
+        var d = g.AddComponent<DecalProjector>(); d.material = m; d.size = new Vector3(cap, cap, 0.3f); d.pivot = new Vector3(0, 0, 0.15f);
+        d.fadeFactor = 1f; d.drawDistance = 60f;
+        return d;
+    }
+    /// <summary>Duvardan öne çıkık metal tabela + arkasında duvara vuran LED hale ışığı.</summary>
+    public static GameObject HaleliTabela(string ad, Vector3 duvarYuzu, Vector3 normal, float cap, Transform ebeveyn, float lumen = 350f, float aralik = 0.06f)
+    {
+        var levha = Pul(ad, duvarYuzu + normal * aralik, normal, cap, ebeveyn, Tabela());
+        levha.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+        // levha kalınlığı: arkaya ince disk (kenardan bakınca kâğıt gibi durmasın)
+        var kenar = GameObject.CreatePrimitive(PrimitiveType.Cylinder); kenar.name = ad + "_Govde"; Object.DestroyImmediate(kenar.GetComponent<Collider>());
+        kenar.transform.SetParent(ebeveyn, true);
+        kenar.transform.SetPositionAndRotation(duvarYuzu + normal * (aralik - 0.012f), Quaternion.FromToRotation(Vector3.up, normal));
+        kenar.transform.localScale = new Vector3(cap * 0.995f, 0.011f, cap * 0.995f);
+        var km = new Material(Shader.Find("HDRP/Lit")); km.SetColor("_BaseColor", new Color(0.55f, 0.43f, 0.24f)); km.SetFloat("_Metallic", 1f); km.SetFloat("_Smoothness", 0.6f);
+        string ky = MDIR + "M_Amblem_Kenar.mat"; var eskiK = AssetDatabase.LoadAssetAtPath<Material>(ky); if (eskiK) km = eskiK; else AssetDatabase.CreateAsset(km, ky);
+        kenar.GetComponent<MeshRenderer>().sharedMaterial = km;
+        var lg = new GameObject(ad + "_Hale"); lg.transform.SetParent(ebeveyn, true); lg.transform.position = duvarYuzu + normal * (aralik * 0.45f);
+        var l = lg.AddComponent<Light>(); l.type = LightType.Point; l.range = cap * 1.1f; l.shadows = LightShadows.None;
+        lg.AddComponent<HDAdditionalLightData>(); l.lightUnit = LightUnit.Lumen; l.intensity = lumen; l.useColorTemperature = true; l.colorTemperature = 3600; l.color = Color.white;
+        return levha;
+    }
+
     /// <summary>Yüzü 'normal' yönüne bakan, çapı 'cap' metre amblem pulu (çarpıştırıcısız).</summary>
     public static GameObject Pul(string ad, Vector3 merkez, Vector3 normal, float cap, Transform ebeveyn, Material m, Vector3? yukari = null)
     {

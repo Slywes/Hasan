@@ -105,7 +105,7 @@ public static class Pier9Kurucu
     static void AracAmblem(GameObject arac, float cap)
     {
         if (!arac) return;
-        var b = Sinir(arac); var m = VantaAmblem.Malzeme(0f);
+        var b = Sinir(arac); var m = VantaAmblem.Vinil();
         var mcs = arac.GetComponentsInChildren<MeshCollider>();
         foreach (var yon in new[] { 1f, -1f })
         {
@@ -115,7 +115,7 @@ public static class Pier9Kurucu
             Vector3 bas = hedef + n * (Mathf.Max(b.size.x, b.size.z));
             var ray = new Ray(bas, -n); float enYakin = float.MaxValue; Vector3 nokta = hedef + n * (yanX ? b.extents.x : b.extents.z);
             foreach (var mc in mcs) if (mc.Raycast(ray, out var hit, 100f) && hit.distance < enYakin) { enYakin = hit.distance; nokta = hit.point; }
-            VantaAmblem.Pul("AracAmblem", nokta + n * 0.012f, n, cap, esya, m);
+            VantaAmblem.Folyo("AracAmblem", nokta, n, cap, esya, m);
         }
     }
     /// <summary>Lobide ve teçhizat odasında bekleyen VANTA operatörleri (SWAT Operator + işleme kol arması), bekleme pozunda.</summary>
@@ -278,9 +278,14 @@ public static class Pier9Kurucu
         }
         K("Sacak", 6, 3.6f, -2.5f, 18, 3.8f, 0, celik);
         K("SacakLed", 6.2f, 3.58f, -2.4f, 17.8f, 3.6f, -2.3f, ledM, false);
-        var amb = VantaAmblem.Malzeme(0f); var ambIsik = VantaAmblem.Malzeme(30f);
+        // cephe tabelası: siyah kompozit pano üzerinde, panodan 8 cm öne çıkık metal levha + arkasında LED hale
         K("DisLogoPano", 10.3f, 4.55f, -0.62f, 13.7f, 7.95f, -0.5f, logoZemin, false);
-        VantaAmblem.Pul("DisAmblem", new Vector3(12, 6.25f, -0.635f), Vector3.back, 3.1f, esya, ambIsik);
+        for (float x = 2.9f; x < W; x += 3.8f)   // cephe yıkama: zemine gömülü yukarı bakan dar spotlar, panel derzlerini sıyırır
+        {
+            K($"CepheUplight_{x}", x - 0.12f, 0, -0.9f, x + 0.12f, 0.03f, -0.66f, celik, false);
+            Isik($"CepheYikama_{x}", LightType.Spot, new Vector3(x, 0.05f, -0.78f), 750, 3200, 14, false, 28).transform.rotation = Quaternion.LookRotation(new Vector3(0, 1, 0.07f));
+        }
+        VantaAmblem.HaleliTabela("DisAmblem", new Vector3(12, 6.25f, -0.62f), Vector3.back, 3.0f, esya, 1400f, 0.08f);
         Isik("DisAmblemIsik", LightType.Spot, new Vector3(12, 8.6f, -1.6f), 900, 4000, 6, false, 50).transform.rotation = Quaternion.LookRotation(new Vector3(0, -0.85f, 0.45f));
 
         // ---- ZEMİN KAT: lobi + güvenlik ----
@@ -295,9 +300,9 @@ public static class Pier9Kurucu
         K("BankoLed", 9.02f, 0.05f, 2.96f, 14.98f, 0.08f, 2.99f, ledM, false);
         K("LogoDuvar", 5, 0, D - IK - 0.08f, 19, y1 - 0.62f, D - IK - 0.02f, ahsapCita);
         K("LogoPano", 8.5f, 1.2f, D - IK - 0.12f, 15.5f, 3.2f, D - IK - 0.08f, logoZemin, false);
-        VantaAmblem.Pul("LobiAmblem", new Vector3(12, 2.2f, D - IK - 0.125f), Vector3.back, 1.85f, esya, ambIsik);
+        VantaAmblem.HaleliTabela("LobiAmblem", new Vector3(12, 2.2f, D - IK - 0.12f), Vector3.back, 1.8f, esya, 500f, 0.06f);
         Isik("LobiAmblemIsik", LightType.Spot, new Vector3(12, y1 - 0.75f, D - 1.4f), 700, 3500, 5, false, 45).transform.rotation = Quaternion.LookRotation(new Vector3(0, -0.6f, 0.8f));
-        VantaAmblem.Pul("LobiZeminAmblem", new Vector3(12, 0.013f, 15.5f), Vector3.up, 3.2f, esya, amb, Vector3.forward * -1);
+        VantaAmblem.Pul("LobiZeminAmblem", new Vector3(12, 0.0035f, 15.5f), Vector3.up, 3.2f, esya, VantaAmblem.ZeminKakma(), Vector3.forward * -1);   // zemine gömülü kakma (yüzeyle aynı hizada)
         for (float x = 6; x < 24; x += 6) for (float z = 12; z < D; z += 6) K($"Kolon_{x}_{z}", x - 0.2f, 0, z - 0.2f, x + 0.2f, y1 - 0.6f, z + 0.2f, celik);
         P("soyunma_banki", new Vector3(3, 0, 4), 90, 1.7f); P("soyunma_banki", new Vector3(21, 0, 4), 90, 1.7f);
         P("su_sebili", new Vector3(22.8f, 0, 22.5f), 180, 1.4f, true);
@@ -366,7 +371,9 @@ public static class Pier9Kurucu
         A.Duvar("K2_D", 'z', 34, 0, D, y2, y3, duvarAcik, IK, Kapi(10, y2, 1.4f));
         Okuyucu("OpsOkuyucu", new Vector3(10.0f, y2 + 1.2f, 9.08f), 'x'); Okuyucu("SunucuOkuyucu", new Vector3(27.5f, y2 + 1.2f, 8.92f), 'x', false);
         VideoDuvar("VideoDuvar", 0.3f, y2 + 0.6f, 10.5f, 22.5f, 8, 3, 3.0f);
-        VantaAmblem.Pul("VideoDuvarAmblem", new Vector3(0.34f, y2 + 2.1f, 16.5f), Vector3.right, 1.25f, esya, ambIsik);
+        // video duvarı: ortadaki 2×2 panel amblemi ekran görüntüsü olarak gösterir (panelin önüne değil, panelin yüzüne)
+        foreach (var t in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Select(r => r.transform)) if (t.name.StartsWith("VideoDuvar_3_1") || t.name.StartsWith("VideoDuvar_4_1") || t.name.StartsWith("VideoDuvar_3_2") || t.name.StartsWith("VideoDuvar_4_2")) t.GetComponent<MeshRenderer>().sharedMaterial = ekranM;
+        VantaAmblem.Pul("VideoDuvarAmblem", new Vector3(0.302f + 0.03f, y2 + 0.6f + 1.5f, 16.5f), Vector3.right, 1.95f, esya, VantaAmblem.Ekran());
         for (int sira = 0; sira < 3; sira++)
         {
             float x = 4.5f + sira * 4.2f, yy = y2 + sira * 0.25f;
@@ -430,6 +437,9 @@ public static class Pier9Kurucu
     }
 
     public static void GoruntuleCik() { Goruntule(); if (Application.isBatchMode) EditorApplication.Exit(0); }
+    static bool yalnizAmblem;
+    /// <summary>Kur + yalnız amblem bakışları (17–23, uzak/yakın): hızlı denetim.</summary>
+    public static void KurAmblemGoruntule() { yalnizAmblem = true; Kur(); Goruntule(); if (Application.isBatchMode) EditorApplication.Exit(0); }
     public static void KurGoruntule() { Kur(); Goruntule(); if (Application.isBatchMode) EditorApplication.Exit(0); }
     /// <summary>Kur → APV pişir → kaydet → yeniden aç → görüntüle (pişirme sonrası ilk render çökmesine karşı).</summary>
     public static void KurPisirGoruntule()
@@ -470,12 +480,21 @@ public static class Pier9Kurucu
             ("13_direktor", new Vector3(21, y2 + 1.7f, 13), new Vector3(28, y2 + 1, 21)),
             ("14_sunucu", new Vector3(21, y2 + 1.7f, 4.3f), new Vector3(33, y2 + 1, 4.3f)),
             ("15_analiz", new Vector3(27, y1 + 1.7f, 13), new Vector3(33, y1 + 1, 21)),
+            ("20a_cephe_uzak", new Vector3(20, 3.5f, -26), new Vector3(16, 5, 0)),
+            ("20b_cephe_tabela_yakin", new Vector3(13.2f, 5.6f, -3.2f), new Vector3(12, 6.25f, 0)),
+            ("21a_lobi_tabela_uzak", new Vector3(12, 1.7f, 9.2f), new Vector3(12, 2.2f, D)),
+            ("21b_lobi_tabela_yakin", new Vector3(12.9f, 2.0f, 21.4f), new Vector3(12, 2.2f, D)),
+            ("22a_zemin_kakma_uzak", new Vector3(12, 1.7f, 9.0f), new Vector3(12, 0, 15.5f)),
+            ("22b_zemin_kakma_yakin", new Vector3(12, 1.3f, 13.4f), new Vector3(12, 0, 15.5f)),
+            ("23a_video_duvar_uzak", new Vector3(18.5f, y2 + 2.0f, 16.5f), new Vector3(0.3f, y2 + 2.0f, 16.5f)),
+            ("23b_video_duvar_yakin", new Vector3(3.2f, y2 + 2.0f, 16.0f), new Vector3(0.3f, y2 + 2.1f, 16.5f)),
             ("16_merdiven", new Vector3(35.5f, 1.7f, 14.8f), new Vector3(35.5f, y1, 23)),
         };
         var liste = bak.ToList();
         var arma = GameObject.Find("Operatorler")?.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "Arma_Sol");
-        if (arma) { var n = -arma.forward; liste.Add(("17_kol_armasi", arma.position + n * 0.42f + Vector3.up * 0.06f, arma.position)); liste.Add(("18_operatorler", arma.position + n * 2.2f + Vector3.up * 0.3f + Vector3.back * 1.2f, arma.position + Vector3.down * 0.3f)); }
-        var aracA = GameObject.Find("AracAmblem"); if (aracA) liste.Add(("19_arac_amblem", aracA.transform.position - aracA.transform.forward * 3.2f + Vector3.up * 0.4f, aracA.transform.position));
+        if (arma) { var n = -arma.forward; liste.Add(("17b_kol_armasi_yakin", arma.position + n * 0.38f + Vector3.up * 0.05f, arma.position)); liste.Add(("17a_kol_armasi_uzak", arma.position + n * 1.6f + Vector3.up * 0.1f, arma.position + Vector3.down * 0.5f)); }
+        var aracA = GameObject.Find("AracAmblem"); if (aracA) { var f = aracA.transform.forward; liste.Add(("19b_arac_folyo_yakin", aracA.transform.position + f * 0.13f - f * 1.4f + Vector3.up * 0.15f, aracA.transform.position + f * 0.12f)); liste.Add(("19a_arac_folyo_uzak", aracA.transform.position - f * 6.5f + Vector3.up * 1.2f + Vector3.right * 2f, aracA.transform.position)); }
+        if (yalnizAmblem) liste = liste.Where(v => string.CompareOrdinal(v.ad, "17") >= 0 && string.CompareOrdinal(v.ad, "24") < 0).ToList();
         bak = liste.ToArray();
         var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32); kam.targetTexture = rt;
         var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
