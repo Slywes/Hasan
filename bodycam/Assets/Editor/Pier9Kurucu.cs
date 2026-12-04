@@ -101,6 +101,35 @@ public static class Pier9Kurucu
         foreach (var t in g.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
         return g;
     }
+    /// <summary>Aracın iki yan kapısına amblem: gövdeye yataydan ışın atıp yüzeyi bulur (ayna/basamak taşmasını atlar).</summary>
+    static void AracAmblem(GameObject arac, float cap)
+    {
+        if (!arac) return;
+        var b = Sinir(arac); var m = VantaAmblem.Malzeme(0f);
+        var mcs = arac.GetComponentsInChildren<MeshCollider>();
+        foreach (var yon in new[] { 1f, -1f })
+        {
+            bool yanX = b.size.x < b.size.z;   // aracın yan yüzü dar eksene bakar
+            Vector3 n = yanX ? new Vector3(yon, 0, 0) : new Vector3(0, 0, yon);
+            Vector3 hedef = b.center + Vector3.up * (b.size.y * 0.05f) + (yanX ? new Vector3(0, 0, -b.size.z * 0.12f) : new Vector3(-b.size.x * 0.12f, 0, 0));
+            Vector3 bas = hedef + n * (Mathf.Max(b.size.x, b.size.z));
+            var ray = new Ray(bas, -n); float enYakin = float.MaxValue; Vector3 nokta = hedef + n * (yanX ? b.extents.x : b.extents.z);
+            foreach (var mc in mcs) if (mc.Raycast(ray, out var hit, 100f) && hit.distance < enYakin) { enYakin = hit.distance; nokta = hit.point; }
+            VantaAmblem.Pul("AracAmblem", nokta + n * 0.012f, n, cap, esya, m);
+        }
+    }
+    /// <summary>Lobide ve teçhizat odasında bekleyen VANTA operatörleri (SWAT Operator + işleme kol arması), bekleme pozunda.</summary>
+    static void Operatorler(float y1)
+    {
+        var kok = new GameObject("Operatorler").transform;
+        var klip = AssetDatabase.LoadAllAssetsAtPath("Assets/Fab/Rocketbox/Animasyon/m_idle_look_around_01.fbx").OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview"));
+        foreach (var (p, yon, t) in new[] { (new Vector3(10.4f, 0, 9.6f), 195f, 0.4f), (new Vector3(13.8f, 0, 9.4f), 160f, 1.6f), (new Vector3(18.5f, y1, 20.5f), 250f, 2.4f) })
+        {
+            var g = BaskinKurucu.SwatOperator("Siyah", kok); if (!g) return;
+            g.name = "VANTA_Operator"; g.transform.SetPositionAndRotation(p, Quaternion.Euler(0, yon, 0));
+            if (klip) klip.SampleAnimation(g, t);
+        }
+    }
     static GameObject P(string ad, Vector3 p, float yon, float olcu, bool yuk = false, bool carpis = true) => Koy($"{FAB}{ad}/{ad}.glb", p, yon, olcu, yuk, carpis);
     static GameObject Pref(string yol, Vector3 p, float yon, float olcu, bool yuk = false) => Koy(yol, p, yon, olcu, yuk, true);
 
@@ -249,7 +278,10 @@ public static class Pier9Kurucu
         }
         K("Sacak", 6, 3.6f, -2.5f, 18, 3.8f, 0, celik);
         K("SacakLed", 6.2f, 3.58f, -2.4f, 17.8f, 3.6f, -2.3f, ledM, false);
-        K("DisLogoCizgi", 11.95f, 4.6f, -0.22f, 12.05f, 7.6f, -0.2f, kirmizi, false);
+        var amb = VantaAmblem.Malzeme(0f); var ambIsik = VantaAmblem.Malzeme(30f);
+        K("DisLogoPano", 10.3f, 4.55f, -0.62f, 13.7f, 7.95f, -0.5f, logoZemin, false);
+        VantaAmblem.Pul("DisAmblem", new Vector3(12, 6.25f, -0.635f), Vector3.back, 3.1f, esya, ambIsik);
+        Isik("DisAmblemIsik", LightType.Spot, new Vector3(12, 8.6f, -1.6f), 900, 4000, 6, false, 50).transform.rotation = Quaternion.LookRotation(new Vector3(0, -0.85f, 0.45f));
 
         // ---- ZEMİN KAT: lobi + güvenlik ----
         K("Lobi_Tavan", 0, y1 - 0.62f, 0, 24, y1 - 0.6f, D, tavanPanel, false);
@@ -263,7 +295,9 @@ public static class Pier9Kurucu
         K("BankoLed", 9.02f, 0.05f, 2.96f, 14.98f, 0.08f, 2.99f, ledM, false);
         K("LogoDuvar", 5, 0, D - IK - 0.08f, 19, y1 - 0.62f, D - IK - 0.02f, ahsapCita);
         K("LogoPano", 8.5f, 1.2f, D - IK - 0.12f, 15.5f, 3.2f, D - IK - 0.08f, logoZemin, false);
-        K("LogoCizgi", 11.95f, 1.35f, D - IK - 0.15f, 12.05f, 3.05f, D - IK - 0.12f, kirmizi, false);
+        VantaAmblem.Pul("LobiAmblem", new Vector3(12, 2.2f, D - IK - 0.125f), Vector3.back, 1.85f, esya, ambIsik);
+        Isik("LobiAmblemIsik", LightType.Spot, new Vector3(12, y1 - 0.75f, D - 1.4f), 700, 3500, 5, false, 45).transform.rotation = Quaternion.LookRotation(new Vector3(0, -0.6f, 0.8f));
+        VantaAmblem.Pul("LobiZeminAmblem", new Vector3(12, 0.013f, 15.5f), Vector3.up, 3.2f, esya, amb, Vector3.forward * -1);
         for (float x = 6; x < 24; x += 6) for (float z = 12; z < D; z += 6) K($"Kolon_{x}_{z}", x - 0.2f, 0, z - 0.2f, x + 0.2f, y1 - 0.6f, z + 0.2f, celik);
         P("soyunma_banki", new Vector3(3, 0, 4), 90, 1.7f); P("soyunma_banki", new Vector3(21, 0, 4), 90, 1.7f);
         P("su_sebili", new Vector3(22.8f, 0, 22.5f), 180, 1.4f, true);
@@ -271,8 +305,8 @@ public static class Pier9Kurucu
         K("LobiKenarLed", 0.2f, y1 - 0.64f, 0.2f, 23.8f, y1 - 0.62f, 0.3f, ledMavi, false);
 
         // ---- garaj ----
-        Koy(ESKI + "arac/bearcat_g3/bearcat_g3.glb", new Vector3(29, 0, 6), 90, 6.2f);
-        Koy(ESKI + "arac/swat_minibus/swat_minibus.glb", new Vector3(36, 0, 6), 90, 5.6f);
+        AracAmblem(Koy(ESKI + "arac/bearcat_g3/bearcat_g3.glb", new Vector3(29, 0, 6), 90, 6.2f), 0.75f);
+        AracAmblem(Koy(ESKI + "arac/swat_minibus/swat_minibus.glb", new Vector3(36, 0, 6), 90, 5.6f), 0.7f);
         for (float x = 26; x < 40; x += 4.5f) LedHat($"GarajLed_{x}", x, y1 - 0.3f, 7, 10, 'z', 2800, 5000, x == 30.5f);
         Pref(VV + "VV_MilitaryCrate.prefab", new Vector3(38.5f, 0, 12.5f), 0, 1.4f);
         Pref(VV + "VV_ammo_crate.prefab", new Vector3(26.2f, 0, 12.8f), 0, 1.0f);
@@ -332,6 +366,7 @@ public static class Pier9Kurucu
         A.Duvar("K2_D", 'z', 34, 0, D, y2, y3, duvarAcik, IK, Kapi(10, y2, 1.4f));
         Okuyucu("OpsOkuyucu", new Vector3(10.0f, y2 + 1.2f, 9.08f), 'x'); Okuyucu("SunucuOkuyucu", new Vector3(27.5f, y2 + 1.2f, 8.92f), 'x', false);
         VideoDuvar("VideoDuvar", 0.3f, y2 + 0.6f, 10.5f, 22.5f, 8, 3, 3.0f);
+        VantaAmblem.Pul("VideoDuvarAmblem", new Vector3(0.34f, y2 + 2.1f, 16.5f), Vector3.right, 1.25f, esya, ambIsik);
         for (int sira = 0; sira < 3; sira++)
         {
             float x = 4.5f + sira * 4.2f, yy = y2 + sira * 0.25f;
@@ -384,6 +419,7 @@ public static class Pier9Kurucu
         EditorUtility.SetDirty(prof); AssetDatabase.SaveAssets();
         IsikGercekci.DisMekan = false;
 
+        Operatorler(y1);
         var oyuncu = A.OyuncuKur(new Vector3(12, 0, 1.5f), 0, PROFIL);
         foreach (var hd in oyuncu.GetComponentsInChildren<HDAdditionalCameraData>(true)) hd.stopNaNs = true;
         var fener = GameObject.Find("Fener"); if (fener) fener.GetComponent<Light>().enabled = false;
@@ -436,6 +472,11 @@ public static class Pier9Kurucu
             ("15_analiz", new Vector3(27, y1 + 1.7f, 13), new Vector3(33, y1 + 1, 21)),
             ("16_merdiven", new Vector3(35.5f, 1.7f, 14.8f), new Vector3(35.5f, y1, 23)),
         };
+        var liste = bak.ToList();
+        var arma = GameObject.Find("Operatorler")?.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "Arma_Sol");
+        if (arma) { var n = -arma.forward; liste.Add(("17_kol_armasi", arma.position + n * 0.42f + Vector3.up * 0.06f, arma.position)); liste.Add(("18_operatorler", arma.position + n * 2.2f + Vector3.up * 0.3f + Vector3.back * 1.2f, arma.position + Vector3.down * 0.3f)); }
+        var aracA = GameObject.Find("AracAmblem"); if (aracA) liste.Add(("19_arac_amblem", aracA.transform.position - aracA.transform.forward * 3.2f + Vector3.up * 0.4f, aracA.transform.position));
+        bak = liste.ToArray();
         var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32); kam.targetTexture = rt;
         var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
         foreach (var (ad, p, h) in bak)

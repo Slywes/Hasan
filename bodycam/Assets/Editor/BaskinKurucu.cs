@@ -813,6 +813,7 @@ public static class BaskinKurucu
         var kafa = an.GetBoneTransform(HumanBodyBones.Head);
         if (kafa) { float h = kafa.position.y - g.transform.position.y; if (h > 0.3f) g.transform.localScale *= 1.68f / h; }
         else Debug.LogError("HATA SWAT Operator avatarı kafa kemiği yok (Humanoid eşleşmedi)");
+        VantaAmblem.KolArmasi(g);   // VANTA işleme kol arması (iki üst kol)
         return g;
     }
 
