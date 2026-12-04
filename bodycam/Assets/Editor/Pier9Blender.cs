@@ -33,7 +33,8 @@ public static class Pier9Blender
         var src = AssetDatabase.LoadAssetAtPath<GameObject>(G + dosya);
         if (!src) { Debug.LogError("HATA GLB yok " + G + dosya); return null; }
         var g = (GameObject)Object.Instantiate(src, ebeveyn); g.name = Path.GetFileNameWithoutExtension(dosya);
-        g.transform.position = ofset;
+        // glTFast içe aktarımı Blender (x, y) → Unity (−x, −z) veriyor (Y ekseni etrafında 180°; ayna değil) → karşı dönüş
+        g.transform.SetPositionAndRotation(ofset, Quaternion.Euler(0, 180, 0));
         foreach (var mf in g.GetComponentsInChildren<MeshFilter>(true))
         {
             if (!mf.sharedMesh) continue;
@@ -63,6 +64,7 @@ public static class Pier9Blender
         if (!dis)
         {   // iç mekân: gökyüzü yalnız camdan; pozlama iç mekâna göre, sis kapalı
             if (prof.TryGet<Fog>(out var f)) f.enabled.Override(false);
+            if (prof.TryGet<VolumetricClouds>(out var vc)) vc.active = false;   // iç mekânda bulut gerekmez (ve lavapipe'ta siyah kare yapar)
             if (prof.TryGet<Exposure>(out var e)) { e.mode.Override(ExposureMode.AutomaticHistogram); e.limitMin.Override(2f); e.limitMax.Override(9f); e.compensation.Override(0.5f); }
             EditorUtility.SetDirty(prof); AssetDatabase.SaveAssets();
         }
@@ -126,6 +128,20 @@ public static class Pier9Blender
             ("5_cephanelik", new Vector3(27.2f, 2.4f, 15), new Vector3(34, 1.2f, 22.9f)),
             ("6_kenan", new Vector3(22.7f, 2 * KH + 1.75f, 16.5f), new Vector3(27.6f, 2 * KH + 1.4f, 21.9f)),
         };
+        // lavapipe: saydam malzemeler bozuk piksel → önizlemede opak koyu cam (sahne kaydedilmez)
+        if (SystemInfo.graphicsDeviceName.ToLowerInvariant().Contains("llvmpipe") || SystemInfo.graphicsDeviceName.ToLowerInvariant().Contains("lavapipe"))
+        {
+            var opak = new Material(Shader.Find("HDRP/Lit")); opak.SetColor("_BaseColor", new Color(0.03f, 0.04f, 0.05f)); opak.SetFloat("_Smoothness", 0.95f);
+            int n = 0;
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                var ms = r.sharedMaterials; bool d = false;
+                for (int i = 0; i < ms.Length; i++)
+                    if (ms[i] && (ms[i].name.StartsWith("Cam") || ms[i].name.StartsWith("Buzlu") || ms[i].name.ToLowerInvariant().Contains("glass"))) { ms[i] = opak; d = true; n++; }   // yalnız cam (logo/yazı kesik kenarlı, dokunulmaz)
+                if (d) r.sharedMaterials = ms;
+            }
+            Debug.Log("ONIZLEME saydam → opak: " + n);
+        }
         var rt = new RenderTexture(1280, 720, 24); kam.targetTexture = rt; var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
         foreach (var (ad, p, h) in bak)
         {

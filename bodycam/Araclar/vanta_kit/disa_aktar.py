@@ -18,6 +18,8 @@ if _hedef:
         try: bpy.data.objects.remove(o, do_unlink=True)
         except ReferenceError: pass
     os.makedirs(os.path.dirname(_hedef), exist_ok=True)
+    exec(open("/home/user/Hasan/bodycam/Araclar/vanta_kit/doku_pisir.py").read())
+    hepsini_pisir(os.path.join(os.path.dirname(_hedef), "pisirilen", os.path.splitext(os.path.basename(_hedef))[0]))
     bpy.ops.export_scene.gltf(filepath=_hedef, export_format="GLB", export_apply=True, export_lights=False, export_cameras=False,
                               export_yup=True, export_image_format="AUTO", export_texcoords=True, export_normals=True, export_materials="EXPORT")
     n = sum(1 for o in bpy.data.objects if o.type == "MESH")
