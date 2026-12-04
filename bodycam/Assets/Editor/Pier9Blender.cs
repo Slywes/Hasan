@@ -417,6 +417,12 @@ public static class Pier9Blender
             l.lightUnit = LightUnit.Lumen; l.intensity = k.guc * carpan * (l.type == LightType.Rectangle ? 0.08f : 1f); l.color = new Color(k.renk[0], k.renk[1], k.renk[2]);
             l.range = Mathf.Clamp(Mathf.Sqrt(k.guc) * 3f, 6f, 60f);
             l.shadows = n < golgeli && l.type != LightType.Rectangle ? LightShadows.Soft : LightShadows.None; n++;
+            if (k.ad.StartsWith("CepheYika")) l.intensity *= 4f;   // cephe yıkama: dar koni, bina yüzünü okutur
+            if (k.ad.StartsWith("TepeLamba"))
+            {   // çakar: kırmızı-mavi çift flaş (oyunda); editör/önizlemede yarım güç sabit
+                var tl = g.AddComponent<TepeLamba>(); tl.mavi = k.renk[2] > k.renk[0]; tl.guc = k.guc * carpan * 1.2f; tl.faz = (n % 7) * 0.13f;
+                l.intensity = tl.guc * 0.35f; l.range = 9f; l.shadows = LightShadows.None;
+            }
         }
         Debug.Log($"PIER9B ışık {sahne}: {n}");
         return n;
@@ -462,9 +468,26 @@ public static class Pier9Blender
         A.kok = new GameObject("Mekan").transform; A.isiklar = new GameObject("Isiklar").transform; A.esyalar = new GameObject("Esyalar").transform;
         Yerlestir("dis.gltf", Vector3.zero, A.kok);
         IsiklariKur("dis", Vector3.zero, A.isiklar, 3f);
+        // cephe projektörleri: karargâh binası gece sokak tarafından direklerle yıkanır (ön cephe Blender y=0 → Unity z=0, sokak z≈−10)
+        for (int i = 0; i < 4; i++)
+        {
+            float x = 4f + i * 10.7f; var pp = new Vector3(x, 8.5f, -11f);
+            var gp = new GameObject($"CepheProjektor{i}"); gp.transform.SetParent(A.isiklar, false); gp.transform.position = pp; gp.transform.rotation = Quaternion.LookRotation(new Vector3(x, 7f, 0f) - pp);
+            var lp = gp.AddComponent<Light>(); gp.AddComponent<HDAdditionalLightData>(); lp.type = LightType.Spot; lp.spotAngle = 75; lp.innerSpotAngle = 40;
+            lp.lightUnit = LightUnit.Lumen; lp.intensity = 22000; lp.useColorTemperature = true; lp.colorTemperature = 4200; lp.range = 40; lp.shadows = i % 2 == 0 ? LightShadows.Soft : LightShadows.None;
+        }
         var gun = new GameObject("Gunes").AddComponent<Light>(); gun.gameObject.AddComponent<HDAdditionalLightData>(); gun.type = LightType.Directional;
         gun.lightUnit = LightUnit.Lux; gun.intensity = 400f; gun.useColorTemperature = true; gun.colorTemperature = 3400; gun.transform.rotation = Quaternion.LookRotation(new Vector3(0.342f, 0.03f, 0.940f));   // güneş ufkun ~2° altında: mavi saat, ışık gökyüzünden (Blender: güneş gücü 0, Nishita)   // Blender sahnesindeki güneş: ufkun 1,2° üstü (akşam), Nishita ile aynı yön
         Profil(true);
+        {   // gökyüzü ışığı cepheleri okutsun (Blender'da Nishita + sis bunu yapıyordu): dolaylı ışık çarpanı, yerel değil küresel
+            var v = Object.FindObjectsByType<Volume>(FindObjectsSortMode.None).First(x => x.isGlobal);
+            var prof = Object.Instantiate(v.sharedProfile); prof.name = "VantaDisProfil";
+            var il = prof.TryGet<IndirectLightingController>(out var x0) ? x0 : prof.Add<IndirectLightingController>(true);
+            il.indirectDiffuseLightingMultiplier.Override(2.5f); il.reflectionLightingMultiplier.Override(1.5f);
+            if (prof.TryGet<Exposure>(out var poz)) poz.compensation.Override(0.8f);
+            if (prof.TryGet<Fog>(out var sis)) { sis.enabled.Override(true); sis.meanFreePath.Override(260f); sis.baseHeight.Override(0f); sis.maximumHeight.Override(40f); sis.enableVolumetricFog.Override(true); }
+            string py = "Assets/Bodycam/Settings/VantaDisProfil.asset"; AssetDatabase.DeleteAsset(py); AssetDatabase.CreateAsset(prof, py); v.sharedProfile = prof;
+        }
         Directory.CreateDirectory(Path.GetDirectoryName(SAHNE_DIS));
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), SAHNE_DIS);
         Debug.Log("PIER9B dış sahne kuruldu");
