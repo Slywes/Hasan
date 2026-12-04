@@ -7,6 +7,7 @@ if _hedef:
     for o in bpy.data.objects:
         if o.type in ("LIGHT", "CAMERA", "ARMATURE"): sil.add(o)
         if o.name.startswith(("PusHacmi", "Pus", "DisGece", "DisGokyuzu")): sil.add(o)
+        if o.hide_render or o.matrix_world.translation.z < -1000: sil.add(o)   # park edilmiş şablonlar
         mats = [s.material for s in getattr(o, "material_slots", []) if s.material]
         if any(m.name.startswith("Pus") for m in mats): sil.add(o)
     for o in list(sil):   # iskeletin çocukları (gövde, kafa, yamalar) de gitsin

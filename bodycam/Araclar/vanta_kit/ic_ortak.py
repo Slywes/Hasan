@@ -45,7 +45,7 @@ def isik(ad, tip, konum, guc, renk=(1, 0.92, 0.8), yon=(0, 0, -1), aci=None, boy
     if tip == "SPOT" and aci: l.spot_size = math.radians(aci); l.spot_blend = 0.5
     if tip == "AREA": l.shape = "RECTANGLE"; l.size = sx or 1; l.size_y = sy or 1
     o = bpy.data.objects.new(ad, l); sc.collection.objects.link(o); o.location = konum; o.rotation_euler = Vector(yon).to_track_quat("-Z", "Y").to_euler(); return o
-def gltf(yol, konum, rotz=0, boy=None, uz=None):
+def _gltf_ilk(yol, konum, rotz=0, boy=None, uz=None):
     once = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=yol); yeni = [o for o in bpy.data.objects if o not in once]
     for o in list(yeni):
         if o.type in ("LIGHT", "CAMERA"): bpy.data.objects.remove(o); yeni.remove(o)
@@ -60,3 +60,26 @@ def gltf(yol, konum, rotz=0, boy=None, uz=None):
     cx = (max(p.x for p in pts) + min(p.x for p in pts)) / 2; cy = (max(p.y for p in pts) + min(p.y for p in pts)) / 2; zm = min(p.z for p in pts)
     bos.location = (konum[0] - cx, konum[1] - cy, konum[2] - zm); return bos
 
+
+_gltf_sablon = {}
+def gltf(yol, konum, rotz=0, boy=None, uz=None):
+    """Aynı model tekrar istenirse ağ ve dokular paylaşılır (bağlı kopya) — GLB boyutu ve bellek için.
+    Şablon görünmez bir yere (z = -5000) park edilir, render'da görünmez; dışa aktarmada atılır."""
+    anahtar = (yol, boy, uz)
+    if anahtar not in _gltf_sablon:
+        bos = _gltf_ilk(yol, (0, 0, -5000), 0, boy, uz)
+        for o in [bos] + list(bos.children_recursive): o.hide_render = True
+        _gltf_sablon[anahtar] = bos
+    return _kopya_kur(_gltf_sablon[anahtar], konum, rotz)
+def _kopya_kur(kaynak, konum, rotz):
+    """Kaynağın bağlı kopyası: kökü yeni boş nesne, çocuklar aynı mesh verisiyle; merkez (konum) etrafında rotz döndürülür."""
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ Vector(c) for o in kaynak.children_recursive if o.type == "MESH" for c in o.bound_box]
+    cx = (max(p.x for p in pts) + min(p.x for p in pts)) / 2; cy = (max(p.y for p in pts) + min(p.y for p in pts)) / 2; zm = min(p.z for p in pts)
+    from mathutils import Matrix
+    T = Matrix.Translation((konum[0], konum[1], konum[2])) @ Matrix.Rotation(math.radians(rotz), 4, "Z") @ Matrix.Translation((-cx, -cy, -zm))
+    kok = bpy.data.objects.new("kopya", None); sc.collection.objects.link(kok)
+    for o in kaynak.children_recursive:
+        if o.type != "MESH": continue
+        c = bpy.data.objects.new(o.name + "_k", o.data); sc.collection.objects.link(c); c.matrix_world = T @ o.matrix_world
+    return kok
