@@ -123,6 +123,8 @@ public static class Pier9Kurucu
         hd.customRenderingSettings = true;
         hd.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)FrameSettingsField.SSGI] = true;
         hd.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.SSGI, true);
+        hd.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)FrameSettingsField.VolumetricClouds] = true;   // belgeler: bulut hem varlıkta hem çerçeve ayarında açık olmalı
+        hd.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.VolumetricClouds, true);
     }
     /// <summary>Gerçek cam: saydam, yansıtıcı (içerideki ışıklar dışarıdan görünür).</summary>
     static Material Cam()
@@ -548,8 +550,8 @@ public static class Pier9Kurucu
         // ---- dış ışıklar ----
         Isik("SacakIsik", LightType.Spot, new Vector3(12, 3.5f, -1.2f), 3000, 4000, 8, true, 120);
         var ay = new GameObject("Ay").AddComponent<Light>(); ay.gameObject.AddComponent<HDAdditionalLightData>(); ay.transform.SetParent(isik);
-        ay.type = LightType.Directional; ay.lightUnit = LightUnit.Lux; ay.intensity = 100000f; ay.useColorTemperature = false; ay.color = Color.white;   // güneş: fiziksel gökyüzü atmosferden geçirip turuncuya boyar
-        ay.shadows = LightShadows.Soft; ay.transform.rotation = Quaternion.Euler(2.5f, 75f, 0f); ay.name = "Gunes";   // akşam: ufkun 2,5° üstünde, batıdan (ön cepheyi yalayarak)
+        ay.type = LightType.Directional; ay.lightUnit = LightUnit.Lux; ay.intensity = 130000f; ay.useColorTemperature = false; ay.color = Color.white;   // güneş: fiziksel gökyüzü atmosferden geçirip turuncuya boyar
+        ay.shadows = LightShadows.Soft; ay.transform.rotation = Quaternion.Euler(2.5f, 75f, 0f); ay.name = "Gunes"; var ghd = ay.GetComponent<HDAdditionalLightData>(); ghd.interactsWithSky = true; ghd.angularDiameter = 0.53f;   // akşam: ufkun 2,5° üstünde, batıdan (ön cepheyi yalayarak)
 
         // ---- profil ----
         if (!File.Exists(PROFIL)) AssetDatabase.CopyAsset(KOK + "/Settings/BaskinProfil.asset", PROFIL);
@@ -563,7 +565,7 @@ public static class Pier9Kurucu
         var ve = IsikGercekci.Bilesen<VisualEnvironment>(prof); ve.skyType.Override((int)SkyType.PhysicallyBased); ve.skyAmbientMode.Override(SkyAmbientMode.Dynamic);
         var bulut = IsikGercekci.Bilesen<VolumetricClouds>(prof); bulut.enable.Override(true); bulut.cloudPreset.Override(VolumetricClouds.CloudPresets.Sparse);
         var sis = IsikGercekci.Bilesen<Fog>(prof); sis.enabled.Override(true); sis.enableVolumetricFog.Override(true); sis.meanFreePath.Override(180f); sis.maximumHeight.Override(30f); sis.albedo.Override(new Color(0.75f, 0.8f, 0.9f));
-        if (prof.TryGet<Exposure>(out var poz)) { poz.mode.Override(ExposureMode.AutomaticHistogram); poz.limitMin.Override(-1f); poz.limitMax.Override(14f); poz.compensation.Override(0.2f); poz.histogramPercentages.Override(new Vector2(50, 96)); }
+        if (prof.TryGet<Exposure>(out var poz)) { poz.mode.Override(ExposureMode.AutomaticHistogram); poz.limitMin.Override(-1f); poz.limitMax.Override(14f); poz.compensation.Override(0.2f); poz.histogramPercentages.Override(new Vector2(50, 96)); poz.adaptationSpeedDarkToLight.Override(3f); poz.adaptationSpeedLightToDark.Override(1.2f); }
         // araştırma (HDRP aydınlatma rehberi, gece/akşam sahneleri): ışık sekmesi (SSGI), yansıma (SSR), temas gölgeleri, kontrollü bloom, ACES
         var ssgi = IsikGercekci.Bilesen<GlobalIllumination>(prof); ssgi.enable.Override(true);   // pişirme çöktüğü için gerçek zamanlı dolaylı ışık: tavana/duvara sekme
         var ssr = IsikGercekci.Bilesen<ScreenSpaceReflection>(prof); ssr.enabled.Override(true);   // ıslak asfalt, cilalı zemin, cam
