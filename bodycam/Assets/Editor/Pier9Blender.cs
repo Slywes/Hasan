@@ -402,7 +402,9 @@ public static class Pier9Blender
         var yol = "Assets/Vanta/Veri/pier9_isik/" + sahne + ".json"; if (!File.Exists(yol)) { Debug.LogWarning("PIER9B ışık verisi yok " + yol); return 0; }
         var d = JsonUtility.FromJson<IsikDosya>(File.ReadAllText(yol)); var kok = new GameObject("Isiklar_" + sahne).transform; kok.SetParent(eb, false);
         // en güçlü birkaç ışık gölge düşürür (bellek/performans)
-        var sirali = d.isiklar.Where(k => k.tur != "SUN").OrderByDescending(k => k.guc).ToList(); int n = 0;
+        // bina İÇİ alan ışıkları atlanır: gölgesiz dikdörtgen ışık duvardan geçip dış zemini yakıyor; pencereleri zaten ışıyan cam aydınlatıyor
+        bool Ic(string a) => a.Contains("_Ic") || a.StartsWith("IcAlan") || a.StartsWith("KutuIc") || a.StartsWith("KoskIc");
+        var sirali = d.isiklar.Where(k => k.tur != "SUN" && !(k.tur == "AREA" && Ic(k.ad))).OrderByDescending(k => k.guc).ToList(); int n = 0;
         foreach (var k in sirali)
         {
             var g = new GameObject(k.ad); g.transform.SetParent(kok, false);
@@ -461,7 +463,7 @@ public static class Pier9Blender
         Yerlestir("dis.gltf", Vector3.zero, A.kok);
         IsiklariKur("dis", Vector3.zero, A.isiklar, 3f);
         var gun = new GameObject("Gunes").AddComponent<Light>(); gun.gameObject.AddComponent<HDAdditionalLightData>(); gun.type = LightType.Directional;
-        gun.lightUnit = LightUnit.Lux; gun.intensity = 400f; gun.useColorTemperature = true; gun.colorTemperature = 3400; gun.transform.rotation = Quaternion.LookRotation(new Vector3(0.342f, -0.06f, 0.940f));   // Blender sahnesindeki güneş: ufkun 1,2° üstü (akşam), Nishita ile aynı yön
+        gun.lightUnit = LightUnit.Lux; gun.intensity = 400f; gun.useColorTemperature = true; gun.colorTemperature = 3400; gun.transform.rotation = Quaternion.LookRotation(new Vector3(0.342f, 0.03f, 0.940f));   // güneş ufkun ~2° altında: mavi saat, ışık gökyüzünden (Blender: güneş gücü 0, Nishita)   // Blender sahnesindeki güneş: ufkun 1,2° üstü (akşam), Nishita ile aynı yön
         Profil(true);
         Directory.CreateDirectory(Path.GetDirectoryName(SAHNE_DIS));
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), SAHNE_DIS);
