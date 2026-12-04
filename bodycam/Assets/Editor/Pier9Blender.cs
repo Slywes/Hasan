@@ -71,12 +71,68 @@ public static class Pier9Blender
         var v = new GameObject("GlobalVolume").AddComponent<Volume>(); v.isGlobal = true; v.sharedProfile = prof;
     }
 
+    static Material Mt(string ad, Color c, float puruz, float metal = 0f, Color? isima = null)
+    {
+        string yol = $"Assets/Bodycam/Malzemeler/Vanta_P9B_{ad}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
+        if (!m) { m = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(m, yol); }
+        m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", puruz); m.SetFloat("_Metallic", metal);
+        if (isima.HasValue) { m.SetColor("_EmissiveColor", isima.Value); m.SetFloat("_UseEmissiveIntensity", 0f); }
+        HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
+    }
+    /// <summary>Koridorlar + zikzak merdiven kulesi: odaların kapı açıklıklarını birbirine bağlar.
+    /// Zemin koridoru x24–39 z8.2–14 (lobi doğu kapısı z11.5–13.5, cephanelik kapısı z14.5 x30–31.4);
+    /// 1. kat koridoru aynı izde y4.2 (brifing kapısı x25–26.2); 2. kat x20–39 z8.2–15.8 (ops kapısı x20 z10–11.4, Kenan x25–26.2 z16, sunucu x28–29.4 z8).
+    /// Merdiven kulesi x39.2–44.6 z8.2–15.4: her kat iki kol (12 basamak × 0,175 m × 0,3 m), ara sahanlık z13.4–15.4.</summary>
+    static void Baglantilar(Transform e)
+    {
+        var zemin = Mt("KoridorZemin", new Color(0.09f, 0.095f, 0.105f), 0.55f, 0.1f);
+        var duvar = Mt("KoridorDuvar", new Color(0.32f, 0.33f, 0.35f), 0.25f);
+        var tavan = Mt("KoridorTavan", new Color(0.08f, 0.08f, 0.09f), 0.2f);
+        var basamak = Mt("Basamak", new Color(0.12f, 0.12f, 0.13f), 0.35f, 0.3f);
+        var led = Mt("KoridorLED", Color.white, 0.5f, 0f, new Color(1f, 0.95f, 0.88f) * 600f);
+        var kupeste = Mt("Kupeste", new Color(0.05f, 0.05f, 0.055f), 0.5f, 0.9f);
+        void K(string ad, float x0, float y0, float z0, float x1, float y1, float z1, Material m) => A.Kutu(ad, new Vector3(x0, y0, z0), new Vector3(x1, y1, z1), m, e);
+        void Koridor(string ad, float x0, float x1, float z0, float z1, float y, float tavanY, bool guneyDuvar)
+        {
+            K(ad + "_Zemin", x0, y - 0.1f, z0, x1, y, z1, zemin);
+            K(ad + "_Tavan", x0, tavanY, z0, x1, tavanY + 0.1f, z1, tavan);
+            if (guneyDuvar) K(ad + "_GuneyDuvar", x0, y, z0 - 0.2f, x1, tavanY, z0, duvar);
+            K(ad + "_Led", x0 + 0.5f, tavanY - 0.04f, (z0 + z1) / 2 - 0.05f, x1 - 0.5f, tavanY, (z0 + z1) / 2 + 0.05f, led);
+            for (float x = x0 + 2; x < x1; x += 4) Isik(e, $"{ad}_Isik{x}", LightType.Point, new Vector3(x, tavanY - 0.3f, (z0 + z1) / 2), 1400, 4200, 7);
+        }
+        Koridor("ZeminKoridor", 24.3f, 39.2f, 8.2f, 14.0f, 0f, 3.6f, true);
+        Koridor("Kat1Koridor", 24.3f, 39.2f, 8.2f, 13.8f, KH, KH + 3.4f, true);
+        Koridor("Kat2Koridor", 20.0f, 39.2f, 8.2f, 15.8f, 2 * KH, 2 * KH + 3.4f, false);
+        K("Kat2ArkaDuvar", 36.4f, 2 * KH, 8.0f, 39.2f, 2 * KH + 3.4f, 8.2f, duvar);   // sunucu odasının doğusu
+        // merdiven kulesi
+        float x0 = 39.2f, xm = 41.9f, x1 = 44.6f, zA = 9.8f, zB = 13.4f, run = (zB - zA) / 12f, rise = KH / 2f / 12f;
+        for (int kat = 0; kat < 2; kat++)
+        {
+            float y0 = kat * KH;
+            K($"Sahanlik{kat}", x0, y0 - 0.1f, 8.2f, x1, y0, zA, zemin);                       // kat sahanlığı (koridora açılır)
+            K($"AraSahanlik{kat}", x0, y0 + KH / 2 - 0.1f, zB, x1, y0 + KH / 2, 15.4f, zemin);  // ara sahanlık
+            for (int i = 0; i < 12; i++)
+            {
+                float za = zA + i * run, ya = y0 + (i + 1) * rise;       // kol A: z artar, yükselir
+                K($"BasamakA{kat}_{i}", x0, y0, za, xm - 0.05f, ya, za + run, basamak);
+                float zb = zB - (i + 1) * run, yb = y0 + KH / 2 + (i + 1) * rise;   // kol B: z azalır, yükselir
+                K($"BasamakB{kat}_{i}", xm + 0.05f, y0 + KH / 2, zb, x1, yb, zb + run, basamak);
+            }
+            K($"Ayirici{kat}", xm - 0.05f, y0, zA, xm + 0.05f, y0 + KH, zB, kupeste);
+            Isik(e, $"MerdivenIsik{kat}", LightType.Point, new Vector3((x0 + x1) / 2, y0 + 3.2f, 12f), 2200, 4000, 9);
+        }
+        K("Sahanlik2", x0, 2 * KH - 0.1f, 8.2f, x1, 2 * KH, zA, zemin);
+        K("KuleDoguDuvar", x1, 0, 8.0f, x1 + 0.2f, 3 * KH, 15.6f, duvar); K("KuleKuzeyDuvar", x0, 0, 15.4f, x1, 3 * KH, 15.6f, duvar); K("KuleGuneyDuvar", x0, 0, 8.0f, x1, 3 * KH, 8.2f, duvar);
+        K("KuleCati", x0, 3 * KH, 8.0f, x1 + 0.2f, 3 * KH + 0.2f, 15.6f, tavan);
+    }
+
     [MenuItem("VANTA/Pier 9 (Blender) İç Kur")]
     public static void KurIc()
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         A.kok = new GameObject("Mekan").transform; A.isiklar = new GameObject("Isiklar").transform; A.esyalar = new GameObject("Esyalar").transform;
         foreach (var (d, o) in IC) Yerlestir(d, o, A.kok);
+        Baglantilar(A.kok);
         var I = A.isiklar;
         // lobi: atriyum + logo duvarı + anma duvarı
         for (int i = 0; i < 3; i++) Isik(I, $"LobiAsili{i}", LightType.Point, new Vector3(12, 6.6f, 3 + i * 4), 6000, 4200, 16);
@@ -141,6 +197,9 @@ public static class Pier9Blender
             ("4_brifing", new Vector3(24.8f, KH + 2.6f, 14.6f), new Vector3(37, KH + 1.5f, 19.5f)),
             ("5_cephanelik", new Vector3(27.2f, 2.4f, 15), new Vector3(34, 1.2f, 22.9f)),
             ("6_kenan", new Vector3(22.7f, 2 * KH + 1.75f, 16.5f), new Vector3(27.6f, 2 * KH + 1.4f, 21.9f)),
+            ("7_zemin_koridor", new Vector3(22.0f, 1.7f, 12.5f), new Vector3(39f, 1.4f, 11f)),
+            ("8_merdiven", new Vector3(40.5f, 1.7f, 8.8f), new Vector3(40.5f, 2.6f, 14.5f)),
+            ("9_kat2_koridor", new Vector3(38.5f, 2 * KH + 1.7f, 9.0f), new Vector3(20f, 2 * KH + 1.4f, 12.5f)),
         };
         // lavapipe: saydam malzemeler bozuk piksel → önizlemede opak koyu cam (sahne kaydedilmez)
         if (SystemInfo.graphicsDeviceName.ToLowerInvariant().Contains("llvmpipe") || SystemInfo.graphicsDeviceName.ToLowerInvariant().Contains("lavapipe"))

@@ -21,15 +21,26 @@ def ahsap():
 M.update(muhur=tex_m("Muhur", LOGO + "tabela_renk.png", 0.75, 0.3), harf=tex_m("Harf", LOGO + "harf_renk.png", 1.0, 0.3), ceviz=ahsap(),
          beton=malz("BetonIc", (0.2, 0.2, 0.21), 0.85), kafes=malz("Kafes", (0.06, 0.06, 0.065), 0.4, 0.9), boyaGri=malz("BoyaGri", (0.3, 0.31, 0.33), 0.6),
          epoksi=malz("Epoksi", (0.09, 0.1, 0.11), 0.25), deri=malz("Deri", (0.03, 0.025, 0.022), 0.45), sari=malz("SariCizgi", (0.8, 0.6, 0.05), 0.5))
-def kabuk(gx, gy, h, zemin, duvar, tavan_m=None):
+KAPI_H = 2.3
+def kabuk(gx, gy, h, zemin, duvar, tavan_m=None, kapilar=()):
+    """Oda kabuğu; kapilar: [(kenar 'S'|'N'|'W'|'E', baş, son)] → o duvarda 2,3 m yüksek kapı boşluğu (lento üstte)."""
     kutu("Doseme", 0, 0, -0.1, gx, gy, 0, zemin); kutu("Tavan", 0, 0, h, gx, gy, h + 0.1, tavan_m or M["tavan"])
-    for (a, b, c, d) in ((-0.2, 0, 0, gy), (gx, 0, gx + 0.2, gy), (0, -0.2, gx, 0), (0, gy, gx, gy + 0.2)): kutu("Duvar", a, b, 0, c, d, h, duvar)
+    duvarlar = {"W": ("y", -0.2, 0, 0, gy), "E": ("y", gx, gx + 0.2, 0, gy), "S": ("x", 0, -0.2, 0, gx), "N": ("x", gy, gy + 0.2, 0, gx)}
+    for kenar, (eksen, s0, s1, u0, u1) in duvarlar.items():
+        acik = sorted((a_, b_) for (k_, a_, b_) in kapilar if k_ == kenar)
+        parca = []; imlec = u0
+        for (a_, b_) in acik: parca.append((imlec, a_, 0, h)); parca.append((a_, b_, KAPI_H, h)); imlec = b_
+        parca.append((imlec, u1, 0, h))
+        for (p0, p1, z0, z1) in parca:
+            if p1 - p0 < 1e-3: continue
+            if eksen == "y": kutu(f"Duvar{kenar}", min(s0, s1), p0, z0, max(s0, s1), p1, z1, duvar)
+            else: kutu(f"Duvar{kenar}", p0, min(s0, s1), z0, p1, max(s0, s1), z1, duvar)
 def kamera(p, h, lens):
     cd = bpy.data.cameras.new("K"); cd.lens = lens; co = bpy.data.objects.new("K", cd); sc.collection.objects.link(co); co.location = p
     co.rotation_euler = (Vector(h) - Vector(p)).to_track_quat("-Z", "Y").to_euler(); sc.camera = co
 
 if ODA == "brifing":   # 14 × 10 m, amfi oturma, büyük ekran, Leo'nun kahve listesi
-    kabuk(14, 10, 3.6, M["hali"], M["duvar"])
+    kabuk(14, 10, 3.6, M["hali"], M["duvar"], kapilar=[("S", 1.0, 2.2)])
     for i in range(0, 100): kutu(f"Cita{i}", 0.0, 0.5 + i * 0.09, 0, 0.06, 0.55 + i * 0.09, 3.6, M["ceviz"])   # akustik ahşap arka duvar
     kutu("EkranDuvar", 13.8, 1.5, 0.9, 13.95, 8.5, 3.3, M["cerceve"]); duzlem("BrifingEkran", (13.79, 5.0, 2.1), (6.8, 2.3), (-1, 0, 0), ekran_m("harita1", 8.0))
     duzlem("BrifingMuhur", (13.79, 9.2, 2.6), (0.8, 0.8), (-1, 0, 0), M["muhur"])
@@ -48,7 +59,7 @@ if ODA == "brifing":   # 14 × 10 m, amfi oturma, büyük ekran, Leo'nun kahve l
     isik("EkranIsik", "AREA", (13.4, 5.0, 2.1), 500, (0.5, 0.7, 1.0), yon=(-1, 0, 0), sx=6.8, sy=2.3)
     kamera((0.8, 0.6, 2.6), (13.0, 5.5, 1.5), 20)
 elif ODA == "cephanelik":   # 12 × 9 m, kafesli teslim gişesi, silah dolapları, teçhizat duvarı
-    kabuk(12, 9, 3.4, M["epoksi"], M["beton"])
+    kabuk(12, 9, 3.4, M["epoksi"], M["beton"], kapilar=[("S", 4.0, 5.4)])
     kutu("SariHat1", 0, 3.0, 0.001, 12, 3.08, 0.004, M["sari"]); kutu("SariHat2", 0, 3.6, 0.001, 12, 3.68, 0.004, M["sari"])
     kutu("GiseTezgah", 1.0, 2.6, 0, 11.0, 3.0, 1.05, M["boyaGri"], 0.02); kutu("GiseUst", 0.9, 2.55, 1.05, 11.1, 3.05, 1.09, M["celik"])
     for x in [1.0 + i * 0.25 for i in range(41)]: kutu(f"KafesDikey{x:.2f}", x - 0.01, 2.78, 1.09, x + 0.01, 2.8, 3.4, M["kafes"])
@@ -68,7 +79,7 @@ elif ODA == "cephanelik":   # 12 × 9 m, kafesli teslim gişesi, silah dolaplar�
     for x in (2.0, 6.0, 10.0): isik(f"Tavan{x}", "AREA", (x, 4.5, 3.3), 260, (0.95, 0.97, 1.0), sx=0.3, sy=7.5)
     kamera((1.2, 0.5, 2.4), (8.0, 8.4, 1.2), 18)
 elif ODA == "kenan":   # 8 × 6 m, ceviz masa, limana bakan cam, mühür, ödüller
-    kabuk(8, 6, 3.4, M["hali"], M["duvar"])
+    kabuk(8, 6, 3.4, M["hali"], M["duvar"], kapilar=[("S", 3.0, 4.2)])
     kutu("CamDuvarArka", 0, 5.95, 0, 8, 6.05, 3.4, M["cam"]); dis = malz("DisGece", (0, 0, 0), 1.0, isima=(0.02, 0.04, 0.09), guc=1.0); duzlem("DisGecee", (4, 60, 10), (200, 60), (0, -1, 0), dis)
     sl = malz("LimanIsik", (1, 0.7, 0.4), 0.5, isima=(1.0, 0.65, 0.35), guc=30)
     for i in range(40):
@@ -86,7 +97,7 @@ elif ODA == "kenan":   # 8 × 6 m, ceviz masa, limana bakan cam, mühür, ödül
     isik("CitaYikama", "SPOT", (7.0, 3.0, 3.3), 500, (1, 0.85, 0.65), yon=(0.4, 0, -1), aci=70); isik("MuhurSpot", "SPOT", (1.2, 3.0, 3.3), 250, (1, 0.9, 0.75), yon=(-0.5, 0, -1), aci=35)
     kamera((0.7, 0.5, 1.75), (5.6, 5.9, 1.4), 20)
 elif ODA == "sunucu":   # 14 × 7 m, sıcak/soğuk koridor, mavi LED, yükseltilmiş döşeme
-    kabuk(14, 7, 3.2, malz("YukseltilmisDoseme", (0.15, 0.16, 0.17), 0.5, 0.3), M["beton"], M["tavan"])
+    kabuk(14, 7, 3.2, malz("YukseltilmisDoseme", (0.15, 0.16, 0.17), 0.5, 0.3), M["beton"], M["tavan"], kapilar=[("N", 6.0, 7.4)])
     for x in range(0, 14): kutu(f"Panel{x}", x + 0.01, 0, 0.001, x + 0.99, 7, 0.003, malz(f"DP{x%2}", (0.17 if x % 2 else 0.15,) * 3, 0.45, 0.3))
     for sira, y in enumerate((1.6, 5.4)):
         for i in range(11):

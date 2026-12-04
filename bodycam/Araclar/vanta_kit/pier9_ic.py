@@ -88,7 +88,8 @@ for i in range(60):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=random.uniform(0.15, 0.4), location=(x, y, z), segments=8, ring_count=6); bpy.context.object.data.materials.append(sl)
 # doğu: buzlu cam bölme (koridor) + üstünde VANTA mührü
 for y in range(9, 25, 3): kutu(f"BolmeDikme{y}", X1 - 0.04, y - 0.04, 0, X1 + 0.04, y + 0.04, H, M["celik"])
-duzlem("DoguBuzlu", (X1, (Y0 + Y1) / 2, H / 2), (Y1 - Y0, H), (-1, 0, 0), M["buzlu"])
+duzlem("DoguBuzlu1", (X1, (Y0 + 10.0) / 2, H / 2), (10.0 - Y0, H), (-1, 0, 0), M["buzlu"]); duzlem("DoguBuzlu2", (X1, (11.4 + Y1) / 2, H / 2), (Y1 - 11.4, H), (-1, 0, 0), M["buzlu"])
+duzlem("DoguBuzluLento", (X1, 10.7, (2.3 + H) / 2), (1.4, H - 2.3), (-1, 0, 0), M["buzlu"])   # koridora kapı (y 10–11,4)
 tab = bpy.data.materials.new("Muhur"); tab.use_nodes = True; tn = tab.node_tree.nodes; tp = next(x for x in tn if x.type == "BSDF_PRINCIPLED")
 tt = tn.new("ShaderNodeTexImage"); tt.image = bpy.data.images.load(LOGO + "tabela_renk.png"); tab.node_tree.links.new(tt.outputs[0], tp.inputs["Base Color"]); tab.node_tree.links.new(tt.outputs[1], tp.inputs["Alpha"])
 tp.inputs["Metallic"].default_value = 0.7; tp.inputs["Roughness"].default_value = 0.3

@@ -45,7 +45,7 @@ kutu("Doseme", X0, Y0, -0.1, X1, Y1, 0, M["terrazzo"]); kutu("Tavan", X0, Y0, HA
 kutu("OnDuvarSol", X0, Y0 - 0.3, 0, 8.0, Y0, HA, M["duvar"]); kutu("OnDuvarSag", 16.0, Y0 - 0.3, 0, X1, Y0, HA, M["duvar"]); kutu("OnDuvarUst", 8.0, Y0 - 0.3, 4.2, 16.0, Y0, HA, M["duvar"])
 duzlem("GirisCam", (12.0, Y0 - 0.15, 2.1), (8.0, 4.2), (0, 1, 0), M["cam"])
 for x in (10.0, 12.0, 14.0): kutu(f"GirisDikme{x}", x - 0.04, Y0 - 0.2, 0, x + 0.04, Y0 - 0.1, 4.2, M["celik"])
-kutu("YanDuvarBati", X0 - 0.3, Y0, 0, X0, Y1, HA, M["mermer"]); kutu("YanDuvarDogu", X1, Y0, 0, X1 + 0.3, Y1, HA, M["duvar"])
+kutu("YanDuvarBati", X0 - 0.3, Y0, 0, X0, Y1, HA, M["mermer"]); kutu("YanDuvarDogu1", X1, Y0, 0, X1 + 0.3, 11.5, HA, M["duvar"]); kutu("YanDuvarDogu2", X1, 13.5, 0, X1 + 0.3, Y1, HA, M["duvar"]); kutu("YanDuvarDoguLento", X1, 11.5, 2.4, X1 + 0.3, 13.5, HA, M["duvar"])   # koridora kapı
 # arka (kuzey): ahşap çıtalı LOGO DUVARI — arkadan aydınlatmalı metal mühür + VANTA + açılım
 kutu("LogoDuvarArka", X0, Y1, 0, X1, Y1 + 0.3, HA, M["duvar"])
 for i in range(0, 120):
