@@ -105,7 +105,14 @@ public static class Pier9Kurucu
     static void AracAmblem(GameObject arac, float cap)
     {
         if (!arac) return;
-        var b = Sinir(arac); var m = VantaAmblem.Vinil();
+        // glTF cam malzemeleri HDRP'de bozuk renkli piksel üretiyor → kendi gerçek camımız
+        foreach (var r in arac.GetComponentsInChildren<Renderer>())
+        {
+            var ms = r.sharedMaterials; bool d = false;
+            for (int i = 0; i < ms.Length; i++) { string n = ms[i] ? ms[i].name.ToLowerInvariant() : ""; if (n.Contains("glass") || n.Contains("window") || n.Contains("cam") || n.Contains("windshield")) { ms[i] = camM; d = true; } }
+            if (d) r.sharedMaterials = ms;
+        }
+        var b = Sinir(arac); var m = VantaAmblem.VinilLevha();
         var mcs = arac.GetComponentsInChildren<MeshCollider>();
         foreach (var yon in new[] { 1f, -1f })
         {
@@ -115,7 +122,7 @@ public static class Pier9Kurucu
             Vector3 bas = hedef + n * (Mathf.Max(b.size.x, b.size.z));
             var ray = new Ray(bas, -n); float enYakin = float.MaxValue; Vector3 nokta = hedef + n * (yanX ? b.extents.x : b.extents.z);
             foreach (var mc in mcs) if (mc.Raycast(ray, out var hit, 100f) && hit.distance < enYakin) { enYakin = hit.distance; nokta = hit.point; }
-            VantaAmblem.Folyo("AracAmblem", nokta, n, cap, esya, m);
+            VantaAmblem.Pul("AracAmblem", nokta + n * 0.004f, n, cap, esya, m);   // decal glTF gövde malzemesine düşmüyor → kapı paneline 4 mm vinil levha
         }
     }
     static void SsgiAc(HDAdditionalCameraData hd)
@@ -563,7 +570,7 @@ public static class Pier9Kurucu
         pbs.active = true;
         pbs.aerosolDensity.Override(0.035f); pbs.aerosolTint.Override(new Color(0.95f, 0.88f, 0.8f));   // liman puslu: Mie saçılması (turuncu ufuk)
         var ve = IsikGercekci.Bilesen<VisualEnvironment>(prof); ve.skyType.Override((int)SkyType.PhysicallyBased); ve.skyAmbientMode.Override(SkyAmbientMode.Dynamic);
-        var bulut = IsikGercekci.Bilesen<VolumetricClouds>(prof); bulut.enable.Override(true); bulut.cloudPreset.Override(VolumetricClouds.CloudPresets.Sparse);
+        var bulut = IsikGercekci.Bilesen<VolumetricClouds>(prof); bulut.enable.Override(true); bulut.cloudPreset = VolumetricClouds.CloudPresets.Sparse;
         var sis = IsikGercekci.Bilesen<Fog>(prof); sis.enabled.Override(true); sis.enableVolumetricFog.Override(true); sis.meanFreePath.Override(180f); sis.maximumHeight.Override(30f); sis.albedo.Override(new Color(0.75f, 0.8f, 0.9f));
         if (prof.TryGet<Exposure>(out var poz)) { poz.mode.Override(ExposureMode.AutomaticHistogram); poz.limitMin.Override(-1f); poz.limitMax.Override(14f); poz.compensation.Override(0.2f); poz.histogramPercentages.Override(new Vector2(50, 96)); poz.adaptationSpeedDarkToLight.Override(3f); poz.adaptationSpeedLightToDark.Override(1.2f); }
         // araştırma (HDRP aydınlatma rehberi, gece/akşam sahneleri): ışık sekmesi (SSGI), yansıma (SSR), temas gölgeleri, kontrollü bloom, ACES

@@ -115,6 +115,14 @@ public static class VantaAmblem
         m.SetFloat("_SmoothnessRemapMax", 0.55f); m.SetFloat("_DecalBlend", 1f);
         HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
     }
+    /// <summary>Vinil folyo levhası (decal yerine): gümüş yansıtıcı çizgiler, arası şeffaf (kesme).</summary>
+    public static Material VinilLevha()
+    {
+        var m = Lit("M_Amblem_VinilLevha");
+        m.SetTexture("_BaseColorMap", Tx("vinil_renk.png", alfa: true)); m.SetColor("_BaseColor", Color.white);
+        m.SetFloat("_AlphaCutoffEnable", 1f); m.SetFloat("_AlphaCutoff", 0.4f); m.SetFloat("_Metallic", 0.6f); m.SetFloat("_Smoothness", 0.55f);
+        HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
+    }
     /// <summary>Decal projektörü: yüzeye 'normal' yönünden yansıtır, eğrilere oturur.</summary>
     public static DecalProjector Folyo(string ad, Vector3 yuzey, Vector3 normal, float cap, Transform ebeveyn, Material m)
     {
@@ -185,7 +193,7 @@ public static class VantaAmblem
     }
 
     /// <summary>Humanoid karakterin iki üst koluna (omuz altı, dış yüz) arma diker. Yüzeyi pişirilmiş ağdan bulur.</summary>
-    public static int KolArmasi(GameObject karakter, float cap = 0.085f)
+    public static int KolArmasi(GameObject karakter, float cap = 0.095f)
     {
         var an = karakter.GetComponent<Animator>(); if (!an || !an.isHuman) { Debug.LogWarning("Kol arması: humanoid değil " + karakter.name); return 0; }
         var kalca = an.GetBoneTransform(HumanBodyBones.Hips);
