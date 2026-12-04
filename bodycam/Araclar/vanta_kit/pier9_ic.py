@@ -119,7 +119,7 @@ isik("VideoDuvarIsigi", "AREA", (X0 + 0.6, 16.5, vz0 + VH / 2), 900, (0.55, 0.75
 # ------------------------------------------------------------------ KADEMELİ KONSOL SIRALARI (3 sıra × 4 istasyon) + süpervizör
 istasyon_icerik = ["pano", "harita1", "cctv_izgara", "iha1", "yuz", "harita2", "veri1", "iha2", "cctv_izgara", "pano", "harita1", "veri2"]
 koltuk_yol = IC + "deri_koltuk/deri_koltuk.glb"
-kisiler = ["Male_Adult_01", "Female_Adult_01", "Male_Adult_04", "Female_Adult_11", "Business_Male_02", "Male_Adult_06", "Female_Adult_03", "Male_Adult_09"]
+kisiler = ["Business_Male_02", "Business_Female_02", "Male_Adult_06", "Business_Male_02", "Female_Adult_04", "Business_Female_02", "Male_Adult_12", "Business_Male_02"]   # merkez personeli: iş kıyafeti
 ki = 0
 for sira, (xr, zr) in enumerate(((5.0, 0.0), (9.0, 0.3), (13.0, 0.6))):
     if zr > 0: kutu(f"Kademe{sira}", xr - 1.6, Y0 + 1.2, 0, X1 - 0.6 if sira == 2 else xr + 2.4, Y1 - 1.2, zr, M["kademe"]); kutu(f"KademeLed{sira}", xr - 1.62, Y0 + 1.2, zr - 0.03, xr - 1.6, Y1 - 1.2, zr - 0.01, M["ledm"])
@@ -144,10 +144,10 @@ for k in range(5): duzlem(f"SupMon{k}", (16.5, 14.6 + k * 0.95, 2.05), (0.85, 0.
 insan("Male_Adult_12", (17.9, 16.2, 0.9), -90, "dur")   # vardiya amiri
 
 # ------------------------------------------------------------------ tavan: akustik baffle + doğrusal LED + ince hava kanalı
-for x in range(1, 20, 2): kutu(f"Baffle{x}", x - 0.03, Y0 + 0.5, H - 0.7, x + 0.03, Y1 - 0.5, H, M["baffle"])
+for x in range(2, 20, 3): kutu(f"Baffle{x}", x - 0.02, Y0 + 0.5, H - 0.35, x + 0.02, Y1 - 0.5, H, M["baffle"])
 for x in (3.0, 7.0, 11.0, 15.0, 19.0):
-    kutu(f"Led{x}", x - 0.04, Y0 + 1, H - 0.75, x + 0.04, Y1 - 1, H - 0.72, M["led"])
-    isik(f"LedAlan{x}", "AREA", (x, (Y0 + Y1) / 2, H - 0.8), 160, (1, 0.93, 0.85), sx=0.15, sy=Y1 - Y0 - 2)
+    kutu(f"Led{x}", x - 0.04, Y0 + 1, H - 0.45, x + 0.04, Y1 - 1, H - 0.42, M["led"])
+    isik(f"LedAlan{x}", "AREA", (x, (Y0 + Y1) / 2, H - 0.5), 160, (1, 0.93, 0.85), sx=0.15, sy=Y1 - Y0 - 2)
 
 # ------------------------------------------------------------------ kamera, ışık, render
 w = bpy.data.worlds.new("W"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (0.01, 0.012, 0.02, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.3
