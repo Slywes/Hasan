@@ -746,7 +746,7 @@ for x in list(pn):
     if x.type == "BSDF_PRINCIPLED": pn.remove(x)
 vol = pn.new("ShaderNodeVolumePrincipled"); vol.inputs["Density"].default_value = 0.0005; vol.inputs["Anisotropy"].default_value = 0.45
 vol.inputs["Color"].default_value = (0.78, 0.83, 0.92, 1); pus.node_tree.links.new(vol.outputs[0], pn["Material Output"].inputs["Volume"])
-kp = kutu("PusHacmi", -900, -1100, -2, 900, D + 900, 260, pus); kp.visible_shadow = False
+kp = None if os.environ.get("NET") else kutu("PusHacmi", -900, -1100, -2, 900, D + 900, 260, pus); if kp: kp.visible_shadow = False
 gun = bpy.data.lights.new("Gunes", "SUN"); gun.energy = 0.0; gun.color = (1.0, 0.62, 0.38); gun.angle = math.radians(0.6)
 go = bpy.data.objects.new("Gunes", gun); sc.collection.objects.link(go); go.rotation_euler = (math.radians(88.8), 0, math.radians(250 - 90 + 180))
 
@@ -757,6 +757,8 @@ kameralar = {
     "giris": ((5, -15, 1.7), (14, -4, 2.8), 26),
     "anit": ((19.5, -12, 1.5), (24, -7.2, 1.2), 30),
     "araclar": ((19.5, -18.5, 1.8), (28.5, -10.5, 1.0), 30),
+    "yakin_kosk": ((6.5, -17.5, 1.65), (12.0, -6.5, 3.3), 30),
+    "yakin_kose": ((-9.5, -10.0, 1.9), (3.0, 7.0, 7.0), 22),
     "cati": ((-10, -14, 22), (22, 12, 13), 24),
     "rihtim": ((-8, D + 34, 6), (40, D + 6, 6), 24),
     "arka": ((10, D + 95, 30), (20, 6, 4), 30),
@@ -765,7 +767,7 @@ p, h, lens = kameralar.get(KAMERA, kameralar["sokak"])
 cd = bpy.data.cameras.new("Kam"); cd.lens = lens; cd.clip_end = 3000
 co = bpy.data.objects.new("Kam", cd); sc.collection.objects.link(co); co.location = p
 co.rotation_euler = (Vector(h) - Vector(p)).to_track_quat("-Z", "Y").to_euler(); sc.camera = co
-sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.device = "CPU"; sc.cycles.use_denoising = True
+sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.device = "CPU"; sc.cycles.use_denoising = True; sc.cycles.denoiser = "OPENIMAGEDENOISE"; sc.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"; sc.cycles.adaptive_threshold = 0.01
 sc.cycles.max_bounces = 6; sc.cycles.volume_step_rate = 4.0; sc.cycles.volume_max_steps = 64; sc.cycles.transparent_max_bounces = 16
 sc.render.resolution_x = GEN; sc.render.resolution_y = int(GEN * 9 / 16)
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = 0.0
