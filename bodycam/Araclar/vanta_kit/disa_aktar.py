@@ -18,6 +18,10 @@ if _hedef:
         try: bpy.data.objects.remove(o, do_unlink=True)
         except ReferenceError: pass
     os.makedirs(os.path.dirname(_hedef), exist_ok=True)
+    if "NPC_KAYIT" in globals():   # Unity animasyonlu NPC'leri buradan kurar (Pier9Blender.Personel)
+        import json; _nd = "/home/user/Hasan/bodycam/Assets/Vanta/Veri/pier9_npc/"; os.makedirs(_nd, exist_ok=True)
+        with open(_nd + os.path.splitext(os.path.basename(_hedef))[0] + ".json", "w") as _f: json.dump({"kisiler": NPC_KAYIT}, _f, ensure_ascii=False, indent=1)
+        print(f"@@NPC {len(NPC_KAYIT)} kişi")
     exec(open("/home/user/Hasan/bodycam/Araclar/vanta_kit/doku_pisir.py").read())
     hepsini_pisir(os.path.join(os.path.dirname(_hedef), "pisirilen", os.path.splitext(os.path.basename(_hedef))[0]))
     bpy.ops.export_scene.gltf(filepath=_hedef, export_format="GLB", export_apply=True, export_lights=False, export_cameras=False,

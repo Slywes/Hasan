@@ -51,8 +51,11 @@ if ODA == "brifing":   # 14 × 10 m, amfi oturma, büyük ekran, Leo'nun kahve l
         kutu(f"SiraMasa{r}", x - 0.35, 1.0, z + 0.72, x + 0.15, 9.0, z + 0.76, M["masa"], 0.01)
         for k in range(5):
             y = 1.8 + k * 1.6; gltf(IC + "deri_koltuk/deri_koltuk.glb", (x - 0.8, y, z), 90 + random.uniform(-10, 10), boy=1.15)
-            if random.random() < 0.6: swat((x - 0.95, y + 0.2, z), -90 + random.uniform(-15, 15), "VANTA_gece") if r % 2 else insan(random.choice(["Male_Adult_06", "Business_Male_02", "Female_Adult_04"]), (x - 0.95, y + 0.2, z), -90, "dur")
-    insan("Business_Male_02", (12.6, 5.6, 0), 90, "dur")   # Kenan brifing veriyor
+            if random.random() < 0.6:
+                kim = random.choice(["Male_Adult_06", "Business_Male_02", "Female_Adult_04"])
+                swat((x - 0.95, y + 0.2, z), -90 + random.uniform(-15, 15), "VANTA_gece", kayit=False) if r % 2 else insan(kim, (x - 0.95, y + 0.2, z), -90, "dur", kayit=False)
+                npc_kaydet("swat" if r % 2 else "rb", "VANTA_gece" if r % 2 else kim, (x - 0.72, y, z), 90, "otur")   # oyunda koltukta, ekrana dönük
+    insan("Business_Male_02", (12.6, 5.6, 0), 90, "dur", kayit=False); npc_kaydet("rb", "Business_Male_02", (12.6, 5.6, 0), -90, "konus")   # Kenan brifing veriyor (oyunda dinleyicilere dönük)
     gltf(P9 + "sorusturma_panosu/sorusturma_panosu.glb", (7.0, 9.6, 0), 180, boy=2.0)
     beyaz = malz("KagitBeyaz", (0.85, 0.84, 0.8), 0.8); kutu("KahveListesi", 2.2, 9.97, 1.4, 2.62, 9.99, 1.95, beyaz)   # Leo'nun kahve listesi
     for x in (2.5, 5.5, 8.5, 11.5): isik(f"Spot{x}", "AREA", (x, 5.0, 3.5), 220, (1, 0.9, 0.78), sx=2.5, sy=6)
@@ -64,19 +67,22 @@ elif ODA == "cephanelik":   # 12 × 9 m, kafesli teslim gişesi, silah dolaplar�
     kutu("GiseTezgah", 1.0, 2.6, 0, 11.0, 3.0, 1.05, M["boyaGri"], 0.02); kutu("GiseUst", 0.9, 2.55, 1.05, 11.1, 3.05, 1.09, M["celik"])
     for x in [1.0 + i * 0.25 for i in range(41)]: kutu(f"KafesDikey{x:.2f}", x - 0.01, 2.78, 1.09, x + 0.01, 2.8, 3.4, M["kafes"])
     for z in (1.6, 2.2, 2.8): kutu(f"KafesYatay{z}", 1.0, 2.78, z, 11.0, 2.8, z + 0.02, M["kafes"])
-    m4 = SIL + "M4A1.glb"; ak = SIL + "AKM.glb"
-    for d in range(6):   # silah dolapları (arka duvar)
-        x0 = 0.6 + d * 1.85; kutu(f"Dolap{d}", x0, 7.9, 0, x0 + 1.7, 8.9, 2.3, M["boyaGri"], 0.01); kutu(f"DolapIc{d}", x0 + 0.06, 7.96, 0.12, x0 + 1.64, 8.86, 2.24, M["celik"])
+    m4 = SIL + "M4A1.glb"; ak = m4   # AKM iskeletli (bağlı kopyada bozuluyor) → hepsi M4
+    for d in range(6):   # silah dolapları (arka duvar): önü açık çelik dolap, tüfekler dik, namlu yukarı
+        x0 = 0.6 + d * 1.85
+        kutu(f"DolapArka{d}", x0, 8.84, 0, x0 + 1.7, 8.9, 2.3, M["boyaGri"])
+        kutu(f"DolapSol{d}", x0, 7.9, 0, x0 + 0.04, 8.9, 2.3, M["boyaGri"]); kutu(f"DolapSag{d}", x0 + 1.66, 7.9, 0, x0 + 1.7, 8.9, 2.3, M["boyaGri"])
+        kutu(f"DolapUst{d}", x0, 7.9, 2.26, x0 + 1.7, 8.9, 2.3, M["boyaGri"]); kutu(f"DolapTaban{d}", x0, 7.9, 0, x0 + 1.7, 8.9, 0.12, M["celik"])
+        kutu(f"DolapKilitRay{d}", x0 + 0.04, 8.3, 1.05, x0 + 1.66, 8.34, 1.09, M["celik"])   # namlu kilit rayı
         for i in range(5):
-            g = gltf(m4 if d % 3 else ak, (x0 + 0.25 + i * 0.3, 8.4, 0.25), 90, boy=0.95)
-            g.rotation_euler = (0, math.radians(-90), math.radians(90))
+            gltf(m4 if d % 3 else ak, (x0 + 0.25 + i * 0.3, 8.45, 0.12), 90, uz=0.95, dik=True)
         kutu(f"DolapLed{d}", x0 + 0.1, 7.92, 2.18, x0 + 1.6, 7.95, 2.2, M["led"])
     for s in range(4):   # teçhizat duvarı (doğu): plaka taşıyıcılar + kasklar raflarda
         kutu(f"Raf{s}", 11.5, 3.9 + s * 1.0, 0, 11.95, 4.8 + s * 1.0, 2.2, M["celik"])
     for (x, y) in ((4.0, 5.5), (7.5, 5.5)): swat((x, y, 0), random.uniform(0, 180), "VANTA_gece")
     insan("Male_Adult_12", (9.6, 1.4, 0), 20, "dur")   # teslim görevlisi (gişenin dışı: oyuncu tarafı)
     swat((5.0, 3.4, 0), 180, "VANTA_gece")   # gişe arkasında silah görevlisi
-    for x in (2.0, 6.0, 10.0): isik(f"Tavan{x}", "AREA", (x, 4.5, 3.3), 260, (0.95, 0.97, 1.0), sx=0.3, sy=7.5)
+    for x in (2.0, 6.0, 10.0): isik(f"Tavan{x}", "AREA", (x, 4.5, 3.3), 160, (0.95, 0.97, 1.0), sx=0.3, sy=7.5)
     kamera((1.2, 0.5, 2.4), (8.0, 8.4, 1.2), 18)
 elif ODA == "kenan":   # 8 × 6 m, ceviz masa, limana bakan cam, mühür, ödüller
     kabuk(8, 6, 3.4, M["hali"], M["duvar"], kapilar=[("S", 3.0, 4.2)])

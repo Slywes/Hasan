@@ -138,7 +138,8 @@ for sira, (xr, zr) in enumerate(((5.0, 0.0), (9.0, 0.3), (13.0, 0.6))):
         gltf(koltuk_yol, (xr + 0.55, yc, zr), 270 + random.uniform(-15, 15), boy=1.15)   # model önü ters: +180
         isik(f"MasaSpot{sira}{k}", "SPOT", (xr + 0.2, yc, H - 0.15), 60, (1, 0.88, 0.7), aci=50, boy=0.05)
         if random.random() < 0.75:   # operatör (ayakta / eğilmiş duruş)
-            insan(kisiler[ki % len(kisiler)], (xr + 0.75, yc + random.uniform(-0.3, 0.3), zr), -90 + random.uniform(-20, 20), "dur"); ki += 1
+            insan(kisiler[ki % len(kisiler)], (xr + 0.75, yc + random.uniform(-0.3, 0.3), zr), -90 + random.uniform(-20, 20), "dur", kayit=False)
+            npc_kaydet("rb", kisiler[ki % len(kisiler)], (xr + 0.62, yc, zr), -90, "otur"); ki += 1   # oyunda koltuğunda oturur, ekranlara bakar
 # süpervizör masası (arka, yükseltilmiş)
 kutu("SupervizorPlatform", 15.8, 13.0, 0, 19.2, 20.0, 0.9, M["kademe"]); kutu("SupervizorMasa", 16.4, 14.0, 1.64, 17.4, 19.0, 1.68, M["ahsap"], 0.01)
 for k in range(5): duzlem(f"SupMon{k}", (16.5, 14.6 + k * 0.95, 2.05), (0.85, 0.5), (-1, 0, 0), ekran_m(istasyon_icerik[k], 4.0))

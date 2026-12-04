@@ -1,0 +1,114 @@
+{
+ "kisiler": [
+  {
+   "tur": "rb",
+   "ad": "Business_Male_02",
+   "konum": [
+    5.62,
+    12.0,
+    0.0
+   ],
+   "rotz": -90,
+   "kip": "otur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Business_Female_02",
+   "konum": [
+    5.62,
+    14.8,
+    0.0
+   ],
+   "rotz": -90,
+   "kip": "otur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_06",
+   "konum": [
+    5.62,
+    17.6,
+    0.0
+   ],
+   "rotz": -90,
+   "kip": "otur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Business_Male_02",
+   "konum": [
+    9.62,
+    14.8,
+    0.3
+   ],
+   "rotz": -90,
+   "kip": "otur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Female_Adult_04",
+   "konum": [
+    9.62,
+    17.6,
+    0.3
+   ],
+   "rotz": -90,
+   "kip": "otur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Business_Female_02",
+   "konum": [
+    13.62,
+    12.0,
+    0.6
+   ],
+   "rotz": -90,
+   "kip": "otur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_12",
+   "konum": [
+    13.62,
+    14.8,
+    0.6
+   ],
+   "rotz": -90,
+   "kip": "otur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Business_Male_02",
+   "konum": [
+    13.62,
+    17.6,
+    0.6
+   ],
+   "rotz": -90,
+   "kip": "otur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Business_Male_02",
+   "konum": [
+    13.62,
+    20.4,
+    0.6
+   ],
+   "rotz": -90,
+   "kip": "otur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_12",
+   "konum": [
+    17.9,
+    16.2,
+    0.9
+   ],
+   "rotz": -90,
+   "kip": "dur"
+  }
+ ]
+}

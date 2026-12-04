@@ -1,0 +1,48 @@
+{
+ "kisiler": [
+  {
+   "tur": "swat",
+   "ad": "VANTA_gece",
+   "konum": [
+    4.0,
+    5.5,
+    0
+   ],
+   "rotz": 142.8,
+   "kip": "dur"
+  },
+  {
+   "tur": "swat",
+   "ad": "VANTA_gece",
+   "konum": [
+    7.5,
+    5.5,
+    0
+   ],
+   "rotz": 147.95,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_12",
+   "konum": [
+    9.6,
+    1.4,
+    0
+   ],
+   "rotz": 20,
+   "kip": "dur"
+  },
+  {
+   "tur": "swat",
+   "ad": "VANTA_gece",
+   "konum": [
+    5.0,
+    3.4,
+    0
+   ],
+   "rotz": 180,
+   "kip": "dur"
+  }
+ ]
+}

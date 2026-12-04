@@ -71,6 +71,20 @@ public static class Pier9Blender
         var v = new GameObject("GlobalVolume").AddComponent<Volume>(); v.isGlobal = true; v.sharedProfile = prof;
     }
 
+    /// <summary>Oda sınırında yerel hacim: yalnız pozlama telafisi (otomatik pozlamanın karanlık odayı aşırı açmasını önler).</summary>
+    static void YerelPozlama(string ad, Vector3 mn, Vector3 mx, float telafi)
+    {
+        string yol = $"Assets/Bodycam/Settings/Vanta_{ad}.asset";
+        var prof = AssetDatabase.LoadAssetAtPath<VolumeProfile>(yol);
+        if (!prof) { prof = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(prof, yol); }
+        if (!prof.TryGet<Exposure>(out var e)) e = prof.Add<Exposure>(true);
+        e.mode.Override(ExposureMode.AutomaticHistogram); e.compensation.Override(telafi); e.limitMin.Override(2f); e.limitMax.Override(9f);
+        EditorUtility.SetDirty(prof); AssetDatabase.SaveAssets();
+        var g = new GameObject(ad); g.transform.position = (mn + mx) / 2;
+        var b = g.AddComponent<BoxCollider>(); b.isTrigger = true; b.size = mx - mn;
+        var v = g.AddComponent<Volume>(); v.isGlobal = false; v.blendDistance = 1.5f; v.priority = 10; v.sharedProfile = prof;
+    }
+
     static Material Mt(string ad, Color c, float puruz, float metal = 0f, Color? isima = null)
     {
         string yol = $"Assets/Bodycam/Malzemeler/Vanta_P9B_{ad}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
@@ -126,6 +140,74 @@ public static class Pier9Blender
         K("KuleCati", x0, 3 * KH, 8.0f, x1 + 0.2f, 3 * KH + 0.2f, 15.6f, tavan);
     }
 
+    [System.Serializable] class NpcKayit { public string tur, ad, kip; public float[] konum; public float rotz; }
+    [System.Serializable] class NpcDosya { public NpcKayit[] kisiler; }
+    const string NPC_VERI = "Assets/Vanta/Veri/pier9_npc/";
+
+    static AnimationClip[] Klipler(bool kadin, params string[] adlar) =>
+        adlar.Select(a => NpcKurucu.Klip((kadin ? "f_" : "m_") + a) ?? NpcKurucu.Klip((kadin ? "m_" : "f_") + a)).Where(c => c).ToArray();
+
+    /// <summary>Yaşayan merkez: Blender sahnelerinin kaydettiği kişiler (Assets/Vanta/Veri/pier9_npc/*.json) animasyonlu NPC olur
+    /// (Rocketbox personel / VANTA desenli SWAT Operator), artı koridorlarda volta atanlar. Blender → Unity: (x, y, z) → ofset + (x, z, y);
+    /// Blender'da −Y'ye bakan karakter rotz kadar dönmüş → Unity yönü (sin r, 0, −cos r).</summary>
+    static void Personel(Transform e)
+    {
+        var kok = new GameObject("Personel").transform; kok.SetParent(e, false);
+        var swatSablon = new Dictionary<string, GameObject>();
+        int n = 0, tohum = 9;
+        GameObject Kur(string tur, string ad, Vector3 p, Vector3 yon, string kip, Vector3[] yol = null)
+        {
+            GameObject g; bool kadin = false;
+            if (tur == "swat")
+            {
+                if (!swatSablon.TryGetValue(ad, out var s)) { s = BaskinKurucu.SwatOperator(ad, kok); swatSablon[ad] = s; }
+                if (!s) return null;
+                g = Object.Instantiate(s, kok); g.name = "VANTA_Operator_" + n;
+            }
+            else
+            {
+                g = NpcKurucu.Govde(ad, $"Personel_{ad}_{n}"); if (!g) return null; g.transform.SetParent(kok, true);
+                var ag = g.GetComponent<UnityEngine.AI.NavMeshAgent>(); if (ag) Object.DestroyImmediate(ag);
+                kadin = NpcKurucu.Kadin(ad);
+            }
+            g.transform.SetPositionAndRotation(p, Quaternion.LookRotation(yon.sqrMagnitude > 0 ? yon.normalized : Vector3.forward));
+            var npc = g.AddComponent<MerkezNpc>(); npc.tohum = ++tohum * 7919;
+            npc.klipler = kip switch
+            {
+                "otur" => Klipler(kadin, "sit_chair_idle_neutral_01", "sit_chair_idle_look_around", "sit_chair_idle_waiting_01"),
+                "konus" => Klipler(kadin, "gestic_talk_neutral_01", "gestic_talk_excited_01", "gestic_talk_neutral_01", "idle_neutral_01"),
+                _ when tur == "swat" => Klipler(false, "idle_look_around_01", "idle_look_around_02", "idle_breathe_01", "idle_neutral_01"),
+                _ => Klipler(kadin, "idle_neutral_01", "idle_look_around_01", "idle_breathe_01", "idle_waiting_01", "gestic_talk_neutral_01"),
+            };
+            npc.yuruKlip = Klipler(kadin, "walk_neutral").FirstOrDefault();
+            if (yol != null) { npc.yol = yol; npc.hiz = 1.3f; }
+            // editörde (önizleme / sahne açılışı) poz: ilk klibin rastgele bir anı
+            var ilk = yol != null ? npc.yuruKlip : npc.klipler.FirstOrDefault();
+            if (ilk) ilk.SampleAnimation(g, (n * 1.37f) % ilk.length);
+            g.transform.SetPositionAndRotation(p, Quaternion.LookRotation(yon.sqrMagnitude > 0 ? yon.normalized : Vector3.forward));
+            n++; return g;
+        }
+        foreach (var (dosya, ofset) in IC)
+        {
+            var yolJ = NPC_VERI + Path.GetFileNameWithoutExtension(dosya) + ".json";
+            if (!File.Exists(yolJ)) { Debug.LogWarning("PIER9B NPC verisi yok " + yolJ); continue; }
+            var d = JsonUtility.FromJson<NpcDosya>(File.ReadAllText(yolJ));
+            foreach (var k in d.kisiler)
+            {
+                var p = ofset + new Vector3(k.konum[0], k.konum[2], k.konum[1]);
+                float r = k.rotz * Mathf.Deg2Rad; var yon = new Vector3(Mathf.Sin(r), 0, -Mathf.Cos(r));
+                if (k.kip == "yuru") Kur(k.tur, k.ad, p, yon, "dur", new[] { p, new Vector3(4, p.y, 7), new Vector3(19, p.y, 7) });
+                else Kur(k.tur, k.ad, p, yon, k.kip);
+            }
+        }
+        // koridorlarda volta atanlar (yaşayan merkez): devriye, evrak taşıyan personel
+        Kur("swat", "VANTA_gece", new Vector3(25, 0, 11), Vector3.right, "dur", new[] { new Vector3(25, 0, 11), new Vector3(38.5f, 0, 11) });
+        Kur("rb", "Male_Adult_06", new Vector3(38, KH, 10.5f), Vector3.left, "dur", new[] { new Vector3(38, KH, 10.5f), new Vector3(25.5f, KH, 10.5f) });
+        Kur("rb", "Female_Adult_04", new Vector3(21, 2 * KH, 12.5f), Vector3.right, "dur", new[] { new Vector3(21, 2 * KH, 12.5f), new Vector3(38, 2 * KH, 12.5f), new Vector3(28.7f, 2 * KH, 9.2f) });
+        foreach (var s in swatSablon.Values) if (s) Object.DestroyImmediate(s);
+        Debug.Log($"PIER9B personel {n} kişi");
+    }
+
     [MenuItem("VANTA/Pier 9 (Blender) İç Kur")]
     public static void KurIc()
     {
@@ -133,6 +215,7 @@ public static class Pier9Blender
         A.kok = new GameObject("Mekan").transform; A.isiklar = new GameObject("Isiklar").transform; A.esyalar = new GameObject("Esyalar").transform;
         foreach (var (d, o) in IC) Yerlestir(d, o, A.kok);
         Baglantilar(A.kok);
+        Personel(A.kok);
         var I = A.isiklar;
         // lobi: atriyum + logo duvarı + anma duvarı
         for (int i = 0; i < 3; i++) Isik(I, $"LobiAsili{i}", LightType.Point, new Vector3(12, 6.6f, 3 + i * 4), 6000, 4200, 16);
@@ -157,10 +240,11 @@ public static class Pier9Blender
         Alan("LobiGaleri", new Vector3(20.5f, 8.2f, 9), 6, 12, 15000, 4000);
         for (float x = 3; x < 20; x += 4) Alan($"OpsTavan{x}", new Vector3(x, 2 * KH + 3.65f, 16.5f), 0.6f, 13, 9000, 4500);
         Alan("BrifingTavan", new Vector3(31, KH + 3.45f, 19), 12, 7, 26000, 4000);
-        Alan("CephanelikTavan", new Vector3(32, 3.3f, 19), 10, 7, 30000, 5500);
+        Alan("CephanelikTavan", new Vector3(32, 3.3f, 19), 10, 7, 11000, 5000);
         Alan("KenanTavan", new Vector3(26, 2 * KH + 3.3f, 19), 6, 4, 9000, 3300);
         Alan("SunucuTavan", new Vector3(29, 2 * KH + 3.1f, 4.5f), 12, 2, 10000, 8000);
         Profil(false);
+        YerelPozlama("CephanelikPozlama", new Vector3(26, 0, 14.5f), new Vector3(38, 3.5f, 23.5f), -1.4f);   // gri beton oda otomatik pozlamada beyaza kaçıyordu
         var oy = A.OyuncuKur(new Vector3(12, 0, 1.5f), 0, "Assets/Bodycam/Settings/VantaIcProfil.asset");
         foreach (var hd in oy.GetComponentsInChildren<HDAdditionalCameraData>(true)) hd.stopNaNs = true;
         Directory.CreateDirectory(Path.GetDirectoryName(SAHNE_IC));
@@ -200,6 +284,8 @@ public static class Pier9Blender
             ("7_zemin_koridor", new Vector3(22.0f, 1.7f, 12.5f), new Vector3(39f, 1.4f, 11f)),
             ("8_merdiven", new Vector3(40.5f, 1.7f, 8.8f), new Vector3(40.5f, 2.6f, 14.5f)),
             ("9_kat2_koridor", new Vector3(38.5f, 2 * KH + 1.7f, 9.0f), new Vector3(20f, 2 * KH + 1.4f, 12.5f)),
+            ("10_ops_operator", new Vector3(14.6f, 2 * KH + 1.9f, 9.6f), new Vector3(9f, 2 * KH + 0.9f, 15f)),
+            ("11_brifing_dinleyici", new Vector3(36.6f, KH + 2.2f, 15.2f), new Vector3(27f, KH + 0.9f, 19f)),
         };
         // lavapipe: saydam malzemeler bozuk piksel → önizlemede opak koyu cam (sahne kaydedilmez)
         if (SystemInfo.graphicsDeviceName.ToLowerInvariant().Contains("llvmpipe") || SystemInfo.graphicsDeviceName.ToLowerInvariant().Contains("lavapipe"))

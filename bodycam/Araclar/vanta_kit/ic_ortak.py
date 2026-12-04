@@ -62,7 +62,7 @@ def _gltf_ilk(yol, konum, rotz=0, boy=None, uz=None):
 
 
 _gltf_sablon = {}
-def gltf(yol, konum, rotz=0, boy=None, uz=None):
+def gltf(yol, konum, rotz=0, boy=None, uz=None, dik=False):
     """Aynı model tekrar istenirse ağ ve dokular paylaşılır (bağlı kopya) — GLB boyutu ve bellek için.
     Şablon görünmez bir yere (z = -5000) park edilir, render'da görünmez; dışa aktarmada atılır."""
     anahtar = (yol, boy, uz)
@@ -70,16 +70,23 @@ def gltf(yol, konum, rotz=0, boy=None, uz=None):
         bos = _gltf_ilk(yol, (0, 0, -5000), 0, boy, uz)
         for o in [bos] + list(bos.children_recursive): o.hide_render = True
         _gltf_sablon[anahtar] = bos
-    return _kopya_kur(_gltf_sablon[anahtar], konum, rotz)
-def _kopya_kur(kaynak, konum, rotz):
+    return _kopya_kur(_gltf_sablon[anahtar], konum, rotz, dik)
+def _kopya_kur(kaynak, konum, rotz, dik=False):
     """Kaynağın bağlı kopyası: kökü yeni boş nesne, çocuklar aynı mesh verisiyle; merkez (konum) etrafında rotz döndürülür."""
     bpy.context.view_layer.update()
     pts = [o.matrix_world @ Vector(c) for o in kaynak.children_recursive if o.type == "MESH" for c in o.bound_box]
     cx = (max(p.x for p in pts) + min(p.x for p in pts)) / 2; cy = (max(p.y for p in pts) + min(p.y for p in pts)) / 2; zm = min(p.z for p in pts)
     from mathutils import Matrix
-    T = Matrix.Translation((konum[0], konum[1], konum[2])) @ Matrix.Rotation(math.radians(rotz), 4, "Z") @ Matrix.Translation((-cx, -cy, -zm))
+    if dik:   # en uzun yatay ekseni dikeye çevir (dolaptaki tüfekler gibi), dipten oturt
+        dx = max(p.x for p in pts) - min(p.x for p in pts); dy = max(p.y for p in pts) - min(p.y for p in pts)
+        R = Matrix.Rotation(math.radians(-90), 4, "Y") if dx >= dy else Matrix.Rotation(math.radians(90), 4, "X")
+        cz = (max(p.z for p in pts) + min(p.z for p in pts)) / 2
+        R = R @ Matrix.Translation((-cx, -cy, -cz)); q = [R @ p for p in pts]
+        T = Matrix.Translation(konum) @ Matrix.Rotation(math.radians(rotz), 4, "Z") @ Matrix.Translation((0, 0, -min(v.z for v in q))) @ R
+    else:
+        T = Matrix.Translation((konum[0], konum[1], konum[2])) @ Matrix.Rotation(math.radians(rotz), 4, "Z") @ Matrix.Translation((-cx, -cy, -zm))
     kok = bpy.data.objects.new("kopya", None); sc.collection.objects.link(kok)
     for o in kaynak.children_recursive:
         if o.type != "MESH": continue
-        c = bpy.data.objects.new(o.name + "_k", o.data); sc.collection.objects.link(c); c.matrix_world = T @ o.matrix_world
+        c = bpy.data.objects.new(o.name + "_k", o.data); sc.collection.objects.link(c); c.matrix_world = T @ o.matrix_world; c.parent = kok; c.matrix_parent_inverse = kok.matrix_world.inverted()
     return kok

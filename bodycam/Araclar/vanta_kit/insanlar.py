@@ -45,8 +45,14 @@ def _yerlestir(yeni, konum, rotz):
     bos.location = konum; bos.rotation_euler = (0, 0, math.radians(rotz)); bpy.context.view_layer.update()
     return bos
 
-def insan(ad, konum, rotz=0, kip="dur"):
+NPC_KAYIT = []   # Unity'ye giden NPC listesi (disa_aktar.py → Assets/Vanta/Veri/pier9_npc/<sahne>.json)
+def npc_kaydet(tur, ad, konum, rotz, kip):
+    """tur: rb (Rocketbox) | swat; kip: dur | otur | yuru | konus. rotz Blender'da −Y'ye bakan karaktere göre (derece)."""
+    NPC_KAYIT.append(dict(tur=tur, ad=ad, konum=[round(v, 3) for v in konum], rotz=round(rotz, 2), kip=kip))
+
+def insan(ad, konum, rotz=0, kip="dur", kayit=True):
     """Rocketbox karakteri (Business_Male_02, Female_Adult_01 …): dokular klasörden, duruş elle."""
+    if kayit: npc_kaydet("rb", ad, konum, rotz, kip)
     once = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f"{_R}{ad}/{ad}_facial.fbx", use_anim=False)
     yeni = [o for o in bpy.data.objects if o not in once]; arm = next(o for o in yeni if o.type == "ARMATURE")
     tx = f"{_R}{ad}/Textures/"
@@ -67,8 +73,9 @@ def insan(ad, konum, rotz=0, kip="dur"):
     _poz(arm, ("Bip01 L UpperArm", "Bip01 L Forearm", "Bip01 R UpperArm", "Bip01 R Forearm", "Bip01 L Thigh", "Bip01 L Calf", "Bip01 R Thigh", "Bip01 R Calf"), kip == "yuru", math.radians(rotz))
     return bos
 
-def swat(konum, rotz=0, desen="Siyah"):
+def swat(konum, rotz=0, desen="Siyah", kayit=True, kip="dur"):
     """SWAT Operator nöbetçi (Mixamo iskeleti), siyah desen dokuları, kollar aşağı."""
+    if kayit: npc_kaydet("swat", desen, konum, rotz, kip)
     once = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=_S + "SWAT_Operator.fbx", use_anim=False)
     yeni = [o for o in bpy.data.objects if o not in once]; arm = next((o for o in yeni if o.type == "ARMATURE"), None)
     d = _S + f"Dokular/{desen}/"
