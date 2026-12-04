@@ -66,6 +66,14 @@ public static class Pier9Blender
             if (prof.TryGet<Fog>(out var f)) f.enabled.Override(false);
             if (prof.TryGet<VolumetricClouds>(out var vc)) vc.active = false;   // iç mekânda bulut gerekmez (ve lavapipe'ta siyah kare yapar)
             if (prof.TryGet<Exposure>(out var e)) { e.mode.Override(ExposureMode.AutomaticHistogram); e.limitMin.Override(2f); e.limitMax.Override(9f); e.compensation.Override(0.0f); }
+            // gerçekçilik: dolaylı ışık sekmesi (SSGI), yansıma (SSR: cilalı zemin, cam, ekran), temas gölgeleri (masa/koltuk/insan ayağı), oda köşelerinde AO
+            var ssgi = IsikGercekci.Bilesen<GlobalIllumination>(prof); ssgi.enable.Override(true);
+            var ssr = IsikGercekci.Bilesen<ScreenSpaceReflection>(prof); ssr.enabled.Override(true);
+            var temas = IsikGercekci.Bilesen<ContactShadows>(prof); temas.enable.Override(true); temas.length.Override(0.3f); temas.opacity.Override(0.95f);
+            var ao = IsikGercekci.Bilesen<ScreenSpaceAmbientOcclusion>(prof); ao.intensity.Override(1.6f); ao.radius.Override(1.2f); ao.directLightingStrength.Override(0.35f);
+            var blm = IsikGercekci.Bilesen<Bloom>(prof); blm.intensity.Override(0.12f); blm.scatter.Override(0.6f); blm.threshold.Override(1.2f);
+            var ton = IsikGercekci.Bilesen<Tonemapping>(prof); ton.mode.Override(TonemappingMode.ACES);
+            var vig = IsikGercekci.Bilesen<Vignette>(prof); vig.intensity.Override(0.18f);
             EditorUtility.SetDirty(prof); AssetDatabase.SaveAssets();
         }
         var v = new GameObject("GlobalVolume").AddComponent<Volume>(); v.isGlobal = true; v.sharedProfile = prof;
@@ -99,10 +107,11 @@ public static class Pier9Blender
     /// Merdiven kulesi x39.2–44.6 z8.2–15.4: her kat iki kol (12 basamak × 0,175 m × 0,3 m), ara sahanlık z13.4–15.4.</summary>
     static void Baglantilar(Transform e)
     {
-        var zemin = Mt("KoridorZemin", new Color(0.09f, 0.095f, 0.105f), 0.55f, 0.1f);
-        var duvar = Mt("KoridorDuvar", new Color(0.32f, 0.33f, 0.35f), 0.25f);
-        var tavan = Mt("KoridorTavan", new Color(0.08f, 0.08f, 0.09f), 0.2f);
-        var basamak = Mt("Basamak", new Color(0.12f, 0.12f, 0.13f), 0.35f, 0.3f);
+        // gerçek PBR dokular (Poly Haven CC0), dünya izdüşümlü (triplanar): kutular gerilmez
+        var zemin = Malzemeler.Al("concrete_floor_worn_001", 0.5f, true, new Color(0.42f, 0.44f, 0.47f), 0.6f);
+        var duvar = Malzemeler.Al("painted_plaster_wall", 0.5f, true, new Color(0.62f, 0.63f, 0.66f), 0.6f);
+        var tavan = Malzemeler.Al("ceiling_interior", 0.5f, true, new Color(0.3f, 0.3f, 0.32f), 0.8f);
+        var basamak = Malzemeler.Al("concrete_wall_006", 0.6f, true, new Color(0.35f, 0.35f, 0.37f), 1f);
         var led = Mt("KoridorLED", Color.white, 0.5f, 0f, new Color(1f, 0.95f, 0.88f) * 600f);
         var kupeste = Mt("Kupeste", new Color(0.05f, 0.05f, 0.055f), 0.5f, 0.9f);
         void K(string ad, float x0, float y0, float z0, float x1, float y1, float z1, Material m) => A.Kutu(ad, new Vector3(x0, y0, z0), new Vector3(x1, y1, z1), m, e);
@@ -230,15 +239,16 @@ public static class Pier9Blender
         Isik(I, "Kenan", LightType.Spot, new Vector3(26, 2 * KH + 3.2f, 20), 3000, 3200, 8, Vector3.down, 80, true);
         Isik(I, "Sunucu", LightType.Point, new Vector3(29, 2 * KH + 2.9f, 4.5f), 3000, 9000, 10);
         // Blender'daki gibi geniş yumuşak tavan ışıkları (HDRP dikdörtgen alan ışığı), aşağı bakar
-        void Alan(string ad, Vector3 p, float en, float boy, float lumen, float kelvin)
+        void Alan(string ad, Vector3 p, float en, float boy, float lumen, float kelvin, bool golge = true)
         {
             var g = new GameObject(ad); g.transform.SetParent(I, false); g.transform.position = p; g.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
             var l = g.AddComponent<Light>(); g.AddComponent<HDAdditionalLightData>(); l.type = LightType.Rectangle; l.areaSize = new Vector2(en, boy);
-            l.lightUnit = LightUnit.Lumen; l.intensity = lumen * 0.35f; l.useColorTemperature = true; l.colorTemperature = kelvin; l.range = 18f; l.shadows = LightShadows.None;
+            l.lightUnit = LightUnit.Lumen; l.intensity = lumen * 0.35f; l.useColorTemperature = true; l.colorTemperature = kelvin; l.range = 18f;
+            l.shadows = golge ? LightShadows.Soft : LightShadows.None;   // yumuşak alan gölgesi (masa altı, koltuk, insan)
         }
-        for (int i = 0; i < 3; i++) Alan($"LobiTavan{i}", new Vector3(12, 6.7f, 3 + i * 4), 20, 1.2f, 30000, 4000);
-        Alan("LobiGaleri", new Vector3(20.5f, 8.2f, 9), 6, 12, 15000, 4000);
-        for (float x = 3; x < 20; x += 4) Alan($"OpsTavan{x}", new Vector3(x, 2 * KH + 3.65f, 16.5f), 0.6f, 13, 9000, 4500);
+        for (int i = 0; i < 3; i++) Alan($"LobiTavan{i}", new Vector3(12, 6.7f, 3 + i * 4), 20, 1.2f, 30000, 4000, i == 1);
+        Alan("LobiGaleri", new Vector3(20.5f, 8.2f, 9), 6, 12, 15000, 4000, false);
+        for (float x = 3; x < 20; x += 4) Alan($"OpsTavan{x}", new Vector3(x, 2 * KH + 3.65f, 16.5f), 0.6f, 13, 9000, 4500, x == 11);
         Alan("BrifingTavan", new Vector3(31, KH + 3.45f, 19), 12, 7, 26000, 4000);
         Alan("CephanelikTavan", new Vector3(32, 3.3f, 19), 10, 7, 11000, 5000);
         Alan("KenanTavan", new Vector3(26, 2 * KH + 3.3f, 19), 6, 4, 9000, 3300);
