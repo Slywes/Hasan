@@ -151,7 +151,7 @@ for x in (3.0, 7.0, 11.0, 15.0, 19.0):
 
 # ------------------------------------------------------------------ kamera, ışık, render
 w = bpy.data.worlds.new("W"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (0.01, 0.012, 0.02, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.3
-KAM = {"genel": ((19.4, 22.6, 2.35), (0.0, 15.8, 2.0), 22), "operator": ((14.6, 12.0, 1.85), (3.0, 16.0, 1.9), 28), "duvar": ((8.5, 16.5, 1.7), (0.0, 16.5, 2.3), 24),
+KAM = {"genel": ((19.4, 22.6, 2.35), (0.0, 15.8, 2.0), 22), "operator": ((17.6, 10.4, 2.7), (2.0, 17.5, 1.6), 26), "duvar": ((8.5, 16.5, 1.7), (0.0, 16.5, 2.3), 24),
        "supervizor": ((18.6, 18.8, 2.6), (8.0, 14.0, 1.2), 22)}
 p, h, lens = KAM[KAMERA]
 cd = bpy.data.cameras.new("K"); cd.lens = lens; co = bpy.data.objects.new("K", cd); sc.collection.objects.link(co); co.location = p
