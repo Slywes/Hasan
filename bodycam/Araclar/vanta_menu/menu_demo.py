@@ -93,8 +93,7 @@ def oda_kare(t, zum=0.0, bulanik=0, karart=1.0, kan_t=1.0):
     return Image.fromarray(a.clip(0, 255).astype(np.uint8)).convert("RGBA")
 
 def bitir(im, gi):
-    a = np.asarray(im.convert("RGB")).astype(np.float32) + GREN[gi % len(GREN)]
-    return a.clip(0, 255).astype(np.uint8)
+    return np.asarray(im.convert("RGB"))
 
 # ------------------------------------------------------------------ menü çizimleri (E stili)
 MADDE = ["DEVAM ET", "YENİ OYUN", "BÖLÜM SEÇ", "AYARLAR", "EMEĞİ GEÇENLER", "ÇIKIŞ"]
@@ -333,7 +332,21 @@ def damla():
     L = int(0.25 * SR); t = np.arange(L) / SR; f = 900 * np.exp(-t / 0.05) + 400; return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.05) * 0.25
 def whoosh(D=1.4):
     L = int(D * SR); t = np.arange(L) / SR; b, a = butter(2, 900 / (SR / 2)); return lfilter(b, a, rng.standard_normal(L)) * np.sin(np.pi * t / D) ** 2 * 0.5
+SM = KOK + "Assets/Vanta/Ses/Menu/"
+def kayit(ad):
+    yol = SM + ad
+    if not os.path.exists(yol): return None
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", yol, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True); x = np.frombuffer(r.stdout, np.float32).astype(np.float64)
+    return x / (np.abs(x).max() + 1e-9)
+KAYIT = {k: kayit(k + ".mp3") for k in ("tik", "ui", "tus", "gecis", "damla", "yagmur", "muzik")}
 for (sn, tur) in OLAYLAR:
+    x = KAYIT.get({"whoosh": "gecis", "drone": "muzik"}.get(tur, tur))
+    if x is None: continue
+    if tur == "drone": ekle(x[:int((TOPLAM - sn) * SR)], sn, 0.6); continue
+    ekle(x, sn, 0.5 if tur in ("ui", "tik") else 0.7)
+if KAYIT["yagmur"] is not None:
+    y = KAYIT["yagmur"]; L = int((TOPLAM - t3) * SR); y = np.tile(y, L // len(y) + 1)[:L]; ekle(y, t3, 0.25)
+for (sn, tur) in []:
     if tur == "tik": ekle(tik(), sn)
     elif tur == "ui": ekle(tik() * 0.7, sn)
     elif tur == "damla": ekle(damla(), sn)
