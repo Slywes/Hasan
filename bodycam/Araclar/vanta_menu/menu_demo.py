@@ -335,7 +335,7 @@ def whoosh(D=1.4):
     L = int(D * SR); t = np.arange(L) / SR; b, a = butter(2, 900 / (SR / 2)); return lfilter(b, a, rng.standard_normal(L)) * np.sin(np.pi * t / D) ** 2 * 0.5
 SM = KOK + "Assets/Vanta/Ses/Menu/"
 def kayit(ad):
-    yol = SM + ad
+    yol = KOK + "Assets/Vanta/Muzik/menu_dongu.ogg" if ad == "muzik.mp3" else SM + ad   # menü müziği: tema müziğinin davulsuz döngüsü
     if not os.path.exists(yol): return None
     r = subprocess.run(["ffmpeg", "-v", "error", "-i", yol, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True); x = np.frombuffer(r.stdout, np.float32).astype(np.float64)
     return x / (np.abs(x).max() + 1e-9)
@@ -344,7 +344,7 @@ for (sn, tur) in OLAYLAR:
     x = KAYIT.get({"whoosh": "gecis", "drone": "muzik"}.get(tur, tur))
     if x is None: continue
     if tur == "drone":   # menü döngüsü: dikişsiz tekrar, orta seviye (ne bağırır ne kaybolur)
-        L = int((TOPLAM - sn) * SR); ekle(np.tile(x, L // len(x) + 1)[:L] * np.clip(np.arange(L) / (2.5 * SR), 0, 1), sn, 0.42); continue
+        L = int((TOPLAM - sn) * SR); ekle(np.tile(x, L // len(x) + 1)[:L] * np.clip(np.arange(L) / (2.5 * SR), 0, 1), sn, 0.55); continue
     ekle(x, sn, {"ui": 0.35, "tik": 0.4, "sec": 0.45, "tus": 0.8}.get(tur, 0.6))
 if KAYIT["yagmur"] is not None:
     y = KAYIT["yagmur"]; L = int((TOPLAM - t3) * SR); y = np.tile(y, L // len(y) + 1)[:L]; y *= np.clip(np.arange(L) / (2 * SR), 0, 1); ekle(y, t3, 0.10)
