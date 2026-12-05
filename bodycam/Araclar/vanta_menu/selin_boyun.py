@@ -59,13 +59,13 @@ def duzelt(sc, ARM, yuz, sac, on, kare):
     sil = [None] * sil_t
     # önden/alttan bakınca çene ile yaka arası boş kalmasın: boyun ekseninde, yakanın içinden çeneye uzanan ten renkli dolgu silindiri
     import math as _m
-    z0_ = min(ZB) - 0.03; z1_ = cene_poz - 0.004; rr_ = r_ic * 0.95
+    z0_ = min(ZB) - 0.03; z1_ = cene_poz + 0.025; rr_ = max(r_ic * 1.25, 0.05)
     if z1_ > z0_ + 0.01:
         bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=rr_, depth=z1_ - z0_, location=(nx, ny, (z0_ + z1_) / 2), end_fill_type="NOTHING")
         dl = bpy.context.object; dl.name = "SelinBoyunDolgu"
         for pg in dl.data.polygons: pg.use_smooth = True
         mt = bpy.data.materials.new("SelinBoyunTen"); pp = mt.node_tree.nodes["Principled BSDF"]
-        pp.inputs["Base Color"].default_value = (0.62, 0.45, 0.4, 1); pp.inputs["Roughness"].default_value = 0.6
+        pp.inputs["Base Color"].default_value = (0.5, 0.36, 0.31, 1); pp.inputs["Roughness"].default_value = 0.6
         pp.inputs["Subsurface Weight"].default_value = 0.15; pp.inputs["Subsurface Radius"].default_value = (0.6, 0.3, 0.2)
         dl.data.materials.append(mt)
         kemik = next((b_.name for b_ in ARM.data.bones if "neck" in b_.name.lower()), None)
