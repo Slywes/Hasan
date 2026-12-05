@@ -195,6 +195,65 @@ if os.environ.get("KAFA_BOYUN_DOLGU") and boyun_m is not None:
         for d in uvl.data: d.uv = uvk
     kafa.append(dol); print("@@DOLGU yarıçap", r0, "doku", en[1].name if en else None)
 
+# --- boğazlık (istenirse): kesik boynu giysiyle örter. Boyunu ölçerek saran örgü tüp: önde çene altından, arkada enseye kadar.
+#     KAFA_BOGAZ="ön_üst,arka_üst,r,g,b"  (çeneye göre m; renk sRGB)
+if os.environ.get("KAFA_BOGAZ"):
+    import math
+    v_ = [float(x) for x in os.environ["KAFA_BOGAZ"].split(",")]; on_ust, arka_ust, renk = v_[0], v_[1], v_[2:5]
+    RMAX = v_[5] if len(v_) > 5 else 0.075; YUZDE = v_[6] if len(v_) > 6 else 80   # tüpün en geniş yarıçapı, ölçüm yüzdeliği
+    eksen = boyun_m if boyun_m is not None else Vector((g_m.x, g_m.y + 0.07))
+    # ölçüm noktaları: kafa + gövde köşeleri, eksene 10 cm'den yakın
+    dg2 = bpy.context.evaluated_depsgraph_get(); P = []
+    for o in kafa + [o for o in govde if o.type == "MESH" and o.name in bpy.data.objects]:
+        e = o.evaluated_get(dg2); me_ = e.to_mesh()
+        co_ = np.array([v.co for v in me_.vertices]); e.to_mesh_clear()
+        if not len(co_): continue
+        M = np.array(o.matrix_world); co_ = co_ @ M[:3, :3].T + M[:3, 3]
+        P.append(co_)
+    P = np.vstack(P); dx = P[:, 0] - eksen.x; dy = P[:, 1] - eksen.y; rr = np.hypot(dx, dy); ang = np.arctan2(dy, dx)
+    z_alt = alt_z - 0.03; NA, NZ = 48, 14
+    def ust_z(a):   # a: açı; arka = +Y (π/2)
+        t = (1 + math.sin(a)) / 2; return cene_z + on_ust + (arka_ust - on_ust) * t
+    R = np.zeros((NZ, NA))
+    for j in range(NA):
+        a = -math.pi + 2 * math.pi * j / NA; zt = ust_z(a)
+        da = np.abs((ang - a + math.pi) % (2 * math.pi) - math.pi) < (2 * math.pi / NA)
+        for i in range(NZ):
+            z = z_alt + (zt - z_alt) * i / (NZ - 1)
+            sel = da & (np.abs(P[:, 2] - z) < 0.008) & (rr < RMAX + 0.01)
+            R[i, j] = (np.percentile(rr[sel], YUZDE) if sel.sum() > 3 else 0.055) + 0.004
+    R = np.clip(R, 0.05, RMAX)
+    for _ in range(3):   # yumuşat (açı ve yükseklik)
+        R = (np.roll(R, 1, 1) + R * 2 + np.roll(R, -1, 1)) / 4
+        R[1:-1] = (R[:-2] + R[1:-1] * 2 + R[2:]) / 4
+    bm = bmesh.new(); ring = []
+    for i in range(NZ):
+        row = []
+        for j in range(NA):
+            a = -math.pi + 2 * math.pi * j / NA; zt = ust_z(a); z = z_alt + (zt - z_alt) * i / (NZ - 1)
+            row.append(bm.verts.new((eksen.x + R[i, j] * math.cos(a), eksen.y + R[i, j] * math.sin(a), z)))
+        ring.append(row)
+    for i in range(NZ - 1):
+        for j in range(NA):
+            bm.faces.new((ring[i][j], ring[i][(j + 1) % NA], ring[i + 1][(j + 1) % NA], ring[i + 1][j]))
+    # üst kenara katlanmış ağız (kalınlık)
+    ust = ring[-1]; ic = [bm.verts.new((eksen.x + (v.co.x - eksen.x) * 0.9, eksen.y + (v.co.y - eksen.y) * 0.9, v.co.z - 0.004)) for v in ust]
+    for j in range(NA): bm.faces.new((ust[j], ust[(j + 1) % NA], ic[(j + 1) % NA], ic[j]))
+    me = bpy.data.meshes.new("Bogazlik"); bm.normal_update(); bm.to_mesh(me); bm.free()
+    for p_ in me.polygons: p_.use_smooth = True
+    bog = bpy.data.objects.new("KAFA_Bogazlik", me); sc.collection.objects.link(bog)
+    m = bpy.data.materials.new("Bogazlik_Orgu"); nt = m.node_tree; pp = nt.nodes["Principled BSDF"]
+    def lin1(c): return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    pp.inputs["Base Color"].default_value = (*[lin1(c) for c in renk], 1); pp.inputs["Roughness"].default_value = 0.9
+    pp.inputs["Sheen Weight"].default_value = 0.12
+    # örgü dokusu: dikey nervür (dalga) → kabartı
+    tc = nt.nodes.new("ShaderNodeTexCoord"); wv = nt.nodes.new("ShaderNodeTexWave"); wv.wave_type = "BANDS"; wv.bands_direction = "X"
+    wv.inputs["Scale"].default_value = 140; wv.inputs["Distortion"].default_value = 1.5
+    nt.links.new(tc.outputs["Object"], wv.inputs["Vector"])
+    bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.25; nt.links.new(wv.outputs["Fac"], bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"], pp.inputs["Normal"])
+    me.materials.append(m); mod = bog.modifiers.new("Kalinlik", "SOLIDIFY"); mod.thickness = 0.003
+    kafa.append(bog); print("@@BOGAZ R", round(float(R.min()), 3), round(float(R.max()), 3))
+
 # --- ten rengi (Rocketbox gövde dokusu): yalnız ten pikselleri yeni yanak rengine
 def lin(c): c = np.asarray(c); return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 if GJ.get("yanak_rgb") and KJ.get("yanak_rgb") and GJ["kaynak"].startswith("rb:"):
