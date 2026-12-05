@@ -1,0 +1,15 @@
+{
+  "kararma": [[0.0, 1.2, "giris"], [23.8, 1.2, "cikis"]],
+  "kapi": [6.05],
+  "baslik": [0.8, 5.2, "PIER 9", "VANTA karargâhı · Vellmar · 01:12"],
+  "altyazi": [
+    [0.6, 2.9, "LEO", "Hex'e sütsüz, Pilgrim'e sade, Anchor'a üç şeker—"],
+    [3.0, 4.5, "SELİN", "Üç mü? Marcus, kalbin."],
+    [4.6, 5.95, "MARCUS", "Kalbim on dört yıldır bu işin içinde."],
+    [10.2, 12.6, "KENAN", "Akçalı mahallesi, Sedir Sokak, 14 numara."],
+    [12.7, 16.9, "KENAN", "Bu ev yedi aydır şehrin batısındaki sentetik maddenin yarısını basıyor."],
+    [17.1, 20.9, "KENAN", "Bu gece büyük bir parti çıkıyor. Kaynak sağlam, yukarıdan geldi."],
+    [21.2, 22.9, "SELİN", "\"Yukarısı\" kim, efendim?"],
+    [23.0, 24.9, "KENAN", "Yukarısı, senin sormana gerek olmayan yer, Arıkan."]
+  ]
+}

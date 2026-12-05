@@ -1,0 +1,320 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Ch1 v2 önizleme</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body>
+<script type="module">
+// İstanbul Gölgeleri · Chapter 1 v2 harita önizlemesi (Unity kurucusunun okuduğu aynı veriler).
+// Parametreler: ?gorunum=genel|rihtim|meydan|liman|kule|ust  &saat=gunduz|aksam|gece|safak|yagmur
+import * as THREE from './lib/three.module.js';
+import { GLTFLoader } from './lib/GLTFLoader.js';
+import { RGBELoader } from './lib/RGBELoader.js';
+import { EffectComposer } from './lib/EffectComposer.js';
+import { RenderPass } from './lib/RenderPass.js';
+import { GTAOPass } from './lib/GTAOPass.js';
+import { OutputPass } from './lib/OutputPass.js';
+import { FBXLoader } from './lib/FBXLoader.js';
+import { TGALoader } from './lib/TGALoader.js';
+import * as SkeletonUtils from './lib/SkeletonUtils.js';
+const q = new URLSearchParams(location.search);
+const VIEW = q.get('gorunum') || 'genel', TIME = q.get('saat') || 'gunduz';
+const W = +(q.get('w') || 1600), H = +(q.get('h') || 900);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const world = new THREE.Group(); world.scale.z = -1; scene.add(world);   // Unity (sol el, z kuzey) → three (sağ el)
+const U = (x, y, z) => new THREE.Vector3(x, y, -z);                       // Unity koordinatı → dünya
+
+const PRESET = {
+  // günün saatleri (aynı yerde gün boyu çekilmiş Poly Haven gökyüzü serisi): güneş yönü Unity koordinatında (x doğu, y yukarı, z kuzey)
+  safak:     { hdri: 'qwantani_sunrise_puresky', env: 0.7, fog: 0xe0a888, fogD: 0.0032, sun: 0xff9a5c, sunI: 2.7, sunDir: [0.95, 0.13, -0.28], hemi: 0.12, expo: 1.0, lamps: 0.35, windows: 0.45 },
+  sabah:     { hdri: 'qwantani_morning_puresky', env: 0.95, fog: 0xc6d2dc, fogD: 0.0022, sun: 0xfff0dc, sunI: 3.0, sunDir: [0.62, 0.45, -0.62], hemi: 0.22, expo: 0.95, lamps: 0, windows: 0.08 },
+  gunduz:    { hdri: 'kloofendal_48d_partly_cloudy_puresky', env: 1.0, fog: 0xb4c0cc, fogD: 0.0017, sun: 0xfff0d8, sunI: 3.4, sunDir: [-0.5, 0.72, -0.48], hemi: 0.25, expo: 0.95, lamps: 0, windows: 0.1 },
+  ogle:      { hdri: 'qwantani_noon_puresky', env: 1.0, fog: 0xc0ccd8, fogD: 0.0015, sun: 0xffffff, sunI: 3.7, sunDir: [0.08, 0.97, -0.22], hemi: 0.25, expo: 0.88, lamps: 0, windows: 0.05 },
+  ikindi:    { hdri: 'qwantani_afternoon_puresky', env: 0.95, fog: 0xc8ccd0, fogD: 0.0018, sun: 0xffe2bc, sunI: 3.2, sunDir: [-0.58, 0.5, -0.62], hemi: 0.22, expo: 0.95, lamps: 0, windows: 0.08 },
+  gunbatimi: { hdri: 'qwantani_sunset_puresky', env: 0.62, fog: 0xd07a50, fogD: 0.0028, sun: 0xff7a3a, sunI: 2.9, sunDir: [-0.95, 0.1, -0.22], hemi: 0.1, expo: 1.0, lamps: 0.55, windows: 0.65 },
+  aksam:     { hdri: 'qwantani_dusk_2_puresky', env: 0.55, fog: 0x3c3a4c, fogD: 0.0026, sun: 0xff9a62, sunI: 0.35, sunDir: [-0.9, 0.06, 0.1], hemi: 0.1, expo: 1.05, lamps: 1.0, windows: 1.0 },
+  gece:      { hdri: 'qwantani_night_puresky', env: 0.22, fog: 0x0a0f1c, fogD: 0.0035, sun: 0x8fa8ff, sunI: 0.45, sunDir: [0.35, 0.75, -0.4], hemi: 0.06, expo: 1.05, lamps: 1.1, windows: 1.0 },
+  zifiri:    { hdri: 'qwantani_night_puresky', env: 0.07, fog: 0x040508, fogD: 0.006, sun: 0x8090c0, sunI: 0.03, sunDir: [0.2, 0.8, -0.3], hemi: 0.015, expo: 1.25, lamps: 1.3, windows: 1.0 },
+  yagmur:    { hdri: 'overcast_soil_puresky', env: 0.9, fog: 0x6d7680, fogD: 0.009, sun: 0xc8d2dc, sunI: 0.7, sunDir: [-0.2, 0.9, -0.3], hemi: 0.4, expo: 1.15, lamps: 0.8, windows: 0.8, wet: true },
+}[TIME];
+renderer.toneMappingExposure = PRESET.expo;
+scene.fog = new THREE.FogExp2(PRESET.fog, PRESET.fogD);
+// gökyüzü ve ortam ışığı: gerçek fotoğraf gökyüzü (Poly Haven HDRI)
+const pmrem = new THREE.PMREMGenerator(renderer);
+const hdr = await new Promise(r => new RGBELoader().load(`hdri/${PRESET.hdri}.hdr`, r));
+hdr.mapping = THREE.EquirectangularReflectionMapping;
+scene.environment = pmrem.fromEquirectangular(hdr).texture;
+scene.background = hdr; scene.backgroundIntensity = TIME === 'gece' ? 0.55 : TIME === 'zifiri' ? 0.1 : TIME === 'aksam' ? 0.8 : 1.0;
+const hemi = new THREE.HemisphereLight(0xbfd0ff, 0x4a3f36, PRESET.hemi); scene.add(hemi);
+const sun = new THREE.DirectionalLight(PRESET.sun, PRESET.sunI);
+const sd = new THREE.Vector3(...PRESET.sunDir).normalize();
+sun.position.copy(U(sd.x * 120, sd.y * 120, sd.z * 120)); sun.target.position.copy(U(0, 0, 0));
+sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -100, right: 100, top: 100, bottom: -100, near: 1, far: 500 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+scene.add(sun); scene.add(sun.target);
+
+const loader = new THREE.TextureLoader();
+const texCache = {};
+function tex(path, srgb) {
+  const k = path + srgb; if (texCache[k]) return texCache[k];
+  const t = loader.load(path); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  return texCache[k] = t;
+}
+// paralaks: yükseklik haritasıyla bakış yönünde adım adım iner (tuğla derzi, kiremit, Arnavut taşı gerçekten çukur görünür).
+// Teğet çerçeve ekran türevlerinden kurulur (ağda teğet gerekmez). Unity'de karşılığı URP Lit Height Map.
+const PARALLAX_GLSL = `
+uniform sampler2D pDisp; uniform float pScale;
+vec2 parallaxUv(vec2 uv, vec3 viewPos, vec3 nrm) {
+  vec3 q0 = dFdx(-viewPos), q1 = dFdy(-viewPos);
+  vec2 st0 = dFdx(uv), st1 = dFdy(uv);
+  vec3 N = normalize(nrm);
+  vec3 q1perp = cross(q1, N), q0perp = cross(N, q0);
+  vec3 T = q1perp * st0.x + q0perp * st1.x;
+  vec3 B = q1perp * st0.y + q0perp * st1.y;
+  float det = max(dot(T, T), dot(B, B));
+  if (det <= 0.0) return uv;
+  float sc = inversesqrt(det); T *= sc; B *= sc;
+  vec3 V = normalize(viewPos);
+  vec3 Vt = vec3(dot(V, T), dot(V, B), dot(V, N));
+  float layers = mix(20.0, 8.0, clamp(abs(Vt.z), 0.0, 1.0));
+  float dl = 1.0 / layers, cur = 0.0;
+  vec2 dUv = Vt.xy / max(Vt.z, 0.25) * pScale * dl;
+  vec2 u = uv; float h = 1.0 - texture2D(pDisp, u).r;
+  for (int i = 0; i < 20; i++) { if (cur >= h || float(i) >= layers) break; u -= dUv; h = 1.0 - texture2D(pDisp, u).r; cur += dl; }
+  vec2 prev = u + dUv;
+  float after = h - cur, before = (1.0 - texture2D(pDisp, prev).r) - cur + dl;
+  float w = after / (after - before + 1e-5);
+  return mix(u, prev, clamp(w, 0.0, 1.0));
+}`;
+function addParallax(m, disp, scale) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.pDisp = { value: disp }; sh.uniforms.pScale = { value: scale };
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + PARALLAX_GLSL)
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n vec2 pUv = parallaxUv(vMapUv, vViewPosition, vNormal);')
+      .replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replaceAll('vMapUv', 'pUv'))
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('vNormalMapUv', 'pUv'))
+      .replace('#include <roughnessmap_fragment>', THREE.ShaderChunk.roughnessmap_fragment.replaceAll('vRoughnessMapUv', 'pUv'))
+      .replace('#include <aomap_fragment>', THREE.ShaderChunk.aomap_fragment.replaceAll('vAoMapUv', 'pUv'));
+  };
+  m.customProgramCacheKey = () => 'paralaks';
+}
+function makeMat(name, d) {
+  const p = { color: new THREE.Color(...d.tint), roughness: d.rough, metalness: 0 };
+  let disp = null;
+  if (d.tex && d.set === 'ph') {                     // Poly Haven 2K PBR: renk, normal, pürüzlülük, ortam gölgesi, yükseklik
+    const b = `doku/${d.tex}/${d.tex}_`;
+    p.map = tex(b + 'diff_2k.jpg', true); p.normalMap = tex(b + 'nor_gl_2k.jpg', false);
+    p.roughnessMap = tex(b + 'rough_2k.jpg', false); p.aoMap = tex(b + 'ao_2k.jpg', false); p.aoMapIntensity = 1.0;
+    disp = tex(b + 'disp_2k.jpg', false);
+  } else if (d.tex) {
+    const b = `doku/${d.tex}/${d.tex}_1K-JPG_`;
+    p.map = tex(b + 'Color.jpg', true); p.normalMap = tex(b + 'NormalGL.jpg', false); p.roughnessMap = tex(b + 'Roughness.jpg', false);
+    if (d.alpha) { p.alphaMap = tex(b + 'Opacity.jpg', false); p.alphaTest = 0.5; p.side = THREE.DoubleSide; p.transparent = false; }
+  }
+  if (d.emit) { p.emissive = new THREE.Color(...d.emit); p.emissiveIntensity = (d.emit_power || 1) * PRESET.windows; }
+  if (d.water) { p.roughness = 0.08; p.metalness = 0.6; p.color = new THREE.Color(['gece', 'zifiri', 'aksam'].includes(TIME) ? 0x0c1622 : 0x1f4352); }
+  if (PRESET.wet && !d.alpha && !d.emit && !d.water) { p.roughness = Math.min(p.roughness, 0.35); if (p.roughnessMap) p.roughness = 0.45; }
+  p.envMapIntensity = PRESET.env;
+  const m = new THREE.MeshStandardMaterial(p);
+  if (d.alpha) m.shadowSide = THREE.DoubleSide;
+  if (disp && d.depth > 0 && q.get('paralaks') !== '0') addParallax(m, disp, d.depth / d.tile);
+  return m;
+}
+
+async function people(yer) {
+  const AV = { Erkek1: 'Male_Adult_03', Erkek2: 'Male_Adult_05', Erkek3: 'Male_Adult_02', Yasli: 'Male_Adult_15', Kadin1: 'Female_Adult_06',
+               Kadin2: 'Female_Adult_10', Kadin3: 'Female_Adult_11', Muhafiz1: 'Male_Adult_08', Muhafiz2: 'Male_Adult_07' };
+  const M = { otur: 'sit_chair_idle_neutral_01', kahve: 'sit_table_idle_neutral_01', sohbet: 'gestic_talk_neutral_01', dinle: 'gestic_listen_neutral_01',
+              bekle: 'idle_neutral_01', satici: 'work_table', yuru: 'walk_neutral_01', cift: 'walk_neutral_01', balik: 'sit_chair_idle_neutral_01',
+              nobet: 'idle_neutral_01', devriye: 'walk_neutral_01' };
+  const FEM = new Set(['gestic_talk_neutral_01', 'idle_neutral_01', 'sit_chair_idle_neutral_01', 'walk_neutral_01']);
+  const FEMALT = { sit_table_idle_neutral_01: 'sit_chair_idle_neutral_01', gestic_listen_neutral_01: 'idle_neutral_01', work_table: 'idle_neutral_01' };
+  const mgr = new THREE.LoadingManager(); let cur = '';
+  mgr.addHandler(/\.tga$/i, new TGALoader(mgr));
+  mgr.setURLModifier(u => (/\.(tga|png|jpe?g)$/i.test(u) && !u.includes('/Textures/')) ? `insan/${cur}/Textures/${u.split(/[\\/]/).pop()}` : u);
+  const fl = new FBXLoader(mgr);
+  // siviller: hikâye karakterleri yerine farklı Rocketbox gövdeleri (Unity'de "S_<avatar>" prefabları)
+  const CIV_M = ['Male_Adult_01', 'Male_Adult_04', 'Male_Adult_06', 'Male_Adult_12', 'Male_Adult_14', 'Male_Adult_20', 'Male_Adult_15', 'Male_Adult_05'];
+  const CIV_F = ['Female_Adult_02', 'Female_Adult_04', 'Female_Adult_09', 'Female_Adult_14', 'Female_Adult_06', 'Female_Adult_10'];
+  const TONES = [0x9e8570, 0x736659, 0x8c5242, 0x566170, 0x80754c, 0xb3a894, 0x524c47, 0x66543f, 0x948c7a, 0x5c665c, 0x856b57];
+  let pseed = 11; const prnd = () => (pseed = (pseed * 48271) % 2147483647) / 2147483647;
+  const people = [...yer.siviller.map(c => { const fem = c[0].startsWith('Kadin'); const L = fem ? CIV_F : CIV_M;
+                    return { rol: c[0], av: L[Math.floor(prnd() * L.length)], tone: TONES[Math.floor(prnd() * TONES.length)], x: c[1], y: c[2], z: c[3], yaw: c[4], act: c[5] }; }),
+                  ...(yer.muhafizlar || []).map(g => ({ rol: g[0], x: g[1], y: g[2], z: g[3], yaw: g[4], act: g[5], asker: true }))];
+  for (const p of people) if (!p.av) p.av = AV[p.rol];
+  const proto = {}, height = {};
+  for (const av of new Set(people.map(p => p.av).filter(Boolean))) {
+    cur = av;
+    const o = await new Promise(r => fl.load(`insan/${av}/Export/${av}.fbx`, r, undefined, () => r(null)));
+    if (!o) continue;
+    const drop = []; o.traverse(c => { if (c.isLight || c.isCamera) drop.push(c); }); drop.forEach(c => c.parent.remove(c));   // FBX içindeki ışık/kamera
+    o.traverse(c => {
+      if (!c.isMesh) return;
+      const n = c.name.toLowerCase();
+      if (n.includes('lowpoly') || (n.includes('poly') && !n.includes('hipoly'))) { c.visible = false; return; }
+      const conv = m => { const op = (m.name || '').toLowerCase().includes('opacity');
+        return new THREE.MeshStandardMaterial({ name: m.name || '', map: m.map, roughness: 0.85, metalness: 0, alphaTest: op ? 0.5 : 0, alphaMap: op ? m.map : null,
+                                                transparent: false, side: op ? THREE.DoubleSide : THREE.FrontSide, envMapIntensity: PRESET.env }); };
+      c.material = Array.isArray(c.material) ? c.material.map(conv) : conv(c.material);
+      c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false;
+    });
+    const b = new THREE.Box3().setFromObject(o); height[av] = b.max.y - b.min.y; proto[av] = o;
+  }
+  const clips = {};
+  for (const f of new Set(people.map(p => { const fem = p.av && p.av.startsWith('Female'); let a = M[p.act] || 'idle_neutral_01';
+                                            if (fem && !FEM.has(a)) a = FEMALT[a] || 'idle_neutral_01'; p.clip = (fem ? 'f_' : 'm_') + a; return p.clip; }))) {
+    const o = await new Promise(r => fl.load(`insan/anim/${f}.max.fbx`, r, undefined, () => r(null)));
+    if (o && o.animations.length) clips[f] = o.animations[0];
+  }
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const p of people) {
+    const av = p.av; if (!proto[av]) continue;
+    const inst = SkeletonUtils.clone(proto[av]);
+    if (p.tone) {
+      const tint = m => { if (!(m.name || '').toLowerCase().includes('body')) return m; const k = m.clone(); k.color.setHex(p.tone).multiplyScalar(1.15); return k; };
+      inst.traverse(c => { if (c.isMesh && c.visible) c.material = Array.isArray(c.material) ? c.material.map(tint) : tint(c.material); });
+    }
+    const tall = (av.startsWith('Female') ? 1.64 : 1.76) * (0.96 + rnd() * 0.08);
+    inst.scale.setScalar(tall / height[av]);
+    const clip = clips[p.clip];
+    if (clip) { const mx = new THREE.AnimationMixer(inst); mx.clipAction(clip).play(); mx.setTime(rnd() * clip.duration); }
+    inst.updateMatrixWorld(true);
+    const box = new THREE.Box3(), tmp = new THREE.Box3();
+    inst.traverse(c => { if (c.isSkinnedMesh && c.visible) { c.computeBoundingBox(); tmp.copy(c.boundingBox).applyMatrix4(c.matrixWorld); box.union(tmp); } });
+    if (!box.isEmpty()) { const ctr = box.getCenter(new THREE.Vector3()); inst.position.x -= ctr.x; inst.position.z -= ctr.z; inst.position.y -= box.min.y; }
+    const h = new THREE.Group(); h.add(inst);
+    h.position.set(p.x, p.y, p.z); h.rotation.y = (p.yaw + (+(q.get('insanyon') || 0))) * Math.PI / 180;
+    world.add(h);
+  }
+}
+
+async function main() {
+  const data = await (await fetch('veri/ch1v2_yapilar.json')).json();
+  const mats = {}; for (const [k, v] of Object.entries(data.materials)) mats[k] = makeMat(k, v);
+  const vehicleMeshes = {};
+  for (const mesh of data.meshes) {
+    if (mesh.invisible) continue;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(mesh.v, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(mesh.n, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(mesh.uv, 2));
+    const idx = []; const groups = []; const ms = [];
+    for (const s of mesh.sub) { groups.push([idx.length, s.tri.length, ms.length]); for (const i of s.tri) idx.push(i); ms.push(mats[s.mat]); }
+    g.setIndex(idx); for (const [st, c, mi] of groups) g.addGroup(st, c, mi);
+    const o = new THREE.Mesh(g, ms); o.castShadow = !mesh.name.startsWith('Deniz') && !mesh.name.startsWith('Tarihi'); o.receiveShadow = true;
+    if (mesh.name.startsWith('Arac_')) { vehicleMeshes[mesh.name] = o; continue; }   // araçlar yerel: yolları üzerinde yerleşir
+    world.add(o);
+  }
+  // eşyalar (Poly Haven glTF, gerçek ölçek) ve ışıklar: Unity kurucusunun okuduğu aynı yerleşim
+  const yer = await (await fetch('veri/ch1v2_yerlesim.json')).json();
+  const gl = new GLTFLoader(); const proto = {};
+  await Promise.all([...new Set(yer.props.map(p => p[0]))].map(a => new Promise(res => gl.load(`esya/${a}/${a}.gltf`, g => { proto[a] = g.scene; res(); }, undefined, () => res()))));
+  for (const [a, x, y, z, r, sc] of yer.props) {
+    if (!proto[a]) continue;
+    const o = proto[a].clone(true);
+    o.position.set(x, y, z); o.rotation.y = r * Math.PI / 180; o.scale.setScalar(sc);
+    o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; if (c.material) c.material.envMapIntensity = PRESET.env; } });
+    world.add(o);
+  }
+  // v2.1 kit binaları (Quaternius glTF): Unity yerleşimi → three. Unity FBX'i x'te aynalayarak alır; doğru görünüş için
+  // konum (x, y, -z), dönüş 180° − yaw (sahne kökünde, aynalı "world" grubunun dışında)
+  try {
+    const kit = await (await fetch('veri/ch1v2_kit.json')).json();
+    const kproto = {}, kmat = {};
+    THREE.Cache.enabled = true;                       // aynı doku dosyası bir kez indirilir
+    const names = [...new Set(kit.binalar.flatMap(b => b.parca.map(p => p[0])))];
+    for (let i = 0; i < names.length; i += 12)        // az az yükle (bellek)
+      await Promise.all(names.slice(i, i + 12).map(n => new Promise(res => gl.load(`kit/glTF/${n}.gltf`, g => {
+        g.scene.traverse(c => { if (c.isMesh) { const fix = m => (kmat[m.name] ||= m); c.material = Array.isArray(c.material) ? c.material.map(fix) : fix(c.material); } });
+        kproto[n] = g.scene; res(); }, undefined, () => res()))));
+    const kroot = new THREE.Group(); scene.add(kroot);
+    const RC = kit.renkler || {}, tinted = {};
+    const tint = (m, b) => {        // bina rengine göre malzeme çeşitlemesi (sıva, kiremit, ahşap)
+      const key = m.name.startsWith('MI_Plaster') ? 'siva' : m.name.startsWith('MI_RoundTiles') ? 'kiremit' : m.name.startsWith('MI_WoodTrim') ? 'ahsap' : null;
+      if (!key || !RC[key] || b.renk?.[key] == null) return m;
+      const id = m.name + ':' + b.renk[key];
+      if (!tinted[id]) { tinted[id] = m.clone(); tinted[id].color.setRGB(...RC[key][b.renk[key]]); }
+      return tinted[id];
+    };
+    for (const b of kit.binalar) for (const [n, x, y, z, yaw, sx, sy, sz] of b.parca) {
+      if (!kproto[n]) continue;
+      const o = kproto[n].clone(true);
+      o.traverse(c => { if (c.isMesh) c.material = Array.isArray(c.material) ? c.material.map(m => tint(m, b)) : tint(c.material, b); });
+      o.position.set(x, y, -z); o.rotation.y = (180 - yaw) * Math.PI / 180; o.scale.set(sx ?? 1, sy ?? 1, sz ?? 1);
+      o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; if (c.material) c.material.envMapIntensity = PRESET.env; } });
+      kroot.add(o);
+    }
+  } catch (e) { console.log('kit yok', e); }
+  // araçlar: yolun t0 noktasında, gidiş yönüne dönük (Unity'de Arac bileşeni yol boyunca sürer)
+  for (const v of (yer.araclar || [])) {
+    const o = vehicleMeshes[v.ag]; if (!o || v.yol.length < 2) continue;
+    let total = 0; const seg = [];
+    for (let i = 1; i < v.yol.length; i++) { const a = v.yol[i - 1], b = v.yol[i]; const l = Math.hypot(b[0] - a[0], b[2] - a[2]); seg.push(l); total += l; }
+    let d = (v.t0 || 0) * total, i = 0;
+    while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; }
+    const a = v.yol[i], b = v.yol[i + 1], k = seg[i] > 0 ? d / seg[i] : 0;
+    o.position.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
+    o.rotation.y = Math.atan2(-(b[2] - a[2]), b[0] - a[0]);
+    world.add(o);
+  }
+  if (PRESET.lamps > 0) for (const [kind, x, y, z, col, inten, range] of yer.lights) {
+    const L = new THREE.PointLight(parseInt(col, 16), (kind === 'ates' ? 40 : 28) * inten * PRESET.lamps, range, 1.6);
+    L.position.set(x, y, z); world.add(L);
+  }
+  // insanlar: Rocketbox karakterleri (siviller + muhafızlar), etkinliğe göre mocap pozunda
+  if (q.get('insan') !== '0') { try { await people(yer); } catch (e) { console.error('insan', e); } }
+  // yağmur çizgileri
+  if (PRESET.wet) {
+    const n = 9000, pos = new Float32Array(n * 6);
+    for (let i = 0; i < n; i++) { const x = (Math.random() - 0.5) * 140, y = Math.random() * 40, z = (Math.random() - 0.5) * 140;
+      pos.set([x, y, z, x + 0.15, y - 1.1, z], i * 6); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xaeb8c4, transparent: true, opacity: 0.35 })));
+  }
+  // kamera: oyun açısı (Desperados benzeri yüksek izometrik) ya da genel bakış
+  const VIEWS = {
+    genel:  { focus: [0, 6, 0],     dist: 170, pitch: 48, yaw: 18, fov: 34 },
+    ust:    { focus: [0, 0, 0],     dist: 205, pitch: 89.5, yaw: 0, fov: 34 },
+    rihtim: { focus: [-14, 0, -36], dist: 55, pitch: 46, yaw: 25, fov: 32 },
+    meydan: { focus: [-22, 3, -4],  dist: 52, pitch: 48, yaw: 15, fov: 32 },
+    karakol:{ focus: [19, 4, -2],   dist: 54, pitch: 48, yaw: 345, fov: 32 },
+    yamac:  { focus: [0, 8, 16],    dist: 58, pitch: 42, yaw: 20, fov: 32 },
+    kule:   { focus: [5, 14, 37],   dist: 58, pitch: 44, yaw: 340, fov: 32 },
+    oyun:   { focus: [+(q.get("fx") || 0), +(q.get("fy") || 0), +(q.get("fz") || 0)], dist: +(q.get("d") || 42), pitch: +(q.get("p") || 55), yaw: +(q.get("yaw") || 20), fov: 32 },
+    yakin:  { focus: [-22, 3, -4],  dist: 30, pitch: 36, yaw: +(q.get("yaw") || 20), fov: 34 },
+    ufuk:   { focus: [0, 4, -200],  dist: 60, pitch: 6, yaw: 180, fov: 45, from: [0, 22, 36] },
+  };
+
+
+
+  const v = VIEWS[VIEW] || VIEWS.genel;
+  const cam = new THREE.PerspectiveCamera(v.fov, W / H, 0.5, 2500);
+  const p = v.pitch * Math.PI / 180, yw = v.yaw * Math.PI / 180;
+  const f = U(...v.focus);
+  if (v.from) cam.position.copy(U(...v.from));
+  else cam.position.set(f.x - Math.sin(yw) * Math.cos(p) * v.dist, f.y + Math.sin(p) * v.dist, f.z + Math.cos(yw) * Math.cos(p) * v.dist);
+  cam.lookAt(f);
+  await new Promise(r => setTimeout(r, 300));
+  const waitTex = () => new Promise(res => { const chk = () => (Object.values(texCache).every(t => t.image && t.image.complete) ? res() : setTimeout(chk, 200)); chk(); });
+  await waitTex();
+  // ortam gölgesi (köşe, pencere oyuğu, saçak altı): Unity'de URP SSAO karşılığı
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, cam));
+  if (q.get('ao') !== '0') {
+    const ao = new GTAOPass(scene, cam, W, H);
+    ao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.6, thickness: 1.2, scale: 1.0, samples: 16 });
+    ao.blendIntensity = 1.0;
+    composer.addPass(ao);
+  }
+  composer.addPass(new OutputPass());
+  composer.render(); composer.render();
+  window.READY = true;
+}
+main().catch(e => { document.body.innerText = 'HATA ' + e; window.READY = true; });
+</script></body></html>

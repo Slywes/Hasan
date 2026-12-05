@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Gölge v3 önizleme</title>
+<style>html,body{margin:0;height:100%;background:#111;overflow:hidden}</style></head><body>
+<script type="module">
+// v3 bölüm önizlemesi: bolum1.json + Quaternius Downtown glTF. Unity yerleşimi → three: konum (x, y, -z), dönüş 180° − yaw.
+import * as THREE from './lib/three.module.js';
+import { GLTFLoader } from './lib/GLTFLoader.js';
+import { RGBELoader } from './lib/RGBELoader.js';
+import { EffectComposer } from './lib/EffectComposer.js';
+import { RenderPass } from './lib/RenderPass.js';
+import { GTAOPass } from './lib/GTAOPass.js';
+import { OutputPass } from './lib/OutputPass.js';
+const q = new URLSearchParams(location.search);
+const gece = q.get('saat') === 'gece';
+const R = new THREE.WebGLRenderer({ antialias: true }); R.setSize(innerWidth, innerHeight); R.setPixelRatio(1);
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = gece ? 0.9 : 1.0;
+document.body.appendChild(R.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.5, 900);
+const fx = +(q.get('fx') ?? 0), fz = +(q.get('fz') ?? -10), d = +(q.get('d') ?? 80), p = +(q.get('p') ?? 55), yaw = +(q.get('yaw') ?? 30);
+const tgt = new THREE.Vector3(fx, 0, -fz);
+const pr = p * Math.PI / 180, yr = yaw * Math.PI / 180;
+cam.position.set(tgt.x - Math.sin(yr) * Math.cos(pr) * d, Math.sin(pr) * d, tgt.z + Math.cos(yr) * Math.cos(pr) * d); cam.lookAt(tgt);
+const sun = new THREE.DirectionalLight(gece ? 0x8fa6d8 : 0xfff1dc, gece ? 0.5 : 3.0);
+sun.position.set(40, 70, 30); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, far: 300 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
+scene.add(sun, sun.target);
+const hdr = await new RGBELoader().loadAsync(gece ? 'hdri/qwantani_night_puresky.hdr' : 'hdri/qwantani_afternoon_puresky.hdr').catch(() => null);
+if (hdr) { hdr.mapping = THREE.EquirectangularReflectionMapping; scene.environment = hdr; scene.background = hdr; scene.environmentIntensity = gece ? 0.25 : 0.9; scene.backgroundIntensity = gece ? 0.4 : 1; }
+// deniz
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 200), new THREE.MeshStandardMaterial({ color: gece ? 0x0a1a28 : 0x2c5a72, roughness: 0.25, metalness: 0.1 }));
+sea.rotation.x = -Math.PI / 2; sea.position.set(0, -1.2, 46 + 100); scene.add(sea);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.2; ground.position.z = -150; ground.receiveShadow = true; scene.add(ground);
+const B = await (await fetch('veri/bolum1.json')).json();
+THREE.Cache.enabled = true;
+const gl = new GLTFLoader(); const proto = {}, mats = {};
+const all = [...B.zemin, ...B.esyalar, ...B.binalar.flatMap(b => b.parca), ...B.dolgu.map(o => [o.yedek])];
+const names = [...new Set(all.map(p => p[0]))];
+for (let i = 0; i < names.length; i += 10)
+  await Promise.all(names.slice(i, i + 10).map(n => new Promise(res => gl.load(`sehir/${n}.gltf`, g => {
+    g.scene.traverse(c => { if (c.isMesh) { const f = m => { if (!mats[m.name]) { m.vertexColors = false; m.needsUpdate = true; mats[m.name] = m; } return mats[m.name]; }; c.material = Array.isArray(c.material) ? c.material.map(f) : f(c.material); c.castShadow = true; c.receiveShadow = true; } });
+    proto[n] = g.scene; res(); }, undefined, () => { console.log('yok', n); res(); }))));
+const root = new THREE.Group(); scene.add(root);
+const put = ([n, x, y, z, yw, sx, sy, sz]) => { if (!proto[n]) return; const o = proto[n].clone(true); o.position.set(x, y, -z); o.rotation.y = (180 - yw) * Math.PI / 180; o.scale.set(sx ?? 1, sy ?? 1, sz ?? 1); root.add(o); };
+B.zemin.forEach(put); B.esyalar.forEach(put); B.binalar.forEach(b => b.parca.forEach(put));
+B.dolgu.forEach(o => put([o.yedek, o.x, 0, o.z, o.yaw]));
+// gece: pencere ışıkları ve sokak lambaları yerine birkaç nokta ışık
+if (gece) for (let x = -42; x <= 42; x += 12) { const l = new THREE.PointLight(0xffb36b, 25, 18, 2); l.position.set(x, 4.5, 21.5); scene.add(l); }
+const comp = new EffectComposer(R); comp.addPass(new RenderPass(scene, cam));
+const ao = new GTAOPass(scene, cam, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 2 }); comp.addPass(ao);
+comp.addPass(new OutputPass());
+comp.render(); requestAnimationFrame(() => { comp.render(); window.READY = true; });
+</script></body></html>
