@@ -165,16 +165,17 @@ def cene_anahtari(objs):
     if not (agiz and yuz): print("@@CENE yok"); return []
     bpy.context.view_layer.update()
     pa = [agiz.matrix_world @ v.co for v in agiz.data.vertices]; mx = sum(p.x for p in pa) / len(pa); my = min(p.y for p in pa); mz = sum(p.z for p in pa) / len(pa)
-    piv = Vector((mx, my + 0.085, mz + 0.012)); R = Matrix.Rotation(math.radians(11), 4, "X")
+    piv = Vector((mx, my + 0.09, mz + 0.018)); ACI = 24     # çene ekseni (kulak önü), en geniş açılma 24°
     for o, tum in ((yuz, False), (agiz, True)):
         if not o.data.shape_keys: o.shape_key_add(name="Temel")
         k = o.shape_key_add(name="CeneAc"); M = o.matrix_world; Mi = M.inverted()
         for i, v in enumerate(o.data.vertices):
             p = M @ v.co
-            if tum: w = 1.0 if p.z < mz else 0.0
-            else:
-                w = min(1, max(0, (mz + 0.003 - p.z) / 0.018)) * max(0, 1 - ((p.x - mx) / 0.07) ** 2) * min(1, max(0, (my + 0.06 - p.y) / 0.05))
-            if w > 0: k.data[i].co = Mi @ (piv + (Matrix.Rotation(math.radians(11 * w), 4, "X") @ (p - piv)))
+            def yum(a, b, x): t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
+            if tum: w = yum(mz + 0.004, mz - 0.006, p.z)
+            else:   # alt dudak + çene ucu + çene altı: ağız hattının altında tam, yanaklara/kulağa doğru yumuşak sönüm
+                w = yum(mz + 0.002, mz - 0.010, p.z) * (1 - yum(0.045, 0.085, abs(p.x - mx))) * (1 - yum(0.075, 0.115, p.y - my))
+            if w > 0: k.data[i].co = Mi @ (piv + (Matrix.Rotation(math.radians(ACI * w), 4, "X") @ (p - piv)))
     print("@@CENE tamam", round(mz, 3)); return [yuz, agiz]
 from mathutils import Matrix
 CENE = cene_anahtari(dobj)
@@ -258,8 +259,9 @@ for o in CENE:
     for r in RJ:
         if r["kim"] != "D": continue
         f0 = int(r["bas"] * FPS)
-        for j, z in enumerate(r["zarf24"]):
-            kb.value = min(1.0, (z ** 0.7) * 1.1) if z > 0.06 else 0.0; kb.keyframe_insert("value", frame=f0 + j)
+        zr = r["zarf24"]; zr = [(zr[max(0, j - 1)] + 2 * zr[j] + zr[min(len(zr) - 1, j + 1)]) / 4 for j in range(len(zr))]   # yumuşat (titremesin)
+        for j, z in enumerate(zr):
+            kb.value = min(0.75, (z ** 0.7) * 0.6) if z > 0.05 else 0.0; kb.keyframe_insert("value", frame=f0 + j)
         kb.value = 0; kb.keyframe_insert("value", frame=f0 + len(r["zarf24"]) + 2)
 # dosya: sorgucu masaya sürer (30.0 sn)
 dobj_dosya = bpy.data.objects["Dosya"]
