@@ -17,6 +17,15 @@ once = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=FBX)
 yeni = [o for o in bpy.data.objects if o not in once]; kaynak = next(o for o in yeni if o.type == "ARMATURE")
 for o in yeni:
     if o is not kaynak: bpy.data.objects.remove(o)
+UST = os.environ.get("UST_FBX"); UST_BAS = float(os.environ.get("UST_BAS", "1"))   # üst gövde katmanı (otururken konuşma jestleri)
+ust_kaynak = None
+if UST:
+    once = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=UST)
+    yeni = [o for o in bpy.data.objects if o not in once]; ust_kaynak = next(o for o in yeni if o.type == "ARMATURE")
+    for o in yeni:
+        if o is not ust_kaynak: bpy.data.objects.remove(o)
+    ust_kaynak.name = "UstKaynak"
+UST_KEMIK = {"spine1", "spine2", "neck", "head"} | {f"{t}_{p}" for t in "lr" for p in ("clav", "upper", "fore", "hand")} | {f"{t}_{f}{i}" for t in "lr" for f in ("thumb", "index", "middle", "ring", "pinky") for i in (1, 2, 3)}
 
 PARCA = {"Pelvis": "hips", "Spine": "spine", "Spine1": "spine1", "Spine2": "spine2", "Neck": "neck", "Head": "head"}
 YAN = {"Clavicle": "clav", "UpperArm": "upper", "Forearm": "fore", "Hand": "hand", "Thigh": "thigh", "Calf": "calf", "Foot": "foot", "Toe0": "toe"}
@@ -65,9 +74,15 @@ oran = (dinT[kalca[2]].translation.z / max(dinS[kalca[1]].translation.z, 1e-4)) 
 for pb in hedef.pose.bones: pb.rotation_mode = "QUATERNION"
 eylem = bpy.data.actions.new(AD); hedef.animation_data_create(); hedef.animation_data.action = eylem
 for i in range(N):
-    sc.frame_set(int(BAS + i * 30 / 24)); kare = i + 1
+    kare = i + 1
+    # iki kaynağın pozu: ana (bacak/kalça) ve üst gövde katmanı; kare her biri için ayrı ayarlanır, dünya matrisleri saklanır
+    sc.frame_set(int(BAS + i * 30 / 24)); ana_P = {sb: mwS @ kaynak.pose.bones[sb].matrix for (_, sb, _) in esle}
+    ust_P = {}
+    if ust_kaynak:
+        sc.frame_set(int(UST_BAS + i * 30 / 24)); mwU = ust_kaynak.matrix_world
+        ust_P = {sb: mwU @ ust_kaynak.pose.bones[sb].matrix for (k, sb, _) in esle if k in UST_KEMIK}
     for (k, sb, tb) in esle:
-        Ps = mwS @ kaynak.pose.bones[sb].matrix
+        Ps = ust_P.get(sb, ana_P[sb])
         q = (Ps.to_quaternion() @ dinS[sb].to_quaternion().inverted()) @ dinT[tb].to_quaternion()
         pb = hedef.pose.bones[tb]; cur = pb.matrix.copy()
         loc = cur.translation

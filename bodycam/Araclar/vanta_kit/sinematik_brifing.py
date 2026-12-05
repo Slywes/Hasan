@@ -11,21 +11,22 @@ FPS = 24
 CEKIM = {"genis": (1, 144), "kapi": (145, 240), "kenan": (241, 408), "dusty": (409, 504), "selin": (505, 600)}
 SON = 600
 # kadro: (kadro dosyası, animasyon, konum, yön°, kaynak başlangıç karesi, görünür çekimler | None = hepsi)
-KADRO = {
-    "selin":       ("selin",  "f_sit_chair_idle_neutral_01",     (8.70, 1.80, 0.0),  90, 1, None),
-    "marcus":      ("marcus", "m_sit_chair_idle_look_around",    (8.70, 3.40, 0.0),  90, 1, None),
-    "dusty":       ("dusty",  "m_sit_chair_idle_neutral_01",     (8.70, 5.00, 0.0),  90, 1, None),
-    "tomasz":      ("tomasz", "m_sit_chair_idle_waiting_01",     (8.70, 6.60, 0.0),  90, 1, None),
-    "leo":         ("leo",    "m_idle_neutral_01",               (10.3, 4.20, 0.0), -90, 1, None),
-    "kenan_kapi":  ("kenan",  "m_walk_neutral",                  (1.60, 0.40, 0.0), 180, 1 - (145 - 1) * 30 / 24, ("kapi",)),
-    "kenan":       ("kenan",  "m_gestic_talk_neutral_01",        (12.1, 5.60, 0.0), -90, 1, ("kenan", "dusty", "selin")),
+KADRO = {   # ad: (kadro, ana animasyon, konum, yön°, kaynak baş. karesi, görünür çekimler, üst gövde katmanı | None)
+    "selin":       ("selin",  "f_sit_chair_idle_neutral_01",     (8.70, 1.80, 0.0),  90, 1, None, "f_gestic_talk_neutral_01"),
+    "marcus":      ("marcus", "m_sit_chair_idle_look_around",    (8.70, 3.40, 0.0),  90, 1, None, "m_gestic_talk_neutral_01"),
+    "dusty":       ("dusty",  "m_sit_chair_idle_neutral_01",     (8.70, 5.00, 0.0),  90, 1, None, "m_gestic_listen_sad_01"),
+    "tomasz":      ("tomasz", "m_sit_chair_idle_waiting_01",     (8.70, 6.60, 0.0),  90, 1, None, None),
+    "leo":         ("leo",    "m_gestic_talk_excited_01",        (10.3, 4.20, 0.0), -90, 1, None, None),
+    "kenan_kapi":  ("kenan",  "m_walk_neutral",                  (1.60, 0.40, 0.0), 180, 1 - (145 - 1) * 30 / 24, ("kapi",), None),
+    "kenan":       ("kenan",  "m_gestic_talk_angry_02",          (12.1, 5.60, 0.0), -90, 1, ("kenan", "dusty", "selin"), None),
 }
 # 1) animasyonları aktar (yoksa)
-for ad, (kd, anim, _, _, bas, _) in KADRO.items():
+for ad, (kd, anim, _, _, bas, _, ust) in KADRO.items():
     lib = AN + f"{ad}.blend"
     if not os.path.exists(lib):
+        env = dict(os.environ, **({"UST_FBX": RB + ust + ".fbx"} if ust else {}))
         r = subprocess.run(["blender", "-b", "--factory-startup", "-P", KOK + "Araclar/vanta_karakter/animasyon.py", "--",
-                            KD + kd + ".blend", RB + anim + ".fbx", lib, str(bas), str(SON), ad], capture_output=True, text=True)
+                            KD + kd + ".blend", RB + anim + ".fbx", lib, str(bas), str(SON), ad], capture_output=True, text=True, env=env)
         print("@@ANIM", ad, [l for l in r.stdout.splitlines() if l.startswith("@@")])
 # 2) oda
 bpy.ops.wm.open_mainfile(filepath=SN + "brifing_oda.blend"); sc = bpy.context.scene
@@ -46,7 +47,7 @@ def gorunurluk(objs, cekimler):
         o.hide_render = True; o.keyframe_insert("hide_render", frame=SON + 1)
         for fc in (o.animation_data.action.fcurves if hasattr(o.animation_data.action, "fcurves") else []):
             for k in fc.keyframe_points: k.interpolation = "CONSTANT"
-for ad, (kd, anim, konum, yon, _, cekimler) in KADRO.items():
+for ad, (kd, anim, konum, yon, _, cekimler, _u) in KADRO.items():
     with bpy.data.libraries.load(KD + kd + ".blend", link=False) as (src, dst): dst.objects = list(src.objects)
     objs = [o for o in dst.objects if o is not None]
     for o in objs: sc.collection.objects.link(o)
