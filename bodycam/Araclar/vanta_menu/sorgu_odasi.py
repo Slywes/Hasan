@@ -221,7 +221,7 @@ for f, (x, y) in ((1, (-0.32, 0.05)), (int(29.6 * FPS), (-0.32, 0.05)), (int(30.
     dobj_dosya.location.x, dobj_dosya.location.y = x, y; dobj_dosya.keyframe_insert("location", frame=f)
 # ---------------------------------------------------------------- kamera: tek plan — karşı köşeden geniş, Deniz'i izleyerek yüzüne süzülür
 cd = bpy.data.cameras.new("K1"); cam = bpy.data.objects.new("K1", cd); sc.collection.objects.link(cam); sc.camera = cam; cd.lens = 35
-cd.dof.use_dof = True; cd.dof.aperture_fstop = 2.8
+cd.dof.use_dof = True; cd.dof.aperture_fstop = 4.0
 hedef = bpy.data.objects.new("K1Hedef", None); sc.collection.objects.link(hedef)
 tr = cam.constraints.new("TRACK_TO"); tr.target = hedef; tr.track_axis = "TRACK_NEGATIVE_Z"; tr.up_axis = "UP_Y"; cd.dof.focus_object = hedef
 MERKEZ = (0.0, -0.9)
@@ -240,13 +240,13 @@ KAM = [(1, kutup(38, 3.25, 2.15)), (int(3.2 * FPS), kutup(42, 3.0, 2.0)), (int(5
        (int(38.6 * FPS), (0.72, -0.62, 1.3)),              # Deniz yakın profil
        (int(41.6 * FPS), (-0.48, -1.62, 1.4)),             # tekrar Deniz'in arkasından sorgucuya
        (int(43.6 * FPS), None),                             # saate iner (bilek konumuna göre aşağıda doldurulur)
-       (int(47.5 * FPS), (0.3, -0.3, 1.24)), (SON, (0.22, -0.4, 1.26))]   # yüzüne yükselir
+       (int(47.5 * FPS), (0.42, 0.05, 1.3)), (SON, (0.36, -0.08, 1.29))]   # yüzüne yükselir
 KAM_SAAT_F = int(43.6 * FPS)
 for f, kp in KAM:
     if kp is None: continue
     cam.location = kp; cam.keyframe_insert("location", frame=f)
 # lens: açılışta geniş; Deniz yürürken daralır (onu takip eden dar plan), sonra yüzüne doğru orta
-for f, mm in ((1, 30), (int(3.0 * FPS), 34), (int(5.0 * FPS), 52), (OT0 + 10, 50), (int(DAVUL * FPS), 40), (T1, 42), (int(18.8 * FPS), 32), (int(21.0 * FPS), 45), (int(30.0 * FPS), 38), (int(38.6 * FPS), 55), (int(43.6 * FPS), 60), (SON, 50)): cd.lens = mm; cd.keyframe_insert("lens", frame=f)
+for f, mm in ((1, 30), (int(3.0 * FPS), 34), (int(5.0 * FPS), 52), (OT0 + 10, 50), (int(DAVUL * FPS), 40), (T1, 42), (int(18.8 * FPS), 32), (int(21.0 * FPS), 45), (int(30.0 * FPS), 38), (int(38.6 * FPS), 55), (int(43.6 * FPS), 60), (int(47.5 * FPS), 42), (SON, 44)): cd.lens = mm; cd.keyframe_insert("lens", frame=f)
 # hedef: önce masa/kapı, sonra Deniz'in başını takip eder (kök yolundan, baş yüksekliğinde)
 HED = [(1, (0.25, 0.5, 1.5)), (int(1.9 * FPS), (0.1, 0.35, 1.48)), (int(3.2 * FPS), (-1.4, -1.35, 1.35))]   # açılış: yazı kadrajda; kapı açılınca kamera Deniz'e döner, yazı açıdan çıkar
 for f, (x, y), yon in YOL:
@@ -356,15 +356,74 @@ print("@@DUSTY_YAZI", en_iyi)
 KONUM_D = en_iyi[1] if en_iyi else (0.55, -1.95, 1.5)
 sc.frame_set(int(12.5 * FPS))
 ad1 = kart("JenerikDusty", "DENIZ \"DUSTY\" AKSOY", FONT + "Anton-Regular.ttf", 0.5, 0.5, 0, 0.5, 0, (0.93, 0.92, 0.9), [(1, 1)], konum=KONUM_D)   # kamera Deniz'in etrafında dönerken kadraj kenarından girer
+# ---------------------------------------------------------------- konuşma bölümünün jenerik kartları: kamera yoluna göre otomatik yerleşim
+# kamera her karede bir kez hesaplanır (hızlı izdüşüm), sonra odadaki aday noktalar taranır
+KAMLIST = {}
+for f in range(1, SON + 1, 3):
+    sc.frame_set(f); bpy.context.view_layer.update(); KAMLIST[f] = (cam.matrix_world.inverted().copy(), cd.lens, cam.matrix_world.translation.copy())
+def izd(p, f):
+    f3 = max(1, min(SON, 1 + 3 * round((f - 1) / 3))); Mi, lens, _ = KAMLIST.get(f3) or KAMLIST[min(KAMLIST, key=lambda k: abs(k - f3))]
+    c = Mi @ Vector(p)
+    if c.z >= -0.05: return None
+    k = lens / 36.0; return (0.5 + c.x / -c.z * k, 0.5 + c.y / -c.z * k * (1920 / 1080))
+def ekranda(p, f, pay=0.0):
+    q = izd(p, f); return q is not None and -pay < q[0] < 1 + pay and -pay < q[1] < 1 + pay
+YUZLER = [(0.0, -0.93, 1.22), (0.0, 0.92, 1.25)]   # oturan baş yükseklikleri
+def kart_yeri(t0, t1):
+    f0, f1 = int(t0 * FPS), int(t1 * FPS); en = None
+    aday = [(x, y, z) for x in [i * 0.3 for i in range(-6, 7)] for y in [i * 0.3 for i in range(-8, 8)] for z in (1.35, 1.65, 1.95)]
+    aday += [(sx * 1.9, y * 0.25, z) for sx in (-1, 1) for y in range(-8, 9) for z in (1.3, 1.6, 1.9, 2.2)]          # duvar önleri
+    aday += [(x * 0.25, sy * 2.3, z) for sy in (-1, 1) for x in range(-7, 8) for z in (1.3, 1.6, 1.9, 2.2)]
+    for p in aday:
+                x, y, z = p
+                if abs(x) > 1.85 or abs(y) > 2.2: continue
+                if abs(x) < 1.1 and abs(y) < 0.55 and z < MASA_UST + 0.35: continue          # masanın içine/üstüne gömülmesin
+                if any((Vector(p) - Vector(yz)).length < 0.6 for yz in YUZLER): continue       # yüzlere yapışmasın
+                once = sum(ekranda(p, f, 0.15) for f in range(max(1, f0 - 48), f0 - 3, 3))      # hemen öncesinde görünmesin
+                sure = [ekranda(p, f, -0.08) for f in range(f0, f1, 3)]
+                if not sure or sum(sure) < len(sure) * 0.6: continue
+                # yüzleri kapatmasın (ekranda baş noktalarına uzak)
+                yak = 0
+                for f in range(f0, f1, 6):
+                    q = izd(p, f)
+                    for yz in YUZLER:
+                        h = izd(yz, f)
+                        if q and h and abs(q[0] - h[0]) < 0.32 and abs(q[1] - h[1]) < 0.3: yak += 3 if (Vector(p) - KAMLIST[min(KAMLIST, key=lambda kk: abs(kk - f))][2]).length < (Vector(yz) - KAMLIST[min(KAMLIST, key=lambda kk: abs(kk - f))][2]).length else 1
+                giris = next((f for f in range(f0 - 24, f1, 3) if ekranda(p, f, -0.05)), f1)
+                cam_p = KAMLIST[min(KAMLIST, key=lambda kk: abs(kk - f0))][2]; uz = (Vector(p) - cam_p).length
+                puan = once * 50 + yak * 60 + abs(giris - f0) * 0.5 + abs(uz - 2.0) * 10
+                if en is None or puan < en[0]: en = (puan, p, giris, once, yak)
+    print("@@KART", t0, en); return en[1] if en else (0.0, 2.0, 1.6)
+KARTLAR = [("JenK1", "Directed by", "TERION INTERACTIVE", 21.4, 25.0), ("JenK2", "Director, VANTA", "KENAN ATEŞ", 29.4, 33.4),
+           ("JenK3", "Story & Game Design", "TERION INTERACTIVE", 35.6, 39.0), ("JenK4", "Art, Animation & Programming", "TERION INTERACTIVE", 39.2, 42.6),
+           ("JenK5", "Original Music & Sound", "TERION INTERACTIVE", 45.2, 49.6)]
+KART_GRUP = []
+MASADA = {"JenK2": (-0.66, -0.34)}   # Kenan'ın adı: dosyasının yanında masanın üstüne yatık (onun dosyası)
+for ad, rol, isim, t0, t1 in KARTLAR:
+    pk = (MASADA[ad][0], MASADA[ad][1], MASA_UST + 0.002) if ad in MASADA else kart_yeri(t0, t1); sc.frame_set(int((t0 + 1.0) * FPS))
+    o_ad = kart(ad + "Ad", isim, FONT + "Anton-Regular.ttf", 0.5, 0.5, 0, 0.42, 16, (0.93, 0.92, 0.9), [(1, 1)], konum=pk)
+    o_rol = kart(ad + "Rol", rol, FONT + "Oswald[wght].ttf", 0.5, 0.5, 0, 0.2, 16, (0.8, 0.78, 0.74), [(1, 1)], konum=pk)
+    o_rol.rotation_euler = o_ad.rotation_euler.copy(); bpy.context.view_layer.update()
+    if ad in MASADA:   # masaya yatık: harflerin üstü kameradan uzağa bakar (okunur)
+        cp = cam.matrix_world.translation; d_ = Vector((cp.x - pk[0], cp.y - pk[1], 0)).normalized(); th = math.atan2(d_.x, -d_.y)
+        for o in (o_ad, o_rol): o.rotation_euler = (0, 0, th)
+        o_ad.data.size *= 0.55; o_rol.data.size *= 0.55; o_ad.location = Vector(pk); bpy.context.view_layer.update()
+        for o in (o_ad, o_rol):   # beyaz masada koyu mürekkep gibi okunsun
+            for n_ in o.data.materials[0].node_tree.nodes:
+                if n_.type == "EMISSION": n_.inputs["Color"].default_value = (0.02, 0.018, 0.016, 1)
+    Rr = o_ad.matrix_world.to_3x3().normalized(); o_rol.location = o_ad.location + Rr @ Vector((0, o_ad.data.size * 0.8, 0))   # rol, ismin üstünde
+    KART_GRUP.append(((o_ad.name, o_rol.name), int(t0 * FPS) - 40))
 # kadrajdan çıkan yazı sahneden kalkar (kamera geri dönse de görünmez): köşelerin ekran izdüşümüyle
 def kadrajda(o, f):
     sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); me = e.to_mesh()
     pts = [w2c(sc, cam, o.matrix_world @ v.co) for i, v in enumerate(me.vertices) if i % 7 == 0]; e.to_mesh_clear()
     return any(-0.02 < q.x < 1.02 and -0.02 < q.y < 1.02 and q.z > 0 for q in pts)
-for grup, bas in ((("JenerikUst", "JenerikAlt"), 1), (("JenerikDusty",), OT0 - 30)):
+for grup, bas in [(("JenerikUst", "JenerikAlt"), 1), (("JenerikDusty",), OT0 - 30)] + KART_GRUP:
     obs = [bpy.data.objects[n] for n in grup]
     # sahneye giriş: 'bas'tan sonra kadraj dışındayken eklenir (ekranda birden belirmez); çıkış: kadrajdan tamamen çıkınca kalkar
-    ekle_f = 1 if bas == 1 else next((f for f in range(bas, SON, 2) if not any(kadrajda(o, f) for o in obs)), bas)
+    if bas == 1: ekle_f = 1
+    else:   # hedef zamandan geriye doğru: kadraj dışında olduğu son kare (ekranda birden belirmesin)
+        hedef_f = bas + 40; ekle_f = next((f for f in range(hedef_f, max(1, bas - 120), -2) if not any(kadrajda(o, f) for o in obs)), bas)
     gorundu = False; cikis = None
     for f in range(ekle_f, SON + 1, 2):
         g = any(kadrajda(o, f) for o in obs)
