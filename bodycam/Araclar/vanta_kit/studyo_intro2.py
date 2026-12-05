@@ -36,11 +36,16 @@ def dip_malz():
     m = bpy.data.materials.new("DipDamga"); nt = m.node_tree; p = nt.nodes["Principled BSDF"]; L = nt.links
     t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(DD + "renk.png", check_existing=True)
     h = nt.nodes.new("ShaderNodeTexImage"); h.image = bpy.data.images.load(DD + "yukseklik.png", check_existing=True); h.image.colorspace_settings.name = "Non-Color"
-    b = nt.nodes.new("ShaderNodeBump"); b.inputs["Strength"].default_value = 1.0; b.inputs["Distance"].default_value = 0.00035; L.new(h.outputs[0], b.inputs["Height"]); L.new(b.outputs[0], p.inputs["Normal"])
+    b = nt.nodes.new("ShaderNodeBump"); b.inputs["Strength"].default_value = 1.0; b.inputs["Distance"].default_value = 0.0005; L.new(h.outputs[0], b.inputs["Height"]); L.new(b.outputs[0], p.inputs["Normal"])
     cr = nt.nodes.new("ShaderNodeMapRange"); cr.inputs["From Min"].default_value = 0.36; cr.inputs["From Max"].default_value = 0.5; L.new(h.outputs[0], cr.inputs["Value"])
-    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs["A"].default_value = (0.1, 0.06, 0.025, 1); L.new(t.outputs[0], mx.inputs["B"]); L.new(cr.outputs["Result"], mx.inputs["Factor"]); L.new(mx.outputs["Result"], p.inputs["Base Color"])
+    # doku rengi çok doygun sarı → eskimiş pirinç: doygunluk ve parlaklık düşürülür, lekeler eklenir
+    hs = nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value = 0.72; hs.inputs["Value"].default_value = 0.62; L.new(t.outputs[0], hs.inputs["Color"])
+    lk = nt.nodes.new("ShaderNodeTexNoise"); lk.inputs["Scale"].default_value = 260; lk.inputs["Detail"].default_value = 6; lk.inputs["Roughness"].default_value = 0.7
+    lr = nt.nodes.new("ShaderNodeMapRange"); lr.inputs["From Min"].default_value = 0.45; lr.inputs["From Max"].default_value = 0.75; lr.inputs["To Min"].default_value = 1.0; lr.inputs["To Max"].default_value = 0.55; L.new(lk.outputs["Fac"], lr.inputs["Value"])
+    lm = nt.nodes.new("ShaderNodeMix"); lm.data_type = "RGBA"; lm.blend_type = "MULTIPLY"; lm.inputs["Factor"].default_value = 1.0; L.new(hs.outputs[0], lm.inputs["A"]); L.new(lr.outputs["Result"], lm.inputs["B"])
+    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs["A"].default_value = (0.06, 0.035, 0.015, 1); L.new(lm.outputs["Result"], mx.inputs["B"]); L.new(cr.outputs["Result"], mx.inputs["Factor"]); L.new(mx.outputs["Result"], p.inputs["Base Color"])
     n1 = nt.nodes.new("ShaderNodeTexNoise"); n1.inputs["Scale"].default_value = 900; n1.inputs["Detail"].default_value = 8
-    rr = nt.nodes.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value = 0.22; rr.inputs["To Max"].default_value = 0.45; L.new(n1.outputs["Fac"], rr.inputs["Value"])
+    rr = nt.nodes.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value = 0.28; rr.inputs["To Max"].default_value = 0.6; L.new(n1.outputs["Fac"], rr.inputs["Value"])
     inv = nt.nodes.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1.0; L.new(cr.outputs["Result"], inv.inputs[1])
     mm = nt.nodes.new("ShaderNodeMath"); mm.operation = "MULTIPLY_ADD"; mm.inputs[1].default_value = 0.4; L.new(inv.outputs[0], mm.inputs[0]); L.new(rr.outputs["Result"], mm.inputs[2]); L.new(mm.outputs[0], p.inputs["Roughness"])
     p.inputs["Metallic"].default_value = 1.0; return m
@@ -132,11 +137,11 @@ def isik(ad, tip, konum, hedef, guc, renk, boy=0.05, aci=40):
     o = bpy.data.objects.new(ad, l); sc.collection.objects.link(o); o.location = konum
     o.rotation_euler = (Vector(hedef) - Vector(konum)).to_track_quat("-Z", "Y").to_euler(); return o
 H = Vector((0, 0.01, SAG))
-isik("Lamba", "SPOT", (-0.16, -0.14, 0.55), H, 14, (1.0, 0.86, 0.72), 0.02, 18)        # kısık, dar ana ışık: sert gölge
-isik("Kontur", "AREA", (0.2, 0.3, SAG + 0.08), H, 14, (1.0, 0.05, 0.03), 0.1)            # kırmızı kontur (sağ arka)
-isik("Kontur2", "AREA", (-0.22, 0.25, SAG + 0.02), H, 7, (1.0, 0.07, 0.04), 0.1)           # kırmızı kontur (sol arka)
-isik("ArkaPus", "SPOT", (0.0, 0.9, SAG + 0.45), (0, 0.2, SAG - 0.05), 60, (0.9, 0.04, 0.03), 0.2, 50)   # arkada kırmızı → siyah pus geçişi
-isik("Yansima", "AREA", (0.02, -0.5, SAG + 0.08), H, 0.9, (1.0, 0.82, 0.7), 0.35)    # damga okunsun diye dip yüzlerine yumuşak yansıma
+isik("Lamba", "SPOT", (-0.3, -0.1, SAG + 0.2), H, 10, (1.0, 0.8, 0.6), 0.04, 22)        # kısık, dar ana ışık: sert gölge
+isik("Kontur", "AREA", (0.2, 0.3, SAG + 0.08), H, 5.5, (1.0, 0.05, 0.03), 0.1)            # kırmızı kontur (sağ arka)
+isik("Kontur2", "AREA", (-0.22, 0.25, SAG + 0.02), H, 2.8, (1.0, 0.07, 0.04), 0.1)           # kırmızı kontur (sol arka)
+isik("ArkaPus", "SPOT", (0.0, 0.9, SAG + 0.45), (0, 0.2, SAG - 0.05), 26, (0.9, 0.04, 0.03), 0.2, 50)   # arkada kırmızı → siyah pus geçişi
+isik("Yansima", "AREA", (-0.2, -0.45, SAG + 0.12), H, 0.55, (1.0, 0.62, 0.42), 0.5)   # zayıf, kırmızımsı: damga silik okunur, ortama ait    # damga okunsun diye dip yüzlerine yumuşak yansıma
 # arka planda odak dışı küçük ışıklar (bokeh): atölyenin uzak lambaları
 for i in range(9):
     em = bpy.data.materials.new(f"Bokeh{i}"); en = em.node_tree.nodes; en.remove(en["Principled BSDF"]); e = en.new("ShaderNodeEmission")
@@ -144,7 +149,7 @@ for i in range(9):
     em.node_tree.links.new(e.outputs[0], en["Material Output"].inputs["Surface"])
     bpy.ops.mesh.primitive_uv_sphere_add(radius=random.uniform(0.006, 0.014), location=(random.uniform(-0.9, 0.9), random.uniform(1.2, 2.4), SAG + random.uniform(-0.25, 0.35)))
     bpy.context.object.data.materials.append(em); bpy.context.object.visible_shadow = False
-w = bpy.data.worlds.new("W"); sc.world = w; w.node_tree.nodes["Background"].inputs[0].default_value = (0.004, 0.0045, 0.006, 1)
+w = bpy.data.worlds.new("W"); sc.world = w; w.node_tree.nodes["Background"].inputs[0].default_value = (0.012, 0.0015, 0.001, 1)   # çok koyu kırmızı ortam: metaller kırmızıyı yansıtır
 # ---------------------------------------------------------------- kamera: 100 mm makro, f/2.8, dip yüzlerine arkadan bakış; vuruşta hafif sarsıntı
 cd = bpy.data.cameras.new("K"); cd.lens = 100; cd.sensor_width = 36; cd.dof.use_dof = True; cd.dof.aperture_fstop = 2.8; cd.clip_start = 0.005
 cam = bpy.data.objects.new("K", cd); sc.collection.objects.link(cam); sc.camera = cam
@@ -159,8 +164,8 @@ for f, dz in ((VUR, 0.0), (VUR + 1, -0.0012), (VUR + 3, 0.0007), (VUR + 5, 0.0))
 sc.frame_start, sc.frame_end = 1, SON; sc.render.fps = FPS
 sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.02
 sc.cycles.use_denoising = True; sc.cycles.denoiser = "OPENIMAGEDENOISE"; sc.cycles.device = "CPU"
-sc.cycles.volume_step_rate = 1.0; sc.cycles.volume_max_steps = 128; sc.cycles.max_bounces = 8
-sc.render.resolution_x = 1920; sc.render.resolution_y = 1080
+sc.cycles.volume_step_rate = 2.0; sc.cycles.volume_max_steps = 96; sc.cycles.max_bounces = 8
+sc.render.resolution_x = 1280; sc.render.resolution_y = 720
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = 0.0
 sc.render.image_settings.file_format = "PNG"; sc.render.filepath = KOK + "Assets/Fab/Vanta/intro/kare/intro_"
 bpy.ops.wm.save_as_mainfile(filepath=CIK); print("@@INTRO2", CIK)
