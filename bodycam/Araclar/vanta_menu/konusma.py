@@ -13,14 +13,20 @@ def cene_ekle(ARM, on_derece, aci=22.0):
     kafa = [o for o in bpy.data.objects if o.parent is ARM and o.type == "MESH" and o.name.startswith("KAFA_") and "Bogazlik" not in o.name]
     if not kafa: return []
     ana = max(kafa, key=lambda o: len(o.data.vertices))
-    fy = Vector((math.cos(math.radians(on_derece)), math.sin(math.radians(on_derece)), 0)); up = Vector((0, 0, 1)); yan = up.cross(fy).normalized()
+    # yüz yönü pozda bilinir (on_derece); burun ve çene köşeleri pozdan seçilir, dinlenme pozundaki karşılıklarıyla ağız ekseni kurulur
+    fy_p = Vector((math.cos(math.radians(on_derece)), math.sin(math.radians(on_derece)), 0))
+    dg = bpy.context.evaluated_depsgraph_get(); e = ana.evaluated_get(dg); me = e.to_mesh(); Pp = [e.matrix_world @ v.co for v in me.vertices]; e.to_mesh_clear()
     P = [ana.matrix_world @ v.co for v in ana.data.vertices]
-    fmax = max(p.dot(fy) for p in P); burun = max(P, key=lambda p: p.dot(fy))
-    on = [p for p in P if p.dot(fy) > fmax - 0.035 and p.z < burun.z]
-    cene = min(on, key=lambda p: p.z) if on else burun - Vector((0, 0, 0.07))
-    mz = burun.z - 0.42 * (burun.z - cene.z); mlat = burun.dot(yan); mfront = fmax - 0.012
-    piv_on = mfront - 0.09
-    piv = fy * piv_on + yan * mlat; piv.z = mz + 0.018
+    if len(Pp) != len(P): Pp = P
+    fmax_p = max(p.dot(fy_p) for p in Pp); ib = max(range(len(Pp)), key=lambda i: Pp[i].dot(fy_p))
+    onb = [i for i in range(len(Pp)) if Pp[i].dot(fy_p) > fmax_p - 0.035 and Pp[i].z < Pp[ib].z]
+    ic = min(onb, key=lambda i: Pp[i].z) if onb else ib
+    merk = sum(P, Vector()) / len(P); burun, cene = P[ib], P[ic]
+    up = (burun - cene); up = up - up.dot(Vector((0, 0, 0))) * 0; 
+    fy = Vector((burun.x - merk.x, burun.y - merk.y, 0)).normalized(); upv = Vector((0, 0, 1)); yan = upv.cross(fy).normalized()
+    fmax = burun.dot(fy)
+    mz = burun.z - 0.5 * (burun.z - cene.z); mlat = burun.dot(yan); mfront = fmax - 0.014
+    piv = fy * (mfront - 0.09) + yan * mlat; piv.z = mz + 0.018
     eklenen = []
     for o in kafa:
         if not o.data.shape_keys: o.shape_key_add(name="Temel")
@@ -32,7 +38,7 @@ def cene_ekle(ARM, on_derece, aci=22.0):
             if w > 0:
                 k.data[i].co = Mi @ (piv + (Matrix.Rotation(math.radians(aci * w), 4, yan) @ (p - piv))); n += 1
         eklenen.append(o)
-    print("@@CENE", ARM.name, "ağız_z", round(mz, 3), "burun-çene", round(burun.z - cene.z, 3), [o.name for o in eklenen])
+    print("@@CENE", ARM.name, "ağız_z", round(mz, 3), "burun-çene", round(burun.z - cene.z, 3), "ön", tuple(round(c, 2) for c in fy), [o.name for o in eklenen])
     return eklenen
 
 def konus(objs, satirlar, fps=24, kare0=1, tohum=3):
