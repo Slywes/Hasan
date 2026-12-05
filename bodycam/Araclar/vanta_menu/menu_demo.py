@@ -267,18 +267,18 @@ def seg_masaustu():
         yield bitir(im, i)
     OLAYLAR.extend([(1.9, "tik"), (2.02, "tik")])
 def seg_baslik(t0):
-    D = 6.5; arka = oda_kare(0, bulanik=kol(16), karart=0.18)
+    D = 10.6; arka = oda_kare(0, bulanik=kol(16), karart=0.18)   # müziğin girişi (çello) burada çalar; davulun girdiği an (10. sn) = tuşa basış
     for i in range(int(D * FPS)):
         t = i / FPS; im = arka.copy(); al = ease(t / 1.2)
         lg = logo_al(min(1, max(0, (t - 0.8) / 3.0)), kol(980)); lg.putalpha(Image.fromarray((np.asarray(lg.getchannel("A")).astype(np.float32) * al).astype(np.uint8)))
         im.alpha_composite(lg, (int((W - lg.width) / 2), int(kol(330)))); d = ImageDraw.Draw(im)
         tx = "D E V A M   E T M E K   İ Ç İ N   B İ R   T U Ş A   B A S"; f = F("ince", 22)
         nefes = 0.55 + 0.45 * math.sin((t - 2.0) * 2.4) if t > 2.0 else 0; nefes *= ease((t - 2.0) / 0.6)
-        if t > 5.6: nefes = 1.0 if int(t * 12) % 2 == 0 else 0.4      # tuşa basıldı: kısa yanıp sönme
+        if t > 10.0: nefes = 1.0 if int(t * 12) % 2 == 0 else 0.4      # tuşa basıldı: kısa yanıp sönme
         d.text(((W - d.textlength(tx, font=f)) / 2, kol(720)), tx, font=f, fill=(205, 200, 192, int(255 * max(0, nefes))))
         t2 = "© 2026 TERION INTERACTIVE"; f2 = F("normal", 14); d.text(((W - d.textlength(t2, font=f2)) / 2, kol(1020)), t2, font=f2, fill=(90, 86, 82, int(255 * al)))
         yield bitir(im, i)
-    OLAYLAR.extend([(t0 + 1.0, "drone"), (t0 + 5.6, "tus")])
+    OLAYLAR.extend([(t0, "drone"), (t0 + 10.0, "tus")])
 def seg_gecis_ve_menu(t0):
     """tuşa basınca: bulanık oda netleşir, logo ortadan menü yerine süzülür, yazılar gelir; sonra sayfalar arası gezinti"""
     SAH = [("gecis", 1.6), ("ana0", 2.6), ("ana1", 0.9), ("ana2", 0.9), ("bolum", 4.2), ("ana3", 1.1), ("ayar", 4.0), ("ana4", 1.1), ("kredi", 5.5), ("anason", 2.5)]
@@ -343,12 +343,12 @@ KAYIT = {k: kayit(k + ".mp3") for k in ("tik", "ui", "sec", "tus", "yagmur", "li
 for (sn, tur) in OLAYLAR:
     x = KAYIT.get({"whoosh": "gecis", "drone": "muzik"}.get(tur, tur))
     if x is None: continue
-    if tur == "drone": ekle(x[:int((TOPLAM - sn) * SR)], sn, 0.6); continue
+    if tur == "drone": ekle(x[:int((TOPLAM - sn) * SR)], sn, 0.75); continue
     ekle(x, sn, {"ui": 0.35, "tik": 0.4, "sec": 0.45, "tus": 0.8}.get(tur, 0.6))
 if KAYIT["yagmur"] is not None:
-    y = KAYIT["yagmur"]; L = int((TOPLAM - t3) * SR); y = np.tile(y, L // len(y) + 1)[:L]; y *= np.clip(np.arange(L) / (2 * SR), 0, 1); ekle(y, t3, 0.22)
+    y = KAYIT["yagmur"]; L = int((TOPLAM - t3) * SR); y = np.tile(y, L // len(y) + 1)[:L]; y *= np.clip(np.arange(L) / (2 * SR), 0, 1); ekle(y, t3, 0.10)
 if KAYIT["liman"] is not None:
-    y = KAYIT["liman"]; L = int((TOPLAM - t3) * SR); y = np.tile(y, L // len(y) + 1)[:L]; y *= np.clip(np.arange(L) / (3 * SR), 0, 1); ekle(y, t3, 0.12)
+    y = KAYIT["liman"]; L = int((TOPLAM - t3) * SR); y = np.tile(y, L // len(y) + 1)[:L]; y *= np.clip(np.arange(L) / (3 * SR), 0, 1); ekle(y, t3, 0.05)
 for (sn, tur) in []:
     if tur == "tik": ekle(tik(), sn)
     elif tur == "ui": ekle(tik() * 0.7, sn)
@@ -361,6 +361,7 @@ ir = rng.standard_normal(int(1.2 * SR)) * np.exp(-np.arange(int(1.2 * SR)) / (0.
 ses_y = ses.copy(); a0 = int(d1 * SR); a1 = int((d1 + d_intro) * SR)
 ses_y[:a0] = fftconvolve(ses[:a0], ir)[:a0]; ses_y[a1:] = fftconvolve(ses[a1:], ir)[:n - a1]     # intro kendi miksiyle kalır
 ses_y = ses_y / max(1e-6, np.abs(ses_y).max()) * 0.85
+kd = int(2.5 * SR); ses_y[int(TOPLAM * SR) - kd:int(TOPLAM * SR)] *= np.linspace(1, 0, kd); ses_y[int(TOPLAM * SR):] = 0   # sonda müzik yavaşça söner
 wav = os.path.join(gec, "ses.wav")
 with wave.open(wav, "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.stack([ses_y, ses_y], 1) * 32767).astype(np.int16).tobytes())
 siyah = os.path.join(gec, "siyah.mp4")
