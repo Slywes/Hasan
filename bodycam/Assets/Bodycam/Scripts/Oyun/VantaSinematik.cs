@@ -24,12 +24,19 @@ public class VantaSinematik : MonoBehaviour
     public GameObject oyuncu;                // kontrol verilecek oyuncu (kamerası sinematik boyunca kapalı)
     public Camera kamera;
     public VantaVideoSinematik sonrakiVideo;  // varsa bittikten sonra oynatılır (Blender CGI), ardından kontrol oyuncuda
+    public VantaVideoSinematik oncekiVideo;   // varsa motor içi çekimlerden önce oynatılır (açılış sinematiği); oturum başına bir kez
+    static bool oncekiOynadi;
 
     public float Toplam { get { float s = 0; foreach (var c in cekimler) s += c.sure; return s; } }
     public bool Oynuyor { get; private set; }
     float t; GUIStyle bs, als;
 
-    void Start() { if (otomatikBasla && Application.isPlaying) Oynat(); }
+    void Start()
+    {
+        if (!otomatikBasla || !Application.isPlaying) return;
+        if (oncekiVideo && !oncekiOynadi) { oncekiOynadi = true; BodycamKontrol.Duraklatildi = true; oncekiVideo.Oynat(Oynat); return; }
+        Oynat();
+    }
 
     public void Oynat()
     {

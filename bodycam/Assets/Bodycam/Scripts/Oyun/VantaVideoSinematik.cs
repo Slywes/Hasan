@@ -21,7 +21,7 @@ public class VantaVideoSinematik : MonoBehaviour
     {
         bitince = bitinceCagri;
         if (!Var(dosya)) { Debug.LogWarning("[VANTA] sinematik video yok: " + dosya); Bitir(); return; }
-        rt = new RenderTexture(1280, 720, 0) { name = "SinematikVideo" };
+        rt = new RenderTexture(1920, 1080, 0) { name = "SinematikVideo" };
         vp = gameObject.AddComponent<VideoPlayer>();
         vp.source = VideoSource.Url; vp.url = Path.Combine(Application.streamingAssetsPath, dosya);
         vp.renderMode = VideoRenderMode.RenderTexture; vp.targetTexture = rt; vp.isLooping = false; vp.playOnAwake = false;
