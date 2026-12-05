@@ -16,7 +16,7 @@ gec = tempfile.mkdtemp(); W, H = Image.open(kareler[0]).size
 x0, x1, y0, y1 = E["x0"] * W, E["x1"] * W, E["y0"] * H, E["y1"] * H
 lw = int(x1 - x0); lh = int(lw * logo.height / logo.width); lg = logo.resize((lw, lh), Image.LANCZOS)
 duz = Image.new("RGBA", (W, H), (4, 2, 2, 255)); duz.alpha_composite(lg, (int(x0), int((y0 + y1) / 2 - lh / 2))); duz = duz.convert("RGB")
-def kaydet(i, im): im.save(os.path.join(gec, f"k{i:05d}.jpg"), quality=94)
+def kaydet(i, im): im.save(os.path.join(gec, f"k{i:05d}.png"), compress_level=1)
 i = 0
 for k, yol in enumerate(kareler):
     im = Image.open(yol).convert("RGB")
@@ -43,23 +43,30 @@ def tik(guc=1.0):
     g = lfilter(bb, aa, rng.standard_normal(L)) * np.exp(-tt / 0.004)
     r = sum(np.sin(2 * np.pi * f * tt) * np.exp(-tt / d) * w for f, d, w in ((2150, 0.03, 0.5), (3420, 0.02, 0.4), (5230, 0.012, 0.3), (980, 0.05, 0.35)))
     return (g * 0.8 + r) * guc
-for k, f in enumerate(OLAY): ekle(tik(0.7 + 0.1 * k), f); ekle(tik(0.25), f - 3)   # bastırma + oturma
-if V == "A":   # makro şarjör takma "klik" + ATEŞ
-    ekle(tik(1.1), TAK_F - 1); ekle(tik(0.6), TAK_F + 1)
-    L = int(0.25 * SR); tt = np.arange(L) / SR; bb, aa = butter(2, 400 / (SR / 2)); ekle(lfilter(bb, aa, rng.standard_normal(L)) * np.exp(-tt / 0.03) * 0.8, TAK_F)
-    L = int(2.5 * SR); tt = np.arange(L) / SR
-    catla = rng.standard_normal(L) * np.exp(-tt / 0.012) * 3.0
-    bb, aa = butter(2, 180 / (SR / 2)); gum = lfilter(bb, aa, rng.standard_normal(L)) * np.exp(-tt / 0.35) * 4.0 + np.sin(2 * np.pi * 52 * tt) * np.exp(-tt / 0.4) * 1.5
-    bb, aa = butter(2, 2500 / (SR / 2)); kuyruk = lfilter(bb, aa, rng.standard_normal(L)) * np.exp(-tt / 0.9) * 0.5
-    ekle(catla + gum + kuyruk, KOVAN_F)
-else:          # B: şarjör tezgâha vurulur — tok gövde sesi + çatırtı
-    L = int(0.6 * SR); tt = np.arange(L) / SR; bb, aa = butter(2, 260 / (SR / 2))
-    tak = lfilter(bb, aa, rng.standard_normal(L)) * np.exp(-tt / 0.07) * 2.2 + np.sin(2 * np.pi * 72 * tt) * np.exp(-tt / 0.12) * 1.4; tak[:len(tik())] += tik(0.9); ekle(tak, E["vur_f"])
+SES = KOK + "Assets/Fab/Ses/Tabanca/"
+def kayit(yol, perde=1.0, kazanc=1.0, kes=None):
+    """gerçek ses kaydı (ffmpeg ile 48 kHz mono float); perde<1 kalın/yavaş"""
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", SES + yol, "-ac", "1", "-ar", str(int(SR / perde)), "-f", "f32le", "-"], capture_output=True, check=True)
+    x = np.frombuffer(r.stdout, np.float32).astype(np.float64)
+    if kes: x = x[:int(kes * SR)] * np.r_[np.ones(max(0, int(kes * SR) - 480)), np.linspace(1, 0, 480)][:len(x[:int(kes * SR)])]
+    return x / (np.abs(x).max() + 1e-9) * kazanc
+# mermi şarjöre bastırılır: kısa metal tık (silindir tıkı, ince) + yay sıkışması
+for k, f in enumerate(OLAY):
+    ekle(kayit("Reload/Type_8/Pistol_Revolver_Cylinder_1.wav", 0.82 + 0.04 * k, 0.55, kes=0.18), f - 2)
+    ekle(kayit(f"Reload/Type_{k % 3 + 2}/Pistol_Reload_Type_{k % 3 + 2}_Slide_1.wav", 1.35, 0.25, kes=0.12), f)
+if V == "A":   # şarjör yuvaya oturur + ATEŞ
+    ekle(kayit("Reload/Type_4/Pistol_Reload_Type_4_Insert_Mag.wav", 1.0, 1.0), TAK_F - 6)
+    a1 = kayit("Fire/25_Pistol_Type25_Fire.wav", 0.86, 1.0); a2 = kayit("Fire/22_Pistol_Type22_Fire.wav", 0.7, 0.6)
+    ates = np.zeros(max(len(a1), len(a2))); ates[:len(a1)] += a1; ates[:len(a2)] += a2
+    L = int(2.8 * SR); tt = np.arange(L) / SR; bb, aa = butter(2, 120 / (SR / 2)); gum = lfilter(bb, aa, rng.standard_normal(L)) * np.exp(-tt / 0.25) * 2.5 + np.sin(2 * np.pi * 48 * tt) * np.exp(-tt / 0.3) * 0.9
+    ekle(ates, KOVAN_F, 1.6); ekle(gum / np.abs(gum).max(), KOVAN_F, 0.9); ekle(kayit("Tail_Outside/Pistol_Tail_Outdoor_Normal_1.wav", 0.9, 0.8), KOVAN_F + 1)
+else:          # B: şarjör tezgâha vurulur
+    ekle(kayit("Reload/Type_1/Pistol_Reload_Type_1_Insert_Mag.wav", 0.75, 1.0), E["vur_f"])
 # logo: derin vuruş (sub-bass) + uzun yankılı "nefes" + hafif metal parıltı (süpüren ışıkla)
 L = int(3.0 * SR); tt = np.arange(L) / SR
 bum = np.sin(2 * np.pi * (48 - 14 * np.clip(tt / 1.5, 0, 1)) * tt) * np.exp(-tt / 0.9) * 2.0
 bb, aa = butter(2, 700 / (SR / 2)); nefes = lfilter(bb, aa, rng.standard_normal(L)) * np.exp(-tt / 1.2) * np.clip(tt / 0.15, 0, 1) * 0.6
-ekle(bum + nefes, LOGO_F + 2)
+ekle(bum * 0.7 + nefes, LOGO_F + 2); ekle(kayit('Fire/23_Pistol_Type23_Fire.wav', 0.45, 0.8), LOGO_F + 2)
 L = int(2.5 * SR); tt = np.arange(L) / SR; bb, aa = butter(2, [4000 / (SR / 2), 9000 / (SR / 2)], "band")
 parilti = lfilter(bb, aa, rng.standard_normal(L)) * np.sin(np.pi * tt / 2.5) ** 2 * 0.12
 ekle(parilti, LOGO_F + 40)
@@ -70,6 +77,6 @@ ses = fftconvolve(ses, ir)[:n]
 ses = ses / max(1e-6, np.abs(ses).max()) * 0.9
 st = np.stack([ses, np.roll(ses, 180) * 0.97], 1); wav = os.path.join(gec, "ses.wav")
 with wave.open(wav, "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((st * 32767).astype(np.int16).tobytes())
-subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", os.path.join(gec, "k%05d.jpg"), "-i", wav,
-                "-c:v", "libx264", "-crf", "16", "-preset", "slow", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", CIK], check=True)
+subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", os.path.join(gec, "k%05d.png"), "-i", wav,
+                "-c:v", "libx264", "-crf", "10", "-preset", "slow", "-tune", "film", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", CIK], check=True)
 print("tamam", CIK, N, "kare", round(N / FPS, 1), "sn")
