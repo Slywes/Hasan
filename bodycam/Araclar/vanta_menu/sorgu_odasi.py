@@ -167,8 +167,10 @@ KAM = [(1, kutup(38, 3.25, 2.15)), (int(3.2 * FPS), kutup(42, 3.0, 2.0)), (int(5
        (int(DAVUL * FPS), kutup(28, 1.12, 1.34)),         # etrafında dönerek önüne gelir
        (int(12.5 * FPS), kutup(4, 1.0, 1.3)), (SON, kutup(-8, 0.95, 1.29))]
 for f, kp in KAM: cam.location = kp; cam.keyframe_insert("location", frame=f)
+# lens: açılışta geniş; Deniz yürürken daralır (onu takip eden dar plan), sonra yüzüne doğru orta
+for f, mm in ((1, 30), (int(3.0 * FPS), 34), (int(5.0 * FPS), 52), (OT0 + 10, 50), (int(DAVUL * FPS), 40), (SON, 42)): cd.lens = mm; cd.keyframe_insert("lens", frame=f)
 # hedef: önce masa/kapı, sonra Deniz'in başını takip eder (kök yolundan, baş yüksekliğinde)
-HED = [(1, (0.6, -0.35, 1.45)), (int(1.9 * FPS), (0.45, -0.4, 1.42)), (int(3.2 * FPS), (-1.4, -1.35, 1.35))]   # açılış: yazı kadrajda; kapı açılınca kamera Deniz'e döner, yazı açıdan çıkar
+HED = [(1, (0.25, 0.5, 1.5)), (int(1.9 * FPS), (0.1, 0.35, 1.48)), (int(3.2 * FPS), (-1.4, -1.35, 1.35))]   # açılış: yazı kadrajda; kapı açılınca kamera Deniz'e döner, yazı açıdan çıkar
 for f, (x, y), yon in YOL:
     if f >= YUR0: HED.append((f, (x, y, 1.6 if f < OT0 else (1.45 if f < OT0 + 22 else 1.24))))
 for f, hp in sorted(HED): hedef.location = hp; hedef.keyframe_insert("location", frame=f)
@@ -194,7 +196,7 @@ def kart(ad, metin, font, u, v, uzak, genislik, aci, renk, alfa_kare, konum=None
     return o
 gir, cik = int(0.9 * FPS), int(8.0 * FPS)   # en baştan görünür; kamera Deniz'e dönünce kadrajdan kendiliğinden çıkar (sonra görünmezken söner)
 sc.frame_set(int(1.9 * FPS))                   # açılış kadrajına göre (lamba + yazı)
-kart("JenerikUst", "TERION INTERACTIVE", FONT + "Anton-Regular.ttf", 0.5, 0.58, 2.3, 0.55, 22, (0.93, 0.92, 0.9), [(1, 1)])   # açılış kadrajının ortasında
+kart("JenerikUst", "TERION INTERACTIVE", FONT + "Anton-Regular.ttf", 0.5, 0.5, 0, 0.5, 22, (0.93, 0.92, 0.9), [(1, 1)], konum=(0.2, 0.6, 1.6))   # ön tarafta (sorgucunun sandalyesi üstü): kamera kapıya dönünce sağdan çıkar, yürüyüş çizgisinde değil
 ust_ = bpy.data.objects["JenerikUst"]
 alt_ = kart("JenerikAlt", "presents", FONT + "Oswald[wght].ttf", 0.5, 0.5, 0, 0.12, 28, (0.78, 0.76, 0.72), [(1, 1)], konum=(1.15, -0.25, 1.38))
 # "presents": büyük yazının hemen altında, aynı düzlemde, biraz önde (asla arkasında kalmaz)
@@ -221,6 +223,25 @@ print("@@DUSTY_YAZI", en_iyi)
 KONUM_D = en_iyi[1] if en_iyi else (0.55, -1.95, 1.5)
 sc.frame_set(int(12.5 * FPS))
 ad1 = kart("JenerikDusty", "DENIZ \"DUSTY\" AKSOY", FONT + "Anton-Regular.ttf", 0.5, 0.5, 0, 0.5, 0, (0.93, 0.92, 0.9), [(1, 1)], konum=KONUM_D)   # kamera Deniz'in etrafında dönerken kadraj kenarından girer
+# kadrajdan çıkan yazı sahneden kalkar (kamera geri dönse de görünmez): köşelerin ekran izdüşümüyle
+def kadrajda(o, f):
+    sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); me = e.to_mesh()
+    pts = [w2c(sc, cam, o.matrix_world @ v.co) for i, v in enumerate(me.vertices) if i % 7 == 0]; e.to_mesh_clear()
+    return any(-0.02 < q.x < 1.02 and -0.02 < q.y < 1.02 and q.z > 0 for q in pts)
+for grup, bas in ((("JenerikUst", "JenerikAlt"), 1), (("JenerikDusty",), OT0 - 30)):
+    obs = [bpy.data.objects[n] for n in grup]
+    # sahneye giriş: 'bas'tan sonra kadraj dışındayken eklenir (ekranda birden belirmez); çıkış: kadrajdan tamamen çıkınca kalkar
+    ekle_f = 1 if bas == 1 else next((f for f in range(bas, SON, 2) if not any(kadrajda(o, f) for o in obs)), bas)
+    gorundu = False; cikis = None
+    for f in range(ekle_f, SON + 1, 2):
+        g = any(kadrajda(o, f) for o in obs)
+        if g: gorundu = True
+        elif gorundu: cikis = f; break
+    print("@@KADRAJ", grup, "ekle", ekle_f, "çıkış", cikis)
+    for o in obs:
+        o.hide_render = ekle_f > 1; o.keyframe_insert("hide_render", frame=1)
+        if ekle_f > 1: o.hide_render = False; o.keyframe_insert("hide_render", frame=ekle_f)
+        if cikis: o.hide_render = True; o.keyframe_insert("hide_render", frame=cikis)
 sc.frame_set(1)
 # açılış: siyahtan beliriş (pozlama)
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
