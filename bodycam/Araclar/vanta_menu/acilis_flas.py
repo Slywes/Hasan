@@ -112,11 +112,11 @@ isik("FlasAnahtar", kut(-60, 1.5, C.get("anahtar_z", 1.9)), 48, (1.0, 0.82, 0.62
 isik("FlasKontur", kut(160, 1.2, 1.9), 70, (0.6, 0.72, 1.0), 0.4)       # saç/omuz çizgisi
 isik("FlasDolgu", kut(35, 2.2, 1.4), 5, (0.7, 0.75, 0.85), 1.5)          # gölge tarafı tamamen ölmesin
 # pencereden düşen keskin, sıcak huzme (pusun içinde görünür) + karakter çevresinde hafif pus → derinlik
-sp = bpy.data.lights.new("FlasHuzme", "SPOT"); sp.energy = 900; sp.color = (1.0, 0.78, 0.55); sp.spot_size = math.radians(24); sp.spot_blend = 0.5; sp.shadow_soft_size = 0.05
+sp = bpy.data.lights.new("FlasHuzme", "SPOT"); sp.energy = 450; sp.color = (1.0, 0.78, 0.55); sp.spot_size = math.radians(18); sp.spot_blend = 0.5; sp.shadow_soft_size = 0.05
 so = bpy.data.objects.new("FlasHuzme", sp); sc.collection.objects.link(so); so.location = kut(-75, 3.2, BAS.z + 1.6)
 so.rotation_euler = ((BAS + Vector((0, 0, -0.15))) - so.location).to_track_quat("-Z", "Y").to_euler()
 pm = bpy.data.materials.new("FlasPus"); nt = pm.node_tree; nt.nodes.remove(nt.nodes["Principled BSDF"]); vs = nt.nodes.new("ShaderNodeVolumeScatter")
-vs.inputs["Density"].default_value = 0.035; vs.inputs["Anisotropy"].default_value = 0.6; nt.links.new(vs.outputs[0], nt.nodes["Material Output"].inputs["Volume"])
+vs.inputs["Density"].default_value = 0.01; vs.inputs["Anisotropy"].default_value = 0.75; nt.links.new(vs.outputs[0], nt.nodes["Material Output"].inputs["Volume"])
 bpy.ops.mesh.primitive_cube_add(size=1, location=(BAS.x, BAS.y, 1.6)); pk = bpy.context.object; pk.name = "FlasPus"; pk.scale = (7, 7, 3.2); pk.data.materials.append(pm)
 pk.visible_shadow = False
 sc.timeline_markers.clear()                      # çekim kamerası bağlarını kaldır
