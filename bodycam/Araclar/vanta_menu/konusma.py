@@ -1,0 +1,80 @@
+"""Taranmış kafalara çene ('CeneAc') şekil anahtarı + konuşma animasyonu.
+Ağız yeri geometriden: yüzün en ön noktası (burun ucu) ve öndeki bandın en altı (çene ucu) → ağız hattı aralarında.
+Çene, kulak önündeki eksen etrafında döner (alt dudak + çene ucu + çene altı; yanak/kulağa doğru yumuşak sönüm).
+Konuşma: replik zamanlarına hece temposunda (≈5 Hz) açılıp kapanan, kelime aralarında kapanan çene eğrisi."""
+import bpy, math, random
+from mathutils import Vector, Matrix
+
+def _yum(a, b, x):
+    t = min(1.0, max(0.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
+
+def cene_ekle(ARM, on_derece, aci=22.0):
+    """ARM'a bağlı KAFA_ meshlerine CeneAc ekler; eklenen meshleri döndürür."""
+    kafa = [o for o in bpy.data.objects if o.parent is ARM and o.type == "MESH" and o.name.startswith("KAFA_") and "Bogazlik" not in o.name]
+    if not kafa: return []
+    ana = max(kafa, key=lambda o: len(o.data.vertices))
+    fy = Vector((math.cos(math.radians(on_derece)), math.sin(math.radians(on_derece)), 0)); up = Vector((0, 0, 1)); yan = up.cross(fy).normalized()
+    P = [ana.matrix_world @ v.co for v in ana.data.vertices]
+    fmax = max(p.dot(fy) for p in P); burun = max(P, key=lambda p: p.dot(fy))
+    on = [p for p in P if p.dot(fy) > fmax - 0.035 and p.z < burun.z]
+    cene = min(on, key=lambda p: p.z) if on else burun - Vector((0, 0, 0.07))
+    mz = burun.z - 0.42 * (burun.z - cene.z); mlat = burun.dot(yan); mfront = fmax - 0.012
+    piv_on = mfront - 0.09
+    piv = fy * piv_on + yan * mlat; piv.z = mz + 0.018
+    eklenen = []
+    for o in kafa:
+        if not o.data.shape_keys: o.shape_key_add(name="Temel")
+        if "CeneAc" in o.data.shape_keys.key_blocks: continue
+        k = o.shape_key_add(name="CeneAc"); M = o.matrix_world; Mi = M.inverted(); n = 0
+        for i, v in enumerate(o.data.vertices):
+            p = M @ v.co
+            w = _yum(mz + 0.002, mz - 0.010, p.z) * (1 - _yum(0.045, 0.085, abs(p.dot(yan) - mlat))) * (1 - _yum(0.075, 0.115, mfront - p.dot(fy)))
+            if w > 0:
+                k.data[i].co = Mi @ (piv + (Matrix.Rotation(math.radians(aci * w), 4, yan) @ (p - piv))); n += 1
+        eklenen.append(o)
+    print("@@CENE", ARM.name, "ağız_z", round(mz, 3), "burun-çene", round(burun.z - cene.z, 3), [o.name for o in eklenen])
+    return eklenen
+
+def konus(objs, satirlar, fps=24, kare0=1, tohum=3):
+    """satirlar: [(bas_sn, son_sn), ...] → CeneAc eğrisi (her 2 karede anahtar)."""
+    rng = random.Random(tohum)
+    kb_list = [o.data.shape_keys.key_blocks["CeneAc"] for o in objs]
+    def anahtar(f, v):
+        for kb in kb_list: kb.value = v; kb.keyframe_insert("value", frame=f)
+    anahtar(kare0, 0.0)
+    for (a, b) in satirlar:
+        f0, f1 = kare0 + int(a * fps), kare0 + int(b * fps)
+        anahtar(max(kare0, f0 - 2), 0.0)
+        t = f0; hece = 0
+        while t < f1 - 2:
+            uz = rng.choice((4, 5, 5, 6))                    # hece süresi (kare)
+            ac = 0.0 if rng.random() < 0.12 else rng.uniform(0.25, 0.6)   # ara sıra kelime arası kapanma
+            anahtar(t + uz // 2, ac); anahtar(t + uz, ac * 0.25)
+            t += uz; hece += 1
+        anahtar(f1, 0.0)
+    for o in objs:
+        ad = o.data.shape_keys.animation_data
+        if ad and ad.action:
+            for fc in _fcurves(ad.action):
+                for kp in fc.keyframe_points: kp.interpolation = "BEZIER"; kp.handle_left_type = kp.handle_right_type = "AUTO_CLAMPED"
+
+def _fcurves(act):
+    if hasattr(act, "fcurves") and act.fcurves: return list(act.fcurves)
+    out = []
+    for ly in getattr(act, "layers", []):
+        for st in ly.strips:
+            for cb in st.channelbags: out += list(cb.fcurves)
+    return out
+
+# brifing 1-1: konuşanlar ve yüz yönleri (sinematik_brifing.py KADRO yönleri: 90 → +X, -90 → -X)
+BRIFING = {"LEO": ("ARM_leo", 180), "SELİN": ("ARM_selin", 0), "MARCUS": ("ARM_marcus", 0), "KENAN": ("ARM_kenan", 180)}
+
+def brifing_agizlar(altyazi_json):
+    import json
+    V = json.load(open(altyazi_json)); satir = {}
+    for a, b, kim, _ in V["altyazi"]: satir.setdefault(kim, []).append((a, b))
+    for kim, (arm, yon) in BRIFING.items():
+        ARM = bpy.data.objects.get(arm)
+        if not ARM or kim not in satir: continue
+        objs = cene_ekle(ARM, yon)
+        if objs: konus(objs, satir[kim], tohum=hash(kim) % 97)

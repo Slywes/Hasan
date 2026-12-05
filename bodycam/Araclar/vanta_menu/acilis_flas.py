@@ -35,6 +35,9 @@ ARM = bpy.data.objects.get(C.get("arm", ""))
 if ARM and C.get("boyun"):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import selin_boyun
     selin_boyun.duzelt(sc, ARM, C["yuz"], C["sac"], C["on"], C["kaynak0"] + 60)
+if C["sahne"] == "brifing":
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import konusma
+    konusma.brifing_agizlar(KOK + "Araclar/vanta_kit/sinematik_brifing_altyazi.json")
 # ışık: odanın düz ışığını kıs, karaktere yandan sıcak anahtar + arkadan soğuk kontur (derinlik, gölge)
 for o in sc.objects:
     if o.type == "LIGHT": o.data.energy *= 0.12          # oda karanlığa gömülür

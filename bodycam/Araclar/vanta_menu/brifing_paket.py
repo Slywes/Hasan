@@ -7,6 +7,7 @@ KOK = "/home/user/Hasan/bodycam/"
 bpy.ops.wm.open_mainfile(filepath=KOK + "Assets/Fab/Vanta/sinematik/brifing_sahne.blend"); sc = bpy.context.scene
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import selin_boyun
 selin_boyun.duzelt(sc, bpy.data.objects["ARM_selin"], "KAFA_Object_4", "KAFA_Object_5", 0, 300)
+import konusma; konusma.brifing_agizlar(KOK + "Araclar/vanta_kit/sinematik_brifing_altyazi.json")   # konuşanların çenesi
 sc.frame_set(sc.frame_start)
 sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.use_denoising = True; sc.cycles.device = "GPU"
 sc.render.resolution_x = 1920; sc.render.resolution_y = 1080; sc.render.resolution_percentage = 100
