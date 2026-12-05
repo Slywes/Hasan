@@ -14,7 +14,7 @@ FPS = 24; SURE = int(5.0 * FPS)
 # çekim tanımı: sahne, karakter (baş noktası), kamera yayı (merkez etrafında açı°, yarıçap, yükseklik), mercek, jenerik
 CEKIMLER = {
     # brifing odası (brifing_sahne.blend: kadro oturuyor, Kenan anlatıyor) — kareler 1..: oturma döngüsü sürüyor
-    "selin":  dict(sahne="brifing", bas=(8.70, 1.80, 1.22), on=0, yay=(-58, -22), r=(1.55, 1.2), z=(1.36, 1.27), lens=(55, 68), kaynak0=200, arm="ARM_selin", boyun=True, genislik=0.27, yazi=(0.45, -0.32, 1.24),
+    "selin":  dict(sahne="brifing", bas=(8.70, 1.80, 1.22), on=0, yay=(-58, -22), r=(1.55, 1.2), z=(1.36, 1.27), lens=(55, 68), kaynak0=200, arm="ARM_selin", boyun=True, yuz="KAFA_Object_4", sac="KAFA_Object_5", genislik=0.27, yazi=(0.45, -0.32, 1.24),
                    ad="SELIN ARIKAN", lakap="\"Hex\""),
     "tomasz": dict(sahne="brifing", bas=(8.70, 6.60, 1.22), on=0, yay=(62, 24), r=(1.6, 1.25), z=(1.4, 1.3), lens=(52, 64), kaynak0=360, arm="ARM_tomasz",
                    ad="TOMASZ NOWAK", lakap="\"Pilgrim\""),
@@ -29,21 +29,37 @@ import bmesh
 BAS = Vector(C["bas"])
 ARM = bpy.data.objects.get(C.get("arm", ""))
 if ARM and C.get("boyun"):
-    # boğazlık tüpü boyunluk gibi duruyordu: kaldır; yüz modelinin kesik alt kenarını aşağı uzat → boyun gömleğin yakasına girer
-    for o in [o for o in bpy.data.objects if o.parent is ARM and o.type == "MESH"]:
-        if "Bogazlik" in o.name: bpy.data.objects.remove(o); continue
-        if not o.name.startswith("KAFA_") or not o.data.uv_layers: continue
-        M = o.matrix_world; Mi = M.inverted(); bm = bmesh.new(); bm.from_mesh(o.data)
-        zmin = min((M @ v.co).z for v in bm.verts)
-        sinir = [e for e in bm.edges if e.is_boundary and all((M @ v.co).z < zmin + 0.035 for v in e.verts)]
-        if len(sinir) < 60: bm.free(); continue   # yalnız yüz/boyun kabuğu (göz, kirpik değil)
-        vs = list({v for e in sinir for v in e.verts}); mx_ = sum((M @ v.co).x for v in vs) / len(vs); my_ = sum((M @ v.co).y for v in vs) / len(vs)
-        for adim in range(4):
-            r_ = bmesh.ops.extrude_edge_only(bm, edges=sinir)
-            for v in [g for g in r_["geom"] if isinstance(g, bmesh.types.BMVert)]:
-                w = M @ v.co; w.z -= 0.022; w.x = mx_ + (w.x - mx_) * 0.9; w.y = my_ + (w.y - my_) * 0.9; v.co = Mi @ w
-            sinir = [g for g in r_["geom"] if isinstance(g, bmesh.types.BMEdge) and g.is_boundary]
-        bm.to_mesh(o.data); bm.free(); o.data.update(); print("@@BOYUN_UZAT", o.name, len(vs))
+    # Selin: boğazlık tüpü kaldırılır (boyunluk gibi duruyordu). Gövdenin kendi çizgili balıkçı yakası kalır.
+    # Teşhis (nesne renkleriyle): yüz/ten modeli yakanın kenarından dışarı taşıyor, saçın alt uçları yakaya sarkıyordu.
+    # Ölçüm oturan pozda (değerlendirilmiş köşeler) yapılır; düzeltme köşe sırasıyla ana modele uygulanır.
+    for o in [o for o in bpy.data.objects if o.parent is ARM and o.type == "MESH" and "Bogazlik" in o.name]: bpy.data.objects.remove(o)
+    yuz_ = bpy.data.objects[C["yuz"]]; sac_ = bpy.data.objects[C["sac"]]
+    gov_ = next(o for o in bpy.data.objects if o.parent is ARM and o.type == "MESH" and not o.name.startswith("KAFA_"))
+    sc.frame_set(C["kaynak0"] + 60); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    def poz(o):
+        e = o.evaluated_get(dg); me = e.to_mesh(); P = [e.matrix_world @ v.co for v in me.vertices]; e.to_mesh_clear(); return P
+    Py, Ps, Pg = poz(yuz_), poz(sac_), poz(gov_)
+    zmin = min(w.z for w in Py); alt = [w for w in Py if w.z < zmin + 0.02]
+    nx = sum(w.x for w in alt) / len(alt); ny = sum(w.y for w in alt) / len(alt)
+    yaka = [w for w in Pg if math.hypot(w.x - nx, w.y - ny) < 0.1 and zmin - 0.1 < w.z < zmin + 0.12]
+    z_yaka = max(w.z for w in yaka)
+    rs = sorted(math.hypot(w.x - nx, w.y - ny) for w in yaka if w.z > z_yaka - 0.03); r_ic = rs[len(rs) // 4] - 0.001
+    # iki kafa kabuğu (aynı taranmış kafanın iki parçası) için: yakanın 2 cm altından aşağısı silinir (önden sarkan tırtıklı ten parçası dahil),
+    # yaka hizasındaki halka yakanın iç yarıçapına çekilir → boyun yakanın içine girer, dışarı taşmaz
+    n_ = 0; sil_t = 0
+    for o_, P_ in ((yuz_, Py), (sac_, Ps)):
+        Mb = o_.matrix_world; Mi = Mb.inverted(); B = [Mb @ v.co for v in o_.data.vertices]
+        ic_ = [i for i, w in enumerate(P_) if z_yaka - 0.03 < w.z < z_yaka + 0.03 and math.hypot(w.x - nx, w.y - ny) < r_ic + 0.02]
+        bx = sum(B[i].x for i in ic_) / len(ic_) if ic_ else 0; by = sum(B[i].y for i in ic_) / len(ic_) if ic_ else 0
+        for i, (v, w) in enumerate(zip(o_.data.vertices, P_)):
+            if not ic_ or w.z > z_yaka + 0.012: continue
+            r = math.hypot(w.x - nx, w.y - ny)
+            if r > r_ic: k = r_ic / r; b = B[i].copy(); b.x = bx + (b.x - bx) * k; b.y = by + (b.y - by) * k; v.co = Mi @ b; n_ += 1
+        bm = bmesh.new(); bm.from_mesh(o_.data); bm.verts.ensure_lookup_table()
+        sil = [bm.verts[i] for i, w in enumerate(P_) if w.z < z_yaka - 0.02]
+        bmesh.ops.delete(bm, geom=sil, context="VERTS"); bm.to_mesh(o_.data); bm.free(); sil_t += len(sil)
+    sil = [None] * sil_t
+    print("@@BOYUN", "yaka_z", round(z_yaka, 3), "yüz_alt", round(zmin, 3), "r_ic", round(r_ic, 3), "yüz çekilen", n_, "saç silinen", len(sil), "/", len(Ps))
 # ışık: odanın düz ışığını kıs, karaktere yandan sıcak anahtar + arkadan soğuk kontur (derinlik, gölge)
 for o in sc.objects:
     if o.type == "LIGHT": o.data.energy *= 0.35
