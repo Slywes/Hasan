@@ -9,11 +9,11 @@ goz() {  # ad [ayri]
 while read ad kafa govde boy ayri; do
   case $ad in \#*) continue;; esac
   [ -n "$KUR_SADECE" ] && ! echo ",$KUR_SADECE," | grep -q ",$ad," && continue
-  unset KAFA_ALT KAFA_KOYU KAFA_DOYGUN KAFA_BOYUN_R KAFA_BOYUN_TAM KAFA_ENSE KAFA_BOYUN_DOLGU SWAT_KES KAFA_KOYU_ARKA
+  unset KAFA_ALT KAFA_KOYU KAFA_DOYGUN KAFA_BOYUN_R KAFA_BOYUN_TAM KAFA_ENSE KAFA_BOYUN_DOLGU SWAT_KES KAFA_KOYU_ARKA KAFA_YESIL KAFA_ENSE_KES KAFA_DOLGU_UST
   case $ad in   # karaktere özel boyun/yaka temizliği (büstlerden kalan giysi)
     voss)   export KAFA_DOYGUN=0.72 KAFA_BOYUN_R=0.078 KAFA_BOYUN_TAM=1 KAFA_KOYU=0.12 KAFA_KOYU_ARKA=0.06 KAFA_ENSE=0.03 KAFA_BOYUN_DOLGU=0.05;;
     kenan)  export KAFA_BOYUN_R=0.07 KAFA_BOYUN_TAM=1 KAFA_ENSE=0.03;;
-    tomasz) export KAFA_BOYUN_R=0.07 KAFA_BOYUN_TAM=1 KAFA_ENSE=0.11 SWAT_KES=0.9 KAFA_KOYU=0.38 KAFA_KOYU_ARKA=0.13;;
+    tomasz) export KAFA_BOYUN_R=0.07 KAFA_BOYUN_TAM=1 KAFA_ENSE=0.11 SWAT_KES=0.9;;   # kapüşon taramaya kaynak: önden temiz, ensede kalıntı var (temiz kafa modeliyle değiştirilmeli)
     selin)  export KAFA_BOYUN_R=0.062 KAFA_BOYUN_TAM=1;;
     nadia)  export KAFA_BOYUN_R=0.068;;
     mara)   export KAFA_BOYUN_R=0.064 KAFA_KOYU=0.12;;

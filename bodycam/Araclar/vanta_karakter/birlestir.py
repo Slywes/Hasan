@@ -105,6 +105,8 @@ if os.environ.get("KAFA_ALT"): alt_z = max(alt_z, cene_z - float(os.environ["KAF
 # --- kafa modelinin boyun altı, büst omuzları/giysisi, (istenirse) çene altındaki koyu giysi ve kopuk küçük parçalar silinir
 BOYUN_R = float(os.environ.get("KAFA_BOYUN_R", "0"))   # >0: çene altında boyun ekseninden uzak (yaka/ceket) yüzler silinir
 omuz_z = cene_z - 0.035; KOYU = float(os.environ.get("KAFA_KOYU", "0"))
+RENK = {}
+YESIL = os.environ.get("KAFA_YESIL") == "1"   # yeşil tonlu giysi (kapüşon) yüzleri silinir: ten kırmızımsı, saç gri
 def doku_parlak(o):
     """yüz başına taban renk dokusundan parlaklık (UV merkezinde)"""
     m = o.active_material; im = None
@@ -119,7 +121,7 @@ def doku_parlak(o):
     uv = o.data.uv_layers.active.data; out = {}
     for f in o.data.polygons:
         u = sum(uv[i].uv[0] for i in f.loop_indices) / f.loop_total; v = sum(uv[i].uv[1] for i in f.loop_indices) / f.loop_total
-        out[f.index] = float(px[int((v % 1) * (H - 1)), int((u % 1) * (W - 1)), :3].mean())
+        rgb = px[int((v % 1) * (H - 1)), int((u % 1) * (W - 1)), :3]; out[f.index] = float(rgb.mean()); RENK[(o.name, f.index)] = rgb
     return out
 boyun_m = None
 if BOYUN_R or KOYU:   # boyun ekseni: çenenin 2–5 cm altındaki dilimde, ortadaki (|x|<6 cm) köşelerin ortası
@@ -128,7 +130,7 @@ if BOYUN_R or KOYU:   # boyun ekseni: çenenin 2–5 cm altındaki dilimde, orta
     if dil: boyun_m = Vector((g_m.x, (min(p.y for p in dil) + 0.058)))   # boyun ekseni: ön yüzeyden ~6 cm geride (BOYUN_R bundan büyük olmalı)
     print("@@BOYUN eksen", boyun_m)
 for o in kafa:
-    mw = o.matrix_world; lum = doku_parlak(o) if KOYU else None
+    mw = o.matrix_world; lum = doku_parlak(o) if (KOYU or YESIL) else None
     bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table()
     def sil_mi(f):
         c = mw @ f.calc_center_median()
@@ -140,6 +142,12 @@ for o in kafa:
             ENSE = float(os.environ.get("KAFA_ENSE", "0"))   # >0: ensede, çenenin bu kadar üstüne kadar dışa taşan yaka/kapüşon da silinir
             if tam and ENSE and c.z < cene_z + ENSE and c.y > boyun_m.y + 0.03 and r > BOYUN_R + 0.025: return True
             if tam and ENSE and c.z < cene_z + ENSE and c.y > boyun_m.y - 0.03 and r > BOYUN_R + 0.04: return True   # yanlarda kulak altına kadar kapüşon/yaka
+        EK = float(os.environ.get("KAFA_ENSE_KES", "0"))   # >0: ense (kulak arkası, çenenin bu kadar üstüne kadar) tamamen kesilir → boyun dolgusu yerini alır
+        if EK and boyun_m is not None and c.z < cene_z + EK and c.y > boyun_m.y + 0.015: return True
+        if EK and boyun_m is not None and c.z < cene_z + 0.04 and c.y > boyun_m.y - 0.045 and (Vector((c.x, c.y)) - boyun_m).length > 0.082: return True   # çene yanında (kulak altı) kalan yaka
+        if YESIL and (o.name, f.index) in RENK and c.z < cene_z + 0.13:
+            r_, g_, b_ = RENK[(o.name, f.index)]
+            if g_ > r_ + 0.015 and max(r_, g_, b_) - min(r_, g_, b_) > 0.03: return True
         if lum and lum.get(f.index, 1) < KOYU:
             if c.z < cene_z and (boyun_m is None or (c.y < boyun_m.y and abs(c.x - g_m.x) < 0.065)): return True   # önde/ortada koyu giysi (saç korunur)
             KA = float(os.environ.get("KAFA_KOYU_ARKA", "0"))   # açık saçlı/kel: arkada, çenenin bu kadar üstüne kadar koyu kapüşon/yaka
@@ -168,7 +176,7 @@ print("@@KESIM yaka", round(yaka_z, 3) if yaka_z else None, "alt", round(alt_z, 
 
 # --- boyun dolgusu (istenirse): taramanın ensesi boşsa ten renkli, içeride kalan ince boyun; dokusu kafanın kendi yanak tenidir
 if os.environ.get("KAFA_BOYUN_DOLGU") and boyun_m is not None:
-    r0 = float(os.environ["KAFA_BOYUN_DOLGU"]); z0 = alt_z; z1 = cene_z + float(os.environ.get("KAFA_DOLGU_UST", "0.07"))
+    r0 = float(os.environ["KAFA_BOYUN_DOLGU"]); z0 = alt_z; z1 = cene_z + float(os.environ.get("KAFA_DOLGU_UST", "0.07")); z0 = min(z0, cene_z - 0.06)
     # yanak noktasının UV'si: kafa yüzeyine ışın
     u_, v_ = KJ["nokta"]["yanak_r"]; yx = KJ["cx"] + (u_ - 0.5) * KJ["olc"]; yz = KJ["mz"] + (0.5 - v_) * KJ["olc"]
     yp = T @ Vector((yx, KJ["ony"] - 0.6, yz)); yon = (T.to_3x3() @ Vector((0, 1, 0))).normalized(); en = None
