@@ -4,7 +4,7 @@ python3 brifing_ses.py <video.mp4> <cikti.mp4>"""
 import sys, os, json, subprocess, wave
 import numpy as np
 from scipy.signal import fftconvolve
-VID, OUT = sys.argv[1], sys.argv[2]
+VID, OUT = sys.argv[1], sys.argv[2]; MUZIK = sys.argv[3] if len(sys.argv) > 3 else None; MUZ_OFS = float(sys.argv[4]) if len(sys.argv) > 4 else 0.0
 KOK = "/home/user/Hasan/bodycam/"; SESD = KOK + "Assets/Vanta/Ses/Brifing/"; os.makedirs(SESD, exist_ok=True)
 MODEL = "/tmp/claude-0/-home-user-Hasan/57397860-458e-5bcc-8acd-174b221836c9/scratchpad/piper/tr_TR-dfki-medium.onnx"
 SR = 48000
@@ -39,9 +39,9 @@ for i, (a, b, kim, metin) in enumerate(ALT):
 rng = np.random.default_rng(4); L = int(0.45 * SR); ir = rng.standard_normal(L) * np.exp(-np.arange(L) / (0.09 * SR)); ir = ir / np.sqrt((ir ** 2).sum()) * 0.22; ir[0] = 1
 sozler = fftconvolve(sozler, ir)[:N]
 # 2) müzik: VANTA teması (davulsuz döngü), kısık; konuşmalarda geri çekilir
-muz = oku(KOK + "Assets/Vanta/Muzik/menu_dongu.ogg"); muz = np.tile(muz, N // len(muz) + 1)[:N]
+muz = oku(MUZIK or KOK + "Assets/Vanta/Muzik/menu_dongu.ogg")[int(MUZ_OFS * SR):]; muz = np.tile(muz, N // len(muz) + 1)[:N]
 zarf = np.convolve(np.abs(sozler), np.ones(int(0.25 * SR)) / int(0.25 * SR), "same"); duk = 1 - 0.55 * np.clip(zarf / (zarf.max() * 0.25 + 1e-9), 0, 1)
-gir = np.clip(np.arange(N) / (2.5 * SR), 0, 1); muz = muz / (np.abs(muz).max() + 1e-9) * 0.2 * duk * gir
+gir = np.clip(np.arange(N) / (2.5 * SR), 0, 1); muz = muz / (np.abs(muz).max() + 1e-9) * (0.32 if MUZIK else 0.2) * duk * gir
 # 3) ortam ve efektler
 G = KOK + "Assets/Bodycam/Ses/Gercek/"; O = KOK + "Assets/Bodycam/Ses/Oyun/"
 hum = oku(G + "floresan_dongu.wav"); ekle(np.tile(hum, N // len(hum) + 1)[:N] * gir, 0, 0.05)              # floresan vızıltısı
