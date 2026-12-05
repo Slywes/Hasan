@@ -213,6 +213,16 @@ for ln in ("LambaSpot", "LambaYayilim", "DuvarSicak", "AynaSoguk"):   # yalnız 
     if lo and hasattr(lo, "light_linking"):
         lo.light_linking.receiver_collection = golge_k
         for co in golge_k.collection_objects: co.light_linking.link_state = "EXCLUDE"
+# dolaylı ışık (masadan/pustan sekme) yüzü yine aydınlatıyordu: sorgucunun ten rengini koyulaştır → yüz gölgede kalır
+for o in sobj:
+    if o.type != "MESH": continue
+    for m in o.data.materials:
+        if not m or not m.name.endswith("_head"): continue
+        nt = m.node_tree; bs = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); gi = bs.inputs["Base Color"]
+        mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"; mx.inputs["Factor"].default_value = 1.0; mx.inputs["B"].default_value = (0.22, 0.2, 0.2, 1)
+        if gi.is_linked: nt.links.new(gi.links[0].from_socket, mx.inputs["A"])
+        else: mx.inputs["A"].default_value = gi.default_value
+        nt.links.new(mx.outputs["Result"], gi); bs.inputs["Specular IOR Level"].default_value = 0.2
 print("@@ISIK_BAGLAMA", hasattr(bpy.data.objects["LambaSpot"], "light_linking"))
 # ---------------------------------------------------------------- konuşma zaman çizelgesi (sn): (konuşan, başlangıç, süre, metin)
 REPLIK = [("S", 21.5, 0.8, "Adınız."), ("D", 23.0, 1.2, "Deniz Aksoy."), ("S", 25.0, 1.1, "Çağrı adınız."), ("D", 27.4, 0.8, "...Dusty."),
