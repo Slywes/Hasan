@@ -740,6 +740,8 @@ try: sky.sky_type = "MULTIPLE_SCATTERING"
 except Exception: pass
 sky.sun_elevation = math.radians(-2.5); sky.sun_rotation = math.radians(250); sky.air_density = 1.2; sky.aerosol_density = 2.0
 bg.inputs["Strength"].default_value = 3.5
+if os.environ.get("GECE"):   # gece yarısı sonrası (1-1 sinematiği, 01:12): güneş çok aşağıda, gökyüzü koyu lacivert
+    sky.sun_elevation = math.radians(-14); bg.inputs["Strength"].default_value = 1.4
 # pus: sınırlı hacim kutusu (dünya hacmi gökyüzünü yutuyordu); uzak şehir havaya karışır, lamba konileri görünür
 pus = bpy.data.materials.new("Pus"); pus.use_nodes = True; pn = pus.node_tree.nodes
 for x in list(pn):
@@ -773,6 +775,14 @@ sc.cycles.max_bounces = 6; sc.cycles.volume_step_rate = 4.0; sc.cycles.volume_ma
 sc.render.resolution_x = GEN; sc.render.resolution_y = int(GEN * 9 / 16)
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = 0.0
 sc.render.filepath = CIKTI
-exec(open(KOK + "Araclar/vanta_kit/disa_aktar.py").read())
-bpy.ops.render.render(write_still=True)
+if os.environ.get("SINEMATIK"):   # CGI sinematik kurulumu: hareketli kamera (SIN_KAM="x,y,z;x,y,z;hx,hy,hz;hx,hy,hz;kare"), .blend kaydedilir
+    v = [tuple(float(t) for t in q.split(",")) for q in os.environ.get("SIN_KAM", "-72,-78,24;-52,-58,15;18,10,5;18,8,4;120").split(";")]
+    p0, p1, h0, h1, nk = v[0], v[1], v[2], v[3], int(v[4][0])
+    for f, pp, hh in ((1, p0, h0), (nk, p1, h1)):
+        co.location = pp; co.rotation_euler = (Vector(hh) - Vector(pp)).to_track_quat("-Z", "Y").to_euler(); co.keyframe_insert("location", frame=f); co.keyframe_insert("rotation_euler", frame=f)
+    sc.frame_start, sc.frame_end = 1, nk; sc.render.fps = 24; sc.render.image_settings.file_format = "PNG"
+    bpy.ops.wm.save_as_mainfile(filepath=os.environ["SINEMATIK"]); print("@@SINEMATIK DIS", os.environ["SINEMATIK"])
+else:
+    exec(open(KOK + "Araclar/vanta_kit/disa_aktar.py").read())
+    bpy.ops.render.render(write_still=True)
 print("@@BITTI", CIKTI)

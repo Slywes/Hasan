@@ -23,6 +23,7 @@ public class VantaSinematik : MonoBehaviour
     public string sonrakiSahne = "";        // boşsa oyuncuya kontrol verilir
     public GameObject oyuncu;                // kontrol verilecek oyuncu (kamerası sinematik boyunca kapalı)
     public Camera kamera;
+    public VantaVideoSinematik sonrakiVideo;  // varsa bittikten sonra oynatılır (Blender CGI), ardından kontrol oyuncuda
 
     public float Toplam { get { float s = 0; foreach (var c in cekimler) s += c.sure; return s; } }
     public bool Oynuyor { get; private set; }
@@ -83,6 +84,12 @@ public class VantaSinematik : MonoBehaviour
     {
         Oynuyor = false;
         if (!string.IsNullOrEmpty(sonrakiSahne)) { SceneManager.LoadScene(sonrakiSahne); return; }
+        if (sonrakiVideo) { var v = sonrakiVideo; sonrakiVideo = null; v.Oynat(KontrolVer); return; }   // CGI sinematik, sonra kontrol
+        KontrolVer();
+    }
+
+    void KontrolVer()
+    {
         if (kamera) kamera.enabled = false;
         if (oyuncu) foreach (var c in oyuncu.GetComponentsInChildren<Camera>(true)) c.enabled = true;
         BodycamKontrol.Duraklatildi = false;

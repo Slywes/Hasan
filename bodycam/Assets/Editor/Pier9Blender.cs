@@ -372,6 +372,8 @@ public static class Pier9Blender
     static void IcSinematik(GameObject oyuncu)
     {
         var g = new GameObject("Sinematik_Varis"); var s = g.AddComponent<VantaSinematik>(); s.oyuncu = oyuncu;
+        // ardından Chapter 1 · 1-1 brifing (Blender Cycles CGI videosu, StreamingAssets/Sinematik/brifing_1_1.mp4)
+        var vg = new GameObject("Sinematik_Brifing_1_1"); var v = vg.AddComponent<VantaVideoSinematik>(); v.dosya = "Sinematik/brifing_1_1.mp4"; s.sonrakiVideo = v;
         float y2 = 2 * KH;
         s.cekimler = new[] {
             Cek("lobi", new Vector3(12, 1.7f, 0.8f), new Vector3(12, 3f, 16), 6f, 0.22f, 0f, 55, "PIER 9", "Kat 0  ·  Lobi  ·  19:44"),
