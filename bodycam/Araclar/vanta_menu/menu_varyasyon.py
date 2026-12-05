@@ -87,7 +87,7 @@ def isaretle(im, asama):
 def kan(im, t=1.0, olc=2):
     """fotoğrafın üst kenarından Marcus'un yüzüne akan ıslak, koyu kan"""
     mx = MARCUS[0]; c = KAN_OLC; y0 = FOTO_UST
-    dam = [(mx - 94 * c, y0, 360 * c, 10 * c, 0.0), (mx - 66 * c, y0 + 2, 170 * c, 6.5 * c, 0.18), (mx - 120 * c, y0 - 2, 95 * c, 5 * c, 0.35), (mx - 34 * c, y0 + 4, 480 * c, 8 * c, 0.06)]
+    dam = [(mx - 70 * c, y0, 300 * c, 7 * c, 0.0), (mx - 30 * c, y0 + 3, 130 * c, 5 * c, 0.2)]   # az kan: iki ince damla
     w, h = W * olc, H * olc; a = np.zeros((h, w), np.float32); yy, xx = np.mgrid[0:h, 0:w]
     for (x, y0, L, k, gec) in dam:
         tt = np.clip((t - gec) / (1 - gec + 1e-6), 0, 1); tt = 1 - (1 - tt) ** 2; boy = L * tt * olc
@@ -114,6 +114,9 @@ def karart(im, guc=1.0):
     return Image.fromarray(arr.clip(0, 255).astype(np.uint8), "RGBA")
 
 def logo(im, LX, LY, lw=470, cizgi=True, renk=(236, 232, 226)):
+    if os.environ.get("LOGO"):   # kanlı düz logo (kanli_logo.py çıktısı); kırmızı çizgi yok
+        kl = Image.open(os.environ["LOGO"]); lh0 = int(lw * 640 / 4096); kh = int(lw * kl.height / kl.width)
+        im.alpha_composite(kl.resize((lw, kh), Image.LANCZOS), (LX, LY)); return lw, lh0
     lg = Image.open(KOK + "Assets/Vanta/Logo/harf_renk.png"); lh = int(lw * lg.height / lg.width)
     a = lg.getchannel("A").resize((lw, lh), Image.LANCZOS); l = Image.new("RGBA", (lw, lh), renk + (0,)); l.putalpha(a); im.alpha_composite(l, (LX, LY))
     d = ImageDraw.Draw(im); cx = LX + lw // 2
@@ -203,6 +206,22 @@ def stil_E(im):   # sinematik: ortalı serif başlıklar, ince kırmızı çizgi
         y += 60
     t = "BÖLÜM 1  ·  CHAIN OF CUSTODY  ·  %42"; f = F("normal", 15); d.text((cx - d.textlength(t, font=f) / 2, 980), t, font=f, fill=(115, 110, 104, 255)); return im
 
+def stil_F(im):   # kâğıt etiketler: her madde panodan koparılmış daktilo etiketi, seçili olan kırmızı iğneli ve öne çıkmış
+    im = karart(im); lw, lh = logo(im, 110, 140); d = ImageDraw.Draw(im); y = 450
+    for i, m in enumerate(MADDE):
+        s_ = i == 0; f = F("monok" if s_ else "mono", 24); tw = int(d.textlength(m, font=f)) + 44; eh = 46
+        k = Image.new("RGBA", (tw + 12, eh + 12), (0, 0, 0, 0)); dk = ImageDraw.Draw(k)
+        ren = (226, 214, 190) if s_ else (150, 142, 126); dk.rectangle([6, 6, tw + 6, eh + 6], fill=ren + (255 if s_ else 150,))
+        kenar = np.random.default_rng(i).integers(0, 4, tw)                     # yırtık alt kenar
+        for xx_, h_ in enumerate(kenar): dk.line([(xx_ + 6, eh + 6 - h_), (xx_ + 6, eh + 6)], fill=(0, 0, 0, 0))
+        dk.text((28, 15), m, font=f, fill=(30, 26, 22, 255) if s_ else (40, 36, 30, 200))
+        k = k.rotate([-1.2, 0.8, -0.5, 1.0, -0.9, 0.6][i] + (-1.5 if s_ else 0), expand=True, resample=Image.BICUBIC)
+        gl = Image.new("RGBA", k.size, (0, 0, 0, 0)); gl.putalpha(k.getchannel("A").filter(ImageFilter.GaussianBlur(5)).point(lambda v: int(v * 0.6)))
+        x0 = 120 + (18 if s_ else 0); im.alpha_composite(gl, (x0 + 5, y + 7)); im.alpha_composite(k, (x0, y)); d = ImageDraw.Draw(im)
+        if s_: d.ellipse([x0 + 10, y + 8, x0 + 24, y + 22], fill=KIRMIZI + (255,)); d.ellipse([x0 + 13, y + 10, x0 + 17, y + 14], fill=(255, 200, 200, 160))
+        y += 64
+    d.text((130, 980), "BÖLÜM 1  ·  CHAIN OF CUSTODY  ·  %42", font=F("mono", 16), fill=(120, 114, 104, 255)); return im
+
 def gren(im): g = np.random.default_rng(3).normal(0, 7, (H, W, 1)); return Image.fromarray((np.asarray(im.convert("RGB")).astype(np.float32) + g).clip(0, 255).astype(np.uint8))
 
 def izgara(imler, etiketler, yol):
@@ -214,7 +233,7 @@ def izgara(imler, etiketler, yol):
 
 arka = arka_yukle()
 temel = kan(isaretle(arka, 0))
-stiller = [("A · SADE", stil_A), ("B · PERSONEL DOSYASI", stil_B), ("C · SANSÜR", stil_C), ("D · DEDEKTİF PANOSU", stil_D), ("E · SİNEMATİK", stil_E)]
+stiller = [("A · SADE", stil_A), ("B · PERSONEL DOSYASI", stil_B), ("C · SANSÜR", stil_C), ("D · DEDEKTİF PANOSU", stil_D), ("E · SİNEMATİK", stil_E), ("F · KÂĞIT ETİKETLER", stil_F)]
 imler = []
 for ad, fn in stiller:
     im = gren(fn(temel.copy())); im.save(f"{OUT}/stil_{ad[0]}.jpg", quality=92); imler.append(im)
