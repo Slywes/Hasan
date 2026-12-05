@@ -9,7 +9,7 @@ goz() {  # ad [ayri]
 while read ad kafa govde boy ayri; do
   case $ad in \#*) continue;; esac
   [ -n "$KUR_SADECE" ] && ! echo ",$KUR_SADECE," | grep -q ",$ad," && continue
-  unset KAFA_ALT KAFA_KOYU KAFA_DOYGUN KAFA_BOYUN_R KAFA_BOYUN_TAM KAFA_ENSE KAFA_BOYUN_DOLGU SWAT_KES KAFA_KOYU_ARKA KAFA_YESIL KAFA_ENSE_KES KAFA_DOLGU_UST KAFA_BOGAZ
+  unset KAFA_BOYUN_UZAT KAFA_KOYU_BOYA KAFA_ALT KAFA_KOYU KAFA_DOYGUN KAFA_BOYUN_R KAFA_BOYUN_TAM KAFA_ENSE KAFA_BOYUN_DOLGU SWAT_KES KAFA_KOYU_ARKA KAFA_YESIL KAFA_ENSE_KES KAFA_DOLGU_UST KAFA_BOGAZ
   case $ad in   # karaktere özel boyun/yaka temizliği (büstlerden kalan giysi)
     voss)   export KAFA_DOYGUN=0.72 KAFA_BOYUN_R=0.078 KAFA_BOYUN_TAM=1 KAFA_KOYU=0.12 KAFA_KOYU_ARKA=0.06 KAFA_ENSE=0.03 KAFA_BOGAZ="-0.014,0.09,0.012,0.012,0.014,0.085,85";;   # siyah balıkçı yaka
     kenan)  export KAFA_ALT=0.03 KAFA_BOYUN_R=0.064 KAFA_BOYUN_TAM=1 KAFA_ENSE=0.04 KAFA_KOYU=0.16 KAFA_KOYU_ARKA=0.06;;   # (önden temiz; yaka tüpü yok)
@@ -18,7 +18,7 @@ while read ad kafa govde boy ayri; do
     nadia)  export KAFA_BOYUN_R=0.068 KAFA_BOGAZ="-0.03,0.0,0.09,0.09,0.095,0.066,72";;   # koyu gri balıkçı yaka
     mara)   export KAFA_BOYUN_R=0.064 KAFA_KOYU=0.12 KAFA_BOGAZ="-0.038,0.0,0.07,0.065,0.065,0.064,70";;   # koyu atkı
     dusty|marcus) export KAFA_BOYUN_R=0.07 KAFA_BOYUN_TAM=1;;
-    dusty_sivil) export KAFA_ALT=0.03 KAFA_BOYUN_R=0.066 KAFA_BOYUN_TAM=1 KAFA_ENSE=0.04 KAFA_BOGAZ="-0.02,0.02,0.80,0.80,0.78,0.07,82";;   # sorgu: sivil kot ceket (Rocketbox)
+    dusty_sivil) export KAFA_ALT=0.03 KAFA_BOYUN_R=0.066 KAFA_BOYUN_TAM=1 KAFA_ENSE=0.04 KAFA_BOYUN_UZAT=0.07 KAFA_BOGAZ="-0.095,-0.06,0.8,0.8,0.78,0.068,75";;   # sorgu: sivil kot ceket (Rocketbox)
   esac
   bash /home/user/Hasan/bodycam/Araclar/vanta_karakter/nakil_kur.sh $ad $kafa $govde $boy 2>&1 | grep -v "^bulundu"; goz $ad $ayri
 done <<LISTE

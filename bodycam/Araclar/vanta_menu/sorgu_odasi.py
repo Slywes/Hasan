@@ -6,7 +6,7 @@ from mathutils import Vector
 A = sys.argv[sys.argv.index("--") + 1:]; OUT = A[0]; ORNEK = int(A[1]) if len(A) > 1 else 64
 KOK = "/home/user/Hasan/bodycam/"; DOK = KOK + "Assets/Bodycam/Dokular/"; FPS = 24
 MH = json.load(open(KOK + "Assets/Vanta/Muzik/manhattan_shadows_harita.json")); OLCU = 4 * MH["vurus_sn"]
-DAVUL = 9.756; SON = int(round(16.2 * FPS))                          # tek plan: açılış + Deniz girer, oturur; davul (9.756 sn) yüzü ışığa girer
+DAVUL = 9.756; T1 = int(round(16.2 * FPS)); SON = int(round(50.0 * FPS))                          # tek plan: açılış + Deniz girer, oturur; davul (9.756 sn) yüzü ışığa girer
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 sc.render.fps = FPS; sc.frame_start = 1; sc.frame_end = SON
 
@@ -140,6 +140,25 @@ for o in dobj: sc.collection.objects.link(o)
 arm = next(o for o in dobj if o.type == "ARMATURE"); kok = bpy.data.objects.new("DustyKok", None); sc.collection.objects.link(kok)
 for o in [o for o in dobj if o.parent is None]:
     o.location.x -= arm.location.x; o.location.y -= arm.location.y; o.parent = kok
+def cene_anahtari(objs):
+    """yüz ve ağız içi meshlerine 'CeneAc' şekil anahtarı: ağız hattının altındaki köşeler çene ekseni etrafında aşağı döner"""
+    agiz = next((o for o in objs if o.type == "MESH" and "mouth" in o.name.lower()), None); yuz = next((o for o in objs if o.type == "MESH" and "face" in o.name.lower()), None)
+    if not (agiz and yuz): print("@@CENE yok"); return []
+    bpy.context.view_layer.update()
+    pa = [agiz.matrix_world @ v.co for v in agiz.data.vertices]; mx = sum(p.x for p in pa) / len(pa); my = min(p.y for p in pa); mz = sum(p.z for p in pa) / len(pa)
+    piv = Vector((mx, my + 0.085, mz + 0.012)); R = Matrix.Rotation(math.radians(11), 4, "X")
+    for o, tum in ((yuz, False), (agiz, True)):
+        if not o.data.shape_keys: o.shape_key_add(name="Temel")
+        k = o.shape_key_add(name="CeneAc"); M = o.matrix_world; Mi = M.inverted()
+        for i, v in enumerate(o.data.vertices):
+            p = M @ v.co
+            if tum: w = 1.0 if p.z < mz else 0.0
+            else:
+                w = min(1, max(0, (mz + 0.003 - p.z) / 0.018)) * max(0, 1 - ((p.x - mx) / 0.07) ** 2) * min(1, max(0, (my + 0.06 - p.y) / 0.05))
+            if w > 0: k.data[i].co = Mi @ (piv + (Matrix.Rotation(math.radians(11 * w), 4, "X") @ (p - piv)))
+    print("@@CENE tamam", round(mz, 3)); return [yuz, agiz]
+from mathutils import Matrix
+CENE = cene_anahtari(dobj)
 for ad in ("sivil_yuru", "sivil_otur"):
     with bpy.data.libraries.load(AN + ad + ".blend") as (src, dst): dst.actions = [ad]
 for pb in arm.pose.bones: pb.rotation_mode = "QUATERNION"
@@ -151,9 +170,55 @@ s2.blend_in = 26; s2.extrapolation = "HOLD_FORWARD"
 # kök yolu: koridor → kapı → sandalyenin önü → dönüp sandalyeye (yüz +y, masaya)
 SANDALYE = (0.0, -0.93)
 YOL = [(1, (-GX / 2 - 1.2, -1.6), 90), (YUR0, (-GX / 2 - 1.2, -1.6), 90), (int(4.3 * FPS), (-GX / 2 + 0.3, -1.55), 90),
-       (int(6.1 * FPS), (-0.55, -1.38), 75), (OT0, (-0.12, -1.18), 140), (OT0 + 22, SANDALYE, 180), (SON, SANDALYE, 180)]
+       (int(6.1 * FPS), (-0.55, -1.38), 75), (OT0, (-0.12, -1.18), 140), (OT0 + 22, SANDALYE, 180), (T1, SANDALYE, 180), (SON, SANDALYE, 180)]
 for f, (x, y), yon in YOL:
     kok.location = (x, y, 0); kok.rotation_euler = (0, 0, math.radians(yon)); kok.keyframe_insert("location", frame=f); kok.keyframe_insert("rotation_euler", frame=f)
+# ---------------------------------------------------------------- SORGUCU: yüzü karanlıkta; koridordan girer, karşıya oturur
+with bpy.data.libraries.load(KD + "sorgucu.blend", link=False) as (src, dst): dst.objects = list(src.objects)
+sobj = [o for o in dst.objects if o is not None and o.type in ("MESH", "ARMATURE", "EMPTY")]
+for o in sobj: sc.collection.objects.link(o)
+sarm = next(o for o in sobj if o.type == "ARMATURE"); skok = bpy.data.objects.new("SorgucuKok", None); sc.collection.objects.link(skok)
+for o in [o for o in sobj if o.parent is None]:
+    o.location.x -= sarm.location.x; o.location.y -= sarm.location.y; o.parent = skok
+for ad in ("sorgucu_yuru", "sorgucu_otur"):
+    with bpy.data.libraries.load(AN + ad + ".blend") as (src, dst): dst.actions = [ad]
+for pb in sarm.pose.bones: pb.rotation_mode = "QUATERNION"
+sarm.animation_data_create(); SY0, SOT = int(16.6 * FPS), int(20.0 * FPS)
+u1 = sarm.animation_data.nla_tracks.new(); a1 = u1.strips.new("yuru", SY0, bpy.data.actions["sorgucu_yuru"]); a1.action_frame_start = 2; a1.action_frame_end = 31; a1.repeat = (SOT + 30 - SY0) / 29.0; a1.extrapolation = "HOLD"
+u2 = sarm.animation_data.nla_tracks.new(); a2 = u2.strips.new("otur", SOT, bpy.data.actions["sorgucu_otur"]); a2.action_frame_start = 12; a2.action_frame_end = 12 + (SON - SOT); a2.blend_in = 24; a2.extrapolation = "HOLD_FORWARD"
+SSAND = (0.0, 0.92)
+SYOL = [(1, (-GX / 2 - 1.6, -1.6), 90), (SY0, (-GX / 2 - 1.6, -1.6), 90), (int(17.8 * FPS), (-GX / 2 + 0.4, -1.5), 60), (int(19.3 * FPS), (-0.7, 0.5), 15),
+        (SOT, (-0.2, 1.15), -20), (SOT + 22, SSAND, 0), (SON, SSAND, 0)]
+for f, (x, y), yon in SYOL:
+    skok.location = (x, y, 0); skok.rotation_euler = (0, 0, math.radians(yon)); skok.keyframe_insert("location", frame=f); skok.keyframe_insert("rotation_euler", frame=f)
+golge_k = bpy.data.collections.new("SorgucuGolge")
+for o in sobj:
+    if o.type == "MESH": golge_k.objects.link(o)
+for ln in ("LambaSpot", "LambaYayilim", "DuvarSicak", "AynaSoguk"):   # yalnız arka kontur kalır → siluet
+    lo = bpy.data.objects.get(ln)
+    if lo and hasattr(lo, "light_linking"):
+        lo.light_linking.receiver_collection = golge_k
+        for co in golge_k.collection_objects: co.light_linking.link_state = "EXCLUDE"
+print("@@ISIK_BAGLAMA", hasattr(bpy.data.objects["LambaSpot"], "light_linking"))
+# ---------------------------------------------------------------- konuşma zaman çizelgesi (sn): (konuşan, başlangıç, süre, metin)
+REPLIK = [("S", 21.5, 0.8, "Adınız."), ("D", 23.0, 1.2, "Deniz Aksoy."), ("S", 25.0, 1.1, "Çağrı adınız."), ("D", 27.4, 0.8, "...Dusty."),
+          ("S", 30.5, 2.6, "Ekibinizden kimse hayatta değil, Bay Aksoy."), ("S", 33.4, 2.4, "Ve hepsinin dosyasında sizin imzanız var."),
+          ("D", 36.5, 1.8, "O imzaları ben atmadım."), ("S", 39.0, 2.9, "O halde anlatın. Her şey nerede başladı?"),
+          ("D", 44.0, 1.6, "Bir kum fırtınasında."), ("D", 46.0, 3.3, "Bana bu adı veren adam... beni orada kurtardı.")]
+import random as _r; _r.seed(5)
+for o in CENE:
+    kb = o.data.shape_keys.key_blocks["CeneAc"]; kb.value = 0; kb.keyframe_insert("value", frame=1)
+    for (kim, bas, sure, _m) in REPLIK:
+        if kim != "D": continue
+        t = bas
+        while t < bas + sure:                      # hece ritmi: aç-kapa
+            kb.value = _r.uniform(0.45, 1.0); kb.keyframe_insert("value", frame=int(t * FPS)); t += _r.uniform(0.09, 0.16)
+            kb.value = _r.uniform(0.0, 0.15); kb.keyframe_insert("value", frame=int(t * FPS)); t += _r.uniform(0.06, 0.11)
+        kb.value = 0; kb.keyframe_insert("value", frame=int((bas + sure + 0.1) * FPS))
+# dosya: sorgucu masaya sürer (30.0 sn)
+dobj_dosya = bpy.data.objects["Dosya"]
+for f, (x, y) in ((1, (-0.32, 0.05)), (int(29.6 * FPS), (-0.32, 0.05)), (int(30.4 * FPS), (-0.05, -0.28))):
+    dobj_dosya.location.x, dobj_dosya.location.y = x, y; dobj_dosya.keyframe_insert("location", frame=f)
 # ---------------------------------------------------------------- kamera: tek plan — karşı köşeden geniş, Deniz'i izleyerek yüzüne süzülür
 cd = bpy.data.cameras.new("K1"); cam = bpy.data.objects.new("K1", cd); sc.collection.objects.link(cam); sc.camera = cam; cd.lens = 35
 cd.dof.use_dof = True; cd.dof.aperture_fstop = 2.8
@@ -165,17 +230,73 @@ def kutup(aci, r, z): return (MERKEZ[0] + r * math.sin(math.radians(aci)), MERKE
 KAM = [(1, kutup(38, 3.25, 2.15)), (int(3.2 * FPS), kutup(42, 3.0, 2.0)), (int(5.5 * FPS), kutup(58, 2.4, 1.75)),
        (OT0 + 22, kutup(80, 1.45, 1.42)),                 # oturdu: kamera yanında
        (int(DAVUL * FPS), kutup(28, 1.12, 1.34)),         # etrafında dönerek önüne gelir
-       (int(12.5 * FPS), kutup(4, 1.0, 1.3)), (SON, kutup(-8, 0.95, 1.29))]
-for f, kp in KAM: cam.location = kp; cam.keyframe_insert("location", frame=f)
+       (int(12.5 * FPS), kutup(4, 1.0, 1.3)), (T1, kutup(-8, 0.95, 1.29)),
+       (int(18.8 * FPS), kutup(-48, 2.0, 1.55)),          # geri çekilir: kapıdan sorgucu girer
+       (int(21.0 * FPS), (-0.62, -1.78, 1.45)),            # Deniz'in omzunun üstünden sorgucuya
+       (int(24.4 * FPS), (-0.5, -1.72, 1.42)),
+       (int(27.0 * FPS), (0.52, 1.62, 1.45)),              # sorgucunun omzunun üstünden Deniz'e (masanın etrafında yay)
+       (int(30.0 * FPS), (1.25, 0.55, 1.55)),              # dosya sürülürken yandan
+       (int(35.5 * FPS), (1.05, -0.35, 1.38)),
+       (int(38.6 * FPS), (0.72, -0.62, 1.3)),              # Deniz yakın profil
+       (int(41.6 * FPS), (-0.48, -1.62, 1.4)),             # tekrar Deniz'in arkasından sorgucuya
+       (int(43.6 * FPS), None),                             # saate iner (bilek konumuna göre aşağıda doldurulur)
+       (int(47.5 * FPS), (0.3, -0.3, 1.24)), (SON, (0.22, -0.4, 1.26))]   # yüzüne yükselir
+KAM_SAAT_F = int(43.6 * FPS)
+for f, kp in KAM:
+    if kp is None: continue
+    cam.location = kp; cam.keyframe_insert("location", frame=f)
 # lens: açılışta geniş; Deniz yürürken daralır (onu takip eden dar plan), sonra yüzüne doğru orta
-for f, mm in ((1, 30), (int(3.0 * FPS), 34), (int(5.0 * FPS), 52), (OT0 + 10, 50), (int(DAVUL * FPS), 40), (SON, 42)): cd.lens = mm; cd.keyframe_insert("lens", frame=f)
+for f, mm in ((1, 30), (int(3.0 * FPS), 34), (int(5.0 * FPS), 52), (OT0 + 10, 50), (int(DAVUL * FPS), 40), (T1, 42), (int(18.8 * FPS), 32), (int(21.0 * FPS), 45), (int(30.0 * FPS), 38), (int(38.6 * FPS), 55), (int(43.6 * FPS), 60), (SON, 50)): cd.lens = mm; cd.keyframe_insert("lens", frame=f)
 # hedef: önce masa/kapı, sonra Deniz'in başını takip eder (kök yolundan, baş yüksekliğinde)
 HED = [(1, (0.25, 0.5, 1.5)), (int(1.9 * FPS), (0.1, 0.35, 1.48)), (int(3.2 * FPS), (-1.4, -1.35, 1.35))]   # açılış: yazı kadrajda; kapı açılınca kamera Deniz'e döner, yazı açıdan çıkar
 for f, (x, y), yon in YOL:
     if f >= YUR0: HED.append((f, (x, y, 1.6 if f < OT0 else (1.45 if f < OT0 + 22 else 1.24))))
+sc.frame_set(int(44.5 * FPS)); bpy.context.view_layer.update()
+# babasından kalan saat: masada şeffaf delil torbasının içinde (lamba ışığında)
+saat_m = duz_malz("SaatKasa", (0.78, 0.62, 0.36), 0.22, 1.0); kay_m = duz_malz("SaatKayis", (0.14, 0.08, 0.045), 0.6, 0.0)
+kadran = duz_malz("SaatKadran", (0.92, 0.88, 0.8), 0.35, 0.0)
+SX, SY = 0.26, -0.24
+bpy.ops.mesh.primitive_cylinder_add(radius=0.019, depth=0.007, vertices=48, location=(SX, SY, MASA_UST + 0.0045)); bpy.context.object.data.materials.append(saat_m)
+bpy.ops.mesh.primitive_cylinder_add(radius=0.0162, depth=0.002, vertices=48, location=(SX, SY, MASA_UST + 0.0085)); bpy.context.object.data.materials.append(kadran)
+for dy in (-0.045, 0.045): kutu("SaatKayis", (0.018, 0.06, 0.003), (SX, SY + dy, MASA_UST + 0.0018), kay_m)
+for ang, uz in ((60, 0.011), (150, 0.014)):   # akrep/yelkovan
+    kutu("SaatIbre", (0.0012, uz, 0.0006), (SX + 0.5 * uz * math.sin(math.radians(ang)), SY + 0.5 * uz * math.cos(math.radians(ang)), MASA_UST + 0.0097), duz_malz("Ibre", (0.05, 0.05, 0.05), 0.3, 0.6), (0, 0, -math.radians(ang)))
+torba = bpy.data.materials.new("DelilTorba"); pt = torba.node_tree.nodes["Principled BSDF"]; pt.inputs["Transmission Weight"].default_value = 1.0; pt.inputs["Roughness"].default_value = 0.06; pt.inputs["IOR"].default_value = 1.05; pt.inputs["Base Color"].default_value = (0.95, 0.95, 0.95, 1)
+kutu("DelilTorba", (0.11, 0.17, 0.012), (SX, SY, MASA_UST + 0.008), torba)
+kutu("DelilEtiket", (0.08, 0.035, 0.0008), (SX, SY - 0.06, MASA_UST + 0.0165), duz_malz("Etiket2", (0.9, 0.88, 0.8), 0.7))
+kutu("DelilSerit", (0.11, 0.012, 0.0008), (SX, SY + 0.07, MASA_UST + 0.0165), duz_malz("Serit", (0.7, 0.05, 0.05), 0.5))
+SAAT_MASA = (SX, SY, MASA_UST + 0.01)
+_el = next((b for b in arm.pose.bones if b.name.lower() in ("bip01 l hand", "bip01 l forearm")), None)
+_el = next((b for b in arm.pose.bones if b.name.lower() in ("bip01 l hand", "bip01 l forearm")), None)
+SAAT = SAAT_MASA; print("@@SAAT", tuple(round(c, 2) for c in SAAT))
+DB, SB = (0.0, -0.93, 1.24), (0.0, 0.92, 1.3)
+HED = [h for h in HED if h[0] <= T1] + [(T1, DB), (int(17.6 * FPS), (-1.6, -1.5, 1.45)), (int(19.3 * FPS), (-0.6, 0.4, 1.45)), (int(21.0 * FPS), SB), (int(24.4 * FPS), SB),
+       (int(27.0 * FPS), DB), (int(30.0 * FPS), (-0.05, -0.4, 0.95)), (int(35.5 * FPS), DB), (int(38.6 * FPS), DB), (int(41.6 * FPS), SB), (int(43.6 * FPS), SAAT), (int(45.0 * FPS), SAAT), (int(47.5 * FPS), DB), (SON, DB)]
 for f, hp in sorted(HED): hedef.location = hp; hedef.keyframe_insert("location", frame=f)
+cam.location = (SAAT[0] + 0.12, SAAT[1] + 0.3, SAAT[2] + 0.26); cam.keyframe_insert("location", frame=KAM_SAAT_F)   # masadaki delil torbasına iner (makro)
+cam.location = (SAAT[0] + 0.1, SAAT[1] + 0.24, SAAT[2] + 0.2); cam.keyframe_insert("location", frame=int(45.0 * FPS))
 for fc in (hedef.animation_data.action.fcurves if hasattr(hedef.animation_data.action, "fcurves") else []):
-    nz = fc.modifiers.new("NOISE"); nz.scale = 38; nz.strength = 0.012            # hafif el kamerası nefesi
+    nz = fc.modifiers.new("NOISE"); nz.scale = 60; nz.strength = 0.005            # çok hafif el kamerası nefesi
+def yumusat(o):
+    for fc in (o.animation_data.action.fcurves if hasattr(o.animation_data.action, "fcurves") else []):
+        for k in fc.keyframe_points: k.interpolation = "BEZIER"; k.handle_left_type = k.handle_right_type = "AUTO_CLAMPED"
+        fc.update()
+try:
+    import bpy_extras.anim_utils as _au
+except Exception: _au = None
+for o in (cam, hedef):
+    act = o.animation_data.action
+    fcs = []
+    try:
+        for sl in act.slots:
+            for lay in act.layers:
+                for st in lay.strips:
+                    cb = st.channelbag(sl)
+                    if cb: fcs += list(cb.fcurves)
+    except Exception: fcs = list(getattr(act, "fcurves", []))
+    for fc in fcs:
+        for k in fc.keyframe_points: k.interpolation = "BEZIER"; k.handle_left_type = k.handle_right_type = "AUTO_CLAMPED"
+        fc.update()
 # ---------------------------------------------------------------- jenerik (B düzeni, GTA usulü): kameranın görüşüne göre havada dikey 3D yazı
 FONT = KOK + "Assets/Vanta/Font/"
 from bpy_extras.object_utils import world_to_camera_view as w2c
@@ -213,10 +334,10 @@ for aci in range(-90, 95, 5):
     for r in (0.6, 0.85, 1.1, 1.4):
         for zz in (1.45, 1.6):
             p = (SANDALYE[0] + r * math.sin(math.radians(aci)), SANDALYE[1] - r * math.cos(math.radians(aci)), zz)
-            gec = [ekran_x(p, f) for f in range(int(DAVUL * FPS) + 24, SON, 12)]
+            gec = [ekran_x(p, f) for f in range(int(DAVUL * FPS) + 24, T1, 12)]
             if not all(0.1 < x < 0.9 and 0.45 < y < 0.95 and z > 0 for x, y, z in gec): continue     # sonda kadrajda, baş hizasında
             onceki = sum(gorunur(p, f) for f in range(int(4.0 * FPS), OT0 + 10, 4))                           # oturmadan önce görünme sayısı
-            giris = next((f for f in range(OT0 - 40, SON, 2) if gorunur(p, f) and all(gorunur(p, g) for g in range(f, min(SON, f + 30), 6))), SON)
+            giris = next((f for f in range(OT0 - 40, T1, 2) if gorunur(p, f) and all(gorunur(p, g) for g in range(f, min(T1, f + 30), 6))), T1)
             puan = onceki * 100 + abs(giris - int(DAVUL * FPS))
             if en_iyi is None or puan < en_iyi[0]: en_iyi = (puan, p, giris, onceki)
 print("@@DUSTY_YAZI", en_iyi)

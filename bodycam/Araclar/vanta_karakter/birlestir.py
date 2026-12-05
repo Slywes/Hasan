@@ -254,6 +254,44 @@ if os.environ.get("KAFA_BOGAZ"):
     me.materials.append(m); mod = bog.modifiers.new("Kalinlik", "SOLIDIFY"); mod.thickness = 0.003
     kafa.append(bog); print("@@BOGAZ R", round(float(R.min()), 3), round(float(R.max()), 3))
 
+# --- KAFA_BOYUN_UZAT: kafa modelinin alttaki kesik kenarı (açık sınır) aşağı uzatılır → boyun kesintisiz yakanın içine girer, iç yüzey görünmez
+if os.environ.get("KAFA_BOYUN_UZAT"):
+    UZ = float(os.environ["KAFA_BOYUN_UZAT"])
+    for o in kafa:
+        if o.type != "MESH" or "face" not in o.name.lower(): continue
+        M = o.matrix_world; Mi = M.inverted(); bm = bmesh.new(); bm.from_mesh(o.data)
+        sinir = [e for e in bm.edges if e.is_boundary and all((M @ v.co).z < cene_z - 0.005 for v in e.verts)]
+        if not sinir: bm.free(); continue
+        vs = list({v for e in sinir for v in e.verts}); mx_ = sum((M @ v.co).x for v in vs) / len(vs); my_ = sum((M @ v.co).y for v in vs) / len(vs)
+        for adim in range(3):   # 3 halka: biraz içe daralarak aşağı
+            r = bmesh.ops.extrude_edge_only(bm, edges=sinir); yeni_v = [g for g in r["geom"] if isinstance(g, bmesh.types.BMVert)]
+            for v in yeni_v:
+                w = M @ v.co; w.z -= UZ / 3; w.x = mx_ + (w.x - mx_) * 0.985; w.y = my_ + (w.y - my_) * 0.985; v.co = Mi @ w
+            sinir = [g for g in r["geom"] if isinstance(g, bmesh.types.BMEdge) and g.is_boundary]
+        bm.to_mesh(o.data); bm.free(); o.data.update(); print("@@BOYUN_UZAT", o.name, len(vs), "köşe", UZ)
+
+# --- KAFA_KOYU_BOYA: yüz dokusunun BOYUN bölgesindeki (çenenin altı) koyu pikseller (eski tişört) ten rengine boyanır; kaş/saç etkilenmez
+if os.environ.get("KAFA_KOYU_BOYA") and KJ.get("yanak_rgb"):
+    tenk = np.array(KJ["yanak_rgb"], np.float32) * 0.9
+    for o in kafa:
+        if o.type != "MESH" or "face" not in o.name.lower() or not o.data.uv_layers: continue
+        M = o.matrix_world; uvl = o.data.uv_layers.active.data
+        boyun_uv = [uvl[li].uv.copy() for pg in o.data.polygons if (M @ pg.center).z < cene_z - 0.01 for li in pg.loop_indices]
+        for sl in o.material_slots:
+            m = sl.material
+            if not m or not m.use_nodes: continue
+            for n_ in m.node_tree.nodes:
+                if n_.type != "TEX_IMAGE" or not n_.image or "normal" in n_.image.name.lower() or n_.image.colorspace_settings.name == "Non-Color": continue
+                im = n_.image; W_, H_ = im.size; px = np.empty(W_ * H_ * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(H_, W_, 4)
+                mk = np.zeros((H_, W_), bool)
+                for u in boyun_uv:
+                    x = int((u.x % 1) * (W_ - 1)); y = int((u.y % 1) * (H_ - 1)); mk[max(0, y - 18):y + 19, max(0, x - 18):x + 19] = True
+                lum = px[..., :3].mean(-1); koyu = (np.clip((0.2 - lum) / 0.08, 0, 1) * mk)[..., None]
+                px[..., :3] = px[..., :3] * (1 - koyu) + tenk * koyu
+                os.makedirs(os.path.dirname(CIKTI) + "/doku", exist_ok=True); yol = os.path.dirname(CIKTI) + "/doku/" + os.path.basename(CIKTI)[:-6] + "_yuz_boyun.png"
+                out = bpy.data.images.new(os.path.basename(yol), W_, H_, alpha=True); out.pixels.foreach_set(px.ravel()); out.filepath_raw = yol; out.file_format = "PNG"; out.save()
+                n_.image = out; print("@@KOYU_BOYA", o.name, im.name, "boyun uv", len(boyun_uv), "boyanan %", round(float((koyu > 0.5).mean()) * 100, 2))
+
 # --- ten rengi (Rocketbox gövde dokusu): yalnız ten pikselleri yeni yanak rengine
 def lin(c): c = np.asarray(c); return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 if GJ.get("yanak_rgb") and KJ.get("yanak_rgb") and GJ["kaynak"].startswith("rb:"):
