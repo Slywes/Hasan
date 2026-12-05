@@ -75,3 +75,9 @@ ECHO timi gövdesi: SWAT Operator (CGTrader, satın alınmış lisans — ham do
 
 
 Kafa nakli yöntemi (Araclar/vanta_karakter: hazirla.py → yuz_isaret.py → birlestir.py): kafa, göz bebekleri arası mesafe gövdenin orijinal yüzüne eşitlenerek ölçeklenir ve göz hizasına oturtulur; yüz dokusu ve şekli değiştirilmez.
+
+## Stüdyo introsu (Terion Technology) — modeller (CC-BY-4.0, Sketchfab)
+- Magpul PMAG 30 — Diamonddogkz
+- Ammo 5.56 X 45mm NATO — pedrobelthori
+- Ammo Reloading Workbench — hippostance
+- (indirildi, şimdilik kullanılmıyor) Gen3MagpulPmag — ReferenceLibrary · Ammo 5.56 x 45mm — Absolute-Unit · 5.56x45mm ammo box — Poly-Arms · M4A4 carbine pbr — javadbayat · Old Work Bench — OliverTriplett

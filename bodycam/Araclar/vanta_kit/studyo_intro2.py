@@ -1,0 +1,166 @@
+# Terion Technology stüdyo introsu v2 — gerçek ölçek (metre), gerçek PBR modeller (CC-BY): Magpul PMAG 30 (Diamonddogkz),
+# 5.56×45 NATO mermi (pedrobelthori), mermi dolum tezgâhı (hippostance). Mermi diplerinde "TERION TECHNOLOGY" damgası.
+# Akış (24 kare/sn, 132 kare): karanlık + pus → mermiler tek tek şarjöre basılır (tık) → şarjör tezgâha vurulur (tak), toz kalkar → logo (2B, birleştirmede).
+# blender -b --factory-startup -P studyo_intro2.py -- <cikti.blend> [ornek=96]
+import bpy, bmesh, math, sys, os, random
+import numpy as np
+from mathutils import Vector, Matrix
+A = sys.argv[sys.argv.index("--") + 1:]; CIK = A[0]; ORNEK = int(A[1]) if len(A) > 1 else 96
+KOK = "/home/user/Hasan/bodycam/"; MD = KOK + "Assets/Fab/Vanta/intro/model/"; DD = KOK + "Assets/Vanta/Logo/terion_dipdamga_"
+random.seed(7); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+FPS = 24; SON = 132
+def ice_al(yol):
+    once = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=yol)
+    yeni = [o for o in bpy.data.objects if o not in once]
+    for o in [o for o in yeni if o.type == "MESH" and o.name.startswith(("Cube", "Plane"))]: yeni.remove(o); bpy.data.objects.remove(o)
+    bpy.context.view_layer.update(); return yeni
+def dondur_uygula(objs):
+    """hiyerarşiyi düzleştir: her ağın dünya dönüşümü veriye işlenir, ebeveynler silinir"""
+    agl = [o for o in objs if o.type == "MESH"]
+    for o in agl:
+        mw = o.matrix_world.copy(); o.parent = None; o.data = o.data.copy(); o.data.transform(mw); o.matrix_world = Matrix.Identity(4)
+    for o in objs:
+        if o.type != "MESH": bpy.data.objects.remove(o)
+    return agl
+# ---------------------------------------------------------------- mermi şablonu (ekseni +Y, dip yüzü y=0'da, kameraya bakar)
+M = dondur_uygula(ice_al(MD + "mermi556_a/scene.gltf"))
+kovan = next(o for o in M if o.name.startswith("Cartridge_02_low_")); cekirdek = next(o for o in M if o.name.startswith("Projectile_02_low_"))
+for o in M:
+    if o not in (kovan, cekirdek): bpy.data.objects.remove(o)
+co_k = np.array([v.co for v in kovan.data.vertices]); cap_model = np.ptp(co_k[:, 1]); s = 0.0096 / cap_model   # gerçek dip çapı 9,6 mm
+x0 = co_k[:, 0].min(); yc = (co_k[:, 1].min() + co_k[:, 1].max()) / 2; zc = (co_k[:, 2].min() + co_k[:, 2].max()) / 2
+T = Matrix.Rotation(math.radians(90), 4, "Z") @ Matrix.Scale(s, 4) @ Matrix.Translation((-x0, -yc, -zc))   # model +X → +Y
+for o in (kovan, cekirdek): o.data.transform(T)
+# dip damgası diski: dip yüzünün hemen önünde (−Y), kenara kadar değil (çevre oluğu görünür kalsın)
+def dip_malz():
+    m = bpy.data.materials.new("DipDamga"); nt = m.node_tree; p = nt.nodes["Principled BSDF"]; L = nt.links
+    t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(DD + "renk.png", check_existing=True)
+    h = nt.nodes.new("ShaderNodeTexImage"); h.image = bpy.data.images.load(DD + "yukseklik.png", check_existing=True); h.image.colorspace_settings.name = "Non-Color"
+    b = nt.nodes.new("ShaderNodeBump"); b.inputs["Strength"].default_value = 1.0; b.inputs["Distance"].default_value = 0.00035; L.new(h.outputs[0], b.inputs["Height"]); L.new(b.outputs[0], p.inputs["Normal"])
+    cr = nt.nodes.new("ShaderNodeMapRange"); cr.inputs["From Min"].default_value = 0.36; cr.inputs["From Max"].default_value = 0.5; L.new(h.outputs[0], cr.inputs["Value"])
+    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs["A"].default_value = (0.1, 0.06, 0.025, 1); L.new(t.outputs[0], mx.inputs["B"]); L.new(cr.outputs["Result"], mx.inputs["Factor"]); L.new(mx.outputs["Result"], p.inputs["Base Color"])
+    n1 = nt.nodes.new("ShaderNodeTexNoise"); n1.inputs["Scale"].default_value = 900; n1.inputs["Detail"].default_value = 8
+    rr = nt.nodes.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value = 0.22; rr.inputs["To Max"].default_value = 0.45; L.new(n1.outputs["Fac"], rr.inputs["Value"])
+    inv = nt.nodes.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1.0; L.new(cr.outputs["Result"], inv.inputs[1])
+    mm = nt.nodes.new("ShaderNodeMath"); mm.operation = "MULTIPLY_ADD"; mm.inputs[1].default_value = 0.4; L.new(inv.outputs[0], mm.inputs[0]); L.new(rr.outputs["Result"], mm.inputs[2]); L.new(mm.outputs[0], p.inputs["Roughness"])
+    p.inputs["Metallic"].default_value = 1.0; return m
+bm = bmesh.new(); r = 0.0096 * 0.40; seg = 64; c = bm.verts.new((0, 0, 0)); vs = [bm.verts.new((r * math.cos(2 * math.pi * i / seg), 0, r * math.sin(2 * math.pi * i / seg))) for i in range(seg)]
+for i in range(seg): bm.faces.new((c, vs[i], vs[(i + 1) % seg]))
+uv = bm.loops.layers.uv.new()
+for f in bm.faces:
+    for l in f.loops: l[uv].uv = (0.5 + l.vert.co.x / r * 0.5, 0.5 + l.vert.co.z / r * 0.5)
+me = bpy.data.meshes.new("Dip"); bm.to_mesh(me); bm.free(); me.materials.append(dip_malz())
+dip_y = min(v.co.y for v in kovan.data.vertices)
+SABLON = [kovan.data, cekirdek.data, me]
+for o in (kovan, cekirdek): bpy.data.objects.remove(o)
+def mermi(ad):
+    kok = bpy.data.objects.new(ad, None); sc.collection.objects.link(kok); parcalar = []
+    for i, d in enumerate(SABLON):
+        o = bpy.data.objects.new(f"{ad}_{i}", d); sc.collection.objects.link(o); o.parent = kok; parcalar.append(o)
+        if i == 2: o.location.y = dip_y - 0.00006
+    for o in parcalar[:2] + parcalar[2:]: pass
+    kok.rotation_euler.y = random.uniform(-0.6, 0.6)   # damga yönü mermiden mermiye farklı
+    return kok, parcalar
+# ---------------------------------------------------------------- tezgâh (ortam)
+TZ = dondur_uygula(ice_al(MD + "dolum_tezgahi/scene.gltf"))
+pts = np.vstack([np.array([v.co for v in o.data.vertices]) for o in TZ]); mn, mx = pts.min(0), pts.max(0)
+# tezgâh üstü: yukarı bakan yüzlerin alanı en büyük olan yükseklik (raf değil, çalışma yüzeyi)
+alan = {}
+for o in TZ:
+    for pl in o.data.polygons:
+        if pl.normal.z > 0.95:
+            k = round(pl.center.z, 2); alan.setdefault(k, [0.0, Vector()]); alan[k][0] += pl.area; alan[k][1] += pl.center * pl.area
+kz = max(alan, key=lambda k: alan[k][0]); p0 = alan[kz][1] / alan[kz][0]; p0.z = max(pl.center.z for o in TZ for pl in o.data.polygons if pl.normal.z > 0.95 and abs(pl.center.z - kz) < 0.006)
+print("@@TEZGAH", [round(x, 3) for x in mn], [round(x, 3) for x in mx], "çalışma yüzeyi", [round(x, 3) for x in p0], "alan", round(alan[kz][0], 3))
+for o in TZ: o.location = -p0 + Vector((0.05, 0.12, 0))   # şarjör tezgâh üstünde, dünya merkezi tezgâh yüzeyi
+# ---------------------------------------------------------------- şarjör: ağız y=0 → yukarı, ön (+x) → +Y
+PM = dondur_uygula(ice_al(MD + "pmag30/scene.gltf")); sarjor = next(o for o in PM if o.name.startswith("AR_Pmag_30_Pmag_30_0"))
+for o in PM:
+    if o is not sarjor: bpy.data.objects.remove(o)
+R = Matrix(((0, 0, -1, 0), (1, 0, 0, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
+sarjor.data.transform(R); cs = np.array([v.co for v in sarjor.data.vertices])
+ust_z = cs[:, 2].max(); alt_z = cs[:, 2].min()
+ust = cs[cs[:, 2] > ust_z - 0.004]; sx, sy = (ust[:, 0].min() + ust[:, 0].max()) / 2, ust[:, 1].min()
+YUK = 0.19   # şarjör ağzı tezgâhın 19 cm üstünde (tezgâha dik duruyor)
+sarjor.data.transform(Matrix.Translation((-sx, -sy, -alt_z)))
+sarjor.location = (0, 0, 0); SAG = ust_z - alt_z
+print("@@SARJOR yükseklik", round(SAG, 4), "ağız y", round(sy, 4))
+# ---------------------------------------------------------------- mermi yığını
+D = 0.0096; XK = 0.00245; DZ = math.sqrt(D ** 2 - (2 * XK) ** 2) + 0.0002   # çapraz temas, iç içe yok
+UST_MERKEZ = SAG - 0.0028   # üstteki mermi dudakların arasında, yarısı dışarıda
+Y_DIP = 0.0045               # dip yüzleri şarjör arka duvarının biraz önünde
+def konum(n, adet): return Vector(((1 if n % 2 == 0 else -1) * XK, Y_DIP, UST_MERKEZ - (adet - 1 - n) * DZ))
+BAS = 5; OLAY = [34, 58, 82, 104]; SURE = 9
+mer = [mermi(f"M{n}") for n in range(BAS + len(OLAY))]
+def an(o, f, p): o.location = p; o.keyframe_insert("location", frame=f)
+def gizli(o, parcalar, f, deger):
+    for x in parcalar: x.hide_render = deger; x.keyframe_insert("hide_render", frame=f)
+adet = BAS
+for n in range(BAS): an(mer[n][0], 1, konum(n, adet))
+for n in range(BAS, len(mer)): an(mer[n][0], 1, konum(n, n + 1) + Vector((0, 0.03, 0.03))); gizli(*mer[n], 1, True)
+for k, f in enumerate(OLAY):
+    n = BAS + k; o, par = mer[n]; h = konum(n, adet + 1)
+    gizli(o, par, f - SURE, False)
+    an(o, f - SURE, h + Vector((0, 0.028, 0.022))); an(o, f - 3, h + Vector((0, 0.004, 0.006))); an(o, f, h)
+    for m in range(n): an(mer[m][0], f - 3, konum(m, adet)); an(mer[m][0], f, konum(m, adet + 1) + Vector((0, 0, -0.0007))); an(mer[m][0], f + 3, konum(m, adet + 1))
+    adet += 1
+# şarjör tezgâha vurulur: kalkıp iner (tak) — mermilerle birlikte
+VUR = 116; kok = bpy.data.objects.new("SarjorKok", None); sc.collection.objects.link(kok); sarjor.parent = kok
+for o, _ in mer: o.parent = kok
+an(kok, 1, Vector((0, 0, 0))); an(kok, VUR - 6, Vector((0, 0, 0))); an(kok, VUR - 3, Vector((0, 0, 0.012))); an(kok, VUR, Vector((0, 0, 0))); an(kok, VUR + 2, Vector((0, 0, 0.0015))); an(kok, VUR + 4, Vector((0, 0, 0)))
+# ---------------------------------------------------------------- ortam aksesuarları: tezgâhta yatan birkaç mermi
+for i, (x, y, rz) in enumerate(((-0.07, 0.05, 30), (-0.055, 0.07, 75), (0.08, -0.02, -40), (0.065, 0.09, 10))):
+    o, par = mermi(f"Yatan{i}"); o.rotation_euler = (0, math.radians(90), math.radians(rz)); o.location = (x, y, D / 2)
+# ---------------------------------------------------------------- toz / pus (hacim): sürekli hafif pus + vuruşta kalkan toz
+dm = bpy.data.materials.new("Pus"); nt = dm.node_tree; nt.nodes.remove(nt.nodes["Principled BSDF"]); L = nt.links
+vol = nt.nodes.new("ShaderNodeVolumePrincipled"); L.new(vol.outputs[0], nt.nodes["Material Output"].inputs["Volume"])
+tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); nz = nt.nodes.new("ShaderNodeTexNoise"); nz.noise_dimensions = "4D"
+nz.inputs["Scale"].default_value = 9; nz.inputs["Detail"].default_value = 6; L.new(tc.outputs["Object"], mp.inputs["Vector"]); L.new(mp.outputs[0], nz.inputs["Vector"])
+mp.inputs["Location"].keyframe_insert("default_value", frame=1); mp.inputs["Location"].default_value = (0, 0, -0.35); mp.inputs["Location"].keyframe_insert("default_value", frame=SON)
+nz.inputs["W"].keyframe_insert("default_value", frame=1); nz.inputs["W"].default_value = 1.5; nz.inputs["W"].keyframe_insert("default_value", frame=SON)
+cr = nt.nodes.new("ShaderNodeMapRange"); cr.inputs["From Min"].default_value = 0.55; cr.inputs["From Max"].default_value = 0.85; L.new(nz.outputs["Fac"], cr.inputs["Value"])
+yog = nt.nodes.new("ShaderNodeMath"); yog.operation = "MULTIPLY"; L.new(cr.outputs["Result"], yog.inputs[0]); L.new(yog.outputs[0], vol.inputs["Density"])
+yog.inputs[1].default_value = 0.9; yog.inputs[1].keyframe_insert("default_value", frame=1); yog.inputs[1].keyframe_insert("default_value", frame=VUR)
+yog.inputs[1].default_value = 5.0; yog.inputs[1].keyframe_insert("default_value", frame=VUR + 4); yog.inputs[1].default_value = 1.8; yog.inputs[1].keyframe_insert("default_value", frame=SON)
+vol.inputs["Color"].default_value = (0.8, 0.78, 0.76, 1)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0.02, 0.12)); pus = bpy.context.object; pus.name = "Pus"; pus.scale = (0.5, 0.5, 0.26); pus.data.materials.append(dm)
+# ---------------------------------------------------------------- ışık
+def isik(ad, tip, konum, hedef, guc, renk, boy=0.05, aci=40):
+    l = bpy.data.lights.new(ad, tip); l.energy = guc; l.color = renk
+    if tip == "AREA": l.size = boy
+    if tip == "SPOT": l.spot_size = math.radians(aci); l.spot_blend = 0.5; l.shadow_soft_size = boy
+    o = bpy.data.objects.new(ad, l); sc.collection.objects.link(o); o.location = konum
+    o.rotation_euler = (Vector(hedef) - Vector(konum)).to_track_quat("-Z", "Y").to_euler(); return o
+H = Vector((0, 0.01, SAG))
+isik("Lamba", "SPOT", (-0.16, -0.14, 0.55), H, 14, (1.0, 0.86, 0.72), 0.02, 18)        # kısık, dar ana ışık: sert gölge
+isik("Kontur", "AREA", (0.2, 0.3, SAG + 0.08), H, 14, (1.0, 0.05, 0.03), 0.1)            # kırmızı kontur (sağ arka)
+isik("Kontur2", "AREA", (-0.22, 0.25, SAG + 0.02), H, 7, (1.0, 0.07, 0.04), 0.1)           # kırmızı kontur (sol arka)
+isik("ArkaPus", "SPOT", (0.0, 0.9, SAG + 0.45), (0, 0.2, SAG - 0.05), 60, (0.9, 0.04, 0.03), 0.2, 50)   # arkada kırmızı → siyah pus geçişi
+isik("Yansima", "AREA", (0.02, -0.5, SAG + 0.08), H, 0.9, (1.0, 0.82, 0.7), 0.35)    # damga okunsun diye dip yüzlerine yumuşak yansıma
+# arka planda odak dışı küçük ışıklar (bokeh): atölyenin uzak lambaları
+for i in range(9):
+    em = bpy.data.materials.new(f"Bokeh{i}"); en = em.node_tree.nodes; en.remove(en["Principled BSDF"]); e = en.new("ShaderNodeEmission")
+    e.inputs["Color"].default_value = random.choice([(1.0, 0.12, 0.06, 1), (1.0, 0.35, 0.12, 1), (0.9, 0.06, 0.04, 1)]); e.inputs["Strength"].default_value = random.uniform(3, 9)
+    em.node_tree.links.new(e.outputs[0], en["Material Output"].inputs["Surface"])
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=random.uniform(0.006, 0.014), location=(random.uniform(-0.9, 0.9), random.uniform(1.2, 2.4), SAG + random.uniform(-0.25, 0.35)))
+    bpy.context.object.data.materials.append(em); bpy.context.object.visible_shadow = False
+w = bpy.data.worlds.new("W"); sc.world = w; w.node_tree.nodes["Background"].inputs[0].default_value = (0.004, 0.0045, 0.006, 1)
+# ---------------------------------------------------------------- kamera: 100 mm makro, f/2.8, dip yüzlerine arkadan bakış; vuruşta hafif sarsıntı
+cd = bpy.data.cameras.new("K"); cd.lens = 100; cd.sensor_width = 36; cd.dof.use_dof = True; cd.dof.aperture_fstop = 2.8; cd.clip_start = 0.005
+cam = bpy.data.objects.new("K", cd); sc.collection.objects.link(cam); sc.camera = cam
+hedef = konum(BAS + len(OLAY) - 1, BAS + len(OLAY))
+odak = bpy.data.objects.new("Odak", None); sc.collection.objects.link(odak); odak.location = hedef + Vector((0, 0, -0.002)); cd.dof.focus_object = odak
+for f, p in ((1, (0.01, -0.135, SAG + 0.028)), (VUR - 1, (0.003, -0.108, SAG + 0.02)), (SON, (0.002, -0.104, SAG + 0.019))):
+    cam.location = p; cam.rotation_euler = (hedef + Vector((0, 0, -0.004)) - Vector(p)).to_track_quat("-Z", "Y").to_euler()
+    cam.keyframe_insert("location", frame=f); cam.keyframe_insert("rotation_euler", frame=f)
+for f, dz in ((VUR, 0.0), (VUR + 1, -0.0012), (VUR + 3, 0.0007), (VUR + 5, 0.0)):   # sarsıntı
+    cam.location = Vector((0.003, -0.108, SAG + 0.02 + dz)); cam.keyframe_insert("location", frame=f)
+# ---------------------------------------------------------------- render
+sc.frame_start, sc.frame_end = 1, SON; sc.render.fps = FPS
+sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.02
+sc.cycles.use_denoising = True; sc.cycles.denoiser = "OPENIMAGEDENOISE"; sc.cycles.device = "CPU"
+sc.cycles.volume_step_rate = 1.0; sc.cycles.volume_max_steps = 128; sc.cycles.max_bounces = 8
+sc.render.resolution_x = 1920; sc.render.resolution_y = 1080
+sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = 0.0
+sc.render.image_settings.file_format = "PNG"; sc.render.filepath = KOK + "Assets/Fab/Vanta/intro/kare/intro_"
+bpy.ops.wm.save_as_mainfile(filepath=CIK); print("@@INTRO2", CIK)

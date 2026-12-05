@@ -1,10 +1,12 @@
 """Terion logosunu kaynak PDF'ten (Illustrator, 4 varyant) üretir: yalnız yazı (ok işareti yok), beyaz + tema altını (VANTA #C8A55A),
 alt satır 'Technology'. Siyah zeminli beyaz varyant → alfa; renkli varyanttaki yeşil → altın maskesi.
-python3 terion_logo_pdf.py <kaynak.pdf> <cikti.png>"""
+python3 terion_logo_pdf.py <kaynak.pdf> <cikti.png> [kirmizi|altin]"""
 import sys, subprocess, tempfile, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-PDF, CIK = sys.argv[1], sys.argv[2]; ALTIN = np.array([200, 165, 90]) / 255
+PDF, CIK = sys.argv[1], sys.argv[2]
+RENKLER = {"altin": (200, 165, 90), "kirmizi": (200, 22, 28)}   # VANTA altını / RDR tarzı koyu kırmızı
+ALTIN = np.array(RENKLER.get(sys.argv[3] if len(sys.argv) > 3 else "kirmizi", (200, 22, 28))) / 255
 tmp = tempfile.mkdtemp(); subprocess.run(["pdftocairo", "-png", "-r", "600", "-singlefile", PDF, os.path.join(tmp, "s")], check=True)
 im = np.asarray(Image.open(os.path.join(tmp, "s.png")).convert("RGB")).astype(np.float32) / 255
 xs = int(np.argmax(im[10, :, 0] > 0.5)); ysn = int(np.argmax(im[:, 10, 1] > 0.5))
