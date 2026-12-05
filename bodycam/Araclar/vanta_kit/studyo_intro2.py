@@ -8,7 +8,7 @@ from mathutils import Vector, Matrix
 A = sys.argv[sys.argv.index("--") + 1:]; CIK = A[0]; ORNEK = int(A[1]) if len(A) > 1 else 96
 KOK = "/home/user/Hasan/bodycam/"; MD = KOK + "Assets/Fab/Vanta/intro/model/"; DD = KOK + "Assets/Vanta/Logo/terion_dipdamga_"
 random.seed(7); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
-FPS = 24; SON = 132
+FPS = 24; SON = 250; LOGO_F = 124   # 1–123 makro şarjör, 124–250 logo
 def ice_al(yol):
     once = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=yol)
     yeni = [o for o in bpy.data.objects if o not in once]
@@ -160,6 +160,68 @@ for f, p in ((1, (0.01, -0.135, SAG + 0.028)), (VUR - 1, (0.003, -0.108, SAG + 0
     cam.keyframe_insert("location", frame=f); cam.keyframe_insert("rotation_euler", frame=f)
 for f, dz in ((VUR, 0.0), (VUR + 1, -0.0012), (VUR + 3, 0.0007), (VUR + 5, 0.0)):   # sarsıntı
     cam.location = Vector((0.003, -0.108, SAG + 0.02 + dz)); cam.keyframe_insert("location", frame=f)
+# ---------------------------------------------------------------- LOGO ÇEKİMİ (3D): dumanın içinden Terion logosu
+def malz(ad, renk, metal, puruz):
+    m = bpy.data.materials.new(ad); p = m.node_tree.nodes["Principled BSDF"]
+    p.inputs["Base Color"].default_value = (*renk, 1); p.inputs["Metallic"].default_value = metal; p.inputs["Roughness"].default_value = puruz; return m
+import json
+LJ = json.load(open(KOK + "Assets/Vanta/Logo/terion_logo_kontur.json")); LP = Vector((3.0, 0.0, 1.0))
+def logo_parca(ad, poligonlar, mlz, kalin, pah):
+    cu = bpy.data.curves.new(ad, "CURVE"); cu.dimensions = "2D"; cu.fill_mode = "BOTH"; cu.extrude = kalin; cu.bevel_depth = pah; cu.bevel_resolution = 2
+    for pl in poligonlar:
+        sp = cu.splines.new("POLY"); sp.points.add(len(pl) - 1)
+        for i, (x, y) in enumerate(pl): sp.points[i].co = (x, y, 0, 1)
+        sp.use_cyclic_u = True
+    o = bpy.data.objects.new(ad, cu); sc.collection.objects.link(o); cu.materials.append(mlz)
+    o.location = LP; o.rotation_euler = (math.radians(90), 0, 0); return o
+LB = malz("LogoMetal", (0.86, 0.85, 0.83), 1.0, 0.3)
+nt = LB.node_tree; pb = nt.nodes["Principled BSDF"]; tc = nt.nodes.new("ShaderNodeTexCoord"); mp_ = nt.nodes.new("ShaderNodeMapping"); mp_.inputs["Scale"].default_value = (4000, 60, 60)
+L = nt.links; L.new(tc.outputs["Object"], mp_.inputs["Vector"]); nzb = nt.nodes.new("ShaderNodeTexNoise"); nzb.inputs["Detail"].default_value = 3; L.new(mp_.outputs[0], nzb.inputs["Vector"])
+mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = 0.22; mr.inputs["To Max"].default_value = 0.42; L.new(nzb.outputs["Fac"], mr.inputs["Value"]); L.new(mr.outputs["Result"], pb.inputs["Roughness"])   # fırçalanmış metal
+LK = malz("LogoKirmizi", (0.35, 0.006, 0.006), 0.1, 0.3)
+pk = LK.node_tree.nodes["Principled BSDF"]; pk.inputs["Emission Color"].default_value = (1.0, 0.012, 0.008, 1)
+for f, v in ((1, 0.0), (LOGO_F + 18, 0.0), (LOGO_F + 50, 1.3), (LOGO_F + 54, 1.0), (LOGO_F + 58, 1.2), (SON, 1.1)):
+    pk.inputs["Emission Strength"].default_value = v; pk.inputs["Emission Strength"].keyframe_insert("default_value", frame=f)
+logo_parca("LogoBeyaz", LJ["beyaz"], LB, 0.003, 0.00022); logo_parca("LogoKirmizi", LJ["kirmizi"], LK, 0.0034, 0.00022)
+# logo dumanı: önünden süzülen, yavaş açılan
+ld = bpy.data.materials.new("LogoDuman"); nt = ld.node_tree; nt.nodes.remove(nt.nodes["Principled BSDF"]); L = nt.links
+lv = nt.nodes.new("ShaderNodeVolumePrincipled"); L.new(lv.outputs[0], nt.nodes["Material Output"].inputs["Volume"]); lv.inputs["Color"].default_value = (0.5, 0.48, 0.48, 1)
+tc2 = nt.nodes.new("ShaderNodeTexCoord"); mp2 = nt.nodes.new("ShaderNodeMapping"); nz2 = nt.nodes.new("ShaderNodeTexNoise"); nz2.noise_dimensions = "4D"; nz2.inputs["Scale"].default_value = 3.5; nz2.inputs["Detail"].default_value = 7
+L.new(tc2.outputs["Object"], mp2.inputs["Vector"]); L.new(mp2.outputs[0], nz2.inputs["Vector"])
+mp2.inputs["Location"].default_value = (0, 0, 0); mp2.inputs["Location"].keyframe_insert("default_value", frame=LOGO_F)
+mp2.inputs["Location"].default_value = (-0.45, 0.05, -0.12); mp2.inputs["Location"].keyframe_insert("default_value", frame=SON)   # sağdan sola süzülür, hafif yükselir
+nz2.inputs["W"].keyframe_insert("default_value", frame=LOGO_F); nz2.inputs["W"].default_value = 1.0; nz2.inputs["W"].keyframe_insert("default_value", frame=SON)
+cr2 = nt.nodes.new("ShaderNodeMapRange"); cr2.inputs["From Min"].default_value = 0.5; cr2.inputs["From Max"].default_value = 0.82; L.new(nz2.outputs["Fac"], cr2.inputs["Value"])
+yg2 = nt.nodes.new("ShaderNodeMath"); yg2.operation = "MULTIPLY"; L.new(cr2.outputs["Result"], yg2.inputs[0]); L.new(yg2.outputs[0], lv.inputs["Density"])
+for f, v in ((LOGO_F, 18.0), (LOGO_F + 10, 12.0), (LOGO_F + 45, 2.2), (LOGO_F + 80, 0.8), (SON, 0.5)):
+    yg2.inputs[1].default_value = v; yg2.inputs[1].keyframe_insert("default_value", frame=f)
+bpy.ops.mesh.primitive_cube_add(size=1, location=LP + Vector((0, -0.1, 0))); lduman = bpy.context.object; lduman.name = "LogoDuman"; lduman.scale = (0.9, 0.35, 0.5); lduman.data.materials.append(ld)
+# logo ışıkları: arkadan kırmızı kontur, üstten süpüren parıltı ışığı, çok zayıf ön dolgu
+isik("LogoKontur", "AREA", LP + Vector((0.35, 0.12, 0.12)), LP, 2.2, (1.0, 0.05, 0.03), 0.08)
+isik("LogoKontur2", "AREA", LP + Vector((-0.4, 0.1, -0.05)), LP, 1.4, (1.0, 0.06, 0.04), 0.08)
+sup = isik("LogoSupurme", "SPOT", LP + Vector((-0.35, -0.25, 0.35)), LP + Vector((-0.12, 0, 0)), 14, (1.0, 0.92, 0.86), 0.015, 16)
+for f, h in ((LOGO_F + 30, LP + Vector((-0.16, 0, 0.02))), (SON, LP + Vector((0.17, 0, -0.01)))):   # ışık logonun üstünde soldan sağa kayar
+    sup.rotation_euler = (h - sup.location).to_track_quat("-Z", "Y").to_euler(); sup.keyframe_insert("rotation_euler", frame=f)
+isik("LogoDolgu", "AREA", LP + Vector((0, -0.7, 0.18)), LP, 0.5, (1.0, 0.92, 0.86), 0.8)
+cd3 = bpy.data.cameras.new("K3"); cd3.lens = 50; cd3.dof.use_dof = True; cd3.dof.aperture_fstop = 4.0
+co3 = bpy.data.objects.new("K3", cd3); sc.collection.objects.link(co3)
+for f, p in ((LOGO_F, LP + Vector((0.01, -0.86, 0.01))), (SON - 24, LP + Vector((0.0, -0.76, 0.005))), (SON, LP + Vector((0.0, -0.76, 0.005)))):   # son 1 sn kamera durur (düz logoya geçiş)
+    co3.location = p; co3.rotation_euler = (LP - p).to_track_quat("-Z", "Y").to_euler(); co3.keyframe_insert("location", frame=f); co3.keyframe_insert("rotation_euler", frame=f)
+cd3.dof.focus_distance = 0.8
+sc.timeline_markers.new("makro", frame=1).camera = cam; sc.timeline_markers.new("logo", frame=LOGO_F).camera = co3
+# son karede 3D logonun ekrandaki kutusu → düz logo birebir oraya oturtulur (birleştirmede)
+from bpy_extras.object_utils import world_to_camera_view
+sc.frame_set(SON); bpy.context.view_layer.update(); dg2 = bpy.context.evaluated_depsgraph_get(); ekran = []
+for ad in ("LogoBeyaz", "LogoKirmizi"):
+    o = bpy.data.objects[ad]; me_ = o.evaluated_get(dg2).to_mesh()
+    for v in me_.vertices:
+        w_ = o.matrix_world @ v.co
+        if (w_ - LP).dot(Vector((0, -1, 0))) > 0.0015: ekran.append(world_to_camera_view(sc, co3, w_))   # yalnız ön yüz
+    o.evaluated_get(dg2).to_mesh_clear()
+xs_ = [e.x for e in ekran]; ys_ = [e.y for e in ekran]
+json.dump({"kare": SON, "x0": min(xs_), "x1": max(xs_), "y0": 1 - max(ys_), "y1": 1 - min(ys_)}, open(KOK + "Assets/Fab/Vanta/intro/logo_ekran.json", "w"))
+print("@@LOGO EKRAN", round(min(xs_), 4), round(max(xs_), 4), round(1 - max(ys_), 4), round(1 - min(ys_), 4))
+sc.frame_set(1)
 # ---------------------------------------------------------------- render
 sc.frame_start, sc.frame_end = 1, SON; sc.render.fps = FPS
 sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.02
