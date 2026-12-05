@@ -198,7 +198,7 @@ arm.animation_data_create(); YUR0, YUR1, OT0 = int(3.0 * FPS), int(7.3 * FPS), i
 t1 = arm.animation_data.nla_tracks.new(); s1 = t1.strips.new("yuru", YUR0, bpy.data.actions["sivil_yuru"]); s1.action_frame_start = 2; s1.action_frame_end = 61; s1.repeat = (OT0 + 30 - YUR0) / 59.0   # yürüyüş döngüsü 59 kare; tekrarla (sonrası bağlama pozu)
 s1.extrapolation = "HOLD"
 t2 = arm.animation_data.nla_tracks.new(); s2 = t2.strips.new("otur", OT0, bpy.data.actions["sivil_masa"]); s2.action_frame_start = 12; s2.action_frame_end = 12 + (SON - OT0)   # ilk kareler bağlama pozu, atla
-s2.blend_in = 26; s2.extrapolation = "HOLD_FORWARD"
+s2.blend_in = 34; s2.extrapolation = "HOLD_FORWARD"; s1.blend_out = 20   # yürüyüş yavaşça söner, oturma uzun harmanla girer
 # kök yolu: koridor → kapı → sandalyenin önü → dönüp sandalyeye (yüz +y, masaya)
 SANDALYE = (0.0, -0.93)
 # sandalye çekik durur (arkalıktan geçmesin); oturunca masaya doğru çekilir
@@ -222,7 +222,7 @@ for ad in ("sorgucu_yuru", "sorgucu_otur"):
 for pb in sarm.pose.bones: pb.rotation_mode = "QUATERNION"
 sarm.animation_data_create(); SY0, SOT = int(16.6 * FPS), int(20.0 * FPS)
 u1 = sarm.animation_data.nla_tracks.new(); a1 = u1.strips.new("yuru", SY0, bpy.data.actions["sorgucu_yuru"]); a1.action_frame_start = 2; a1.action_frame_end = 31; a1.repeat = (SOT + 30 - SY0) / 29.0; a1.extrapolation = "HOLD"
-u2 = sarm.animation_data.nla_tracks.new(); a2 = u2.strips.new("otur", SOT, bpy.data.actions["sorgucu_otur"]); a2.action_frame_start = 12; a2.action_frame_end = 12 + (SON - SOT); a2.blend_in = 24; a2.extrapolation = "HOLD_FORWARD"
+u2 = sarm.animation_data.nla_tracks.new(); a2 = u2.strips.new("otur", SOT, bpy.data.actions["sorgucu_otur"]); a2.action_frame_start = 12; a2.action_frame_end = 12 + (SON - SOT); a2.blend_in = 32; a2.extrapolation = "HOLD_FORWARD"; a1.blend_out = 18
 SSAND = (0.0, 0.92)
 SYOL = [(1, (-GX / 2 - 1.6, -1.6), 90), (SY0, (-GX / 2 - 1.6, -1.6), 90), (int(17.8 * FPS), (-GX / 2 + 0.4, -1.5), 60), (int(19.3 * FPS), (-0.7, 0.5), 15),
         (SOT, (-0.2, 1.15), -20), (SOT + 22, SSAND, 0), (SON, SSAND, 0)]
