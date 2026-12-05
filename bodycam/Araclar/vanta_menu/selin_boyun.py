@@ -47,14 +47,14 @@ def duzelt(sc, ARM, yuz, sac, on, kare):
         ic_ = [i for i, w in enumerate(P_) if z_yaka - 0.03 < w.z < z_yaka + 0.03 and math.hypot(w.x - nx, w.y - ny) < r_ic + 0.02]
         bx = sum(B[i].x for i in ic_) / len(ic_) if ic_ else 0; by = sum(B[i].y for i in ic_) / len(ic_) if ic_ else 0
         for i, (v, w) in enumerate(zip(o_.data.vertices, P_)):
-            if not ic_ or w.z > z_yaka - 0.006 or koru(B[i]): continue
+            if not ic_ or w.z > yerel(w) - 0.006 or koru(B[i]): continue
             r = math.hypot(w.x - nx, w.y - ny)
             if r > r_ic: k = r_ic / r; b = B[i].copy(); b.x = bx + (b.x - bx) * k; b.y = by + (b.y - by) * k; v.co = Mi @ b; n_ += 1
         # çenenin (pozdaki) altında kalıp boyun silindirinin dışına taşan her parça (bukle/tarama artığı) silinir
         tasan = {i for i, w in enumerate(P_) if w.z < cene_poz - 0.008 and math.hypot(w.x - nx, w.y - ny) > r_ic + 0.012 and not koru(B[i])}
         print("@@TASAN", o_.name, len(tasan), "çene_poz", round(cene_poz, 3), "eksen", round(nx, 3), round(ny, 3))
         bm = bmesh.new(); bm.from_mesh(o_.data); bm.verts.ensure_lookup_table()
-        sil = [bm.verts[i] for i, w in enumerate(P_) if (w.z < z_yaka - 0.02 and not koru(B[i])) or i in tasan]
+        sil = [bm.verts[i] for i, w in enumerate(P_) if (w.z < yerel(w) - 0.02 and not koru(B[i])) or i in tasan]
         bmesh.ops.delete(bm, geom=sil, context="VERTS"); bm.to_mesh(o_.data); bm.free(); sil_t += len(sil)
     sil = [None] * sil_t
     print("@@CENE_Z", round(cene_z, 3))
