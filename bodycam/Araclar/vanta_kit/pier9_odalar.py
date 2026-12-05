@@ -6,6 +6,7 @@ ARG = sys.argv[sys.argv.index("--") + 1:]; CIKTI = ARG[0]; ODA = ARG[1]
 ORNEK = int(ARG[2]) if len(ARG) > 2 else 64; GEN = int(ARG[3]) if len(ARG) > 3 else 1600
 KOK = "/home/user/Hasan/bodycam/"; EK = KOK + "Assets/Vanta/Dokular/ekran/"; LOGO = KOK + "Assets/Vanta/Logo/"; IC = KOK + "Assets/Fab/Vanta/ic/"
 P9 = KOK + "Assets/Fab/Vanta/pier9/"; PH = KOK + "Assets/Fab/Baskin/polyhaven/"; SIL = KOK + "Assets/Bodycam/Hazir/DunyaSilah/"
+SIN = bool(os.environ.get("SINEMATIK"))   # sinematik kipi: figüran yok, dışa aktarma yok, .blend kaydedilir
 random.seed(6); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 exec(open(KOK + "Araclar/vanta_kit/insanlar.py").read()); KOL_ACIKLIK = 0.18
 exec(open(KOK + "Araclar/vanta_kit/ic_ortak.py").read())
@@ -51,11 +52,11 @@ if ODA == "brifing":   # 14 × 10 m, amfi oturma, büyük ekran, Leo'nun kahve l
         kutu(f"SiraMasa{r}", x - 0.35, 1.0, z + 0.72, x + 0.15, 9.0, z + 0.76, M["masa"], 0.01)
         for k in range(5):
             y = 1.8 + k * 1.6; gltf(IC + "deri_koltuk/deri_koltuk.glb", (x - 0.8, y, z), 90 + random.uniform(-10, 10), boy=1.15)
-            if random.random() < 0.6:
+            if random.random() < 0.6 and not SIN:
                 kim = random.choice(["Male_Adult_06", "Business_Male_02", "Female_Adult_04"])
                 swat((x - 0.95, y + 0.2, z), -90 + random.uniform(-15, 15), "VANTA_gece", kayit=False) if r % 2 else insan(kim, (x - 0.95, y + 0.2, z), -90, "dur", kayit=False)
                 npc_kaydet("swat" if r % 2 else "rb", "VANTA_gece" if r % 2 else kim, (x - 0.87, y, z), 90, "otur")   # oyunda koltukta, ekrana dönük
-    insan("Business_Male_02", (12.6, 5.6, 0), 90, "dur", kayit=False); npc_kaydet("rb", "Business_Male_02", (12.6, 5.6, 0), -90, "konus")   # Kenan brifing veriyor (oyunda dinleyicilere dönük)
+    if not SIN: insan("Business_Male_02", (12.6, 5.6, 0), 90, "dur", kayit=False); npc_kaydet("rb", "Business_Male_02", (12.6, 5.6, 0), -90, "konus")   # Kenan brifing veriyor (oyunda dinleyicilere dönük)
     gltf(P9 + "sorusturma_panosu/sorusturma_panosu.glb", (7.0, 9.6, 0), 180, boy=2.0)
     beyaz = malz("KagitBeyaz", (0.85, 0.84, 0.8), 0.8); kutu("KahveListesi", 2.2, 9.97, 1.4, 2.62, 9.99, 1.95, beyaz)   # Leo'nun kahve listesi
     for x in (2.5, 5.5, 8.5, 11.5): isik(f"Spot{x}", "AREA", (x, 5.0, 3.5), 220, (1, 0.9, 0.78), sx=2.5, sy=6)
@@ -144,5 +145,8 @@ elif ODA == "kenan":
 elif ODA == "sunucu":
     esya("korean_fire_extinguisher_01", (0.4, 0.4, 0), 0, boy=0.6); esya("fire_alarm", (0.05, 1.0, 1.4), 90, boy=0.15)
     esya("classic_laptop", (13.2, 0.8, 0.9), 180, uz=0.34)
-exec(open(KOK + "Araclar/vanta_kit/disa_aktar.py").read())
-sc.render.filepath = CIKTI; bpy.ops.render.render(write_still=True); print("@@BITTI", CIKTI)
+if SIN:
+    bpy.ops.wm.save_as_mainfile(filepath=CIKTI); print("@@SINEMATIK ODA", CIKTI)
+else:
+    exec(open(KOK + "Araclar/vanta_kit/disa_aktar.py").read())
+    sc.render.filepath = CIKTI; bpy.ops.render.render(write_still=True); print("@@BITTI", CIKTI)
