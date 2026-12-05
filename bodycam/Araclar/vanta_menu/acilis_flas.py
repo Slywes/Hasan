@@ -18,6 +18,10 @@ CEKIMLER = {
                    ad="SELIN ARIKAN", lakap="\"Hex\""),
     "tomasz": dict(sahne="brifing", bas=(8.70, 6.60, 1.36), on=0, yay=(62, 26), r=(1.75, 1.4), z=(1.5, 1.42), lens=(46, 56), kaynak0=360, arm="ARM_tomasz", genislik=0.26, yazi=(0.55, 0.3, 1.4), anahtar_z=1.62,
                    ad="TOMASZ NOWAK", lakap="\"Pilgrim\""),
+    "marcus": dict(sahne="brifing", bas=(8.70, 3.40, 1.33), on=0, yay=(-60, -24), r=(1.75, 1.4), z=(1.48, 1.4), lens=(46, 56), kaynak0=120, arm="ARM_marcus",
+                   genislik=0.26, yazi=(0.55, -0.3, 1.38), anahtar_z=1.62, ad="MARCUS REYES", lakap="\"Anchor\""),
+    "leo":    dict(sahne="brifing", bas=(10.3, 4.20, 1.62), on=180, yay=(-55, -20), r=(1.9, 1.5), z=(1.72, 1.66), lens=(44, 54), kaynak0=40, arm="ARM_leo",
+                   genislik=0.26, yazi=(0.6, -0.32, 1.66), anahtar_z=1.95, ad="LEO CASTILLO", lakap="\"Rook\""),
 }
 C = CEKIMLER[CEK]
 
