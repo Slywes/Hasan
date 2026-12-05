@@ -122,11 +122,6 @@ def yazi(ad, metin, font, boy, konum, rot, renk, alfa_kare):
     m.blend_method = "BLEND" if hasattr(m, "blend_method") else None
     for (f, v) in alfa_kare: mx_.inputs["Fac"].default_value = v; mx_.inputs["Fac"].keyframe_insert("default_value", frame=f)
     cu.materials.append(m); return o
-YX, YY = -0.30, -0.30
-gir, cik = int(3.2 * FPS), SON - 6
-yazi("JenerikUst", "TERION INTERACTIVE", "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf", 0.085, (YX, YY, MASA_UST + 0.002), (0, 0, math.radians(14)), (0.93, 0.91, 0.87), [(1, 0), (gir, 0), (gir + 14, 1), (cik, 1), (SON, 0)])
-yazi("JenerikAlt", "presents", "/usr/share/fonts/opentype/inter/Inter-LightItalic.otf", 0.045, (YX + 0.012, YY - 0.065, MASA_UST + 0.002), (0, 0, math.radians(14)), (0.75, 0.72, 0.68), [(1, 0), (gir + 8, 0), (gir + 24, 1), (cik, 1), (SON, 0)])
-
 # ---------------------------------------------------------------- kamera: yüksekten, lambanın yanından masaya doğru yavaş süzülme
 cd = bpy.data.cameras.new("K1"); cam = bpy.data.objects.new("K1", cd); sc.collection.objects.link(cam); sc.camera = cam; cd.lens = 28
 cd.dof.use_dof = True; cd.dof.aperture_fstop = 2.8
@@ -137,6 +132,26 @@ for f, kp, hp in ((1, (-0.9, -2.3, 1.75), (0.0, 0.1, MASA_UST + 0.55)), (SON, (-
 for o in (cam, hedef):
     for fc in o.animation_data.action.fcurves if hasattr(o.animation_data.action, "fcurves") else []:
         for k in fc.keyframe_points: k.interpolation = "SINE"
+# ---------------------------------------------------------------- jenerik (B düzeni, GTA usulü): kameranın görüşüne göre havada dikey 3D yazı
+FONT = KOK + "Assets/Vanta/Font/"
+from bpy_extras.object_utils import world_to_camera_view as w2c
+def isin(u, v):
+    fr = cd.view_frame(scene=sc); m = cam.matrix_world; p = [m @ c for c in fr]; tl, bl, br = p[3], p[2], p[1]
+    n_ = bl + (br - bl) * u + (tl - bl) * v; o = m.translation; return o, (n_ - o).normalized()
+def ekran_genislik(o):
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); me = e.to_mesh()
+    xs = [w2c(sc, cam, o.matrix_world @ v.co).x for v in me.vertices]; e.to_mesh_clear(); return max(xs) - min(xs)
+def kart(ad, metin, font, u, v, uzak, genislik, aci, renk, alfa_kare):
+    o = yazi(ad, metin, font, 0.1, (0, 0, 0), (0, 0, 0), renk, alfa_kare); o.data.align_x = "CENTER"; o.data.align_y = "CENTER"
+    o_, d_ = isin(u, v); p_ = o_ + d_ * uzak; yon = o_ - p_; yaw = math.atan2(yon.y, yon.x) - math.pi / 2
+    o.location = p_; o.rotation_euler = (math.radians(90), 0, yaw + math.pi - math.radians(aci))
+    for _ in range(6): o.data.size *= genislik / max(ekran_genislik(o), 1e-4)
+    return o
+gir, cik = int(3.4 * FPS), SON - 4
+sc.frame_set(int(gir + (SON - gir) * 0.7))     # yazı, görünür olduğu sürenin ortasındaki kamera konumuna göre yerleşir
+kart("JenerikUst", "TERION INTERACTIVE", FONT + "Anton-Regular.ttf", 0.5, 0.58, 1.75, 0.6, 32, (0.93, 0.92, 0.9), [(1, 0), (gir, 0), (gir + 16, 1), (cik, 1), (SON, 0)])
+kart("JenerikAlt", "presents", FONT + "Oswald[wght].ttf", 0.5, 0.46, 1.75, 0.13, 32, (0.78, 0.76, 0.72), [(1, 0), (gir + 10, 0), (gir + 26, 1), (cik, 1), (SON, 0)])
+sc.frame_set(1)
 # açılış: siyahtan beliriş (pozlama)
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 for f, v in ((1, -6.0), (int(1.6 * FPS), -6.0), (int(4.0 * FPS), 0.0)): sc.view_settings.exposure = v; sc.view_settings.keyframe_insert("exposure", frame=f)
