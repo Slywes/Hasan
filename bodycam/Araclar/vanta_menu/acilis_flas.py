@@ -27,7 +27,7 @@ C = CEKIMLER[CEK]
 
 # ---------------------------------------------------------------- sahne
 if C["sahne"] == "brifing":
-    bpy.ops.wm.open_mainfile(filepath=SN + "brifing_sahne.blend")
+    bpy.ops.wm.open_mainfile(filepath=SN + "acilis_flas_oda.blend")   # açılışa özel sabit kopya (brifing değişse de etkilenmez)
 sc = bpy.context.scene
 import bmesh
 BAS = Vector(C["bas"])
