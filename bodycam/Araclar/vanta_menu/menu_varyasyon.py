@@ -5,10 +5,11 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 KOK = "/home/user/Hasan/bodycam/"
 ARKA, OUT = sys.argv[1], sys.argv[2]; os.makedirs(OUT, exist_ok=True)
-W, H = 1920, 1080; KAY = 110; S = 1920 / 1672
+W, H = 1920, 1080; ODA = "oda" in os.path.basename(ARKA); KAY = 0 if ODA else 110; S = 1920 / 1672
 KIRMIZI = (200, 16, 46); KALEM = (176, 22, 26)
 def P(x, y): return (x * S + KAY, y * S)            # orijinal resim koordinatı → tuval
-MARCUS = P(885, 262); DUSTY = P(680, 330); YIRTIK_X = P(792, 0)[0]
+MARCUS = P(985, 300) if ODA else P(885, 262); DUSTY = P(870, 335) if ODA else P(680, 330); YIRTIK_X = P(930, 0)[0] if ODA else P(792, 0)[0]
+FOTO_UST = P(0, 207)[1] if ODA else 66; KAN_OLC = 0.55 if ODA else 1.0
 FONT = {"ince": "/usr/share/fonts/opentype/inter/Inter-Light.otf", "orta": "/usr/share/fonts/opentype/inter/Inter-Medium.otf",
         "normal": "/usr/share/fonts/opentype/inter/Inter-Regular.otf", "mono": "/usr/share/fonts/truetype/freefont/FreeMono.ttf",
         "monok": "/usr/share/fonts/truetype/freefont/FreeMonoBold.ttf", "cinzel": "/root/.fonts/Cinzel.ttf"}
@@ -85,7 +86,8 @@ def isaretle(im, asama):
 
 def kan(im, t=1.0, olc=2):
     """fotoğrafın üst kenarından Marcus'un yüzüne akan ıslak, koyu kan"""
-    mx = MARCUS[0]; dam = [(mx - 94, 66, 360, 10, 0.0), (mx - 66, 68, 170, 6.5, 0.18), (mx - 120, 64, 95, 5, 0.35), (mx - 34, 70, 480, 8, 0.06)]
+    mx = MARCUS[0]; c = KAN_OLC; y0 = FOTO_UST
+    dam = [(mx - 94 * c, y0, 360 * c, 10 * c, 0.0), (mx - 66 * c, y0 + 2, 170 * c, 6.5 * c, 0.18), (mx - 120 * c, y0 - 2, 95 * c, 5 * c, 0.35), (mx - 34 * c, y0 + 4, 480 * c, 8 * c, 0.06)]
     w, h = W * olc, H * olc; a = np.zeros((h, w), np.float32); yy, xx = np.mgrid[0:h, 0:w]
     for (x, y0, L, k, gec) in dam:
         tt = np.clip((t - gec) / (1 - gec + 1e-6), 0, 1); tt = 1 - (1 - tt) ** 2; boy = L * tt * olc
@@ -180,28 +182,44 @@ def stil_D(im):   # dedektif panosu: madde iğneleri, seçiliden fotoğraftaki M
         if s: ip_bas = (150 + d.textlength(tx, font=f) + 16, py)
         y += 56
     # ip: sarkık eğri, seçili maddeden Marcus'un yanındaki iğneye
-    hx, hy = MARCUS[0] - 150, MARCUS[1] + 140; k = katman(); dk = ImageDraw.Draw(k)
+    hx, hy = P(790, 548) if ODA else (MARCUS[0] - 150, MARCUS[1] + 140); k = katman(); dk = ImageDraw.Draw(k)
     pts = [(ip_bas[0] + (hx - ip_bas[0]) * u, ip_bas[1] + (hy - ip_bas[1]) * u + 60 * math.sin(math.pi * u)) for u in np.linspace(0, 1, 40)]
     dk.line([(p[0] + 2, p[1] + 4) for p in pts], fill=(0, 0, 0, 120), width=3); dk.line(pts, fill=(170, 18, 30, 240), width=3)
     dk.ellipse([hx - 8, hy - 8, hx + 8, hy + 8], fill=(190, 20, 34, 255)); im.alpha_composite(k.filter(ImageFilter.GaussianBlur(0.5))); d = ImageDraw.Draw(im)
     d.text((140, 960), "BÖLÜM 1  ·  CHAIN OF CUSTODY  ·  %42", font=F("normal", 16), fill=(120, 116, 110, 255))
     d.text((140, 990), "ENTER  SEÇ        ESC  GERİ", font=F("normal", 16), fill=(90, 87, 82, 255)); return im
 
+def stil_E(im):   # sinematik: ortalı serif başlıklar, ince kırmızı çizgiler
+    im = karart(im); d = ImageDraw.Draw(im); cx = 330
+    lg = Image.open(KOK + "Assets/Vanta/Logo/harf_renk.png"); lw = 440; lh = int(lw * lg.height / lg.width)
+    lw_, lh_ = logo(im, cx - lw // 2, 150, lw, cizgi=False); d = ImageDraw.Draw(im)
+    d.line([(cx - 160, 150 + lh + 34), (cx - 14, 150 + lh + 34)], fill=KIRMIZI + (255,), width=2); d.line([(cx + 14, 150 + lh + 34), (cx + 160, 150 + lh + 34)], fill=KIRMIZI + (255,), width=2)
+    d.ellipse([cx - 4, 150 + lh + 30, cx + 4, 150 + lh + 38], fill=KIRMIZI + (255,))
+    y = 470
+    for i, m in enumerate(MADDE):
+        s_ = i == 0; f = F("cinzel", 30 if s_ else 26); tw = d.textlength(m, font=f)
+        d.text((cx - tw / 2, y), m, font=f, fill=(240, 234, 224, 255) if s_ else (140, 134, 126, 255))
+        if s_: d.line([(cx - tw / 2 - 30, y + 20), (cx - tw / 2 - 12, y + 20)], fill=KIRMIZI + (255,), width=2); d.line([(cx + tw / 2 + 12, y + 20), (cx + tw / 2 + 30, y + 20)], fill=KIRMIZI + (255,), width=2)
+        y += 60
+    t = "BÖLÜM 1  ·  CHAIN OF CUSTODY  ·  %42"; f = F("normal", 15); d.text((cx - d.textlength(t, font=f) / 2, 980), t, font=f, fill=(115, 110, 104, 255)); return im
+
 def gren(im): g = np.random.default_rng(3).normal(0, 7, (H, W, 1)); return Image.fromarray((np.asarray(im.convert("RGB")).astype(np.float32) + g).clip(0, 255).astype(np.uint8))
 
 def izgara(imler, etiketler, yol):
-    w2, h2 = W // 2, H // 2; m = Image.new("RGB", (W, H + 80), (10, 10, 10)); d = ImageDraw.Draw(m)
+    sut = 2 if len(imler) <= 4 else 3; sat = (len(imler) + sut - 1) // sut; w2, h2 = W // sut, H // sut
+    m = Image.new("RGB", (w2 * sut, (h2 + 40) * sat), (10, 10, 10)); d = ImageDraw.Draw(m)
     for i, (im, e) in enumerate(zip(imler, etiketler)):
-        x, y = (i % 2) * w2, (i // 2) * (h2 + 40); m.paste(im.resize((w2, h2), Image.LANCZOS), (x, y + 40)); d.text((x + 14, y + 8), e, font=F("orta", 24), fill=(235, 230, 222))
+        x, y = (i % sut) * w2, (i // sut) * (h2 + 40); m.paste(im.resize((w2, h2), Image.LANCZOS), (x, y + 40)); d.text((x + 14, y + 8), e, font=F("orta", 24), fill=(235, 230, 222))
     m.save(yol, quality=90)
 
 arka = arka_yukle()
 temel = kan(isaretle(arka, 0))
-stiller = [("A · SADE", stil_A), ("B · PERSONEL DOSYASI", stil_B), ("C · SANSÜR", stil_C), ("D · DEDEKTİF PANOSU", stil_D)]
+stiller = [("A · SADE", stil_A), ("B · PERSONEL DOSYASI", stil_B), ("C · SANSÜR", stil_C), ("D · DEDEKTİF PANOSU", stil_D), ("E · SİNEMATİK", stil_E)]
 imler = []
 for ad, fn in stiller:
     im = gren(fn(temel.copy())); im.save(f"{OUT}/stil_{ad[0]}.jpg", quality=92); imler.append(im)
 izgara(imler, [a for a, _ in stiller], f"{OUT}/stiller.jpg")
+if ODA: print("tamam", OUT); sys.exit(0)
 ASAMA = ["0 · BAŞLANGIÇ", "1 · BÖLÜM 2 SONRASI (şüphe)", "2 · BÖLÜM 3 SONRASI (ihanet)", "3 · FİNAL (ekip dağıldı)"]
 imler = []
 for a in range(4):
