@@ -16,7 +16,7 @@ CEKIMLER = {
     # brifing odası (brifing_sahne.blend: kadro oturuyor, Kenan anlatıyor) — kareler 1..: oturma döngüsü sürüyor
     "selin":  dict(sahne="brifing", bas=(8.70, 1.80, 1.22), on=0, yay=(-58, -22), r=(1.55, 1.2), z=(1.36, 1.27), lens=(55, 68), kaynak0=200, arm="ARM_selin", boyun=True, yuz="KAFA_Object_4", sac="KAFA_Object_5", genislik=0.27, yazi=(0.45, -0.32, 1.24),
                    ad="SELIN ARIKAN", lakap="\"Hex\""),
-    "tomasz": dict(sahne="brifing", bas=(8.70, 6.60, 1.36), on=0, yay=(62, 26), r=(1.75, 1.4), z=(1.5, 1.42), lens=(46, 56), kaynak0=360, arm="ARM_tomasz", genislik=0.26, yazi=(0.55, 0.3, 1.4),
+    "tomasz": dict(sahne="brifing", bas=(8.70, 6.60, 1.36), on=0, yay=(62, 26), r=(1.75, 1.4), z=(1.5, 1.42), lens=(46, 56), kaynak0=360, arm="ARM_tomasz", genislik=0.26, yazi=(0.55, 0.3, 1.4), anahtar_z=1.62,
                    ad="TOMASZ NOWAK", lakap="\"Pilgrim\""),
 }
 C = CEKIMLER[CEK]
@@ -104,7 +104,7 @@ def isik(ad, konum, guc, renk, boy):
     o.rotation_euler = (BAS - Vector(konum)).to_track_quat("-Z", "Y").to_euler()
 yon_ = math.radians(C["on"])
 def kut(a, r, z): return (BAS.x + math.cos(yon_ + math.radians(a)) * r, BAS.y + math.sin(yon_ + math.radians(a)) * r, z)
-isik("FlasAnahtar", kut(-60, 1.5, 1.9), 48, (1.0, 0.82, 0.62), 0.9)     # yüzün bir yanı aydınlık, öbür yanı gölgede
+isik("FlasAnahtar", kut(-60, 1.5, C.get("anahtar_z", 1.9)), 48, (1.0, 0.82, 0.62), 0.9)     # yüzün bir yanı aydınlık, öbür yanı gölgede
 isik("FlasKontur", kut(160, 1.2, 1.9), 70, (0.6, 0.72, 1.0), 0.4)       # saç/omuz çizgisi
 isik("FlasDolgu", kut(35, 2.2, 1.4), 9, (0.7, 0.75, 0.85), 1.5)          # gölge tarafı tamamen ölmesin
 sc.timeline_markers.clear()                      # çekim kamerası bağlarını kaldır
