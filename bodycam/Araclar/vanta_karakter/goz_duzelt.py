@@ -10,7 +10,7 @@ bpy.ops.wm.open_mainfile(filepath=YOL)
 mesh = [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_render]
 
 def principled(m): return next((x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"), None) if m and m.use_nodes else None
-ayri = [o for o in mesh if any(k in (o.name + " ".join(m.name for m in o.data.materials if m)).lower() for k in ("eye", "cornea"))]
+ayri = [o for o in mesh if not any(sl.material and sl.material.name.startswith("VANTA") for sl in o.material_slots) and any(k in (o.name + " ".join(m.name for m in o.data.materials if m)).lower() for k in ("eye", "cornea"))]
 if ayri:
     for o in ayri:
         for m in o.data.materials:

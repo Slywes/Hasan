@@ -73,12 +73,12 @@ sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.use_denoising 
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 os.makedirs(OUT, exist_ok=True)
 # kadro
-if not os.environ.get("SADECE"):
+if not os.environ.get("SADECE") or os.environ.get("KADRO"):
   co.location = (0, -11.5, 1.15); co.rotation_euler = (math.radians(88), 0, 0); cd.lens = 42; cd.dof.use_dof = False
   sc.render.resolution_x = 1920; sc.render.resolution_y = 820; sc.render.filepath = OUT + "/kadro.png"; bpy.ops.render.render(write_still=True); print("@@BITTI kadro")
 # yüzler
 sc.render.resolution_x = 520; sc.render.resolution_y = 650; cd.lens = 85; cd.dof.use_dof = True; cd.dof.aperture_fstop = 4
-l = alan("YuzAna", (0, 0, 0), (0, 0, 0), 90, (1.0, 0.86, 0.72), 0.8); l2 = alan("YuzDolgu", (0, 0, 0), (0, 0, 0), 14, (0.75, 0.85, 1.0), 1.0)
+l = alan("YuzAna", (0, 0, 0), (0, 0, 0), 38, (1.0, 0.86, 0.72), 0.8); l2 = alan("YuzDolgu", (0, 0, 0), (0, 0, 0), 7, (0.75, 0.85, 1.0), 1.0)
 for ad in SIRA:
     yz = bilgi[ad] + Vector((0, -0.06, -0.12))
     co.location = yz + Vector((-0.25, -0.85, 0.02)); co.rotation_euler = (yz - co.location).to_track_quat("-Z", "Y").to_euler(); cd.dof.focus_distance = (co.location - yz).length - 0.05

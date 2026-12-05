@@ -50,10 +50,16 @@ Bu modeller ticari kullanıma açıktır; emeği geçenler ekranında aşağıda
 - author:	XRProfXR (https://sketchfab.com/pinckneyb)
 - license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
-## Ozan 'Kül' Tekin
+## Ozan 'Kül' Tekin (gövde: deri ceket; kendi kafası kullanılmıyor)
 - title:	Just man
 - source:	https://sketchfab.com/3d-models/just-man-e77a26778dc14b3c8f4838fe6a827dc3
 - author:	vrimen (https://sketchfab.com/vrimen)
+- license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+## Ozan 'Kül' Tekin (kafa)
+- title:	Realistic Human Head
+- source:	https://sketchfab.com/3d-models/realistic-human-head-329a051ef9ae4e24a941f879009fe7bd
+- author:	Kuutti Siitonen (https://sketchfab.com/kuuttisiitonen)
 - license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
 ## Julian Voss (kafa)
@@ -62,10 +68,10 @@ Bu modeller ticari kullanıma açıktır; emeği geçenler ekranında aşağıda
 - author:	XRProfXR (https://sketchfab.com/pinckneyb)
 - license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
-## Julian Voss (gövde)
-- title:	Dan – Black Suit Executive
-- source:	https://sketchfab.com/3d-models/dan-black-suit-executive-6918acc06a1642529a93495610d7b8e1
-- author:	Sam Naot (https://sketchfab.com/wanderingnote_jp)
-- license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+## Julian Voss, Kenan, Selin, Nadia, Mara (gövde)
+- Microsoft Rocketbox Avatar Library (MIT lisansı): Business_Male_02, Business_Female_02, Female_Adult_04
 
 ECHO timi gövdesi: SWAT Operator (CGTrader, satın alınmış lisans — ham dosyalar dağıtılmaz).
+
+
+Kafa nakli yöntemi (Araclar/vanta_karakter: hazirla.py → yuz_isaret.py → birlestir.py): kafa, göz bebekleri arası mesafe gövdenin orijinal yüzüne eşitlenerek ölçeklenir ve göz hizasına oturtulur; yüz dokusu ve şekli değiştirilmez.
