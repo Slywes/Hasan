@@ -343,7 +343,8 @@ KAYIT = {k: kayit(k + ".mp3") for k in ("tik", "ui", "sec", "tus", "yagmur", "li
 for (sn, tur) in OLAYLAR:
     x = KAYIT.get({"whoosh": "gecis", "drone": "muzik"}.get(tur, tur))
     if x is None: continue
-    if tur == "drone": ekle(x[:int((TOPLAM - sn) * SR)], sn, 0.75); continue
+    if tur == "drone":   # menü döngüsü: dikişsiz tekrar, orta seviye (ne bağırır ne kaybolur)
+        L = int((TOPLAM - sn) * SR); ekle(np.tile(x, L // len(x) + 1)[:L] * np.clip(np.arange(L) / (2.5 * SR), 0, 1), sn, 0.42); continue
     ekle(x, sn, {"ui": 0.35, "tik": 0.4, "sec": 0.45, "tus": 0.8}.get(tur, 0.6))
 if KAYIT["yagmur"] is not None:
     y = KAYIT["yagmur"]; L = int((TOPLAM - t3) * SR); y = np.tile(y, L // len(y) + 1)[:L]; y *= np.clip(np.arange(L) / (2 * SR), 0, 1); ekle(y, t3, 0.10)
