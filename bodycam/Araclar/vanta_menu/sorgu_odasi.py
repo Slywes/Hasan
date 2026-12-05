@@ -187,7 +187,7 @@ for o in dobj:
         kay = ci.links[0].from_socket; sep = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(kay, sep.inputs[0])
         fark = nt.nodes.new("ShaderNodeMath"); fark.operation = "SUBTRACT"; nt.links.new(sep.outputs[0], fark.inputs[0]); nt.links.new(sep.outputs[2], fark.inputs[1])
         msk = nt.nodes.new("ShaderNodeMapRange"); msk.inputs["From Min"].default_value = 0.06; msk.inputs["From Max"].default_value = 0.16; nt.links.new(fark.outputs[0], msk.inputs["Value"])
-        hsv = nt.nodes.new("ShaderNodeHueSaturation"); hsv.inputs["Saturation"].default_value = 0.78; hsv.inputs["Value"].default_value = 1.55; nt.links.new(kay, hsv.inputs["Color"])
+        hsv = nt.nodes.new("ShaderNodeHueSaturation"); hsv.inputs["Saturation"].default_value = 0.78; hsv.inputs["Value"].default_value = 1.85; nt.links.new(kay, hsv.inputs["Color"])
         mx_ = nt.nodes.new("ShaderNodeMix"); mx_.data_type = "RGBA"; nt.links.new(msk.outputs[0], mx_.inputs["Factor"]); nt.links.new(kay, mx_.inputs["A"]); nt.links.new(hsv.outputs[0], mx_.inputs["B"])
         nt.links.new(mx_.outputs["Result"], ci); print("@@TEN_ESLE", m.name)
 for ad in ("sivil_yuru", "sivil_masa"):
@@ -456,7 +456,7 @@ for ad, rol, isim, t0, t1 in KARTLAR:
         o_ad.data.size *= 0.55; o_rol.data.size *= 0.55; o_ad.location = Vector(pk); bpy.context.view_layer.update()
         for o in (o_ad, o_rol):   # beyaz masada koyu mürekkep gibi okunsun
             for n_ in o.data.materials[0].node_tree.nodes:
-                if n_.type == "EMISSION": n_.inputs["Color"].default_value = (0.02, 0.018, 0.016, 1)
+                if n_.type == "EMISSION": n_.inputs["Color"].default_value = (0.8, 0.78, 0.74, 1)
     Rr = o_ad.matrix_world.to_3x3().normalized(); o_rol.location = o_ad.location + Rr @ Vector((0, o_ad.data.size * 0.8, 0))   # rol, ismin üstünde
     KART_GRUP.append(((o_ad.name, o_rol.name), int(t0 * FPS) - 40))
 # kadrajdan çıkan yazı sahneden kalkar (kamera geri dönse de görünmez): köşelerin ekran izdüşümüyle
