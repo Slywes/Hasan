@@ -12,7 +12,7 @@ while read ad kafa govde boy ayri; do
   unset KAFA_ALT KAFA_KOYU KAFA_DOYGUN KAFA_BOYUN_R KAFA_BOYUN_TAM KAFA_ENSE KAFA_BOYUN_DOLGU SWAT_KES KAFA_KOYU_ARKA KAFA_YESIL KAFA_ENSE_KES KAFA_DOLGU_UST KAFA_BOGAZ
   case $ad in   # karaktere özel boyun/yaka temizliği (büstlerden kalan giysi)
     voss)   export KAFA_DOYGUN=0.72 KAFA_BOYUN_R=0.078 KAFA_BOYUN_TAM=1 KAFA_KOYU=0.12 KAFA_KOYU_ARKA=0.06 KAFA_ENSE=0.03 KAFA_BOGAZ="-0.014,0.09,0.012,0.012,0.014,0.085,85";;   # siyah balıkçı yaka
-    kenan)  export KAFA_BOYUN_R=0.07 KAFA_BOYUN_TAM=1 KAFA_ENSE=0.03 KAFA_BOGAZ="-0.032,0.012,0.82,0.82,0.80,0.08,94";;   # beyaz gömlek yakası
+    kenan)  export KAFA_ALT=0.03 KAFA_BOYUN_R=0.064 KAFA_BOYUN_TAM=1 KAFA_ENSE=0.04 KAFA_KOYU=0.16 KAFA_KOYU_ARKA=0.06 KAFA_BOGAZ="-0.03,0.015,0.84,0.84,0.82,0.075,90";;   # beyaz gömlek yakası
     tomasz) export KAFA_BOYUN_R=0.07 KAFA_BOYUN_TAM=1 KAFA_ENSE=0.11 SWAT_KES=0.9 KAFA_BOGAZ="-0.006,0.145,0.26,0.25,0.19,0.12,98";;   # haki boyunluk
     selin)  export KAFA_BOYUN_R=0.062 KAFA_BOYUN_TAM=1 KAFA_BOGAZ="-0.03,0.03,0.16,0.14,0.10,0.066,72";;   # balıkçı yaka
     nadia)  export KAFA_BOYUN_R=0.068 KAFA_BOGAZ="-0.03,0.0,0.09,0.09,0.095,0.066,72";;   # koyu gri balıkçı yaka
