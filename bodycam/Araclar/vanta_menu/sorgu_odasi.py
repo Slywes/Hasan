@@ -6,7 +6,7 @@ from mathutils import Vector
 A = sys.argv[sys.argv.index("--") + 1:]; OUT = A[0]; ORNEK = int(A[1]) if len(A) > 1 else 64
 KOK = "/home/user/Hasan/bodycam/"; DOK = KOK + "Assets/Bodycam/Dokular/"; FPS = 24
 MH = json.load(open(KOK + "Assets/Vanta/Muzik/manhattan_shadows_harita.json")); OLCU = 4 * MH["vurus_sn"]
-DAVUL = 9.756; T1 = int(round(16.2 * FPS)); SON = int(round(50.0 * FPS))                          # tek plan: açılış + Deniz girer, oturur; davul (9.756 sn) yüzü ışığa girer
+DAVUL = 9.756; T1 = int(round(16.2 * FPS)); SON = int(round(51.0 * FPS))                          # tek plan: açılış + Deniz girer, oturur; davul (9.756 sn) yüzü ışığa girer
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 sc.render.fps = FPS; sc.frame_start = 1; sc.frame_end = SON
 
@@ -205,16 +205,16 @@ REPLIK = [("S", 21.5, 0.8, "Adınız."), ("D", 23.0, 1.2, "Deniz Aksoy."), ("S",
           ("S", 30.5, 2.6, "Ekibinizden kimse hayatta değil, Bay Aksoy."), ("S", 33.4, 2.4, "Ve hepsinin dosyasında sizin imzanız var."),
           ("D", 36.5, 1.8, "O imzaları ben atmadım."), ("S", 39.0, 2.9, "O halde anlatın. Her şey nerede başladı?"),
           ("D", 44.0, 1.6, "Bir kum fırtınasında."), ("D", 46.0, 3.3, "Bana bu adı veren adam... beni orada kurtardı.")]
-import random as _r; _r.seed(5)
+# ağız: geçici seslendirmenin genlik zarfından (Assets/Vanta/Ses/Acilis/replikler.json) — gerçek kayıt gelince aynı şekilde
+RJ = json.load(open(KOK + "Assets/Vanta/Ses/Acilis/replikler.json"))
 for o in CENE:
     kb = o.data.shape_keys.key_blocks["CeneAc"]; kb.value = 0; kb.keyframe_insert("value", frame=1)
-    for (kim, bas, sure, _m) in REPLIK:
-        if kim != "D": continue
-        t = bas
-        while t < bas + sure:                      # hece ritmi: aç-kapa
-            kb.value = _r.uniform(0.45, 1.0); kb.keyframe_insert("value", frame=int(t * FPS)); t += _r.uniform(0.09, 0.16)
-            kb.value = _r.uniform(0.0, 0.15); kb.keyframe_insert("value", frame=int(t * FPS)); t += _r.uniform(0.06, 0.11)
-        kb.value = 0; kb.keyframe_insert("value", frame=int((bas + sure + 0.1) * FPS))
+    for r in RJ:
+        if r["kim"] != "D": continue
+        f0 = int(r["bas"] * FPS)
+        for j, z in enumerate(r["zarf24"]):
+            kb.value = min(1.0, (z ** 0.7) * 1.1) if z > 0.06 else 0.0; kb.keyframe_insert("value", frame=f0 + j)
+        kb.value = 0; kb.keyframe_insert("value", frame=f0 + len(r["zarf24"]) + 2)
 # dosya: sorgucu masaya sürer (30.0 sn)
 dobj_dosya = bpy.data.objects["Dosya"]
 for f, (x, y) in ((1, (-0.32, 0.05)), (int(29.6 * FPS), (-0.32, 0.05)), (int(30.4 * FPS), (-0.05, -0.28))):
