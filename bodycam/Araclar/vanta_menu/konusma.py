@@ -22,7 +22,6 @@ def cene_ekle(ARM, on_derece, aci=22.0):
     onb = [i for i in range(len(Pp)) if Pp[i].dot(fy_p) > fmax_p - 0.035 and Pp[i].z < Pp[ib].z]
     ic = min(onb, key=lambda i: Pp[i].z) if onb else ib
     merk = sum(P, Vector()) / len(P); burun, cene = P[ib], P[ic]
-    up = (burun - cene); up = up - up.dot(Vector((0, 0, 0))) * 0; 
     fy = Vector((burun.x - merk.x, burun.y - merk.y, 0)).normalized(); upv = Vector((0, 0, 1)); yan = upv.cross(fy).normalized()
     fmax = burun.dot(fy)
     mz = burun.z - 0.5 * (burun.z - cene.z); mlat = burun.dot(yan); mfront = fmax - 0.014
