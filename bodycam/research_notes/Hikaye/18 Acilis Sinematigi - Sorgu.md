@@ -52,3 +52,21 @@ Sahnelerin içine 3D yazı nesneleri: masaya, duvara, aynaya yatık; kamera hare
 5. Çekim .blend'leri → Mac render
 6. Jenerik, altyazı, ses miksi → son video → oyuna bağlama
 7. Gerçek seslendirme gelince ses değişimi
+
+## 8. Jenerik metinleri (kesin — İngilizce, karakter adları görünür)
+| Çekim | Küçük satır | Büyük satır |
+|---|---|---|
+| 1 | — | TERION INTERACTIVE *presents* |
+| 2 | — | DENIZ "DUSTY" AKSOY |
+| 3 | — | MARCUS REYES *"Anchor"* |
+| 4 | Directed by | TERION INTERACTIVE |
+| 5 | — | SELIN ARIKAN *"Hex"* |
+| 6 | — | TOMASZ NOWAK *"Pilgrim"* |
+| 7 | — | LEO CASTILLO *"Rook"* |
+| 8 | Story & Game Design | TERION INTERACTIVE |
+| 9 | — | KENAN ATEŞ *Director, VANTA* |
+| 10 | Art, Animation & Programming | TERION INTERACTIVE |
+| 11 | Original Music & Sound | TERION INTERACTIVE |
+| 12 | — | VANTA (kanlı logo) |
+| 13 | — | 6 YEARS EARLIER |
+Voss ve Nadia bilerek yok (sürpriz).
