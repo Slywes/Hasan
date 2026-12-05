@@ -67,6 +67,16 @@ mn = Vector((1e9,) * 3); mx = Vector((-1e9,) * 3)
 for o in masa:
     if o.type == "MESH":
         for v in o.bound_box: w = o.matrix_world @ Vector(v); mn = Vector(map(min, mn, w)); mx = Vector(map(max, mx, w))
+for o in masa:
+    if o.type == "MESH":
+        for m in o.data.materials:
+            pp = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if m else None
+            if pp:
+                ci = pp.inputs["Base Color"]; mx_ = m.node_tree.nodes.new("ShaderNodeMix"); mx_.data_type = "RGBA"; mx_.blend_type = "MULTIPLY"; mx_.inputs["Factor"].default_value = 1
+                mx_.inputs["B"].default_value = (0.5, 0.5, 0.52, 1)
+                if ci.is_linked: m.node_tree.links.new(ci.links[0].from_socket, mx_.inputs["A"])
+                else: mx_.inputs["A"].default_value = ci.default_value
+                m.node_tree.links.new(mx_.outputs["Result"], ci)
 MASA_UST = mx.z; print("@@MASA", tuple(round(c, 2) for c in (mx - mn)), "üst", round(MASA_UST, 3))
 celik = duz_malz("Celik", (0.55, 0.56, 0.58), 0.28, 1.0)
 def sandalye(ad, y, yon):
@@ -102,7 +112,7 @@ sapka = bpy.context.object; sapka.data.materials.append(duz_malz("Sapka", (0.12,
 md = sapka.modifiers.new("Kalin", "SOLIDIFY"); md.thickness = 0.004
 amp = duz_malz("Ampul", (1, 0.85, 0.6), 0.2, 0, (1.0, 0.78, 0.5), 25.0)
 bpy.ops.mesh.primitive_uv_sphere_add(radius=0.035, location=(0, 0, -UZ - 0.1)); a = bpy.context.object; a.data.materials.append(amp); a.parent = pivot
-sp = bpy.data.lights.new("LambaSpot", "SPOT"); sp.energy = 520; sp.color = (1.0, 0.8, 0.55); sp.spot_size = math.radians(78); sp.spot_blend = 0.35; sp.shadow_soft_size = 0.04
+sp = bpy.data.lights.new("LambaSpot", "SPOT"); sp.energy = 520; sp.color = (1.0, 0.8, 0.55); sp.spot_size = math.radians(62); sp.spot_blend = 0.45; sp.shadow_soft_size = 0.04
 so = bpy.data.objects.new("LambaSpot", sp); sc.collection.objects.link(so); so.parent = pivot; so.location = (0, 0, -UZ - 0.09)
 pl = bpy.data.lights.new("LambaYayilim", "POINT"); pl.energy = 8; pl.color = (1.0, 0.75, 0.5); pl.shadow_soft_size = 0.05
 po = bpy.data.objects.new("LambaYayilim", pl); sc.collection.objects.link(po); po.parent = pivot; po.location = (0, 0, -UZ - 0.02)
@@ -114,12 +124,12 @@ for f in range(1, SON + 1, 2):
 def alan(ad, konum, hedef, guc, renk, boy):
     l = bpy.data.lights.new(ad, "AREA"); l.energy = guc; l.color = renk; l.size = boy
     o = bpy.data.objects.new(ad, l); sc.collection.objects.link(o); o.location = konum; o.rotation_euler = (Vector(hedef) - Vector(konum)).to_track_quat("-Z", "Y").to_euler(); return o
-alan("AynaSoguk", (GX / 2 - 0.1, 0.2, 1.6), (-1, 0, 1.0), 18, (0.55, 0.7, 1.0), 1.6)
+alan("AynaSoguk", (GX / 2 - 0.1, 0.2, 1.6), (-1, 0, 1.0), 9, (0.55, 0.7, 1.0), 1.6)
 alan("Kontur", (-1.6, 2.2, 2.4), (0, 0, 0.8), 40, (0.6, 0.72, 1.0), 1.2)
-alan("DuvarSicak", (0, -0.6, 1.2), (0, 2.5, 1.4), 22, (1.0, 0.78, 0.55), 2.5)   # lambanın duvara sektirdiği sıcak ışık
+alan("DuvarSicak", (0, -0.6, 1.2), (0, 2.5, 1.4), 7, (1.0, 0.78, 0.55), 2.5)   # lambanın duvara sektirdiği sıcak ışık
 # hacimsel pus (lamba huzmesi görünsün)
 pus = bpy.data.materials.new("Pus"); nt = pus.node_tree; nt.nodes.remove(nt.nodes["Principled BSDF"]); vs = nt.nodes.new("ShaderNodeVolumeScatter")
-vs.inputs["Density"].default_value = 0.06; vs.inputs["Anisotropy"].default_value = 0.55; nt.links.new(vs.outputs[0], nt.nodes["Material Output"].inputs["Volume"])
+vs.inputs["Density"].default_value = 0.035; vs.inputs["Anisotropy"].default_value = 0.7; nt.links.new(vs.outputs[0], nt.nodes["Material Output"].inputs["Volume"])
 kutu("Pus", (GX - 0.05, GY - 0.05, YUK - 0.05), (0, 0, YUK / 2), pus)
 w = bpy.data.worlds.new("D"); sc.world = w; w.node_tree.nodes["Background"].inputs[0].default_value = (0.002, 0.0025, 0.003, 1)
 
@@ -168,6 +178,18 @@ def cene_anahtari(objs):
     print("@@CENE tamam", round(mz, 3)); return [yuz, agiz]
 from mathutils import Matrix
 CENE = cene_anahtari(dobj)
+for o in dobj:
+    if o.type != "MESH" or o.name.startswith("KAFA_"): continue
+    for m in o.data.materials:
+        if not m: continue
+        nt = m.node_tree; pp = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None); ci = pp.inputs["Base Color"] if pp else None
+        if not ci or not ci.is_linked: continue
+        kay = ci.links[0].from_socket; sep = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(kay, sep.inputs[0])
+        fark = nt.nodes.new("ShaderNodeMath"); fark.operation = "SUBTRACT"; nt.links.new(sep.outputs[0], fark.inputs[0]); nt.links.new(sep.outputs[2], fark.inputs[1])
+        msk = nt.nodes.new("ShaderNodeMapRange"); msk.inputs["From Min"].default_value = 0.06; msk.inputs["From Max"].default_value = 0.16; nt.links.new(fark.outputs[0], msk.inputs["Value"])
+        hsv = nt.nodes.new("ShaderNodeHueSaturation"); hsv.inputs["Saturation"].default_value = 0.78; hsv.inputs["Value"].default_value = 1.55; nt.links.new(kay, hsv.inputs["Color"])
+        mx_ = nt.nodes.new("ShaderNodeMix"); mx_.data_type = "RGBA"; nt.links.new(msk.outputs[0], mx_.inputs["Factor"]); nt.links.new(kay, mx_.inputs["A"]); nt.links.new(hsv.outputs[0], mx_.inputs["B"])
+        nt.links.new(mx_.outputs["Result"], ci); print("@@TEN_ESLE", m.name)
 for ad in ("sivil_yuru", "sivil_masa"):
     with bpy.data.libraries.load(AN + ad + ".blend") as (src, dst): dst.actions = [ad]
 for pb in arm.pose.bones: pb.rotation_mode = "QUATERNION"
