@@ -18,10 +18,12 @@ while read ad kafa govde boy ayri; do
     nadia)  export KAFA_BOYUN_R=0.068 KAFA_BOGAZ="-0.03,0.0,0.09,0.09,0.095,0.066,72";;   # koyu gri balıkçı yaka
     mara)   export KAFA_BOYUN_R=0.064 KAFA_KOYU=0.12 KAFA_BOGAZ="-0.038,0.0,0.07,0.065,0.065,0.064,70";;   # koyu atkı
     dusty|marcus) export KAFA_BOYUN_R=0.07 KAFA_BOYUN_TAM=1;;
+    dusty_sivil) export KAFA_ALT=0.03 KAFA_BOYUN_R=0.066 KAFA_BOYUN_TAM=1 KAFA_ENSE=0.04 KAFA_KOYU=0.14 KAFA_KOYU_ARKA=0.06;;   # sorgu: sivil kot ceket (Rocketbox)
   esac
   bash /home/user/Hasan/bodycam/Araclar/vanta_karakter/nakil_kur.sh $ad $kafa $govde $boy 2>&1 | grep -v "^bulundu"; goz $ad $ayri
 done <<LISTE
 dusty joe swat 1.80 ayri
+dusty_sivil joe rb:Male_Adult_12 1.80 ayri
 marcus karma swat 1.78 ayri
 tomasz tomasz swat 1.85
 leo leo swat 1.76
