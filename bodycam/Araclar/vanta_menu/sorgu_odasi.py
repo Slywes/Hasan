@@ -248,11 +248,11 @@ for o in sobj:
         nt.links.new(mx.outputs["Result"], gi); bs.inputs["Specular IOR Level"].default_value = 0.2
 print("@@ISIK_BAGLAMA", hasattr(bpy.data.objects["LambaSpot"], "light_linking"))
 # ---------------------------------------------------------------- konuşma zaman çizelgesi (sn): (konuşan, başlangıç, süre, metin)
-REPLIK = [("S", 21.5, 0.8, "Adınız."), ("D", 23.0, 1.2, "Deniz Aksoy."), ("S", 25.0, 1.1, "Çağrı adınız."), ("D", 27.4, 0.8, "...Dusty."),
-          ("S", 30.5, 2.6, "Ekibinizden kimse hayatta değil, Bay Aksoy."), ("S", 33.4, 2.4, "Ve hepsinin dosyasında sizin imzanız var."),
-          ("D", 36.5, 1.8, "O imzaları ben atmadım."), ("S", 39.0, 2.9, "O halde anlatın. Her şey nerede başladı?"),
-          ("D", 44.0, 1.6, "Bir kum fırtınasında."), ("D", 46.0, 3.3, "Bana bu adı veren adam... beni orada kurtardı.")]
-# ağız: geçici seslendirmenin genlik zarfından (Assets/Vanta/Ses/Acilis/replikler.json) — gerçek kayıt gelince aynı şekilde
+REPLIK = [("S", 21.3, "Your name."), ("D", 23.2, "Deniz Aksoy."), ("S", 25.2, "Call sign."), ("D", 27.0, "Dusty."),
+          ("S", 30.3, "No one on your team is alive, Mr. Aksoy."), ("S", 33.2, "And your signature is on every one of their files."),
+          ("D", 37.6, "I didn't sign those."), ("S", 40.0, "Then tell me. Where did it all begin?"),
+          ("D", 44.2, "In a sandstorm."), ("D", 46.6, "The man who gave me that name... saved my life out there.")]   # ElevenLabs İngilizce (Sorgucu=Eric, Deniz=Callum); zamanlar replikler.json ile aynı
+# ağız: İngilizce seslendirmenin genlik zarfından (Assets/Vanta/Ses/Acilis/replikler.json) — gerçek kayıt gelince aynı şekilde
 RJ = json.load(open(KOK + "Assets/Vanta/Ses/Acilis/replikler.json"))
 for o in CENE:
     kb = o.data.shape_keys.key_blocks["CeneAc"]; kb.value = 0; kb.keyframe_insert("value", frame=1)
