@@ -448,5 +448,23 @@
   "status": "ok",
   "file": "/home/user/Hasan/bodycam/Assets/Fab/Vanta/ic/turnike/turnike.glb",
   "size": 4245536
+ },
+ "438651fc63e84a8aaf5f58202a79c157": {
+  "cat": "ic",
+  "short": "eski_kol_saati",
+  "uid": "438651fc63e84a8aaf5f58202a79c157",
+  "page": "https://sketchfab.com/3d-models/438651fc63e84a8aaf5f58202a79c157",
+  "title": "Old Wrist Watch DH",
+  "author": "TwilightFox",
+  "username": "twilightfox",
+  "license_slug": "by",
+  "license_label": "CC Attribution",
+  "license_url": "http://creativecommons.org/licenses/by/4.0/",
+  "faceCount": 3805,
+  "vertexCount": 1993,
+  "animationCount": 0,
+  "status": "ok",
+  "file": "/home/user/Hasan/bodycam/Assets/Fab/Vanta/ic/eski_kol_saati/eski_kol_saati.glb",
+  "size": 4957068
  }
 }

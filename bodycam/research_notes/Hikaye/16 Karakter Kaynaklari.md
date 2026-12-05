@@ -81,3 +81,8 @@ Kafa nakli yöntemi (Araclar/vanta_karakter: hazirla.py → yuz_isaret.py → bi
 - Ammo 5.56 X 45mm NATO — pedrobelthori
 - Ammo Reloading Workbench — hippostance
 - (indirildi, şimdilik kullanılmıyor) Gen3MagpulPmag — ReferenceLibrary · Ammo 5.56 x 45mm — Absolute-Unit · 5.56x45mm ammo box — Poly-Arms · M4A4 carbine pbr — javadbayat · Old Work Bench — OliverTriplett
+
+## Açılış sinematiği (Sorgu) — ek modeller
+- Old Wrist Watch DH — twilightfox (https://sketchfab.com/3d-models/438651fc63e84a8aaf5f58202a79c157) — CC-BY-4.0
+- Metal Office Desk — Poly Haven (CC0)
+- Sorgucu gövdesi: Microsoft Rocketbox Business_Male_02 (MIT); Deniz sivil gövde: Rocketbox Male_Adult_12 (MIT)

@@ -25,6 +25,7 @@ items = [
  ("sehir","sehir_paket7","6550e37439814c348e2c884aa740ca3c"),
  ("sehir","gece_silueti","b0035b8713b048bb8ddf311ee67c28c8"),
  ("sehir","sehir_blok","1f50f0d6ec5a493d8e91d7db1106b324"),
+ ("ic","eski_kol_saati","438651fc63e84a8aaf5f58202a79c157"),
  ("ic","deri_koltuk","aee7ef0361b848d6b66bd3588fc2190c"),
  ("ic","modern_masa","a960cf40826849f2adc0f262203f8d41"),
  ("ic","turnike","b0fb9ddd343544a681ae108591bf0277"),

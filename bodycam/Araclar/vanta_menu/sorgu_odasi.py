@@ -159,13 +159,13 @@ def cene_anahtari(objs):
     print("@@CENE tamam", round(mz, 3)); return [yuz, agiz]
 from mathutils import Matrix
 CENE = cene_anahtari(dobj)
-for ad in ("sivil_yuru", "sivil_otur"):
+for ad in ("sivil_yuru", "sivil_masa"):
     with bpy.data.libraries.load(AN + ad + ".blend") as (src, dst): dst.actions = [ad]
 for pb in arm.pose.bones: pb.rotation_mode = "QUATERNION"
 arm.animation_data_create(); YUR0, YUR1, OT0 = int(3.0 * FPS), int(7.3 * FPS), int(7.0 * FPS)
 t1 = arm.animation_data.nla_tracks.new(); s1 = t1.strips.new("yuru", YUR0, bpy.data.actions["sivil_yuru"]); s1.action_frame_start = 2; s1.action_frame_end = 61; s1.repeat = (OT0 + 30 - YUR0) / 59.0   # yürüyüş döngüsü 59 kare; tekrarla (sonrası bağlama pozu)
 s1.extrapolation = "HOLD"
-t2 = arm.animation_data.nla_tracks.new(); s2 = t2.strips.new("otur", OT0, bpy.data.actions["sivil_otur"]); s2.action_frame_start = 12; s2.action_frame_end = 12 + (SON - OT0)   # ilk kareler bağlama pozu, atla
+t2 = arm.animation_data.nla_tracks.new(); s2 = t2.strips.new("otur", OT0, bpy.data.actions["sivil_masa"]); s2.action_frame_start = 12; s2.action_frame_end = 12 + (SON - OT0)   # ilk kareler bağlama pozu, atla
 s2.blend_in = 26; s2.extrapolation = "HOLD_FORWARD"
 # kök yolu: koridor → kapı → sandalyenin önü → dönüp sandalyeye (yüz +y, masaya)
 SANDALYE = (0.0, -0.93)
@@ -256,13 +256,25 @@ sc.frame_set(int(44.5 * FPS)); bpy.context.view_layer.update()
 saat_m = duz_malz("SaatKasa", (0.78, 0.62, 0.36), 0.22, 1.0); kay_m = duz_malz("SaatKayis", (0.14, 0.08, 0.045), 0.6, 0.0)
 kadran = duz_malz("SaatKadran", (0.92, 0.88, 0.8), 0.35, 0.0)
 SX, SY = 0.26, -0.24
-bpy.ops.mesh.primitive_cylinder_add(radius=0.019, depth=0.007, vertices=48, location=(SX, SY, MASA_UST + 0.0045)); bpy.context.object.data.materials.append(saat_m)
-bpy.ops.mesh.primitive_cylinder_add(radius=0.0162, depth=0.002, vertices=48, location=(SX, SY, MASA_UST + 0.0085)); bpy.context.object.data.materials.append(kadran)
-for dy in (-0.045, 0.045): kutu("SaatKayis", (0.018, 0.06, 0.003), (SX, SY + dy, MASA_UST + 0.0018), kay_m)
-for ang, uz in ((60, 0.011), (150, 0.014)):   # akrep/yelkovan
-    kutu("SaatIbre", (0.0012, uz, 0.0006), (SX + 0.5 * uz * math.sin(math.radians(ang)), SY + 0.5 * uz * math.cos(math.radians(ang)), MASA_UST + 0.0097), duz_malz("Ibre", (0.05, 0.05, 0.05), 0.3, 0.6), (0, 0, -math.radians(ang)))
+once = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=KOK + "Assets/Fab/Vanta/ic/eski_kol_saati/eski_kol_saati.glb")
+saat_obj = [o for o in bpy.data.objects if o not in once]; smesh = [o for o in saat_obj if o.type == "MESH"]
+kok_s = bpy.data.objects.new("SaatKok", None); sc.collection.objects.link(kok_s)
+for o in saat_obj:
+    if o.parent is None: o.parent = kok_s
+bpy.context.view_layer.update()
+mn = Vector((1e9,) * 3); mx_ = Vector((-1e9,) * 3)
+for o in smesh:
+    for v in o.bound_box: w = o.matrix_world @ Vector(v); mn = Vector(map(min, mn, w)); mx_ = Vector(map(max, mx_, w))
+boy = mx_ - mn; ince = min(range(3), key=lambda i: boy[i])            # en ince eksen yukarı (masaya yatık)
+kok_s.rotation_euler = [(math.radians(90), 0, 0), (0, math.radians(90), 0), (0, 0, 0)][ince] if ince != 2 else (0, 0, 0)
+olc = 0.105 / max(boy); kok_s.scale = (olc,) * 3; bpy.context.view_layer.update()
+mn = Vector((1e9,) * 3); mx_ = Vector((-1e9,) * 3)
+for o in smesh:
+    for v in o.bound_box: w = o.matrix_world @ Vector(v); mn = Vector(map(min, mn, w)); mx_ = Vector(map(max, mx_, w))
+kok_s.location += Vector((SX, SY, MASA_UST + 0.003)) - Vector(((mn.x + mx_.x) / 2, (mn.y + mx_.y) / 2, mn.z)); kok_s.rotation_euler.z += math.radians(-20)
+print("@@SAAT_MODEL", tuple(round(c, 3) for c in boy), "ölçek", round(olc, 4))
 torba = bpy.data.materials.new("DelilTorba"); pt = torba.node_tree.nodes["Principled BSDF"]; pt.inputs["Transmission Weight"].default_value = 1.0; pt.inputs["Roughness"].default_value = 0.06; pt.inputs["IOR"].default_value = 1.05; pt.inputs["Base Color"].default_value = (0.95, 0.95, 0.95, 1)
-kutu("DelilTorba", (0.11, 0.17, 0.012), (SX, SY, MASA_UST + 0.008), torba)
+kutu("DelilTorba", (0.13, 0.19, 0.014), (SX, SY, MASA_UST + 0.008), torba)
 kutu("DelilEtiket", (0.08, 0.035, 0.0008), (SX, SY - 0.06, MASA_UST + 0.0165), duz_malz("Etiket2", (0.9, 0.88, 0.8), 0.7))
 kutu("DelilSerit", (0.11, 0.012, 0.0008), (SX, SY + 0.07, MASA_UST + 0.0165), duz_malz("Serit", (0.7, 0.05, 0.05), 0.5))
 SAAT_MASA = (SX, SY, MASA_UST + 0.01)
