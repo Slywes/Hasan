@@ -278,13 +278,14 @@ def seg_baslik(t0):
         d.text(((W - d.textlength(tx, font=f)) / 2, kol(720)), tx, font=f, fill=(205, 200, 192, int(255 * max(0, nefes))))
         t2 = "© 2026 TERION INTERACTIVE"; f2 = F("normal", 14); d.text(((W - d.textlength(t2, font=f2)) / 2, kol(1020)), t2, font=f2, fill=(90, 86, 82, int(255 * al)))
         yield bitir(im, i)
-    OLAYLAR.extend([(t0 + 1.0, "drone"), (t0 + 2.2, "damla"), (t0 + 3.4, "damla"), (t0 + 5.6, "tus")])
+    OLAYLAR.extend([(t0 + 1.0, "drone"), (t0 + 5.6, "tus")])
 def seg_gecis_ve_menu(t0):
     """tuşa basınca: bulanık oda netleşir, logo ortadan menü yerine süzülür, yazılar gelir; sonra sayfalar arası gezinti"""
     SAH = [("gecis", 1.6), ("ana0", 2.6), ("ana1", 0.9), ("ana2", 0.9), ("bolum", 4.2), ("ana3", 1.1), ("ayar", 4.0), ("ana4", 1.1), ("kredi", 5.5), ("anason", 2.5)]
     t = 0.0; i = 0
     for ad, D in SAH:
-        n = int(D * FPS); OLAYLAR.append((t0 + t, "ui" if ad != "gecis" else "whoosh"))
+        n = int(D * FPS)
+        if ad != "gecis": OLAYLAR.append((t0 + t, "sec" if ad in ("bolum", "ayar", "kredi") else "ui"))
         for j in range(n):
             tl = j / FPS; tg = t + tl
             if ad == "gecis":
@@ -338,14 +339,16 @@ def kayit(ad):
     if not os.path.exists(yol): return None
     r = subprocess.run(["ffmpeg", "-v", "error", "-i", yol, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True); x = np.frombuffer(r.stdout, np.float32).astype(np.float64)
     return x / (np.abs(x).max() + 1e-9)
-KAYIT = {k: kayit(k + ".mp3") for k in ("tik", "ui", "tus", "gecis", "damla", "yagmur", "muzik")}
+KAYIT = {k: kayit(k + ".mp3") for k in ("tik", "ui", "sec", "tus", "yagmur", "liman", "muzik")}
 for (sn, tur) in OLAYLAR:
     x = KAYIT.get({"whoosh": "gecis", "drone": "muzik"}.get(tur, tur))
     if x is None: continue
     if tur == "drone": ekle(x[:int((TOPLAM - sn) * SR)], sn, 0.6); continue
-    ekle(x, sn, 0.5 if tur in ("ui", "tik") else 0.7)
+    ekle(x, sn, {"ui": 0.35, "tik": 0.4, "sec": 0.45, "tus": 0.8}.get(tur, 0.6))
 if KAYIT["yagmur"] is not None:
-    y = KAYIT["yagmur"]; L = int((TOPLAM - t3) * SR); y = np.tile(y, L // len(y) + 1)[:L]; ekle(y, t3, 0.25)
+    y = KAYIT["yagmur"]; L = int((TOPLAM - t3) * SR); y = np.tile(y, L // len(y) + 1)[:L]; y *= np.clip(np.arange(L) / (2 * SR), 0, 1); ekle(y, t3, 0.22)
+if KAYIT["liman"] is not None:
+    y = KAYIT["liman"]; L = int((TOPLAM - t3) * SR); y = np.tile(y, L // len(y) + 1)[:L]; y *= np.clip(np.arange(L) / (3 * SR), 0, 1); ekle(y, t3, 0.12)
 for (sn, tur) in []:
     if tur == "tik": ekle(tik(), sn)
     elif tur == "ui": ekle(tik() * 0.7, sn)
