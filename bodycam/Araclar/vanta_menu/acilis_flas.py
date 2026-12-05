@@ -16,7 +16,7 @@ CEKIMLER = {
     # brifing odası (brifing_sahne.blend: kadro oturuyor, Kenan anlatıyor) — kareler 1..: oturma döngüsü sürüyor
     "selin":  dict(sahne="brifing", bas=(8.70, 1.80, 1.22), on=0, yay=(-58, -22), r=(1.55, 1.2), z=(1.36, 1.27), lens=(55, 68), kaynak0=200, arm="ARM_selin", boyun=True, yuz="KAFA_Object_4", sac="KAFA_Object_5", genislik=0.27, yazi=(0.45, -0.32, 1.24),
                    ad="SELIN ARIKAN", lakap="\"Hex\""),
-    "tomasz": dict(sahne="brifing", bas=(8.70, 6.60, 1.22), on=0, yay=(62, 24), r=(1.6, 1.25), z=(1.4, 1.3), lens=(52, 64), kaynak0=360, arm="ARM_tomasz", genislik=0.3, yazi=(0.5, 0.36, 1.26),
+    "tomasz": dict(sahne="brifing", bas=(8.70, 6.60, 1.36), on=0, yay=(62, 26), r=(1.75, 1.4), z=(1.5, 1.42), lens=(46, 56), kaynak0=360, arm="ARM_tomasz", genislik=0.26, yazi=(0.55, 0.3, 1.4),
                    ad="TOMASZ NOWAK", lakap="\"Pilgrim\""),
 }
 C = CEKIMLER[CEK]
