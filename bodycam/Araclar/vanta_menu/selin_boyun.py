@@ -57,18 +57,22 @@ def duzelt(sc, ARM, yuz, sac, on, kare):
         sil = [bm.verts[i] for i, w in enumerate(P_) if (w.z < z_yaka - 0.02 and not koru(B[i])) or i in tasan]
         bmesh.ops.delete(bm, geom=sil, context="VERTS"); bm.to_mesh(o_.data); bm.free(); sil_t += len(sil)
     sil = [None] * sil_t
-    yo = bpy.data.objects[yuz]; M = yo.matrix_world; Mi = M.inverted(); bm = bmesh.new(); bm.from_mesh(yo.data)
-    zs_ = sorted((M @ v.co).z for v in bm.verts); zmin0 = zs_[0]
-    sinir = [e for e in bm.edges if e.is_boundary and all((M @ v.co).z < zmin0 + 0.035 for v in e.verts)]
-    if sinir:
-        vs = list({v for e in sinir for v in e.verts}); mx0 = sum((M @ v.co).x for v in vs) / len(vs); my0 = sum((M @ v.co).y for v in vs) / len(vs)
-        for _ in range(3):
-            r_ = bmesh.ops.extrude_edge_only(bm, edges=sinir)
-            for v in [g for g in r_["geom"] if isinstance(g, bmesh.types.BMVert)]:
-                w = M @ v.co; w.z -= 0.015; w.x = mx0 + (w.x - mx0) * 0.93; w.y = my0 + (w.y - my0) * 0.93; v.co = Mi @ w
-            sinir = [g for g in r_["geom"] if isinstance(g, bmesh.types.BMEdge) and g.is_boundary]
-        bm.to_mesh(yo.data); yo.data.update(); print("@@BOYUN_UZAT", yuz, len(vs))
-    bm.free()
+    # önden/alttan bakınca çene ile yaka arası boş kalmasın: boyun ekseninde, yakanın içinden çeneye uzanan ten renkli dolgu silindiri
+    import math as _m
+    z0_ = z_yaka - 0.04; z1_ = cene_poz - 0.012; rr_ = r_ic * 0.92
+    if z1_ > z0_ + 0.01:
+        bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=rr_, depth=z1_ - z0_, location=(nx, ny, (z0_ + z1_) / 2), end_fill_type="NOTHING")
+        dl = bpy.context.object; dl.name = "SelinBoyunDolgu"
+        for pg in dl.data.polygons: pg.use_smooth = True
+        mt = bpy.data.materials.new("SelinBoyunTen"); pp = mt.node_tree.nodes["Principled BSDF"]
+        pp.inputs["Base Color"].default_value = (0.62, 0.45, 0.4, 1); pp.inputs["Roughness"].default_value = 0.6
+        pp.inputs["Subsurface Weight"].default_value = 0.15; pp.inputs["Subsurface Radius"].default_value = (0.6, 0.3, 0.2)
+        dl.data.materials.append(mt)
+        kemik = next((b_.name for b_ in ARM.data.bones if "neck" in b_.name.lower()), None)
+        if kemik:
+            mw = dl.matrix_world.copy(); dl.parent = ARM; dl.parent_type = "BONE"; dl.parent_bone = kemik
+            bpy.context.view_layer.update(); dl.matrix_world = mw
+        print("@@BOYUN_DOLGU", round(z0_, 3), round(z1_, 3), round(rr_, 3), kemik)
     print("@@CENE_Z", round(cene_z, 3))
     print("@@BOYUN", "yaka_z", round(z_yaka, 3), "yüz_alt", round(zmin, 3), "r_ic", round(r_ic, 3), "yüz çekilen", n_, "saç silinen", len(sil), "/", len(Ps))
     for o in [yuz_, sac_]:
