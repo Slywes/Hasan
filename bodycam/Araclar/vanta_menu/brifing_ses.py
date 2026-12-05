@@ -21,36 +21,26 @@ sure = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=
 N = int(sure * SR) + SR; ses = np.zeros(N); sozler = np.zeros(N)
 def ekle(x, t, kaz=1.0, hedef=None):
     a = int(t * SR); b = min(N, a + len(x)); (hedef if hedef is not None else ses)[a:b] += x[:b - a] * kaz
-# 1) seslendirme: her satır kendi altyazı penceresine sığdırılır
+# 1) seslendirme: ElevenLabs İngilizce kayıtlar (Assets/Vanta/Ses/Brifing/brifing_XX_*.wav), altyazı zamanlarında, doğal hızında
+EN = json.load(open(SESD + "brifing_en.json"))
 for i, (a, b, kim, metin) in enumerate(ALT):
-    yol = SESD + f"brifing_{i:02d}_{kim.lower().replace('i̇', 'i')}.wav"
-    if not os.path.exists(yol):
-        ham = f"/tmp/brif_{i}.wav"; m = metin.replace("—", ",").replace('"', "")
-        subprocess.run(["python3", "-m", "piper", "-m", MODEL, "-f", ham, "--length-scale", SES[kim]["hiz"], "--", m], check=True, capture_output=True)
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", ham, "-af", SES[kim]["af"], "-ac", "1", "-ar", str(SR), yol], check=True)
-    x = oku(yol); pen = (b - a) + 0.25
-    if len(x) / SR > pen:   # pencereye sığmıyorsa hafif hızlandır
-        r = subprocess.run(["ffmpeg", "-v", "error", "-i", yol, "-af", f"atempo={min(1.6, len(x) / SR / pen):.3f}", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True)
-        x = np.frombuffer(r.stdout, np.float32).astype(np.float64)
-    x = x / (np.abs(x).max() + 1e-9) * 0.8; pen_s = len(x) / SR
-    bas_ = a + 0.05 if i < len(ALT) - 1 else min(a + 0.05, sure - 0.35 - len(x) / SR)   # son replik videoya sığsın (Selin'in sözünü keser)
-    ekle(x, bas_, 1.0, sozler); print("@@REPLIK", i, kim, round(pen_s, 2), "/", round(b - a, 2))
+    x = oku(SESD + EN[i]["dosya"]); x = x / (np.abs(x).max() + 1e-9) * 0.85
+    ekle(x, a, 1.0, sozler); print("@@REPLIK", i, kim, round(len(x) / SR, 2))
 # oda yankısı (küçük toplantı odası)
 rng = np.random.default_rng(4); L = int(0.45 * SR); ir = rng.standard_normal(L) * np.exp(-np.arange(L) / (0.09 * SR)); ir = ir / np.sqrt((ir ** 2).sum()) * 0.22; ir[0] = 1
 sozler = fftconvolve(sozler, ir)[:N]
 # 2) müzik: VANTA teması (davulsuz döngü), kısık; konuşmalarda geri çekilir
-muz = oku(MUZIK or KOK + "Assets/Vanta/Muzik/menu_dongu.ogg")[int(MUZ_OFS * SR):]; muz = np.tile(muz, N // len(muz) + 1)[:N]
+muz = oku(MUZIK or KOK + "Assets/Vanta/Muzik/Interloper.mp3")[int(MUZ_OFS * SR):]; muz = np.tile(muz, N // len(muz) + 1)[:N]
 zarf = np.convolve(np.abs(sozler), np.ones(int(0.25 * SR)) / int(0.25 * SR), "same"); duk = 1 - 0.55 * np.clip(zarf / (zarf.max() * 0.25 + 1e-9), 0, 1)
-gir = np.clip(np.arange(N) / (2.5 * SR), 0, 1); muz = muz / (np.abs(muz).max() + 1e-9) * (0.32 if MUZIK else 0.2) * duk * gir
-# 3) ortam ve efektler
-G = KOK + "Assets/Bodycam/Ses/Gercek/"; O = KOK + "Assets/Bodycam/Ses/Oyun/"
-hum = oku(G + "floresan_dongu.wav"); ekle(np.tile(hum, N // len(hum) + 1)[:N] * gir, 0, 0.05)              # floresan vızıltısı
-ort = oku(G + "ortam_dongu.wav"); ekle(np.tile(ort, N // len(ort) + 1)[:N] * gir, 0, 0.05)                # bina ortamı
-ekle(oku(G + "kapi_gicirti.wav"), 6.15, 0.35)                                                                 # Kenan kapıyı açar
-for k, t in enumerate(np.arange(6.7, 9.6, 0.52)): ekle(oku(O + f"adim_karo_{k % 2}.wav"), t, 0.22)           # ayak sesleri
-ekle(oku(G + "kapi_kapan.wav"), 9.7, 0.3)
-tik = oku(KOK + "Assets/Vanta/Ses/Menu/tik.mp3")
-for t in (10.1, 12.6, 17.0): ekle(tik, t, 0.12)                                                              # ekran görüntüsü değişir
+gir = np.clip(np.arange(N) / (2.5 * SR), 0, 1); muz = muz / (np.abs(muz).max() + 1e-9) * 0.3 * duk * gir
+# 3) ortam ve efektler (ElevenLabs ses efektleri, Assets/Vanta/Ses/Brifing/sfx)
+X = SESD + "sfx/"; V = json.load(open(KOK + "Araclar/vanta_kit/sinematik_brifing_altyazi.json"))
+oda = oku(X + "oda_ugultu.mp3"); ekle(np.tile(oda, N // len(oda) + 1)[:N] * gir, 0, 0.12)                       # oda uğultusu
+ekle(oku(X + "kahve.mp3"), 1.6, 0.35); ekle(oku(X + "kahve.mp3"), 3.4, 0.25)                                    # Leo kahveleri bırakır
+ekle(oku(X + "sandalye.mp3"), 11.2, 0.25)                                                                        # Marcus arkasına yaslanır
+k0 = V.get("kapi", [14.6])[0]
+ekle(oku(X + "kapi_ac.mp3"), k0, 0.4); ekle(oku(X + "adim.mp3"), k0 + 1.0, 0.3); ekle(oku(X + "kapi_kapan.mp3"), k0 + 3.6, 0.3)
+for t in (19.0, 24.0, 30.5): ekle(oku(X + "ekran.mp3"), t, 0.18)                                                # ekran görüntüsü değişir
 ses += sozler + muz
 kd = int(0.4 * SR); ses[int(sure * SR) - kd:int(sure * SR)] *= np.linspace(1, 0, kd); ses = ses[:int(sure * SR)]
 ses = ses / (np.abs(ses).max() + 1e-9) * 0.9

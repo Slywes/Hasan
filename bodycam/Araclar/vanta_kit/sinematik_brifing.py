@@ -8,8 +8,8 @@ KOK = "/home/user/Hasan/bodycam/"; KD = KOK + "Assets/Fab/Vanta/karakter/kadro/"
 RB = KOK + "Assets/Fab/Rocketbox/Animasyon/"; AN = SN + "anim/"; os.makedirs(AN, exist_ok=True)
 FPS = 24
 # çekimler (kare aralığı)
-CEKIM = {"genis": (1, 144), "kapi": (145, 240), "kenan": (241, 408), "dusty": (409, 504), "selin": (505, 600)}
-SON = 600
+CEKIM = {"genis": (1, 346), "kapi": (347, 456), "kenan": (457, 725), "dusty": (726, 883), "selin": (884, 1068)}   # İngilizce seslendirmenin sürelerine göre
+SON = 1068
 # kadro: (kadro dosyası, animasyon, konum, yön°, kaynak başlangıç karesi, görünür çekimler | None = hepsi)
 KADRO = {   # ad: (kadro, ana animasyon, konum, yön°, kaynak baş. karesi, görünür çekimler, üst gövde katmanı | None)
     "selin":       ("selin",  "f_sit_chair_idle_neutral_01",     (8.70, 1.80, 0.0),  90, 1, None, "f_gestic_talk_neutral_01"),
@@ -17,7 +17,7 @@ KADRO = {   # ad: (kadro, ana animasyon, konum, yön°, kaynak baş. karesi, gö
     "dusty":       ("dusty",  "m_sit_chair_idle_neutral_01",     (8.70, 5.00, 0.0),  90, 1, None, "m_gestic_listen_sad_01"),
     "tomasz":      ("tomasz", "m_sit_chair_idle_waiting_01",     (8.70, 6.60, 0.0),  90, 1, None, None),
     "leo":         ("leo",    "m_gestic_talk_excited_01",        (10.3, 4.20, 0.0), -90, 1, None, None),
-    "kenan_kapi":  ("kenan",  "m_walk_neutral",                  (1.60, 0.40, 0.0), 180, 1 - (145 - 1) * 30 / 24, ("kapi",), None),
+    "kenan_kapi":  ("kenan",  "m_walk_neutral",                  (1.60, 0.40, 0.0), 180, 1 - (347 - 1) * 30 / 24, ("kapi",), None),
     "kenan":       ("kenan",  "m_gestic_talk_angry_02",          (12.1, 5.60, 0.0), -90, 1, ("kenan", "dusty", "selin"), None),
 }
 # 1) animasyonları aktar (yoksa)

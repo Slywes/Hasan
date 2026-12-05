@@ -74,12 +74,28 @@ def _fcurves(act):
 # brifing 1-1: konuşanlar ve yüz yönleri (sinematik_brifing.py KADRO yönleri: 90 → +X, -90 → -X)
 BRIFING = {"LEO": ("ARM_leo", 180), "SELİN": ("ARM_selin", 0), "MARCUS": ("ARM_marcus", 0), "KENAN": ("ARM_kenan", 180)}
 
-def brifing_agizlar(altyazi_json):
-    import json
-    V = json.load(open(altyazi_json)); satir = {}
-    for a, b, kim, _ in V["altyazi"]: satir.setdefault(kim, []).append((a, b))
+def konus_zarf(objs, satirlar, fps=24, kare0=1):
+    """satirlar: [(bas_sn, zarf24), ...] → gerçek ses genliğinden çene (yumuşatılmış)."""
+    kbs = [o.data.shape_keys.key_blocks["CeneAc"] for o in objs]
+    def anahtar(f, v):
+        for kb in kbs: kb.value = v; kb.keyframe_insert("value", frame=f)
+    anahtar(kare0, 0.0)
+    for bas, z in satirlar:
+        z = [(z[max(0, j - 1)] + 2 * z[j] + z[min(len(z) - 1, j + 1)]) / 4 for j in range(len(z))]
+        f0 = kare0 + int(bas * fps); anahtar(max(kare0, f0 - 2), 0.0)
+        for j, v in enumerate(z): anahtar(f0 + j, min(0.6, (v ** 0.7) * 0.55) if v > 0.06 else 0.0)
+        anahtar(f0 + len(z) + 2, 0.0)
+
+def brifing_agizlar(altyazi_json, zarf_json=None):
+    import json, os
+    V = json.load(open(altyazi_json)); satir = {}; zarf = {}
+    Z = json.load(open(zarf_json)) if zarf_json and os.path.exists(zarf_json) else None
+    for i, (a, b, kim, _) in enumerate(V["altyazi"]):
+        satir.setdefault(kim, []).append((a, b))
+        if Z and i < len(Z): zarf.setdefault(kim, []).append((a, Z[i]["zarf24"]))
     for kim, (arm, yon) in BRIFING.items():
         ARM = bpy.data.objects.get(arm)
         if not ARM or kim not in satir: continue
         objs = cene_ekle(ARM, yon)
-        if objs: konus(objs, satir[kim], tohum=hash(kim) % 97)
+        if objs and kim in zarf: konus_zarf(objs, zarf[kim])
+        elif objs: konus(objs, satir[kim], tohum=hash(kim) % 97)

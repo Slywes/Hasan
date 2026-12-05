@@ -73,13 +73,21 @@ kalca = next((e for e in esle if e[0] == "hips"), None)
 oran = (dinT[kalca[2]].translation.z / max(dinS[kalca[1]].translation.z, 1e-4)) if kalca else 1.0
 for pb in hedef.pose.bones: pb.rotation_mode = "QUATERNION"
 eylem = bpy.data.actions.new(AD); hedef.animation_data_create(); hedef.animation_data.action = eylem
+def _aralik(o):
+    ad = o.animation_data.action if o and o.animation_data else None
+    return (ad.frame_range[0], ad.frame_range[1]) if ad else (1, 1e9)
+def _kare(bas, i, ar):   # kaynak bitince ileri-geri döner (donma/sıçrama yok)
+    a, b = ar; t = bas + i * 30 / 24; L = max(1.0, b - a)
+    if t <= b: return int(t)
+    u = (t - a) % (2 * L); return int(a + (u if u <= L else 2 * L - u))
+AR_K = _aralik(kaynak); AR_U = _aralik(ust_kaynak) if ust_kaynak else None
 for i in range(N):
     kare = i + 1
     # iki kaynağın pozu: ana (bacak/kalça) ve üst gövde katmanı; kare her biri için ayrı ayarlanır, dünya matrisleri saklanır
-    sc.frame_set(int(BAS + i * 30 / 24)); ana_P = {sb: mwS @ kaynak.pose.bones[sb].matrix for (_, sb, _) in esle}
+    sc.frame_set(_kare(BAS, i, AR_K)); ana_P = {sb: mwS @ kaynak.pose.bones[sb].matrix for (_, sb, _) in esle}
     ust_P = {}
     if ust_kaynak:
-        sc.frame_set(int(UST_BAS + i * 30 / 24)); mwU = ust_kaynak.matrix_world
+        sc.frame_set(_kare(UST_BAS, i, AR_U)); mwU = ust_kaynak.matrix_world
         ust_P = {sb: mwU @ ust_kaynak.pose.bones[sb].matrix for (k, sb, _) in esle if k in UST_KEMIK}
     for (k, sb, tb) in esle:
         Ps = ust_P.get(sb, ana_P[sb])
