@@ -1,16 +1,16 @@
 """Terion stüdyo introsu: Cycles kareleri (1–250) + düz logoya geçiş + kararma + ses tasarımı → MP4.
 Düz logo, son 3D karedeki logonun ekran kutusuna (logo_ekran.json) birebir oturtulur; 3D → düz yumuşak geçiş.
-python3 intro_birlestir.py <kare_klasoru> <cikti.mp4>"""
+python3 intro_birlestir.py <kare_klasoru> <cikti.mp4> [A|B]"""
 import sys, os, glob, json, subprocess, tempfile, wave
 import numpy as np
 from PIL import Image
 from scipy.signal import butter, lfilter, fftconvolve
-KL, CIK = sys.argv[1], sys.argv[2]; KOK = "/home/user/Hasan/bodycam/"; FPS = 24
+KL, CIK = sys.argv[1], sys.argv[2]; V = sys.argv[3] if len(sys.argv) > 3 else "A"; KOK = "/home/user/Hasan/bodycam/"; FPS = 24
 kareler = sorted(glob.glob(os.path.join(KL, "intro_*.png"))); N3 = len(kareler)
-E = json.load(open(KOK + "Assets/Fab/Vanta/intro/logo_ekran.json"))
+E = json.load(open(KOK + f"Assets/Fab/Vanta/intro/logo_ekran_{V}.json"))
 logo = Image.open(KOK + "Assets/Vanta/Logo/terion_logo_kirmizi_beyaz.png").convert("RGBA")
 GECIS, BEKLE, KARARMA = 20, 34, 22          # kare: 3D→düz geçiş, düz logo, sona kararma
-OLAY = [34, 58, 82, 104]; VUR = 116; LOGO_F = 124
+OLAY = [34, 58, 82, 104]; TAK_F = E["tak_f"]; KOVAN_F = E["kovan_f"]; LOGO_F = E["logo_f"]
 gec = tempfile.mkdtemp(); W, H = Image.open(kareler[0]).size
 # düz logo karesi: siyah zemin, logo 3D'nin ekran kutusunda
 x0, x1, y0, y1 = E["x0"] * W, E["x1"] * W, E["y0"] * H, E["y1"] * H
@@ -44,10 +44,17 @@ def tik(guc=1.0):
     r = sum(np.sin(2 * np.pi * f * tt) * np.exp(-tt / d) * w for f, d, w in ((2150, 0.03, 0.5), (3420, 0.02, 0.4), (5230, 0.012, 0.3), (980, 0.05, 0.35)))
     return (g * 0.8 + r) * guc
 for k, f in enumerate(OLAY): ekle(tik(0.7 + 0.1 * k), f); ekle(tik(0.25), f - 3)   # bastırma + oturma
-# şarjör "tak": tezgâha vuruş — alçak gövde + plastik/metal çatırtı
-L = int(0.6 * SR); tt = np.arange(L) / SR; bb, aa = butter(2, 260 / (SR / 2))
-tak = lfilter(bb, aa, rng.standard_normal(L)) * np.exp(-tt / 0.07) * 2.2 + np.sin(2 * np.pi * 72 * tt) * np.exp(-tt / 0.12) * 1.4
-tak[:len(tik())] += tik(0.9); ekle(tak, VUR, 1.0)
+if V == "A":   # makro şarjör takma "klik" + ATEŞ
+    ekle(tik(1.1), TAK_F - 1); ekle(tik(0.6), TAK_F + 1)
+    L = int(0.25 * SR); tt = np.arange(L) / SR; bb, aa = butter(2, 400 / (SR / 2)); ekle(lfilter(bb, aa, rng.standard_normal(L)) * np.exp(-tt / 0.03) * 0.8, TAK_F)
+    L = int(2.5 * SR); tt = np.arange(L) / SR
+    catla = rng.standard_normal(L) * np.exp(-tt / 0.012) * 3.0
+    bb, aa = butter(2, 180 / (SR / 2)); gum = lfilter(bb, aa, rng.standard_normal(L)) * np.exp(-tt / 0.35) * 4.0 + np.sin(2 * np.pi * 52 * tt) * np.exp(-tt / 0.4) * 1.5
+    bb, aa = butter(2, 2500 / (SR / 2)); kuyruk = lfilter(bb, aa, rng.standard_normal(L)) * np.exp(-tt / 0.9) * 0.5
+    ekle(catla + gum + kuyruk, KOVAN_F)
+else:          # B: şarjör tezgâha vurulur — tok gövde sesi + çatırtı
+    L = int(0.6 * SR); tt = np.arange(L) / SR; bb, aa = butter(2, 260 / (SR / 2))
+    tak = lfilter(bb, aa, rng.standard_normal(L)) * np.exp(-tt / 0.07) * 2.2 + np.sin(2 * np.pi * 72 * tt) * np.exp(-tt / 0.12) * 1.4; tak[:len(tik())] += tik(0.9); ekle(tak, E["vur_f"])
 # logo: derin vuruş (sub-bass) + uzun yankılı "nefes" + hafif metal parıltı (süpüren ışıkla)
 L = int(3.0 * SR); tt = np.arange(L) / SR
 bum = np.sin(2 * np.pi * (48 - 14 * np.clip(tt / 1.5, 0, 1)) * tt) * np.exp(-tt / 0.9) * 2.0

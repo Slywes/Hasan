@@ -9,6 +9,9 @@ A = sys.argv[sys.argv.index("--") + 1:]; CIK = A[0]; ORNEK = int(A[1]) if len(A)
 KOK = "/home/user/Hasan/bodycam/"; MD = KOK + "Assets/Fab/Vanta/intro/model/"; DD = KOK + "Assets/Vanta/Logo/terion_dipdamga_"
 random.seed(7); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 FPS = 24; SON = 266; SARJOR_F = 108; TAK_F = 124; LOGO_F = 140   # 1–107 makro doldurma, 108–139 şarjör yuvası (klik), 140 ateş → logo
+VARYANT = os.environ.get("VARYANT", "A")   # A: ateş sesi → logo · B: ateş anında ağır çekim boş kovan (damga ışığı yakalar) → logo
+KOVAN_F = LOGO_F
+if VARYANT == "B": LOGO_F = KOVAN_F + 36; SON = LOGO_F + 126
 def ice_al(yol):
     once = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=yol)
     yeni = [o for o in bpy.data.objects if o not in once]
@@ -67,17 +70,7 @@ def mermi(ad):
     kok.rotation_euler.y = random.uniform(-0.6, 0.6)   # damga yönü mermiden mermiye farklı
     return kok, parcalar
 # ---------------------------------------------------------------- tezgâh (ortam)
-TZ = dondur_uygula(ice_al(MD + "dolum_tezgahi/scene.gltf"))
-pts = np.vstack([np.array([v.co for v in o.data.vertices]) for o in TZ]); mn, mx = pts.min(0), pts.max(0)
-# tezgâh üstü: yukarı bakan yüzlerin alanı en büyük olan yükseklik (raf değil, çalışma yüzeyi)
-alan = {}
-for o in TZ:
-    for pl in o.data.polygons:
-        if pl.normal.z > 0.95:
-            k = round(pl.center.z, 2); alan.setdefault(k, [0.0, Vector()]); alan[k][0] += pl.area; alan[k][1] += pl.center * pl.area
-kz = max(alan, key=lambda k: alan[k][0]); p0 = alan[kz][1] / alan[kz][0]; p0.z = max(pl.center.z for o in TZ for pl in o.data.polygons if pl.normal.z > 0.95 and abs(pl.center.z - kz) < 0.006)
-print("@@TEZGAH", [round(x, 3) for x in mn], [round(x, 3) for x in mx], "çalışma yüzeyi", [round(x, 3) for x in p0], "alan", round(alan[kz][0], 3))
-for o in TZ: o.location = -p0 + Vector((0.05, 0.12, 0))   # şarjör tezgâh üstünde, dünya merkezi tezgâh yüzeyi
+# (tezgâh yok: sahne karanlıkta, yalnız şarjör ve mermiler)
 # ---------------------------------------------------------------- şarjör: ağız y=0 → yukarı, ön (+x) → +Y
 PM = dondur_uygula(ice_al(MD + "pmag30/scene.gltf")); sarjor = next(o for o in PM if o.name.startswith("AR_Pmag_30_Pmag_30_0"))
 for o in PM:
@@ -111,8 +104,6 @@ for k, f in enumerate(OLAY):
     adet += 1
 VUR = 999   # (tezgâha vurma kaldırıldı)
 # ---------------------------------------------------------------- ortam aksesuarları: tezgâhta yatan birkaç mermi
-for i, (x, y, rz) in enumerate(((-0.07, 0.05, 30), (-0.055, 0.07, 75), (0.08, -0.02, -40), (0.065, 0.09, 10))):
-    o, par = mermi(f"Yatan{i}"); o.rotation_euler = (0, math.radians(90), math.radians(rz)); o.location = (x, y, D / 2)
 # ---------------------------------------------------------------- toz / pus (hacim): sürekli hafif pus + vuruşta kalkan toz
 dm = bpy.data.materials.new("Pus"); nt = dm.node_tree; nt.nodes.remove(nt.nodes["Principled BSDF"]); L = nt.links
 vol = nt.nodes.new("ShaderNodeVolumePrincipled"); L.new(vol.outputs[0], nt.nodes["Material Output"].inputs["Volume"])
@@ -164,19 +155,39 @@ for i, o in enumerate(list(TF)):
     else: o.location = RP
 YUVA = RP + Vector((-0.004, 0.058, 0.004))          # şarjör yuvası ağzı (modelin kendi şarjörünün üst merkezi)
 s2 = bpy.data.objects.new("Sarjor2", sarjor.data); sc.collection.objects.link(s2); s2.rotation_euler.z = math.pi   # mermi uçları namluya (−Y)
-ust_l = Vector((0, 0.031, SAG)); hedef_l = YUVA + Vector((0, 0, 0.018)) - Matrix.Rotation(math.pi, 3, "Z") @ ust_l
+ust_l = Vector((0, 0.031, SAG)); hedef_l = YUVA + Vector((0, -0.028, 0.058)) - Matrix.Rotation(math.pi, 3, "Z") @ ust_l   # yan görünümde ölçülen düzeltme: şarjör yuvanın içine ~3 cm girer
 an(s2, 1, hedef_l + Vector((0, 0, -0.12))); an(s2, SARJOR_F, hedef_l + Vector((0, 0, -0.12)))
 an(s2, TAK_F - 4, hedef_l + Vector((0, 0, -0.03))); an(s2, TAK_F, hedef_l + Vector((0, 0, 0.002))); an(s2, TAK_F + 2, hedef_l)   # klik: hafif aşıp yerine oturur
 bpy.ops.mesh.primitive_cube_add(size=1, location=YUVA + Vector((0, 0, -0.05))); pus2 = bpy.context.object; pus2.name = "Pus2"; pus2.scale = (0.5, 0.6, 0.35); pus2.data.materials.append(dm)
 isik("YuvaKontur", "AREA", YUVA + Vector((0.18, 0.2, 0.05)), YUVA, 4.5, (1.0, 0.05, 0.03), 0.1)
 isik("YuvaKontur2", "AREA", YUVA + Vector((-0.2, 0.25, -0.1)), YUVA, 2.5, (1.0, 0.06, 0.04), 0.1)
-isik("YuvaAna", "SPOT", YUVA + Vector((-0.3, -0.25, 0.25)), YUVA + Vector((0, 0, -0.04)), 6, (1.0, 0.8, 0.62), 0.03, 24)
-cd2 = bpy.data.cameras.new("K2"); cd2.lens = 85; cd2.dof.use_dof = True; cd2.dof.aperture_fstop = 2.8; cd2.clip_start = 0.005
+isik("YuvaAna", "SPOT", YUVA + Vector((-0.3, -0.25, 0.25)), YUVA + Vector((0, 0, -0.01)), 9, (1.0, 0.8, 0.62), 0.03, 30)
+isik("YuvaGovde", "AREA", YUVA + Vector((-0.25, -0.1, 0.3)), YUVA + Vector((0, 0, 0.06)), 3.5, (1.0, 0.85, 0.75), 0.25)   # alt/üst gövdeye yumuşak ışık
+cd2 = bpy.data.cameras.new("K2"); cd2.lens = 100; cd2.dof.use_dof = True; cd2.dof.aperture_fstop = 2.8; cd2.clip_start = 0.005
 co2 = bpy.data.objects.new("K2", cd2); sc.collection.objects.link(co2)
-h2 = YUVA + Vector((0, 0, -0.035))
-for f, p in ((SARJOR_F, h2 + Vector((-0.2, -0.17, -0.06))), (LOGO_F - 1, h2 + Vector((-0.17, -0.145, -0.05)))):
+h2 = YUVA + Vector((0.0, -0.028, 0.01))   # yuva ağzı
+for f, p in ((SARJOR_F, h2 + Vector((-0.42, -0.17, -0.07))), (LOGO_F - 1, h2 + Vector((-0.38, -0.155, -0.062)))):
     co2.location = p; co2.rotation_euler = (h2 - p).to_track_quat("-Z", "Y").to_euler(); co2.keyframe_insert("location", frame=f); co2.keyframe_insert("rotation_euler", frame=f)
-cd2.dof.focus_distance = (Vector((-0.185, -0.158, -0.055))).length
+cd2.dof.focus_distance = Vector((-0.40, -0.16, -0.066)).length
+# ---------------------------------------------------------------- (B) AĞIR ÇEKİM BOŞ KOVAN: ateşle atılır, dönerek kameraya gelir
+if VARYANT == "B":
+    KP = Vector((6.0, 0.0, 1.0))
+    kv = bpy.data.objects.new("BosKovan", None); sc.collection.objects.link(kv)
+    for i, d_ in ((0, SABLON[0]), (2, SABLON[2])):
+        o = bpy.data.objects.new(f"BosKovan_{i}", d_); sc.collection.objects.link(o); o.parent = kv
+        if i == 2: o.location.y = dip_y - 0.00006
+    for f, p_, r_ in ((KOVAN_F, (0.07, 0.24, 0.05), (0.3, 0.0, 0.6)), (KOVAN_F + 18, (0.004, 0.0, 0.0), (2.4, 0.4, 1.6)), (LOGO_F, (-0.06, -0.16, -0.09), (4.6, 0.9, 2.5))):
+        kv.location = KP + Vector(p_); kv.rotation_euler = r_; kv.keyframe_insert("location", frame=f); kv.keyframe_insert("rotation_euler", frame=f)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=KP); pus3 = bpy.context.object; pus3.name = "Pus3"; pus3.scale = (0.7, 0.8, 0.5); pus3.data.materials.append(dm)
+    isik("KovanKontur", "AREA", KP + Vector((0.15, 0.3, 0.1)), KP, 7, (1.0, 0.05, 0.03), 0.12)
+    isik("KovanKontur2", "AREA", KP + Vector((-0.2, 0.25, -0.05)), KP, 3, (1.0, 0.06, 0.04), 0.12)
+    isik("KovanAna", "SPOT", KP + Vector((-0.25, -0.2, 0.22)), KP, 7, (1.0, 0.82, 0.62), 0.02, 20)
+    nf = isik("NamluAlevi", "POINT", KP + Vector((0.1, 0.35, 0.02)), KP, 0, (1.0, 0.5, 0.2), 0.05)
+    for f, v in ((KOVAN_F - 1, 0), (KOVAN_F, 140), (KOVAN_F + 1, 60), (KOVAN_F + 3, 10), (KOVAN_F + 6, 0)):
+        nf.data.energy = v; nf.data.keyframe_insert("energy", frame=f)
+    cd4 = bpy.data.cameras.new("K4"); cd4.lens = 100; cd4.dof.use_dof = True; cd4.dof.aperture_fstop = 2.0; cd4.clip_start = 0.005
+    co4 = bpy.data.objects.new("K4", cd4); sc.collection.objects.link(co4); co4.location = KP + Vector((0.0, -0.3, 0.0)); co4.rotation_euler = (KP - co4.location).to_track_quat("-Z", "Y").to_euler()
+    cd4.dof.focus_distance = 0.3
 # ---------------------------------------------------------------- LOGO ÇEKİMİ (3D): dumanın içinden Terion logosu
 def malz(ad, renk, metal, puruz):
     m = bpy.data.materials.new(ad); p = m.node_tree.nodes["Principled BSDF"]
@@ -220,7 +231,7 @@ sup = isik("LogoSupurme", "SPOT", LP + Vector((-0.35, -0.25, 0.35)), LP + Vector
 for f, h in ((LOGO_F + 30, LP + Vector((-0.16, 0, 0.02))), (SON, LP + Vector((0.17, 0, -0.01)))):   # ışık logonun üstünde soldan sağa kayar
     sup.rotation_euler = (h - sup.location).to_track_quat("-Z", "Y").to_euler(); sup.keyframe_insert("rotation_euler", frame=f)
 ates = isik("AtesParlama", "POINT", LP + Vector((0.05, -0.25, -0.02)), LP, 0, (1.0, 0.55, 0.3), 0.05)
-for f, v in ((LOGO_F - 1, 0), (LOGO_F, 900), (LOGO_F + 1, 380), (LOGO_F + 3, 60), (LOGO_F + 6, 0)):
+for f, v in ((LOGO_F - 1, 0), (LOGO_F, 0)):
     ates.data.energy = v; ates.data.keyframe_insert("energy", frame=f)
 isik("LogoDolgu", "AREA", LP + Vector((0, -0.7, 0.18)), LP, 0.5, (1.0, 0.92, 0.86), 0.8)
 cd3 = bpy.data.cameras.new("K3"); cd3.lens = 50; cd3.dof.use_dof = True; cd3.dof.aperture_fstop = 4.0
@@ -229,6 +240,7 @@ for f, p in ((LOGO_F, LP + Vector((0.01, -0.86, 0.01))), (SON - 24, LP + Vector(
     co3.location = p; co3.rotation_euler = (LP - p).to_track_quat("-Z", "Y").to_euler(); co3.keyframe_insert("location", frame=f); co3.keyframe_insert("rotation_euler", frame=f)
 cd3.dof.focus_distance = 0.8
 sc.timeline_markers.new("makro", frame=1).camera = cam; sc.timeline_markers.new("yuva", frame=SARJOR_F).camera = co2; sc.timeline_markers.new("logo", frame=LOGO_F).camera = co3
+if VARYANT == "B": sc.timeline_markers.new("kovan", frame=KOVAN_F).camera = co4
 # son karede 3D logonun ekrandaki kutusu → düz logo birebir oraya oturtulur (birleştirmede)
 from bpy_extras.object_utils import world_to_camera_view
 sc.frame_set(SON); bpy.context.view_layer.update(); dg2 = bpy.context.evaluated_depsgraph_get(); ekran = []
@@ -239,7 +251,7 @@ for ad in ("LogoBeyaz", "LogoKirmizi"):
         if (w_ - LP).dot(Vector((0, -1, 0))) > 0.0015: ekran.append(world_to_camera_view(sc, co3, w_))   # yalnız ön yüz
     o.evaluated_get(dg2).to_mesh_clear()
 xs_ = [e.x for e in ekran]; ys_ = [e.y for e in ekran]
-json.dump({"kare": SON, "x0": min(xs_), "x1": max(xs_), "y0": 1 - max(ys_), "y1": 1 - min(ys_)}, open(KOK + "Assets/Fab/Vanta/intro/logo_ekran.json", "w"))
+json.dump({"kare": SON, "varyant": VARYANT, "logo_f": LOGO_F, "kovan_f": KOVAN_F, "tak_f": TAK_F, "x0": min(xs_), "x1": max(xs_), "y0": 1 - max(ys_), "y1": 1 - min(ys_)}, open(KOK + f"Assets/Fab/Vanta/intro/logo_ekran_{VARYANT}.json", "w"))
 print("@@LOGO EKRAN", round(min(xs_), 4), round(max(xs_), 4), round(1 - max(ys_), 4), round(1 - min(ys_), 4))
 sc.frame_set(1)
 # ---------------------------------------------------------------- render
@@ -249,5 +261,5 @@ sc.cycles.use_denoising = True; sc.cycles.denoiser = "OPENIMAGEDENOISE"; sc.cycl
 sc.cycles.volume_step_rate = 2.0; sc.cycles.volume_max_steps = 96; sc.cycles.max_bounces = 8
 sc.render.resolution_x = 1280; sc.render.resolution_y = 720
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = 0.0
-sc.render.image_settings.file_format = "PNG"; sc.render.filepath = KOK + "Assets/Fab/Vanta/intro/kare/intro_"
+sc.render.image_settings.file_format = "PNG"; sc.render.filepath = KOK + f"Assets/Fab/Vanta/intro/kare_{VARYANT}/intro_"
 bpy.ops.wm.save_as_mainfile(filepath=CIK); print("@@INTRO2", CIK)
