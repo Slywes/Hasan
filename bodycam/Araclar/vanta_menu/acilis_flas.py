@@ -98,10 +98,10 @@ if ARM and C.get("boyun"):
                 pp.inputs["Subsurface Weight"].default_value = 0.12; pp.inputs["Subsurface Radius"].default_value = (0.6, 0.3, 0.2)
 # ışık: odanın düz ışığını kıs, karaktere yandan sıcak anahtar + arkadan soğuk kontur (derinlik, gölge)
 for o in sc.objects:
-    if o.type == "LIGHT": o.data.energy *= 0.35
+    if o.type == "LIGHT": o.data.energy *= 0.12          # oda karanlığa gömülür
 if sc.world and sc.world.node_tree:
     for n in sc.world.node_tree.nodes:
-        if n.type == "BACKGROUND": n.inputs["Strength"].default_value *= 0.3
+        if n.type == "BACKGROUND": n.inputs["Strength"].default_value *= 0.1
 def isik(ad, konum, guc, renk, boy):
     l = bpy.data.lights.new(ad, "AREA"); l.energy = guc; l.color = renk; l.size = boy; l.shape = "DISK"
     o = bpy.data.objects.new(ad, l); sc.collection.objects.link(o); o.location = konum
@@ -110,7 +110,15 @@ yon_ = math.radians(C["on"])
 def kut(a, r, z): return (BAS.x + math.cos(yon_ + math.radians(a)) * r, BAS.y + math.sin(yon_ + math.radians(a)) * r, z)
 isik("FlasAnahtar", kut(-60, 1.5, C.get("anahtar_z", 1.9)), 48, (1.0, 0.82, 0.62), 0.9)     # yüzün bir yanı aydınlık, öbür yanı gölgede
 isik("FlasKontur", kut(160, 1.2, 1.9), 70, (0.6, 0.72, 1.0), 0.4)       # saç/omuz çizgisi
-isik("FlasDolgu", kut(35, 2.2, 1.4), 9, (0.7, 0.75, 0.85), 1.5)          # gölge tarafı tamamen ölmesin
+isik("FlasDolgu", kut(35, 2.2, 1.4), 5, (0.7, 0.75, 0.85), 1.5)          # gölge tarafı tamamen ölmesin
+# pencereden düşen keskin, sıcak huzme (pusun içinde görünür) + karakter çevresinde hafif pus → derinlik
+sp = bpy.data.lights.new("FlasHuzme", "SPOT"); sp.energy = 900; sp.color = (1.0, 0.78, 0.55); sp.spot_size = math.radians(24); sp.spot_blend = 0.5; sp.shadow_soft_size = 0.05
+so = bpy.data.objects.new("FlasHuzme", sp); sc.collection.objects.link(so); so.location = kut(-75, 3.2, BAS.z + 1.6)
+so.rotation_euler = ((BAS + Vector((0, 0, -0.15))) - so.location).to_track_quat("-Z", "Y").to_euler()
+pm = bpy.data.materials.new("FlasPus"); nt = pm.node_tree; nt.nodes.remove(nt.nodes["Principled BSDF"]); vs = nt.nodes.new("ShaderNodeVolumeScatter")
+vs.inputs["Density"].default_value = 0.035; vs.inputs["Anisotropy"].default_value = 0.6; nt.links.new(vs.outputs[0], nt.nodes["Material Output"].inputs["Volume"])
+bpy.ops.mesh.primitive_cube_add(size=1, location=(BAS.x, BAS.y, 1.6)); pk = bpy.context.object; pk.name = "FlasPus"; pk.scale = (7, 7, 3.2); pk.data.materials.append(pm)
+pk.visible_shadow = False
 sc.timeline_markers.clear()                      # çekim kamerası bağlarını kaldır
 F0 = C["kaynak0"]; F1 = F0 + SURE - 1; sc.frame_start, sc.frame_end = F0, F1
 for o in list(sc.objects):                       # eski kameralar
@@ -205,7 +213,7 @@ print("@@FLAS_KADRAJ", CEK, "çıkış", cikis)
 
 # ---------------------------------------------------------------- render ayarı (Mac M4, GPU)
 sc.frame_set(F0)
-sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.use_denoising = True; sc.cycles.device = "GPU"
+sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.use_denoising = True; sc.cycles.device = "GPU"; sc.cycles.volume_step_rate = 2.0; sc.cycles.volume_bounces = 0
 sc.render.resolution_x = 1920; sc.render.resolution_y = 1080; sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 sc.render.image_settings.media_type = "VIDEO"; sc.render.image_settings.file_format = "FFMPEG"; f_ = sc.render.ffmpeg
