@@ -44,22 +44,44 @@ if ARM and C.get("boyun"):
     yaka = [w for w in Pg if math.hypot(w.x - nx, w.y - ny) < 0.1 and zmin - 0.1 < w.z < zmin + 0.12]
     z_yaka = max(w.z for w in yaka)
     rs = sorted(math.hypot(w.x - nx, w.y - ny) for w in yaka if w.z > z_yaka - 0.03); r_ic = rs[len(rs) // 4] - 0.001
+    NB = 24; ZB = [None] * NB                       # her açı diliminde yakanın üst kenarı (önde alçak, arkada yüksek)
+    for w in [w for w in yaka if math.hypot(w.x - nx, w.y - ny) < r_ic + 0.03]:   # yalnız balıkçı yaka (ceket yakası değil)
+        j = int((math.atan2(w.y - ny, w.x - nx) + math.pi) / (2 * math.pi) * NB) % NB
+        ZB[j] = w.z if ZB[j] is None else max(ZB[j], w.z)
+    for j in range(NB):
+        if ZB[j] is None: ZB[j] = z_yaka
+    ZB = [min(ZB[(j - 1) % NB], ZB[j], ZB[(j + 1) % NB]) for j in range(NB)]
+    def yerel(w): return ZB[int((math.atan2(w.y - ny, w.x - nx) + math.pi) / (2 * math.pi) * NB) % NB]
+    print("@@YAKA_KENAR", round(min(ZB), 3), round(max(ZB), 3))
     # iki kafa kabuğu (aynı taranmış kafanın iki parçası) için: yakanın 2 cm altından aşağısı silinir (önden sarkan tırtıklı ten parçası dahil),
     # yaka hizasındaki halka yakanın iç yarıçapına çekilir → boyun yakanın içine girer, dışarı taşmaz
     n_ = 0; sil_t = 0
     for o_, P_ in ((yuz_, Py), (sac_, Ps)):
         Mb = o_.matrix_world; Mi = Mb.inverted(); B = [Mb @ v.co for v in o_.data.vertices]
+        # çene koruması (dinlenme pozunda): yüzün en önündeki bandın en alt noktası = çene ucu; bunun üstüne dokunulmaz
+        fy = Vector((math.cos(math.radians(C["on"])), math.sin(math.radians(C["on"])), 0))
+        Yb = [b for b in (Mb2 @ v.co for v in yuz_.data.vertices)] if False else [yuz_.matrix_world @ v.co for v in yuz_.data.vertices]
+        fmax = max(b.dot(fy) for b in Yb); cene_z = min(b.z for b in Yb if b.dot(fy) > fmax - 0.035)
+        korunan = cene_z - 0.012
         ic_ = [i for i, w in enumerate(P_) if z_yaka - 0.03 < w.z < z_yaka + 0.03 and math.hypot(w.x - nx, w.y - ny) < r_ic + 0.02]
         bx = sum(B[i].x for i in ic_) / len(ic_) if ic_ else 0; by = sum(B[i].y for i in ic_) / len(ic_) if ic_ else 0
         for i, (v, w) in enumerate(zip(o_.data.vertices, P_)):
-            if not ic_ or w.z > z_yaka + 0.012: continue
+            if not ic_ or w.z > z_yaka + 0.012 or B[i].z > korunan: continue
             r = math.hypot(w.x - nx, w.y - ny)
             if r > r_ic: k = r_ic / r; b = B[i].copy(); b.x = bx + (b.x - bx) * k; b.y = by + (b.y - by) * k; v.co = Mi @ b; n_ += 1
         bm = bmesh.new(); bm.from_mesh(o_.data); bm.verts.ensure_lookup_table()
-        sil = [bm.verts[i] for i, w in enumerate(P_) if w.z < z_yaka - 0.02]
+        sil = [bm.verts[i] for i, w in enumerate(P_) if w.z < min(z_yaka, yerel(w)) - 0.02 and B[i].z < korunan]
         bmesh.ops.delete(bm, geom=sil, context="VERTS"); bm.to_mesh(o_.data); bm.free(); sil_t += len(sil)
     sil = [None] * sil_t
+    print("@@CENE_Z", round(cene_z, 3))
     print("@@BOYUN", "yaka_z", round(z_yaka, 3), "yüz_alt", round(zmin, 3), "r_ic", round(r_ic, 3), "yüz çekilen", n_, "saç silinen", len(sil), "/", len(Ps))
+if ARM and C.get("boyun"):
+    for o in [yuz_, sac_]:
+        for m in o.data.materials:
+            pp = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+            if pp:
+                pp.inputs["Roughness"].default_value = max(pp.inputs["Roughness"].default_value, 0.62); pp.inputs["Specular IOR Level"].default_value = 0.32
+                pp.inputs["Subsurface Weight"].default_value = 0.12; pp.inputs["Subsurface Radius"].default_value = (0.6, 0.3, 0.2)
 # ışık: odanın düz ışığını kıs, karaktere yandan sıcak anahtar + arkadan soğuk kontur (derinlik, gölge)
 for o in sc.objects:
     if o.type == "LIGHT": o.data.energy *= 0.35
@@ -72,9 +94,9 @@ def isik(ad, konum, guc, renk, boy):
     o.rotation_euler = (BAS - Vector(konum)).to_track_quat("-Z", "Y").to_euler()
 yon_ = math.radians(C["on"])
 def kut(a, r, z): return (BAS.x + math.cos(yon_ + math.radians(a)) * r, BAS.y + math.sin(yon_ + math.radians(a)) * r, z)
-isik("FlasAnahtar", kut(-50, 1.4, 2.0), 90, (1.0, 0.82, 0.62), 0.6)     # yüzün bir yanı aydınlık, öbür yanı gölgede
+isik("FlasAnahtar", kut(-60, 1.5, 1.9), 48, (1.0, 0.82, 0.62), 0.9)     # yüzün bir yanı aydınlık, öbür yanı gölgede
 isik("FlasKontur", kut(160, 1.2, 1.9), 70, (0.6, 0.72, 1.0), 0.4)       # saç/omuz çizgisi
-isik("FlasDolgu", kut(30, 2.2, 1.4), 6, (0.7, 0.75, 0.85), 1.5)          # gölge tarafı tamamen ölmesin
+isik("FlasDolgu", kut(35, 2.2, 1.4), 9, (0.7, 0.75, 0.85), 1.5)          # gölge tarafı tamamen ölmesin
 sc.timeline_markers.clear()                      # çekim kamerası bağlarını kaldır
 F0 = C["kaynak0"]; F1 = F0 + SURE - 1; sc.frame_start, sc.frame_end = F0, F1
 for o in list(sc.objects):                       # eski kameralar
