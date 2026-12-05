@@ -2,7 +2,7 @@
 Süre müziğe bağlı: çekim 1, müziğin davul girişine (9.756 sn ≈ kare 234) kadar sürer.
 blender -b --factory-startup -P sorgu_odasi.py -- <cikti.blend> [ornek=64]"""
 import bpy, sys, math, json
-from mathutils import Vector
+from mathutils import Vector, Matrix
 A = sys.argv[sys.argv.index("--") + 1:]; OUT = A[0]; ORNEK = int(A[1]) if len(A) > 1 else 64
 KOK = "/home/user/Hasan/bodycam/"; DOK = KOK + "Assets/Bodycam/Dokular/"; FPS = 24
 MH = json.load(open(KOK + "Assets/Vanta/Muzik/manhattan_shadows_harita.json")); OLCU = 4 * MH["vurus_sn"]
@@ -137,6 +137,15 @@ KD = KOK + "Assets/Fab/Vanta/karakter/kadro/"; AN = KOK + "Assets/Fab/Vanta/sine
 with bpy.data.libraries.load(KD + "dusty_sivil.blend", link=False) as (src, dst): dst.objects = list(src.objects)
 dobj = [o for o in dst.objects if o is not None]
 for o in dobj: sc.collection.objects.link(o)
+# uzatılmış boynun arkası ceket yakasının dışına taşıyordu (ensede ten yaması): arka boyun köşelerini yakanın içine çek
+for o in [o for o in dobj if o.type == "MESH" and "face" in o.name.lower()]:
+    Mi = o.matrix_world.inverted(); n = 0
+    for v in o.data.vertices:
+        w = o.matrix_world @ v.co
+        if w.z < 1.56 and w.y > 0.02:
+            k = min(1.0, (1.56 - w.z) / 0.06); hedef = min(w.y, 0.05)
+            w.y = w.y + (hedef - w.y) * k; v.co = Mi @ w; n += 1
+    print("@@ENSE_CEK", o.name, n, o.data.shape_keys is not None)
 arm = next(o for o in dobj if o.type == "ARMATURE"); kok = bpy.data.objects.new("DustyKok", None); sc.collection.objects.link(kok)
 for o in [o for o in dobj if o.parent is None]:
     o.location.x -= arm.location.x; o.location.y -= arm.location.y; o.parent = kok
@@ -169,8 +178,13 @@ t2 = arm.animation_data.nla_tracks.new(); s2 = t2.strips.new("otur", OT0, bpy.da
 s2.blend_in = 26; s2.extrapolation = "HOLD_FORWARD"
 # kök yolu: koridor → kapı → sandalyenin önü → dönüp sandalyeye (yüz +y, masaya)
 SANDALYE = (0.0, -0.93)
+# sandalye çekik durur (arkalıktan geçmesin); oturunca masaya doğru çekilir
+SKOK = bpy.data.objects.new("SandalyeDustyKok", None); bpy.context.scene.collection.objects.link(SKOK)
+for o in [o for o in bpy.data.objects if o.name.startswith("SandalyeDusty") and o is not SKOK]: o.parent = SKOK; o.matrix_parent_inverse = Matrix.Translation((0, 0.85, 0))
+for f, dy, rz in ((1, -0.26, 12), (OT0 + 22, -0.26, 4), (OT0 + 36, 0.0, 0)):
+    SKOK.location = (0, -0.85 + dy, 0); SKOK.rotation_euler = (0, 0, math.radians(rz)); SKOK.keyframe_insert("location", frame=f); SKOK.keyframe_insert("rotation_euler", frame=f)
 YOL = [(1, (-GX / 2 - 1.2, -1.6), 90), (YUR0, (-GX / 2 - 1.2, -1.6), 90), (int(4.3 * FPS), (-GX / 2 + 0.3, -1.55), 90),
-       (int(6.1 * FPS), (-0.55, -1.38), 75), (OT0, (-0.12, -1.18), 140), (OT0 + 22, SANDALYE, 180), (T1, SANDALYE, 180), (SON, SANDALYE, 180)]
+       (int(6.1 * FPS), (-0.62, -1.22), 70), (OT0, (-0.42, -1.12), 120), (OT0 + 22, (0.0, -1.19), 180), (OT0 + 36, SANDALYE, 180), (T1, SANDALYE, 180), (SON, SANDALYE, 180)]
 for f, (x, y), yon in YOL:
     kok.location = (x, y, 0); kok.rotation_euler = (0, 0, math.radians(yon)); kok.keyframe_insert("location", frame=f); kok.keyframe_insert("rotation_euler", frame=f)
 # ---------------------------------------------------------------- SORGUCU: yüzü karanlıkta; koridordan girer, karşıya oturur
