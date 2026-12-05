@@ -9,6 +9,18 @@ def duzelt(sc, ARM, yuz, sac, on, kare):
     for o in [o for o in bpy.data.objects if o.parent is ARM and o.type == "MESH" and "Bogazlik" in o.name]: bpy.data.objects.remove(o)
     yuz_ = bpy.data.objects[yuz]; sac_ = bpy.data.objects[sac]
     gov_ = next(o for o in bpy.data.objects if o.parent is ARM and o.type == "MESH" and not o.name.startswith("KAFA_"))
+    yo = bpy.data.objects[yuz]; M = yo.matrix_world; Mi = M.inverted(); bm = bmesh.new(); bm.from_mesh(yo.data)
+    zmin0 = min((M @ v.co).z for v in bm.verts)
+    sinir = [e for e in bm.edges if e.is_boundary and all((M @ v.co).z < zmin0 + 0.03 for v in e.verts)]
+    if sinir:
+        vs = list({v for e in sinir for v in e.verts}); mx0 = sum((M @ v.co).x for v in vs) / len(vs); my0 = sum((M @ v.co).y for v in vs) / len(vs)
+        for _ in range(3):
+            r_ = bmesh.ops.extrude_edge_only(bm, edges=sinir)
+            for v in [g for g in r_["geom"] if isinstance(g, bmesh.types.BMVert)]:
+                w = M @ v.co; w.z -= 0.017; w.x = mx0 + (w.x - mx0) * 0.96; w.y = my0 + (w.y - my0) * 0.96; v.co = Mi @ w
+            sinir = [g for g in r_["geom"] if isinstance(g, bmesh.types.BMEdge) and g.is_boundary]
+        bm.to_mesh(yo.data); yo.data.update(); print("@@BOYUN_UZAT", yuz, len(vs))
+    bm.free()
     sc.frame_set(kare); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     def poz(o):
         e = o.evaluated_get(dg); me = e.to_mesh(); P = [e.matrix_world @ v.co for v in me.vertices]; e.to_mesh_clear(); return P
@@ -47,14 +59,14 @@ def duzelt(sc, ARM, yuz, sac, on, kare):
         ic_ = [i for i, w in enumerate(P_) if z_yaka - 0.03 < w.z < z_yaka + 0.03 and math.hypot(w.x - nx, w.y - ny) < r_ic + 0.02]
         bx = sum(B[i].x for i in ic_) / len(ic_) if ic_ else 0; by = sum(B[i].y for i in ic_) / len(ic_) if ic_ else 0
         for i, (v, w) in enumerate(zip(o_.data.vertices, P_)):
-            if not ic_ or w.z > yerel(w) - 0.006 or koru(B[i]): continue
+            if not ic_ or w.z > z_yaka - 0.006 or koru(B[i]): continue
             r = math.hypot(w.x - nx, w.y - ny)
             if r > r_ic: k = r_ic / r; b = B[i].copy(); b.x = bx + (b.x - bx) * k; b.y = by + (b.y - by) * k; v.co = Mi @ b; n_ += 1
         # çenenin (pozdaki) altında kalıp boyun silindirinin dışına taşan her parça (bukle/tarama artığı) silinir
         tasan = {i for i, w in enumerate(P_) if w.z < cene_poz - 0.008 and math.hypot(w.x - nx, w.y - ny) > r_ic + 0.012 and not koru(B[i])}
         print("@@TASAN", o_.name, len(tasan), "çene_poz", round(cene_poz, 3), "eksen", round(nx, 3), round(ny, 3))
         bm = bmesh.new(); bm.from_mesh(o_.data); bm.verts.ensure_lookup_table()
-        sil = [bm.verts[i] for i, w in enumerate(P_) if (w.z < yerel(w) - 0.02 and not koru(B[i])) or i in tasan]
+        sil = [bm.verts[i] for i, w in enumerate(P_) if (w.z < z_yaka - 0.02 and not koru(B[i])) or i in tasan]
         bmesh.ops.delete(bm, geom=sil, context="VERTS"); bm.to_mesh(o_.data); bm.free(); sil_t += len(sil)
     sil = [None] * sil_t
     print("@@CENE_Z", round(cene_z, 3))
