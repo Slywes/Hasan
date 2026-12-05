@@ -44,6 +44,11 @@ def yukle(ad, bas=0.0, son=None, perde=1.0):
 # alçak oda uğultusu (çok hafif)
 bb, aa = butter(2, 120 / (SR / 2)); ugul = lfilter(bb, aa, rng.standard_normal(n)) * 0.5 + 0.2 * np.sin(2 * np.pi * 41 * t)
 ses += ugul * np.clip(t / 2.5, 0, 1) * np.clip((N / FPS - t) / 1.2, 0, 1) * 0.06
+# 0) açılış: sessizlik olmasın — boom kaydının ters çevrilmiş, kısılmış kuyruğu ilk mermiye doğru kabaran yankılı bir nefes olur
+ac = yukle("logo_boom.mp3", 0.3, 4.5)[::-1]; bb, aa = butter(2, 1800 / (SR / 2)); ac = lfilter(bb, aa, ac)
+ac = ac * np.linspace(0, 1, len(ac)) ** 1.6; ac = ac / (np.abs(ac).max() + 1e-9)
+ekle(ac, OLAY[0] / FPS - 0.05 - len(ac) / SR, 0.35)
+ekle(lfilter(*butter(2, 300 / (SR / 2)), rng.standard_normal(int(4 * SR))) * np.r_[np.linspace(0, 1, int(1.0 * SR)), np.exp(-np.arange(int(3 * SR)) / (1.2 * SR))] * 0.25, 0.0)
 # 1) mermi doldurma: kaydın 3–6 sn arası; içindeki iki tık kümesi her merminin oturduğu kareye hizalanır
 KUME = [(3.82, 4.62, 3.90), (5.25, 5.78, 5.33)]   # (baş, son, vuruş anı)
 for k, f in enumerate(OLAY):
@@ -53,7 +58,7 @@ if V == "A":
     # 2) şarjör takma: kayıttaki kilit "klik"i (1.05 sn) şarjörün yuvaya oturduğu kareye
     ekle(yukle("sarjor_takma.mp3"), TAK_F / FPS - 1.05, 0.8)
     # 3) atış
-    ekle(yukle("atis.mp3"), (LOGO_F - 9) / FPS - 0.02, 1.0)   # ateş: logo kesmesinden ~0.4 sn önce
+    ekle(yukle("atis.mp3"), LOGO_F / FPS - 0.02, 1.0)   # ateş: logonun geldiği kareyle aynı anda
 else:
     ekle(yukle("sarjor_takma.mp3"), E["vur_f"] / FPS - 1.05, 0.8)
 # 4) logo gelişi: sinematik boom (vuruş 0.11 sn) logonun çıktığı kareye, sona doğru söner
@@ -68,5 +73,5 @@ ses = ses / max(1e-6, np.abs(ses).max()) * 0.8
 st = np.stack([ses, np.roll(ses, 180) * 0.97], 1); wav = os.path.join(gec, "ses.wav")
 with wave.open(wav, "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((st * 32767).astype(np.int16).tobytes())
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", os.path.join(gec, "k%05d.png"), "-i", wav,
-                "-c:v", "libx264", "-crf", "10", "-preset", "slow", "-tune", "film", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", CIK], check=True)
+                *(["-vf", "scale=1920:1080:flags=lanczos"] if H < 1080 else []), "-c:v", "libx264", "-crf", "8", "-preset", "slower", "-tune", "film", "-profile:v", "high", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "320k", "-shortest", CIK], check=True)
 print("tamam", CIK, N, "kare", round(N / FPS, 1), "sn")
