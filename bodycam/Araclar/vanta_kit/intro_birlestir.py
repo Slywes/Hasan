@@ -53,7 +53,7 @@ if V == "A":
     # 2) şarjör takma: kayıttaki kilit "klik"i (1.05 sn) şarjörün yuvaya oturduğu kareye
     ekle(yukle("sarjor_takma.mp3"), TAK_F / FPS - 1.05, 0.8)
     # 3) atış
-    ekle(yukle("atis.mp3"), KOVAN_F / FPS - 0.02, 1.0)
+    ekle(yukle("atis.mp3"), (LOGO_F - 9) / FPS - 0.02, 1.0)   # ateş: logo kesmesinden ~0.4 sn önce
 else:
     ekle(yukle("sarjor_takma.mp3"), E["vur_f"] / FPS - 1.05, 0.8)
 # 4) logo gelişi: sinematik boom (vuruş 0.11 sn) logonun çıktığı kareye, sona doğru söner
