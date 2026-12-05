@@ -8,9 +8,17 @@ goz() {  # ad [ayri]
 }
 while read ad kafa govde boy ayri; do
   case $ad in \#*) continue;; esac
-  unset KAFA_ALT KAFA_KOYU KAFA_DOYGUN KAFA_BOYUN_R KAFA_BOYUN_TAM
-  [ $ad = voss ] && export KAFA_DOYGUN=0.72 KAFA_BOYUN_R=0.078 KAFA_BOYUN_TAM=1 KAFA_KOYU=0.1
-  [ $ad = nadia ] && export KAFA_BOYUN_R=0.068
+  [ -n "$KUR_SADECE" ] && ! echo ",$KUR_SADECE," | grep -q ",$ad," && continue
+  unset KAFA_ALT KAFA_KOYU KAFA_DOYGUN KAFA_BOYUN_R KAFA_BOYUN_TAM KAFA_ENSE KAFA_BOYUN_DOLGU SWAT_KES KAFA_KOYU_ARKA
+  case $ad in   # karaktere özel boyun/yaka temizliği (büstlerden kalan giysi)
+    voss)   export KAFA_DOYGUN=0.72 KAFA_BOYUN_R=0.078 KAFA_BOYUN_TAM=1 KAFA_KOYU=0.12 KAFA_KOYU_ARKA=0.06 KAFA_ENSE=0.03 KAFA_BOYUN_DOLGU=0.05;;
+    kenan)  export KAFA_BOYUN_R=0.07 KAFA_BOYUN_TAM=1 KAFA_ENSE=0.03;;
+    tomasz) export KAFA_BOYUN_R=0.07 KAFA_BOYUN_TAM=1 KAFA_ENSE=0.11 SWAT_KES=0.9 KAFA_KOYU=0.38 KAFA_KOYU_ARKA=0.13;;
+    selin)  export KAFA_BOYUN_R=0.062 KAFA_BOYUN_TAM=1;;
+    nadia)  export KAFA_BOYUN_R=0.068;;
+    mara)   export KAFA_BOYUN_R=0.064 KAFA_KOYU=0.12;;
+    dusty|marcus) export KAFA_BOYUN_R=0.07 KAFA_BOYUN_TAM=1;;
+  esac
   bash /home/user/Hasan/bodycam/Araclar/vanta_karakter/nakil_kur.sh $ad $kafa $govde $boy 2>&1 | grep -v "^bulundu"; goz $ad $ayri
 done <<LISTE
 dusty joe swat 1.80 ayri

@@ -100,7 +100,7 @@ for o in govde:
             c = mw @ f.calc_center_median(); return c.z > kes_g and abs(c.x - g_m.x) < 0.16
         sil += [f for f in bm.faces if f not in sil and boyunluk(f)]
     bmesh.ops.delete(bm, geom=list(set(sil)), context="FACES"); bm.to_mesh(o.data); bm.free()
-alt_z = (boyun.z - 0.025) if GJ["kaynak"] == "swat" else (((yaka_g if GENEL and yaka_g else None) or yaka_z or boyun.z) - 0.035)
+alt_z = (boyun.z + (bas.z - boyun.z) * (float(os.environ.get("SWAT_KES", "0.55")) - 0.55) - 0.025) if GJ["kaynak"] == "swat" else (((yaka_g if GENEL and yaka_g else None) or yaka_z or boyun.z) - 0.035)
 if os.environ.get("KAFA_ALT"): alt_z = max(alt_z, cene_z - float(os.environ["KAFA_ALT"]))   # büstün yakası/giysisi boyuna yakınsa
 # --- kafa modelinin boyun altı, büst omuzları/giysisi, (istenirse) çene altındaki koyu giysi ve kopuk küçük parçalar silinir
 BOYUN_R = float(os.environ.get("KAFA_BOYUN_R", "0"))   # >0: çene altında boyun ekseninden uzak (yaka/ceket) yüzler silinir
@@ -122,7 +122,7 @@ def doku_parlak(o):
         out[f.index] = float(px[int((v % 1) * (H - 1)), int((u % 1) * (W - 1)), :3].mean())
     return out
 boyun_m = None
-if BOYUN_R:   # boyun ekseni: çenenin 2–5 cm altındaki dilimde, ortadaki (|x|<6 cm) köşelerin ortası
+if BOYUN_R or KOYU:   # boyun ekseni: çenenin 2–5 cm altındaki dilimde, ortadaki (|x|<6 cm) köşelerin ortası
     dil = [o.matrix_world @ v.co for o in kafa for v in o.data.vertices]
     dil = [p for p in dil if cene_z - 0.05 < p.z < cene_z - 0.02 and abs(p.x - g_m.x) < 0.06]
     if dil: boyun_m = Vector((g_m.x, (min(p.y for p in dil) + 0.058)))   # boyun ekseni: ön yüzeyden ~6 cm geride (BOYUN_R bundan büyük olmalı)
@@ -133,12 +133,18 @@ for o in kafa:
     def sil_mi(f):
         c = mw @ f.calc_center_median()
         if c.z < alt_z or (c.z < omuz_z and abs(c.x - g_m.x) > 0.072) or (c.z < omuz_z and c.y > g_m.y + 0.16): return True
-        if BOYUN_R and boyun_m is not None:
+        if BOYUN_R and boyun_m is not None and BOYUN_R > 0:
             r = (Vector((c.x, c.y)) - boyun_m).length
             tam = os.environ.get("KAFA_BOYUN_TAM") == "1"   # saçsız karakter: tüm çevre; saçlı: yalnız ön yarı (saç arkada korunur)
             if c.z < cene_z - 0.01 and r > BOYUN_R and (tam or c.y < boyun_m.y): return True
-            if tam and c.z < cene_z + 0.03 and c.y > boyun_m.y + 0.03 and r > BOYUN_R + 0.025: return True   # ensede dışa taşan yaka
-        return bool(lum and c.z < cene_z and lum.get(f.index, 1) < KOYU)
+            ENSE = float(os.environ.get("KAFA_ENSE", "0"))   # >0: ensede, çenenin bu kadar üstüne kadar dışa taşan yaka/kapüşon da silinir
+            if tam and ENSE and c.z < cene_z + ENSE and c.y > boyun_m.y + 0.03 and r > BOYUN_R + 0.025: return True
+            if tam and ENSE and c.z < cene_z + ENSE and c.y > boyun_m.y - 0.03 and r > BOYUN_R + 0.04: return True   # yanlarda kulak altına kadar kapüşon/yaka
+        if lum and lum.get(f.index, 1) < KOYU:
+            if c.z < cene_z and (boyun_m is None or (c.y < boyun_m.y and abs(c.x - g_m.x) < 0.065)): return True   # önde/ortada koyu giysi (saç korunur)
+            KA = float(os.environ.get("KAFA_KOYU_ARKA", "0"))   # açık saçlı/kel: arkada, çenenin bu kadar üstüne kadar koyu kapüşon/yaka
+            if KA and boyun_m is not None and c.z < cene_z + KA and c.y > boyun_m.y - 0.02: return True
+        return False
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if sil_mi(f)], context="FACES")
     # kopuk adacıklar: kırıntılar ve çene hizasında yanlarda kalan büst omuz/giysi parçaları
     bm.faces.ensure_lookup_table(); bm.faces.index_update(); gor = set(); sil = []; N = len(bm.faces)
@@ -159,6 +165,27 @@ for o in kafa:
 bos = [o for o in kafa if not o.data.polygons]; kafa = [o for o in kafa if o.data.polygons]
 for o in bos: bpy.data.objects.remove(o)
 print("@@KESIM yaka", round(yaka_z, 3) if yaka_z else None, "alt", round(alt_z, 3), "omuz", round(omuz_z, 3))
+
+# --- boyun dolgusu (istenirse): taramanın ensesi boşsa ten renkli, içeride kalan ince boyun; dokusu kafanın kendi yanak tenidir
+if os.environ.get("KAFA_BOYUN_DOLGU") and boyun_m is not None:
+    r0 = float(os.environ["KAFA_BOYUN_DOLGU"]); z0 = alt_z; z1 = cene_z + float(os.environ.get("KAFA_DOLGU_UST", "0.07"))
+    # yanak noktasının UV'si: kafa yüzeyine ışın
+    u_, v_ = KJ["nokta"]["yanak_r"]; yx = KJ["cx"] + (u_ - 0.5) * KJ["olc"]; yz = KJ["mz"] + (0.5 - v_) * KJ["olc"]
+    yp = T @ Vector((yx, KJ["ony"] - 0.6, yz)); yon = (T.to_3x3() @ Vector((0, 1, 0))).normalized(); en = None
+    for o in kafa:
+        inv = o.matrix_world.inverted(); ok, loc, nor, fi = o.ray_cast(inv @ yp, (inv.to_3x3() @ yon).normalized())
+        if ok:
+            w = o.matrix_world @ loc
+            if en is None or (w - yp).length < en[0]: en = ((w - yp).length, o, fi)
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=32, radius1=r0, radius2=r0 * 0.9, depth=z1 - z0)
+    me = bpy.data.meshes.new("BoyunDolgu"); bm.to_mesh(me); bm.free()
+    for p_ in me.polygons: p_.use_smooth = True
+    dol = bpy.data.objects.new("KAFA_BoyunDolgu", me); sc.collection.objects.link(dol); dol.location = (boyun_m.x, boyun_m.y + 0.014, (z0 + z1) / 2)
+    if en:
+        o, fi = en[1], en[2]; poly = o.data.polygons[fi]; uvk = o.data.uv_layers.active.data[poly.loop_indices[0]].uv.copy()
+        me.materials.append(o.data.materials[poly.material_index]); uvl = me.uv_layers.new()
+        for d in uvl.data: d.uv = uvk
+    kafa.append(dol); print("@@DOLGU yarıçap", r0, "doku", en[1].name if en else None)
 
 # --- ten rengi (Rocketbox gövde dokusu): yalnız ten pikselleri yeni yanak rengine
 def lin(c): c = np.asarray(c); return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
