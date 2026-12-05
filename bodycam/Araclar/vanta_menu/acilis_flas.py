@@ -44,23 +44,6 @@ if ARM and C.get("boyun"):
                 w = M @ v.co; w.z -= 0.022; w.x = mx_ + (w.x - mx_) * 0.9; w.y = my_ + (w.y - my_) * 0.9; v.co = Mi @ w
             sinir = [g for g in r_["geom"] if isinstance(g, bmesh.types.BMEdge) and g.is_boundary]
         bm.to_mesh(o.data); bm.free(); o.data.update(); print("@@BOYUN_UZAT", o.name, len(vs))
-if ARM and C.get("boyun"):
-    # gövde modelinin bluz yakası artığı (beyaz, tırtıklı) yaka kenarından taşıyordu: boyun çevresindeki yalnız beyaz yüzleri sil (çizgili kazak kalır)
-    yuz_ = max((o for o in bpy.data.objects if o.parent is ARM and o.type == "MESH" and o.name.startswith("KAFA_")), key=lambda o: len(o.data.vertices))
-    Mz = yuz_.matrix_world; zs = [(Mz @ v.co) for v in yuz_.data.vertices]; z0 = min(w.z for w in zs)
-    alt = [w for w in zs if w.z < z0 + 0.03]; nx = sum(w.x for w in alt) / len(alt); ny = sum(w.y for w in alt) / len(alt)
-    for o in [o for o in bpy.data.objects if o.parent is ARM and o.type == "MESH" and not o.name.startswith("KAFA_")]:
-        img = next((n.image for m in o.data.materials if m and "body" in m.name for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.size[0] > 0), None)
-        if not img: continue
-        W, H = img.size; px = img.pixels[:]; M = o.matrix_world
-        bm = bmesh.new(); bm.from_mesh(o.data); uv = bm.loops.layers.uv.active; sil = []
-        for fc in bm.faces:
-            c = M @ fc.calc_center_median()
-            if c.z < z0 - 0.08 or math.hypot(c.x - nx, c.y - ny) > 0.15: continue
-            u = sum(l[uv].uv.x for l in fc.loops) / len(fc.loops); v = sum(l[uv].uv.y for l in fc.loops) / len(fc.loops)
-            i = (int((v % 1) * (H - 1)) * W + int((u % 1) * (W - 1))) * 4; r, g, b = px[i:i + 3]
-            if min(r, g, b) > 0.62 and max(r, g, b) - min(r, g, b) < 0.12: sil.append(fc)
-        bmesh.ops.delete(bm, geom=sil, context="FACES"); bm.to_mesh(o.data); bm.free(); print("@@BLUZ_SIL", o.name, len(sil))
 # ışık: odanın düz ışığını kıs, karaktere yandan sıcak anahtar + arkadan soğuk kontur (derinlik, gölge)
 for o in sc.objects:
     if o.type == "LIGHT": o.data.energy *= 0.35
