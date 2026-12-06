@@ -1,0 +1,76 @@
+SAHA KAYDI · EMEĞİ GEÇENLER
+
+SWAT OPERATÖR MODELİ
+"S.W.A.T. Operator" — jeandiz (CC BY), CGTrader sürümü üzerinden
+Parçalar: bobeer (eldivenler) · VassKacsoHunor (gece görüş dürbünü) · Simon Coenen (kask) · Bzovius (üniforma) · Albin (botlar) · Shedmon (kar maskesi) · h1ggs (KRISS Vector)
+
+NPC KARAKTERLERİ
+Microsoft Rocketbox Avatar Library — Copyright (c) Microsoft Corporation, MIT Lisansı
+
+BASKIN MODELLERİ (Sketchfab, CC BY 4.0)
+Баллистический Щит/Ballistic Shield (Blender) — TwilightFox (@twilightfox) (CC Attribution)
+M84 Stun Grenade "Flashbang" — Vanillatography (@vanillatography) (CC Attribution)
+Taser X26 Low Poly — Mox (@MoxAlehin) (CC Attribution)
+Portable Radio – Walkie Talkie (Dual Band) — KrylatovKim (@oblivionhero) (CC Attribution)
+Plastic Evidence Bag — Sousinho (@sousinho) (CC Attribution)
+Simple Handcuffs — Blender3D (@Blender3D) (CC Attribution)
+C4 Explosive — _Vadim2020_ (@Maha_Knox) (CC Attribution)
+Police Sam Browne gun belt — Eric.S (@GordonQuick) (CC Attribution)
+MP5 submachinegun — Michael Karel (@michaelkarel) (CC Attribution)
+G17 Gen 5 Handgun + Olight - NSW Police Force — 8sianDude (@haoliu95) (CC Attribution)
+Low-Poly Benelli M4 Super 90 — TastyTony (@TastyTony) (CC Attribution)
+EoTech EXPS3-0 Holographic Weapon Sight Lowpoly — valterjherson1 (@valterjherson1) (CC Attribution)
+Generic Red Dot Scope / Rifle Attachment Lowpoly — valterjherson1 (@valterjherson1) (CC Attribution)
+Silencers Pack 1 — Pedro Belthori (@pedrobelthori) (CC Attribution)
+Low-Poly Magpul RVG — notcplkerry (@notcplkerry) (CC Attribution)
+Abandoned Drugslab Indoor — crazyshroomz (@crazyshroomz) (CC Attribution)
+Old dirty mattress — KIFIR (@kifir) (CC Attribution)
+Trash bags — Bohdan Lvov (@ostapblendercg) (CC Attribution)
+The Bathroom (Free) — Evan (@Evanz) (CC Attribution)
+Building Hallway — jimbogies (@jimbogies) (CC Attribution)
+American House — AleixoAlonso (@AleixoAlonso) (CC Attribution)
+Warehouse FBX Model Free — Nicholas-3D (@Nicholas01) (CC Attribution)
+Motel — YD92 (@YD92) (CC Attribution)
+Lenco BearCat G3 — Stan (@Stas_SayHallo) (CC Attribution)
+SWAT Police Van — Zack_Hawley (@Zack_Hawley) (CC Attribution)
+Fairheaven LT '80 Cop Cruiser - Low poly model — Daniel Zhabotinsky (@DanielZhabotinsky) (CC Attribution)
+lightbar 1 — Lamar.Hegmann (@Lamar.Hegmann) (CC Attribution)
+Animated Helicopter — VertaScan (@VertaScan) (CC Attribution)
+MD-500 Defender Helicopter — Duane's Mind (@duanesmind) (CC Attribution)
+
+ORTAM VE EŞYA
+Poly Haven (CC0) — mobilya, sokak lambaları, gece gökyüzü (Satara Night)
+ambientCG / Poly Haven dokuları (CC0)
+
+SESLER
+Freesound kullanıcıları (CC0) — ayrıntı: Ses/Gercek/KAYNAKLAR.md
+Geçici seslendirme: Piper TTS (MIT), tr_TR-dfki-medium ses modeli (DFKI MaryTTS, CC BY-NC-SA 4.0)
+
+ORTAM SESLERİ VE MÜZİK (Freesound, CC0 — Resources/Ortam2)
+  Night Ambience 01 - Aug 2 2013 - Back Yard — rgbrobot (freesound.org/s/195969, CC0)
+  Suburban evening — danieldouch (freesound.org/s/218096, CC0)
+  Thunderstorm / Gewitter-bei-Nacht-02.wav /Thunderstorm at ni — BlueDelta (freesound.org/s/332692, CC0)
+  Ext-amb_late-fall-night_Distant-Dog-going-bizerk-fallcricket — nmscher (freesound.org/s/85574, CC0)
+  Night Ambience — brunoboselli (freesound.org/s/459675, CC0)
+  dogbark2min.mp3 — Faceonmars (freesound.org/s/105319, CC0)
+  Helicopter Flyby / Pass — mil0001 (freesound.org/s/241190, CC0)
+  Sirens, fire, police, close pass, distant, urban, CALGARY, 2 — TRP (freesound.org/s/577312, CC0)
+  Distant Ambulance Siren — brunoboselli (freesound.org/s/469363, CC0)
+  Rain_06.wav — Q.K. (freesound.org/s/56311, CC0)
+  Rain from inside.wav — allrealsound (freesound.org/s/161705, CC0)
+  Thunder Clap OWB KY 441x16.wav — Dave Welsh (freesound.org/s/194364, CC0)
+  Thriller Ambient — unfa (freesound.org/s/157133, CC0)
+  Refrigerator.wav — jakobhandersen (freesound.org/s/133827, CC0)
+  continuous static.wav — Jace (freesound.org/s/35291, CC0)
+  Action music loop with dark ambient drones — burning-mir (freesound.org/s/155139, CC0)
+  Suspense Motif — jhumbucker (freesound.org/s/250542, CC0)
+  Orchestral Suspense Loop 1 — awrmacd (freesound.org/s/387223, CC0)
+  Kicking/Forcing/Breaking Wooden Door — qubodup (freesound.org/s/160213, CC0)
+  Glass Break — unfa (freesound.org/s/221528, CC0)
+  flashbang.wav — Streety (freesound.org/s/27879, CC0)
+  UH‑60 Black Hawk Helicopter Hover Loop 1 — qubodup (freesound.org/s/854493, CC0)
+  heart beat.mp3 — greyseraphim (freesound.org/s/21409, CC0)
+  tinnitus.wav — tnturner (freesound.org/s/377205, CC0)
+
+ANİMASYON
+Universal Animation Library ve proje içi animasyonlar

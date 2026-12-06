@@ -1,0 +1,125 @@
+{
+ "kisiler": [
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_06",
+   "konum": [
+    8.63,
+    3.4,
+    0.0
+   ],
+   "rotz": 90,
+   "kip": "otur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Female_Adult_04",
+   "konum": [
+    8.63,
+    5.0,
+    0.0
+   ],
+   "rotz": 90,
+   "kip": "otur"
+  },
+  {
+   "tur": "swat",
+   "ad": "VANTA_gece",
+   "konum": [
+    6.63,
+    1.8,
+    0.18
+   ],
+   "rotz": 90,
+   "kip": "otur"
+  },
+  {
+   "tur": "swat",
+   "ad": "VANTA_gece",
+   "konum": [
+    6.63,
+    3.4,
+    0.18
+   ],
+   "rotz": 90,
+   "kip": "otur"
+  },
+  {
+   "tur": "swat",
+   "ad": "VANTA_gece",
+   "konum": [
+    6.63,
+    8.2,
+    0.18
+   ],
+   "rotz": 90,
+   "kip": "otur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_06",
+   "konum": [
+    4.63,
+    1.8,
+    0.36
+   ],
+   "rotz": 90,
+   "kip": "otur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_06",
+   "konum": [
+    4.63,
+    5.0,
+    0.36
+   ],
+   "rotz": 90,
+   "kip": "otur"
+  },
+  {
+   "tur": "swat",
+   "ad": "VANTA_gece",
+   "konum": [
+    2.63,
+    1.8,
+    0.54
+   ],
+   "rotz": 90,
+   "kip": "otur"
+  },
+  {
+   "tur": "swat",
+   "ad": "VANTA_gece",
+   "konum": [
+    2.63,
+    5.0,
+    0.54
+   ],
+   "rotz": 90,
+   "kip": "otur"
+  },
+  {
+   "tur": "swat",
+   "ad": "VANTA_gece",
+   "konum": [
+    2.63,
+    6.6,
+    0.54
+   ],
+   "rotz": 90,
+   "kip": "otur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Business_Male_02",
+   "konum": [
+    12.6,
+    5.6,
+    0
+   ],
+   "rotz": -90,
+   "kip": "konus"
+  }
+ ]
+}
