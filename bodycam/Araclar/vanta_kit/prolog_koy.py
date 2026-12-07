@@ -268,7 +268,7 @@ for k in range(140):   # kuru çalılar: dağınık ikosferler (oyunda ucuz)
 
 
 # ------------------------------------------------------------------ yaşanmışlık: hurmalar, çöl bitkileri, kayalar, köy eşyaları (Poly Haven CC0)
-GOVDE = malz("HurmaGovde", (0.3, 0.24, 0.17), 0.95); YAPRAK = malz("HurmaYaprak", (0.2, 0.26, 0.1), 0.7); KURU = malz("HurmaKuruYaprak", (0.42, 0.33, 0.2), 0.9)
+GOVDE = malz("EskiAhsapHurma", (0.33, 0.26, 0.18), 0.95); YAPRAK = malz("HurmaYaprak", (0.2, 0.26, 0.1), 0.7); KURU = malz("HurmaKuruYaprak", (0.42, 0.33, 0.2), 0.9)
 def hurma(ad, x, y, boy=None):
     """Hurma ağacı: kavisli halkalı gövde + 16 sarkık yaprak (her yaprak: omurga + iki yanda ince yaprakçıklar), alta kurumuş yapraklar."""
     boy = boy or random.uniform(6.5, 11.0); z0 = yukseklik(x, y) - 0.2; egik = Vector((random.uniform(-1, 1), random.uniform(-1, 1), 0)).normalized() * random.uniform(0.3, 1.2)
@@ -282,7 +282,8 @@ def hurma(ad, x, y, boy=None):
     tepe = Vector((x, y, z0)) + egik + Vector((0, 0, boy))
     bm = bmesh.new(); bk = bmesh.new()
     for f_ in range(18):
-        a = f_ / 18 * math.tau + random.uniform(-0.15, 0.15); kuru = f_ >= 16; L_ = random.uniform(2.6, 3.6); dus = random.uniform(0.35, 0.9) if not kuru else random.uniform(1.4, 2.0)
+        a = f_ / 18 * math.tau + random.uniform(-0.15, 0.15); kuru = False
+        if f_ >= 16: continue   # kuru yapraklar çıkarıldı (zincir gibi görünüyordu) L_ = random.uniform(2.6, 3.6); dus = random.uniform(0.35, 0.9) if not kuru else random.uniform(1.4, 2.0)
         yon = Vector((math.cos(a), math.sin(a), 0)); yan = Vector((-yon.y, yon.x, 0)); hedef_bm = bk if kuru else bm
         def omurga(u): return tepe + yon * (L_ * u) + Vector((0, 0, L_ * (0.45 * u - dus * u * u)))
         for j in range(14):
@@ -305,7 +306,7 @@ dagit(["quiver_tree_01", "quiver_tree_02"], 18, (-40, 120, -75, 75), boy=(3.5, 6
 dagit(["dead_tree_trunk", "dead_tree_trunk_02"], 10, (-40, 120, -75, 75), boy=(0.6, 1.4), kacin=MEYDAN)
 dagit(["shrub_01", "shrub_02", "shrub_03", "wild_rooibos_bush"], 110, (-40, 120, -75, 75), boy=(0.5, 1.2), kacin=MEYDAN)
 dagit(["grass_medium_01"], 160, (-40, 120, -75, 75), boy=(0.25, 0.5), kacin=MEYDAN)
-dagit(["namaqualand_boulder_02", "namaqualand_boulder_04", "namaqualand_rocks_01"], 45, (-45, 125, -78, 78), boy=(0.8, 3.5), kacin=(-12, 92, -20, 64))
+dagit(["namaqualand_boulder_02", "namaqualand_boulder_04", "namaqualand_rocks_01"], 40, (-45, 125, -78, 78), boy=(0.6, 2.0), kacin=(-15, 95, -64, 66))   # köy ve iniş yolunun dışında
 dagit(["namaqualand_stones_01", "sand_rocks_small_01"], 70, (-40, 120, -75, 75), boy=(0.3, 0.8), kacin=MEYDAN)
 for (x, y, r) in ((-46, 0, 90), (-46, 40, 80), (124, -10, -90), (124, 35, -100), (0, -84, 0), (80, -84, 10)):   # vadi duvarları: kaya yüzleri (yamaca gömülü)
     o = esya("rock_face_01", (x, y), r, boy=9)
