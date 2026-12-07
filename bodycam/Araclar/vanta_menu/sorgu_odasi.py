@@ -446,9 +446,29 @@ KARTLAR = [("JenK1", "Directed by", "TERION INTERACTIVE", 21.4, 25.0), ("JenK2",
            ("JenK3", "Story & Game Design", "TERION INTERACTIVE", 35.6, 39.0), ("JenK4", "Art, Animation & Programming", "TERION INTERACTIVE", 39.2, 42.6),
            ("JenK5", "Original Music & Sound", "TERION INTERACTIVE", 45.2, 49.6)]
 KART_GRUP = []
-MASADA = {"JenK2": (-0.66, -0.34)}   # Kenan'ın adı: dosyasının yanında masanın üstüne yatık (onun dosyası)
+MASADA = {}
+# sorgucu = Kenan Ateş: adı, oturduktan sonra başının yanında havada (ekranda yüzüne yakın ama üstüne binmeden, süresince görünür)
+def kenan_yeri(t0, t1):
+    f0, f1 = int(t0 * FPS), int(t1 * FPS); bas = Vector(YUZLER[1]); en = None
+    for x in [i * 0.12 for i in range(-8, 9)]:
+        for y in (0.55, 0.75, 0.95, 1.15):
+            for z in (1.3, 1.42, 1.55, 1.68, 1.8):
+                p = Vector((x, y, z)); d = (p - bas).length
+                if not 0.38 < d < 0.95: continue
+                sure = [ekranda(p, f, -0.12) for f in range(f0, f1, 3)]
+                if sum(sure) < len(sure) * 0.75: continue
+                ceza = 0
+                for f in range(f0, f1, 3):
+                    q, h = izd(p, f), izd(bas, f)
+                    if q and h:
+                        dx, dy = abs(q[0] - h[0]), abs(q[1] - h[1])
+                        if dx < 0.2 and dy < 0.22: ceza += 5            # yüzün üstüne binmesin
+                        ceza += max(0, dx - 0.35) * 10                 # ama yanında kalsın
+                puan = ceza - sum(sure) * 2 + abs(d - 0.6) * 4
+                if en is None or puan < en[0]: en = (puan, tuple(p))
+    print("@@KENAN", en); return en[1] if en else (0.55, 0.9, 1.5)
 for ad, rol, isim, t0, t1 in KARTLAR:
-    pk = (MASADA[ad][0], MASADA[ad][1], MASA_UST + 0.002) if ad in MASADA else kart_yeri(t0, t1); sc.frame_set(int((t0 + 1.0) * FPS))
+    pk = kenan_yeri(t0, t1) if ad == "JenK2" else kart_yeri(t0, t1); sc.frame_set(int((t0 + 1.0) * FPS))
     o_ad = kart(ad + "Ad", isim, FONT + "Anton-Regular.ttf", 0.5, 0.5, 0, 0.42, 16, (0.93, 0.92, 0.9), [(1, 1)], konum=pk)
     o_rol = kart(ad + "Rol", rol, FONT + "Oswald[wght].ttf", 0.5, 0.5, 0, 0.2, 16, (0.8, 0.78, 0.74), [(1, 1)], konum=pk)
     o_rol.rotation_euler = o_ad.rotation_euler.copy(); bpy.context.view_layer.update()
