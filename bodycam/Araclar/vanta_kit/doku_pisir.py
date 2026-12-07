@@ -24,7 +24,9 @@ def prosedurel_mu(m):
 # ------------------------------------------------------------------ gerçekçilik: düz renkli yüzeylere gerçek PBR doku (Poly Haven CC0)
 DOKU = "/home/user/Hasan/bodycam/Assets/Bodycam/Dokular/"
 # ad anahtarı → (doku seti, pürüz çarpanı, normal gücü)
-GERCEK = [("DuvarKaro", "dirty_tiles", 0.6, 0.8), ("KarolaZemin", "large_grey_tiles", 0.6, 0.8), ("DolapDuvar", "painted_plaster_wall", 1.0, 0.7),
+GERCEK = [("KerpicSiva", "clay_plaster", 1.0, 1.0), ("KerpicYikik", "rough_plaster_broken", 1.0, 1.0), ("KerpicTugla", "clay_block_wall", 1.0, 1.0),
+          ("Toprak", "mud_cracked_dry_03", 1.0, 1.0), ("Patika", "dirt", 1.0, 1.0), ("TasDuvar", "stacked_stone_wall", 1.0, 1.0), ("EskiAhsap", "old_planks_02", 1.0, 0.8),
+          ("DuvarKaro", "dirty_tiles", 0.6, 0.8), ("KarolaZemin", "large_grey_tiles", 0.6, 0.8), ("DolapDuvar", "painted_plaster_wall", 1.0, 0.7),
           ("DinlenmeDuvar", "beige_wall_002", 1.0, 0.6), ("GarajEpoksi", "concrete_floor_worn_001", 0.55, 0.8), ("CatiMembran", "asphalt_02", 1.0, 1.0),
           ("PistZemin", "asphalt_02", 0.9, 0.8), ("DolapYesil", "green_metal_rust", 0.8, 0.7), ("Kepenk", "metal_plate", 0.9, 0.6),
           ("MutfakDolap", "painted_plaster_wall", 0.6, 0.25), ("Celik", "metal_plate", 1.0, 0.5), ("Parapet", "concrete_wall_008", 1.0, 1.0),

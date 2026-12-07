@@ -28,5 +28,5 @@ for m_ in list(bpy.data.materials):
     if m_.users == 0: continue
     gercekci(m_) or ahsap_gercek(m_)
     if any(m_.name.startswith(k) for k in ("Karola", "DuvarKaro", "DolapDuvar", "DolapYesil", "Dinlenme", "Laminat", "Garaj", "Kepenk", "Mutfak", "Tezgah", "Cati", "Pist", "Parapet", "CanakBeyaz", "Radom",
-                                             "BetonIc", "Epoksi", "Duvar", "Celik", "Kanepe", "Canta", "Buzdolabi", "Kademe")):
+                                             "BetonIc", "Epoksi", "Duvar", "Celik", "Kanepe", "Canta", "Buzdolabi", "Kademe", "Kerpic", "TasDuvar", "EskiAhsap", "PasliDemir")):
         kirlet(m_, 0.3 if m_.name.startswith(("Celik", "Mutfak", "Tezgah")) else 0.4, 0.5 if "Zemin" in m_.name or m_.name.startswith(("Karola", "Garaj", "Laminat", "Pist", "Cati")) else 0.4)
