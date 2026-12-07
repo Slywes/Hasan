@@ -48,7 +48,7 @@ public class KumFirtinasi : MonoBehaviour
 
     AudioSource Kaynak(AudioClip c, bool dongu)
     {
-        if (!c) return null; var a = gameObject.AddComponent<AudioSource>(); a.clip = c; a.loop = dongu; a.volume = 0; a.spatialBlend = 0; a.playOnAwake = false; a.Play(); a.ignoreListenerEffects = true; return a;
+        if (!c) return null; var a = gameObject.AddComponent<AudioSource>(); a.clip = c; a.loop = dongu; a.volume = 0; a.spatialBlend = 0; a.playOnAwake = false; a.Play(); a.bypassListenerEffects = true;   // rüzgâr boğulmaz, diğer sesler boğulur return a;
     }
 
     ParticleSystem Parcacik(string ad, int enCok, float boyMin, float boyMax, Color renk, float yaricap, float omur)
