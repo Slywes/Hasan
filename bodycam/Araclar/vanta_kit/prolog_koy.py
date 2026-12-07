@@ -84,10 +84,14 @@ def arazi():
     bm = bmesh.new(); N, M_ = 130, 100; x0, y0, dx, dy = -50.0, -80.0, 1.6, 1.6
     vs = [[bm.verts.new((x0 + i * dx, y0 + j * dy, yukseklik(x0 + i * dx, y0 + j * dy))) for i in range(N + 1)] for j in range(M_ + 1)]
     for j in range(M_):
-        for i in range(N): bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
+        for i in range(N):
+            cx_, cy_ = x0 + (i + 0.5) * dx, y0 + (j + 0.5) * dy
+            if any(a <= cx_ <= b and c <= cy_ <= d for (a, b, c, d) in DELIK): continue   # bodrum merdiveni boşluğu
+            bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
     o = ag_nesne("Arazi", bm, TOPRAK)
     for p in o.data.polygons: p.use_smooth = True
     return o
+DELIK = [(70.4, 73.6, 20.6, 24.8)]   # cami avlusu: bodruma inen merdiven ağzı
 arazi()
 # patikalar: tepeden kapıya, kapıdan meydana (arazi üstünde ince toprak şerit)
 def patika(noktalar, gen=3.0):
@@ -221,6 +225,53 @@ def cami(x, y):
     for s in (-1, 1): kutu(f"CamiKapi{s}", x - 1.2, y - 6.05, z + 0.3, x + 1.2, y - 5.8, z + 3.2, KARANLIK) if s < 0 else None
     kutu_el("CamiAvluDuvar", x - 10, y - 13, z, x + 10, y - 12.4, z + 2.4, SIVALAR[2], 0.05, 0.5)
 cami(77, 33)
+
+# ------------------------------------------------------------------ E: cami avlusu (taş döşeme, şadırvan) + bodrum (3 oda; yardım görevlileri burada)
+def avlu_ve_bodrum():
+    z0 = yukseklik(72, 22); zb = z0 - 3.4; DUV = YIKIK; T = 0.4
+    kutu("AvluDoseme", 66, 20.2, z0 - 0.05, 88, 26.9, z0 + 0.02, TAS) if False else None
+    for k in range(9):   # avlu taş döşemesi (merdiven ağzı açık)
+        x = 66 + k * 2.4
+        if 69.5 < x + 1.2 < 74.6: kutu(f"AvluTasA{k}", x, 24.9, z0 - 0.08, x + 2.35, 26.9, z0 + 0.03, TAS); kutu(f"AvluTasB{k}", x, 20.2, z0 - 0.08, x + 2.35, 20.5, z0 + 0.03, TAS); continue
+        kutu(f"AvluTas{k}", x, 20.2, z0 - 0.08, x + 2.35, 26.9, z0 + 0.03, TAS)
+    silindir("SadirvanHavuz", 82, 23.5, z0, z0 + 0.7, 1.6, TAS, 8); silindir("SadirvanSu", 82, 23.5, z0 + 0.55, z0 + 0.62, 1.4, malz("Su", (0.05, 0.08, 0.08), 0.05), 8)
+    silindir("SadirvanOrta", 82, 23.5, z0, z0 + 1.3, 0.25, TAS, 8)
+    # merdiven: avludan güneye doğru iner (12 basamak), iki yanında kerpiç duvar
+    for k in range(12):
+        y1 = 24.8 - k * 0.32; zt = z0 - (k + 1) * (3.4 / 12)
+        kutu(f"BodrumBasamak{k}", 70.6, y1 - 0.32, zb, 73.4, y1, zt + 0.02, TAS)
+    for xa in (70.2, 73.4): kutu_el(f"MerdivenDuvar{xa}", xa, 20.4, zb, xa + 0.4, 24.9, z0 + 0.5, DUV, 0.03, 0.4)
+    kutu_el("MerdivenKorkuluk", 70.2, 24.9, z0, 73.8, 25.3, z0 + 0.8, SIVALAR[2], 0.03, 0.4)
+    # odalar: R1 giriş/koridor (70–74 × 14–20.6), R2 batı (63.6–70 × 13.6–20), R3 doğu (74–80.4 × 13.6–20)
+    kutu("BodrumZemin", 63.2, 13.2, zb - 0.2, 80.8, 20.8, zb, TOPRAK)
+    kutu("BodrumTavan", 63.2, 13.2, z0 - 0.45, 80.8, 20.6, z0 - 0.3, AHSAP)
+    for x in [63.6 + i * 0.6 for i in range(29)]: kutu(f"TavanKiris{x:.1f}", x, 13.4, z0 - 0.62, x + 0.16, 20.6, z0 - 0.45, AHSAP)   # ahşap kirişli tavan
+    def duvar(ad, x0_, y0_, x1_, y1_, kapilar_=()):
+        """Duvar parçası; kapilar_: (eksen boyunca baş, son) → 2,1 m yüksek boşluk + lento."""
+        yatay = (x1_ - x0_) > (y1_ - y0_); a, b = (x0_, x1_) if yatay else (y0_, y1_); im = a
+        for (ka, kb) in sorted(kapilar_) + [(b, b)]:
+            if ka - im > 0.05: kutu_el(f"{ad}_{im:.1f}", *( (im, y0_, zb, ka, y1_, z0 - 0.45) if yatay else (x0_, im, zb, x1_, ka, z0 - 0.45) ), DUV, 0.03, 0.4)
+            if kb > ka: kutu(f"{ad}_Lento{ka:.1f}", *( (ka, y0_, zb + 2.1, kb, y1_, z0 - 0.45) if yatay else (x0_, ka, zb + 2.1, x1_, kb, z0 - 0.45) ), AHSAP)
+            im = kb
+    duvar("BodrumGuney", 63.2, 13.2, 80.8, 13.6); duvar("BodrumKuzeyBati", 63.2, 20.0, 70.2, 20.4); duvar("BodrumKuzeyDogu", 73.8, 20.0, 80.8, 20.4)
+    duvar("BodrumBati", 63.2, 13.6, 63.6, 20.0); duvar("BodrumDogu", 80.4, 13.6, 80.8, 20.0)
+    duvar("BodrumAra1", 70.0, 13.6, 70.4, 20.0, [(16.0, 17.1)]); duvar("BodrumAra2", 73.6, 13.6, 74.0, 20.0, [(16.0, 17.1)])   # R1↔R2, R1↔R3 kapıları (Unity'de menteşeli kapı)
+    # eşyalar: R2 rehine odası (yer yatakları, su bidonları, battaniye), R3 milis deposu (sandık, cephane), R1 masa + fener
+    yatak = malz("YerYatagi", (0.35, 0.28, 0.22), 0.95)
+    for k in range(4): kutu_el(f"Yatak{k}", 64.0, 14.2 + k * 1.4, zb, 66.0, 15.3 + k * 1.4, zb + 0.18, random.choice(KILIMLER), 0.02, 0.3)
+    for k, ad in enumerate(["plastic_bottle_gallon", "plastic_bottle_gallon", "wooden_bucket_01", "wicker_basket_01"]):
+        yol = PH + f"{ad}/{ad}.gltf"
+        if os.path.exists(yol): gltf(yol, (68.8, 14.3 + k * 0.6, zb), random.uniform(0, 360), boy=BOY.get(ad, 0.3) if "BOY" in globals() else 0.3)
+    for k, ad in enumerate(["old_military_crate", "wooden_military_crate", "ammo_box", "old_military_crate", "metal_jerrycan"]):
+        yol = PH + f"{ad}/{ad}.gltf"
+        if os.path.exists(yol): gltf(yol, (78.5 - (k % 2) * 1.2, 14.4 + k * 1.1, zb), random.uniform(-10, 10), boy=0.45)
+    kutu("R1Masa", 71.0, 15.0, zb + 0.72, 72.6, 15.9, zb + 0.77, AHSAP); kutu("R1MasaAyak", 71.1, 15.1, zb, 72.5, 15.8, zb + 0.72, AHSAP)
+    BODRUM_ISIK.extend([(72.0, 15.5, zb + 1.1), (66.5, 17.0, zb + 2.3), (77.0, 17.0, zb + 2.3)])
+BODRUM_ISIK = []
+avlu_ve_bodrum()
+# A: helikopter (iniş tepesinde; ekip buradan dağılır)
+yol_h = KOK + "Assets/Fab/Baskin/arac/helikopter_animasyonlu/helikopter_animasyonlu.glb"
+if os.path.exists(yol_h): gltf(yol_h, (82, -56, yukseklik(82, -56) - 0.05), 140, uz=17.5)
 
 # ------------------------------------------------------------------ pazar: tezgâhlar (direk + tente + tezgâh), kuyu, sandıklar, çuvallar, eski araç
 def tezgah(ad, x, y, rotz=0):
@@ -388,6 +439,7 @@ if not os.environ.get("DISA"):
     mr = tn.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value = 0.48; mr.inputs["To Max"].default_value = 0.06; TOZ.node_tree.links.new(nz.outputs[0], mr.inputs[0]); TOZ.node_tree.links.new(mr.outputs[0], tv.inputs["Density"])
     TOZ.node_tree.links.new(tv.outputs[0], next(x for x in tn if x.type == "OUTPUT_MATERIAL").inputs["Volume"])
     o = kutu("PusTozPerdesi", -45, -80, -1, 125, 80, 2.2, TOZ)   # yerden 2 m: rüzgârla sürüklenen kum perdesi (lekeli)
+for i, (x, y, z) in enumerate(BODRUM_ISIK): isik(f"BodrumFener{i}", "POINT", (x, y, z), 35, (1.0, 0.62, 0.3), boy=0.08)
 # ------------------------------------------------------------------ ışık: şafak (güneş alçak, turuncu) + kahverengi pus; gökyüzü
 gunes = isik("Gunes", "SUN", (0, 0, 50), 7.5, (1.0, 0.58, 0.32), yon=(-0.95, -0.15, -0.26))
 gunes.data.angle = math.radians(1.2)
@@ -407,15 +459,18 @@ if not os.environ.get("PUSSUZ"):
     pv = pn.new("ShaderNodeVolumePrincipled"); pv.inputs["Color"].default_value = (0.85, 0.62, 0.42, 1); pv.inputs["Density"].default_value = 0.006; pv.inputs["Anisotropy"].default_value = 0.55
     pm.node_tree.links.new(pv.outputs[0], next(x for x in pn if x.type == "OUTPUT_MATERIAL").inputs["Volume"])
 KAMERALAR = {"meydan": ((40, -9, 1.7), (42, 15, 2.2), 24), "kapi": ((44, -38, 1.7), (40, -16, 3.0), 28), "tepe": ((84, -58, yukseklik(84, -58) + 1.7), (40, -10, 2.0), 30),
-             "kus": ((100, -75, 45), (38, 10, 0), 30), "cami": ((52, 12, 1.7), (80, 30, 8), 26)}
+             "kus": ((100, -75, 45), (38, 10, 0), 30), "cami": ((52, 12, 1.7), (80, 30, 8), 26),
+             "avlu": ((67, 26, 1.7), (73, 21, 0.0), 22), "heli": ((70, -46, 1.7), (82, -56, 2.0), 26)}
+_zb = yukseklik(72, 22) - 3.4
+KAMERALAR["bodrum"] = ((72.0, 19.6, _zb + 1.6 + 100), (66.0, 15.0, _zb + 0.6), 16)   # +100 işareti: mutlak kot (aşağıda düzeltilir)
 p_, h_, lens = KAMERALAR.get(KAMERA, KAMERALAR["meydan"])
-p_ = (p_[0], p_[1], (yukseklik(p_[0], p_[1]) + p_[2]) if p_[2] < 3 else p_[2])
+p_ = (p_[0], p_[1], (yukseklik(p_[0], p_[1]) + p_[2]) if p_[2] < 3 else (p_[2] - 100 if p_[2] > 60 and KAMERA == "bodrum" else p_[2]))
 cd = bpy.data.cameras.new("K"); cd.lens = lens; co = bpy.data.objects.new("K", cd); sc.collection.objects.link(co); co.location = p_
 co.rotation_euler = (Vector(h_) - Vector(p_)).to_track_quat("-Z", "Y").to_euler(); sc.camera = co
 for ad_, (pp, hh, ll) in KAMERALAR.items():   # tüm bakışlar dışa aktarmaya kaydedilsin (Unity önizleme)
     if ad_ == KAMERA: continue
     c2 = bpy.data.cameras.new(ad_); c2.lens = ll; o2 = bpy.data.objects.new("Kam_" + ad_, c2); sc.collection.objects.link(o2)
-    pp = (pp[0], pp[1], (yukseklik(pp[0], pp[1]) + pp[2]) if pp[2] < 3 else pp[2]); o2.location = pp; o2.rotation_euler = (Vector(hh) - Vector(pp)).to_track_quat("-Z", "Y").to_euler()
+    pp = (pp[0], pp[1], (yukseklik(pp[0], pp[1]) + pp[2]) if pp[2] < 3 else (pp[2] - 100 if ad_ == "bodrum" else pp[2])); o2.location = pp; o2.rotation_euler = (Vector(hh) - Vector(pp)).to_track_quat("-Z", "Y").to_euler()
 sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.use_denoising = True; sc.cycles.denoiser = "OPENIMAGEDENOISE"
 sc.render.resolution_x = GEN; sc.render.resolution_y = int(GEN * 9 / 16)
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = 0.0
