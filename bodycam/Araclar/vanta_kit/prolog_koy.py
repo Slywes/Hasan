@@ -100,6 +100,7 @@ def patika(noktalar, gen=3.0):
         for k in range(n_): bm.faces.new((sira[k][0], sira[k][1], sira[k + 1][1], sira[k + 1][0]))
         ag_nesne(f"Patika{i}", bm, PATIKA)
 
+KAPI_ONU = []; DAM = []
 # ------------------------------------------------------------------ kerpiç ev
 def ev(ad, x, y, w, d, h, rotz=0, kapi="S", pencere=2, kat2=False, merdiven=False, kilim=False, yikik=False):
     """Düz damlı kerpiç ev: el yapımı gövde, korkuluk (parapet), çıkıntılı ahşap kirişler (vigas), oluk, kapı ve küçük pencereler.
@@ -140,6 +141,11 @@ def ev(ad, x, y, w, d, h, rotz=0, kapi="S", pencere=2, kat2=False, merdiven=Fals
         k = random.choice(KILIMLER); kx2 = x + random.uniform(0.5, w - 2.0)
         duzlem(f"{ad}_Kilim", (kx2 + 0.7, y - 0.07, z + h - 0.4), (1.4, 2.0), (0, -1, 0), k); objs.append(bpy.context.object)
     if rotz: dondur(objs, (x, y, 0), rotz)
+    def dp(px, py):   # (x, y) köşesi etrafında rotz döndürülmüş nokta
+        a_ = math.radians(rotz); dx, dy = px - x, py - y
+        return (x + dx * math.cos(a_) - dy * math.sin(a_), y + dx * math.sin(a_) + dy * math.cos(a_))
+    KAPI_ONU.append((dp(kx + 0.5, y - 0.9), dp(kx - 0.6, y - 0.6), dp(kx + 1.6, y - 0.6), rotz))   # kapı önü, sol, sağ
+    DAM.append((dp(x + w * 0.5, y + d * 0.5), z + h + 0.8, w, d, rotz, dp(x + w + 0.05, y + d * 0.5)))   # dam ortası, dam kotu, yan duvar dibi
     return objs
 
 # ------------------------------------------------------------------ B: sur ve kapı (yıkık taş kemer)
@@ -257,6 +263,93 @@ for k in range(140):   # kuru çalılar: dağınık ikosferler (oyunda ucuz)
     if 14 < x < 66 and -16 < y < 26: continue
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=random.uniform(0.25, 0.6), location=(x, y, yukseklik(x, y) + 0.1)); c = bpy.context.object; c.name = f"Cali{k}"
     c.scale.z = 0.55; c.data.materials.append(CALI)
+
+
+# ------------------------------------------------------------------ yaşanmışlık: hurmalar, çöl bitkileri, kayalar, köy eşyaları (Poly Haven CC0)
+GOVDE = malz("HurmaGovde", (0.3, 0.24, 0.17), 0.95); YAPRAK = malz("HurmaYaprak", (0.2, 0.26, 0.1), 0.7); KURU = malz("HurmaKuruYaprak", (0.42, 0.33, 0.2), 0.9)
+def hurma(ad, x, y, boy=None):
+    """Hurma ağacı: kavisli halkalı gövde + 16 sarkık yaprak (her yaprak: omurga + iki yanda ince yaprakçıklar), alta kurumuş yapraklar."""
+    boy = boy or random.uniform(6.5, 11.0); z0 = yukseklik(x, y) - 0.2; egik = Vector((random.uniform(-1, 1), random.uniform(-1, 1), 0)).normalized() * random.uniform(0.3, 1.2)
+    bm = bmesh.new(); seg = 18; halkalar = []
+    for k in range(seg + 1):
+        t_ = k / seg; c = Vector((x, y, z0)) + egik * (t_ * t_) + Vector((0, 0, boy * t_)); r = 0.24 - 0.06 * t_ + (0.02 if k % 2 else 0)
+        halkalar.append([bm.verts.new(c + Vector((math.cos(a) * r, math.sin(a) * r, 0))) for a in [i * math.tau / 8 for i in range(8)]])
+    for k in range(seg):
+        for i in range(8): bm.faces.new((halkalar[k][i], halkalar[k][(i + 1) % 8], halkalar[k + 1][(i + 1) % 8], halkalar[k + 1][i]))
+    ag_nesne(f"{ad}_Govde", bm, GOVDE)
+    tepe = Vector((x, y, z0)) + egik + Vector((0, 0, boy))
+    bm = bmesh.new(); bk = bmesh.new()
+    for f_ in range(18):
+        a = f_ / 18 * math.tau + random.uniform(-0.15, 0.15); kuru = f_ >= 14; L_ = random.uniform(2.6, 3.6); dus = random.uniform(0.35, 0.9) if not kuru else random.uniform(1.4, 2.0)
+        yon = Vector((math.cos(a), math.sin(a), 0)); yan = Vector((-yon.y, yon.x, 0)); hedef_bm = bk if kuru else bm
+        def omurga(u): return tepe + yon * (L_ * u) + Vector((0, 0, L_ * (0.45 * u - dus * u * u)))
+        for j in range(14):
+            u = 0.12 + 0.86 * j / 13; p0 = omurga(u); uz = 0.55 * math.sin(math.pi * min(1, u * 1.1)) + 0.12
+            for s_ in (-1, 1):
+                uc = p0 + yan * s_ * uz + Vector((0, 0, -0.25 * uz)) + yon * 0.12
+                hedef_bm.faces.new((hedef_bm.verts.new(p0), hedef_bm.verts.new(omurga(u + 0.07)), hedef_bm.verts.new(uc)))
+    ag_nesne(f"{ad}_Yaprak", bm, YAPRAK); ag_nesne(f"{ad}_KuruYaprak", bk, KURU)
+# hurmalar: kuyu çevresi + meydan köşeleri + cami avlusu + kapı dışı (vaha hissi)
+for k, (x, y) in enumerate([(34, 0), (46, 10), (36, 12), (45, -1), (20, 21), (61, 21), (19, -9), (62, -8), (70, 22), (84, 22), (88, 40), (30, -25), (50, -26), (55, -30), (25, -28)]):
+    hurma(f"Hurma{k}", x + random.uniform(-1, 1), y + random.uniform(-1, 1))
+def dagit(adlar, n, alan, boy=(0.8, 1.2), uz=None, kacin=None, yuzey=True):
+    """alan: (x0, x1, y0, y1); kacin: meydan gibi boş kalacak dikdörtgen."""
+    for _ in range(n):
+        x, y = random.uniform(alan[0], alan[1]), random.uniform(alan[2], alan[3])
+        if kacin and kacin[0] < x < kacin[1] and kacin[2] < y < kacin[3]: continue
+        ad = random.choice(adlar); o = esya(ad, (x, y), random.uniform(0, 360), boy=random.uniform(*boy) if not uz else None, uz=uz)
+MEYDAN = (14, 66, -16, 26)
+dagit(["quiver_tree_01", "quiver_tree_02"], 18, (-40, 120, -75, 75), boy=(3.5, 6.0), kacin=(-12, 92, -20, 64))      # çöl ağaçları (köy dışı yamaçlar)
+dagit(["dead_tree_trunk", "dead_tree_trunk_02"], 10, (-40, 120, -75, 75), boy=(0.6, 1.4), kacin=MEYDAN)
+dagit(["shrub_01", "shrub_02", "shrub_03", "wild_rooibos_bush"], 110, (-40, 120, -75, 75), boy=(0.5, 1.2), kacin=MEYDAN)
+dagit(["grass_medium_01"], 160, (-40, 120, -75, 75), boy=(0.25, 0.5), kacin=MEYDAN)
+dagit(["namaqualand_boulder_02", "namaqualand_boulder_04", "namaqualand_rocks_01"], 45, (-45, 125, -78, 78), boy=(0.8, 3.5), kacin=(-12, 92, -20, 64))
+dagit(["namaqualand_stones_01", "sand_rocks_small_01"], 70, (-40, 120, -75, 75), boy=(0.3, 0.8))
+for (x, y, r) in ((-42, 0, 90), (-42, 40, 80), (118, -10, -90), (118, 35, -100), (40, 76, 180), (0, -78, 0), (80, -78, 10)):   # vadi duvarları: kaya yüzleri
+    esya("rock_face_01", (x, y), r, boy=random.uniform(14, 20))
+# kapı önleri: küpler, vazolar, sepetler, kovalar, tabure; bazı kapılarda ateş çukuru + tencere
+KAP = ["ceramic_pot", "ceramic_vase_01", "ceramic_vase_03", "antique_ceramic_vase_01", "planter_pot_clay", "wicker_basket_01", "wicker_basket_02", "wooden_bucket_01", "wooden_bowl_01"]
+BOY = {"ceramic_pot": 0.45, "ceramic_vase_01": 0.6, "ceramic_vase_03": 0.75, "antique_ceramic_vase_01": 0.55, "planter_pot_clay": 0.35, "wicker_basket_01": 0.35, "wicker_basket_02": 0.4,
+       "wooden_bucket_01": 0.35, "wooden_bowl_01": 0.12, "wooden_stool_01": 0.45, "folding_wooden_stool": 0.5, "brass_pot_01": 0.3, "pot_enamel_01": 0.25, "small_lpg_tank": 0.6,
+       "barrel_stove": 0.9, "rusted_wheel_rim_01": 0.6, "wooden_barrels_01": 1.2, "painted_wooden_bench": 0.5, "round_wooden_table_01": 0.7, "stone_fire_pit": 0.4}
+for i, (on, sol, sag, r) in enumerate(KAPI_ONU):
+    for k in range(random.randint(1, 4)):
+        ad = random.choice(KAP); p_ = random.choice([sol, sag]); esya(ad, (p_[0] + random.uniform(-0.3, 0.3), p_[1] + random.uniform(-0.3, 0.3)), random.uniform(0, 360), boy=BOY[ad] * random.uniform(0.85, 1.15))
+    if random.random() < 0.3: ad = random.choice(["wooden_stool_01", "folding_wooden_stool", "painted_wooden_bench"]); esya(ad, sag, r + random.uniform(-20, 20), boy=BOY[ad])
+    if random.random() < 0.15: esya("stone_fire_pit", (on[0] + random.uniform(-1.5, 1.5), on[1] - 1.6), 0, boy=BOY["stone_fire_pit"]); esya(random.choice(["brass_pot_01", "pot_enamel_01"]), (on[0], on[1] - 1.6), 0, boy=0.28)
+    if random.random() < 0.18: ad = random.choice(["small_lpg_tank", "barrel_stove", "rusted_wheel_rim_01", "wooden_barrels_01"]); esya(ad, (sol[0] - 0.4, sol[1]), random.uniform(0, 360), boy=BOY[ad])
+# damlar: merdiven (yan duvara yaslı), çamaşır ipi + sarkan kumaşlar, dam üstü eşyalar
+IP = malz("Ip", (0.5, 0.45, 0.38), 0.9)
+for i, (orta, zd, w, d, r, yan) in enumerate(DAM):
+    if random.random() < 0.3: esya(random.choice(["wooden_ladder"]), yan, r + 90, boy=zd - yukseklik(*yan) + 0.6)
+    if random.random() < 0.35:   # çamaşır ipi: damda iki direk + 3–5 kumaş
+        a_ = math.radians(r); ex, ey = math.cos(a_) * w * 0.35, math.sin(a_) * w * 0.35
+        for s_ in (-1, 1): silindir(f"IpDirek{i}{s_}", orta[0] + s_ * ex, orta[1] + s_ * ey, zd - 0.1, zd + 1.5, 0.03, AHSAP, 6)
+        o = silindir(f"Ip{i}", 0, 0, -w * 0.35, w * 0.35, 0.008, IP, 4); o.data.transform(Matrix.Translation((orta[0], orta[1], zd + 1.45)) @ Matrix.Rotation(a_, 4, "Z") @ Matrix.Rotation(math.radians(90), 4, "Y"))
+        for k in range(random.randint(3, 5)):
+            u = -0.8 + 1.6 * (k + 0.5) / 5; cx_, cy_ = orta[0] + ex * u, orta[1] + ey * u
+            duzlem(f"Camasir{i}_{k}", (cx_, cy_, zd + 1.45 - 0.35), (random.uniform(0.4, 0.8), 0.7), (-math.sin(a_), math.cos(a_), 0), random.choice(KILIMLER + TENTELER))
+    if random.random() < 0.4:
+        for k in range(random.randint(1, 3)):
+            ad = random.choice(["wicker_basket_01", "ceramic_pot", "wooden_barrels_01", "plastic_crate_01"] if True else []); bx, by = orta[0] + random.uniform(-1.5, 1.5), orta[1] + random.uniform(-1.5, 1.5)
+            yol = PH + f"{ad}/{ad}.gltf"
+            if os.path.exists(yol): gltf(yol, (bx, by, zd - 0.05), random.uniform(0, 360), boy=BOY.get(ad, 0.4))
+# elektrik direkleri + teller: tepeden kapıya, meydan çevresi (köye sonradan gelmiş elektrik)
+direk_yol = [(70, -40), (58, -32), (46, -24), (36, -12), (30, 2), (30, 16), (44, 22), (58, 20), (66, 30)]
+tepeler = []
+for k, (x, y) in enumerate(direk_yol):
+    z = yukseklik(x, y); silindir(f"Direk{k}", x, y, z - 0.3, z + 7.5, 0.13, AHSAP, 8, 0.1)
+    o = kutu(f"DirekKol{k}", x - 0.9, y - 0.06, z + 7.0, x + 0.9, y + 0.06, z + 7.12, AHSAP); tepeler.append(Vector((x, y, z + 7.05)))
+TEL = malz("Tel", (0.03, 0.03, 0.03), 0.5)
+for k in range(len(tepeler) - 1):
+    for dx in (-0.8, 0.8):
+        a, b = tepeler[k] + Vector((dx, 0, 0)), tepeler[k + 1] + Vector((dx, 0, 0)); bm = bmesh.new(); pts = []
+        for j in range(13):
+            u = j / 12; p = a.lerp(b, u); p.z -= 0.9 * 4 * u * (1 - u); pts.append(bm.verts.new(p))
+        for j in range(12): bm.edges.new((pts[j], pts[j + 1]))
+        o = ag_nesne(f"Tel{k}{dx}", bm, TEL); m_ = o.modifiers.new("kalinlik", "SKIN")
+        for v in o.data.skin_vertices[0].data: v.radius = (0.012, 0.012)
+        with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o]): bpy.ops.object.modifier_apply(modifier=m_.name)
 
 # ------------------------------------------------------------------ ışık: şafak (güneş alçak, turuncu) + kahverengi pus; gökyüzü
 gunes = isik("Gunes", "SUN", (0, 0, 50), 7.5, (1.0, 0.58, 0.32), yon=(-0.95, -0.15, -0.26))
