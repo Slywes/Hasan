@@ -21,13 +21,13 @@ MonoBehaviour:
     m_Value: 0
   intensity:
     m_OverrideState: 1
-    m_Value: 1.2
+    m_Value: 1.5
   directLightingStrength:
     m_OverrideState: 1
-    m_Value: 0.35
+    m_Value: 0.25
   radius:
     m_OverrideState: 1
-    m_Value: 1.5
+    m_Value: 1.6
   spatialBilateralAggressiveness:
     m_OverrideState: 1
     m_Value: 0.15
@@ -243,10 +243,10 @@ MonoBehaviour:
     m_Value: {x: 0.5, y: 0.5}
   intensity:
     m_OverrideState: 1
-    m_Value: 0.04
+    m_Value: 0.22
   smoothness:
     m_OverrideState: 1
-    m_Value: 0.5
+    m_Value: 0.45
   roundness:
     m_OverrideState: 1
     m_Value: 1
@@ -649,16 +649,16 @@ MonoBehaviour:
     m_Value: 1
   length:
     m_OverrideState: 1
-    m_Value: 0.25
+    m_Value: 0.45
   opacity:
     m_OverrideState: 1
-    m_Value: 1
+    m_Value: 0.9
   distanceScaleFactor:
     m_OverrideState: 1
     m_Value: 0.5
   maxDistance:
     m_OverrideState: 1
-    m_Value: 30
+    m_Value: 60
   minDistance:
     m_OverrideState: 1
     m_Value: 0
@@ -984,16 +984,16 @@ MonoBehaviour:
     m_Value: 0
   contrast:
     m_OverrideState: 1
-    m_Value: 8
+    m_Value: 12
   colorFilter:
     m_OverrideState: 1
-    m_Value: {r: 1, g: 1, b: 1, a: 1}
+    m_Value: {r: 1, g: 0.95, b: 0.88, a: 1}
   hueShift:
     m_OverrideState: 1
     m_Value: 0
   saturation:
     m_OverrideState: 1
-    m_Value: 4
+    m_Value: -4
 --- !u!114 &2863369586755475568
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -1400,10 +1400,10 @@ MonoBehaviour:
     m_Value: 1
   threshold:
     m_OverrideState: 1
-    m_Value: 1
+    m_Value: 1.1
   intensity:
     m_OverrideState: 1
-    m_Value: 0.18
+    m_Value: 0.16
   scatter:
     m_OverrideState: 1
     m_Value: 0.65
@@ -1444,7 +1444,7 @@ MonoBehaviour:
   interCascadeBorders: 1
   maxShadowDistance:
     m_OverrideState: 1
-    m_Value: 45
+    m_Value: 220
   directionalTransmissionMultiplier:
     m_OverrideState: 1
     m_Value: 1
@@ -1680,16 +1680,16 @@ MonoBehaviour:
     m_Value: {r: 0.85, g: 0.68, b: 0.5, a: 1}
   globalLightProbeDimmer:
     m_OverrideState: 1
-    m_Value: 1
+    m_Value: 0.8
   depthExtent:
     m_OverrideState: 1
-    m_Value: 64
+    m_Value: 140
   denoisingMode:
     m_OverrideState: 1
     m_Value: 2
   anisotropy:
     m_OverrideState: 1
-    m_Value: 0.6
+    m_Value: 0.65
   sliceDistributionUniformity:
     m_OverrideState: 1
     m_Value: 0.75
