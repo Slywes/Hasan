@@ -58,6 +58,14 @@ public static class PrologKurucu
         var gun = new GameObject("Gunes").AddComponent<Light>(); gun.gameObject.AddComponent<HDAdditionalLightData>(); gun.type = LightType.Directional; gun.transform.SetParent(A.isiklar, true);
         gun.lightUnit = LightUnit.Lux; gun.intensity = 9000f; gun.useColorTemperature = true; gun.colorTemperature = 2600; gun.shadows = LightShadows.Soft;
         gun.transform.rotation = Quaternion.LookRotation(new Vector3(-0.95f, -0.2f, -0.15f));
+        {   // keskin ama yumuşak kenarlı uzun şafak gölgeleri, güneş huzmesi (hacimsel sis içinde)
+            var hd = gun.GetComponent<HDAdditionalLightData>(); hd.SetShadowResolution(4096); hd.angularDiameter = 1.2f; hd.volumetricDimmer = 1.4f;
+            hd.shadowDimmer = 1f; hd.contactShadows.useOverride = true; hd.contactShadows.@override = true;
+        }
+        // gökyüzü dolgu ışığı (gölgede kalan duvarlar simsiyah olmasın): batıdan, soğuk, gölgesiz, zayıf
+        var dolgu = new GameObject("GokDolgu").AddComponent<Light>(); dolgu.gameObject.AddComponent<HDAdditionalLightData>(); dolgu.type = LightType.Directional; dolgu.transform.SetParent(A.isiklar, true);
+        dolgu.lightUnit = LightUnit.Lux; dolgu.intensity = 900f; dolgu.useColorTemperature = true; dolgu.colorTemperature = 9000; dolgu.shadows = LightShadows.None;
+        dolgu.transform.rotation = Quaternion.LookRotation(new Vector3(0.7f, -0.55f, 0.3f));
         // hacim: dış profilden kopya (gökyüzü + pozlama), kum rengi sis; şiddeti KumFirtinasi sürer
         var vg = new GameObject("Hacim"); var vol = vg.AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 10;   // bodycam efekt hacminin üstünde (sis/pozlama burada)
         // ana dış profilin derin kopyası (alt bileşenler dahil; Instantiate bileşenleri paylaşıyordu → kaynak profil bozulurdu)
@@ -69,6 +77,15 @@ public static class PrologKurucu
         var il = IsikGercekci.Bilesen<IndirectLightingController>(prof); il.indirectDiffuseLightingMultiplier.Override(1.6f);
         var ton = IsikGercekci.Bilesen<Tonemapping>(prof); ton.mode.Override(TonemappingMode.ACES);
         if (prof.TryGet<VolumetricClouds>(out var vc)) vc.active = false;   // toz pusu var, bulut gerekmez
+        // derinlik ve gölge: uzun gölge mesafesi + 4 kademe, temas gölgeleri (eşya/insan ayak dibi), ortam kapatma (duvar dipleri, kapı içleri), dolaylı ışık sekmesi
+        var gol = IsikGercekci.Bilesen<HDShadowSettings>(prof); gol.maxShadowDistance.Override(220f); gol.cascadeShadowSplitCount.Override(4);
+        var temas = IsikGercekci.Bilesen<ContactShadows>(prof); temas.enable.Override(true); temas.length.Override(0.45f); temas.opacity.Override(0.9f); temas.maxDistance.Override(60f);
+        var ao = IsikGercekci.Bilesen<ScreenSpaceAmbientOcclusion>(prof); ao.intensity.Override(1.5f); ao.radius.Override(1.6f); ao.directLightingStrength.Override(0.25f);
+        var gi = IsikGercekci.Bilesen<GlobalIllumination>(prof); gi.enable.Override(true);
+        sis.anisotropy.Override(0.65f); sis.depthExtent.Override(140f); sis.globalLightProbeDimmer.Override(0.8f);
+        var blm = IsikGercekci.Bilesen<Bloom>(prof); blm.intensity.Override(0.16f); blm.scatter.Override(0.65f); blm.threshold.Override(1.1f);
+        var rk = IsikGercekci.Bilesen<ColorAdjustments>(prof); rk.contrast.Override(12f); rk.saturation.Override(-4f); rk.colorFilter.Override(new Color(1f, 0.95f, 0.88f));
+        var vig = IsikGercekci.Bilesen<Vignette>(prof); vig.intensity.Override(0.22f); vig.smoothness.Override(0.45f);
         EditorUtility.SetDirty(prof); AssetDatabase.SaveAssets(); vol.sharedProfile = prof;
 
         // oyuncu: iniş tepesi (A), köy kapısına (B) bakar
