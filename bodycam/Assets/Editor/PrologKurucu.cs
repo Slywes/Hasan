@@ -123,6 +123,7 @@ public static class PrologKurucu
         {
             if (!string.IsNullOrEmpty(sadece) && !sadece.Split(',').Any(x => ad.StartsWith(x + "_"))) continue;
             var p = new Vector3(p0.x, Y(p0) + 1.7f, p0.z); g.transform.SetPositionAndRotation(p, Quaternion.LookRotation(h - p));
+            var kf = Object.FindFirstObjectByType<KumFirtinasi>(); if (kf) kf.Onizle(Mathf.Max(s, 0.35f), p);   // savrulan kum ve toz perdesi görünsün
             var rt = new RenderTexture(1280, 720, 24); kam.targetTexture = rt; for (int i = 0; i < 16; i++) kam.Render();
             RenderTexture.active = rt; var tx = new Texture2D(1280, 720, TextureFormat.RGB24, false); tx.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); tx.Apply(); RenderTexture.active = null;
             File.WriteAllBytes($"Logs/prolog/{ad}_{s:0.00}.jpg", tx.EncodeToJPG(90)); Debug.Log("PROLOG bakış " + ad);

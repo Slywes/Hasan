@@ -118,6 +118,17 @@ public class KumFirtinasi : MonoBehaviour
         if (alcak) alcak.cutoffFrequency = Mathf.Lerp(22000f, 1400f, Mathf.Pow(s, 1.3f));
     }
 
+    /// <summary>Editör önizlemesi (oyun çalışmıyorken): verilen şiddette kurar, parçacıkları birkaç saniye ileri sarar (savrulan kum görünsün).</summary>
+    public void Onizle(float s, Vector3 kamera)
+    {
+        if (!kum) Start();
+        siddet = hedef = s; bolgeMerkez = new Vector3[0];
+        if (!oyuncu) { var g = new GameObject("OnizleOyuncu"); oyuncu = g.transform; }
+        oyuncu.position = kamera - Vector3.up * 1.6f;
+        Update();
+        foreach (var ps in new[] { kum, perde }) if (ps) ps.Simulate(6f, true, true);
+    }
+
     void OnGUI()
     {
         if (siddet < 0.02f || Event.current.type != EventType.Repaint) return;
