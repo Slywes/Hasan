@@ -644,7 +644,7 @@ public static class Pier9Blender
             ("12_video_duvari", new Vector3(9f, 2 * KH + 1.8f, 16.5f), new Vector3(0.5f, 2 * KH + 2.2f, 16.5f)),
             ("11_brifing_dinleyici", new Vector3(36.6f, KH + 2.2f, 15.2f), new Vector3(27f, KH + 0.9f, 19f)),
             ("16_garaj", new Vector3(38.3f, 2.2f, 7.4f), new Vector3(28.5f, 1.0f, 1.9f)),
-            ("17_dolap_marcus", new Vector3(30.5f, KH + 1.6f, 1.7f), new Vector3(26.9f, KH + 1.3f, 7.7f)),
+            ("17_dolap_marcus", new Vector3(25.4f, KH + 1.6f, 1.6f), new Vector3(27.6f, KH + 1.2f, 7.4f)),
             ("18_dinlenme", new Vector3(32.7f, KH + 1.65f, 1.2f), new Vector3(37.9f, KH + 1.2f, 6.8f)),
             ("19_kat1_koridor_kapilar", new Vector3(38.5f, KH + 1.7f, 11.5f), new Vector3(29f, KH + 1.2f, 8.3f)),
             ("20_cati", new Vector3(38f, 3 * KH + 1.7f, 1.0f), new Vector3(12f, 3 * KH + 0.5f, 14f)),
