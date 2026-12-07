@@ -461,6 +461,46 @@ for ad, rol, isim, t0, t1 in KARTLAR:
                 if n_.type == "EMISSION": n_.inputs["Color"].default_value = (0.8, 0.78, 0.74, 1)
     Rr = o_ad.matrix_world.to_3x3().normalized(); o_rol.location = o_ad.location + Rr @ Vector((0, o_ad.data.size * 0.8, 0))   # rol, ismin üstünde
     KART_GRUP.append(((o_ad.name, o_rol.name), int(t0 * FPS) - 40))
+# okunabilirlik: her yazı kendi penceresinde en az %70 oranında TAMAMEN kadraj içinde kalsın — sığmıyorsa merkezi etrafında küçülür ve
+# kameranın baktığı noktaya doğru kayar (yazı yine sahnede sabittir; yalnız yeri/boyu ayarlanır)
+def sigdir(adlar, f0, f1, hedef=0.7):
+    """Yazı grubunu, süresinin çoğunda kadrajın tam içinde, kimsenin arkasında kalmadan ve kameraya dönük okunacak yere taşır.
+    Aday ekran noktaları × ölçekler; her karede örnek köşeler ekrana izdüşürülür + kameradan ışın atılır (kafa/gövde önünü kapatıyor mu)."""
+    obs = [bpy.data.objects[n] for n in adlar]; adset = set(adlar)
+    fm = (f0 + f1) // 2; sc.frame_set(fm); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    C = sum((o.location for o in obs), Vector()) / len(obs)
+    orn = []                                   # örnek noktalar (C'ye göre, dünya)
+    for o in obs:
+        e = o.evaluated_get(dg); me = e.to_mesh(); orn += [o.matrix_world @ v.co - C for i, v in enumerate(me.vertices) if i % 5 == 0]; e.to_mesh_clear()
+    kp = cam.matrix_world.translation; R = cam.matrix_world.to_3x3(); ileri = (R @ Vector((0, 0, -1))).normalized(); d = (C - kp).dot(ileri)
+    vf = [cam.matrix_world @ c for c in cam.data.view_frame(scene=sc)]       # sağ-üst, sağ-alt, sol-alt, sol-üst
+    def nokta(u, v):
+        q = vf[2] + (vf[1] - vf[2]) * u + (vf[3] - vf[2]) * v; r_ = (q - kp); return kp + r_ * (d / r_.dot(ileri))
+    adaylar = [(None, 1.0), (None, 0.85)] + [((u, v), s_) for u in (0.22, 0.36, 0.5, 0.64, 0.78) for v in (0.2, 0.32, 0.68, 0.8) for s_ in (1.0, 0.85, 0.7)]
+    yerler = [(C if uv is None else nokta(*uv), s_) for uv, s_ in adaylar]
+    puan = [0] * len(yerler); top = 0
+    for f in range(f0, f1 + 1, 3):
+        sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); kp_ = cam.matrix_world.translation; top += 1
+        for k, (P, s_) in enumerate(yerler):
+            iyi = acik = 0
+            for q in orn:
+                w = P + q * s_; e2 = w2c(sc, cam, w)
+                if not (0.03 < e2.x < 0.97 and 0.05 < e2.y < 0.95 and e2.z > 0): iyi = -1; break
+                yon = w - kp_; L = yon.length; hit, _, _, _, ho, _ = sc.ray_cast(dg, kp_, yon / L, distance=L - 0.02)
+                acik += (not hit) or ho.type == "FONT"
+            if iyi == 0 and acik >= 0.93 * len(orn): puan[k] += 1
+    sec = max(range(len(yerler)), key=lambda k: puan[k] / max(1, top) + 0.06 * yerler[k][1] - (0.03 if k > 1 else 0))
+    P, s_ = yerler[sec]; o0 = puan[0] / max(1, top)
+    if sec != 0:
+        sc.frame_set(fm); bpy.context.view_layer.update()
+        for o in obs:
+            o.location = P + (o.location - C) * s_; o.data.size *= s_
+            yon = cam.matrix_world.translation - P; o.rotation_euler.z += math.atan2(yon.y, yon.x) - math.atan2((cam.matrix_world.translation - C).y, (cam.matrix_world.translation - C).x)
+    print("@@SIGDIR", adlar, "temiz okunur oran", round(o0, 2), "→", round(puan[sec] / max(1, top), 2), "aday", adaylar[sec])
+sigdir(("JenerikDusty",), int(DAVUL * FPS), T1)
+for (ad, rol, isim, t0, t1), (grup, _) in zip(KARTLAR, KART_GRUP):
+    if ad in MASADA: continue
+    sigdir(grup, int(t0 * FPS), int(t1 * FPS))
 # kadrajdan çıkan yazı sahneden kalkar (kamera geri dönse de görünmez): köşelerin ekran izdüşümüyle
 def kadrajda(o, f):
     sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); me = e.to_mesh()
