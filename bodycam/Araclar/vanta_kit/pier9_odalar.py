@@ -194,6 +194,46 @@ elif ODA == "garaj":   # zemin kat, 14,5 × 7,6 m: iki zırhlı araç, kepenk (g
     for x in (2.0, 5.5, 9.0, 12.5): isik(f"GarajSodyum{x}", "AREA", (x, 3.8, 3.9), 170, (1.0, 0.85, 0.62), sx=0.4, sy=2.0)
     if not SIN: swat((7.25, 5.8, 0), 160, "VANTA_gece"); insan("Male_Adult_12", (1.0, 5.0, 0), 90, "dur")
     kamera((13.8, 7.0, 2.2), (4.0, 1.5, 1.0), 18)
+elif ODA == "cati":   # çatı terası (y=3 kat), 39,2 × 24 m: helikopter pisti, anten direği, uydu çanakları, radom, soğutma üniteleri, korkuluk
+    membran = malz("CatiMembran", (0.09, 0.095, 0.1), 0.85); kutu("CatiDoseme", 0, 0, -0.25, 39.2, 24, 0, membran)
+    for (x0_, y0_, x1_, y1_) in ((-0.3, -0.3, 39.2, 0), (-0.3, 24, 39.2, 24.3), (-0.3, 0, 0, 24)): kutu("Parapet", x0_, y0_, 0, x1_, y1_, 1.1, M["beton"])
+    kutu("ParapetDogu1", 39.2, -0.3, 0, 39.5, 8.0, 1.1, M["beton"]); kutu("ParapetDogu2", 39.2, 15.6, 0, 39.5, 24.3, 1.1, M["beton"])   # arası merdiven kulesi çıkışı
+    for (x0_, y0_, x1_, y1_) in ((-0.3, -0.3, 39.5, -0.25), (-0.3, 24.25, 39.5, 24.3)): kutu("KorkulukUst", x0_, y0_, 1.1, x1_, y1_, 1.15, M["celik"])
+    # helikopter pisti: 15 m kare, beyaz çerçeve, daire, H
+    beyazb = malz("PistBeyaz", (0.75, 0.75, 0.72), 0.7); sarib = M["sari"]; pist = malz("PistZemin", (0.05, 0.055, 0.06), 0.7)
+    kutu("Pist", 3.0, 4.5, 0.0, 18.0, 19.5, 0.03, pist)
+    for (x0_, y0_, x1_, y1_) in ((3.0, 4.5, 18.0, 4.8), (3.0, 19.2, 18.0, 19.5), (3.0, 4.5, 3.3, 19.5), (17.7, 4.5, 18.0, 19.5)): kutu("PistCerceve", x0_, y0_, 0.03, x1_, y1_, 0.035, beyazb)
+    bpy.ops.mesh.primitive_torus_add(major_radius=5.5, minor_radius=0.2, location=(10.5, 12.0, 0.04), major_segments=64, minor_segments=4); t_ = bpy.context.object; t_.scale.z = 0.05; t_.data.materials.append(sarib)
+    kutu("H_Sol", 9.0, 10.0, 0.035, 9.5, 14.0, 0.04, beyazb); kutu("H_Sag", 11.5, 10.0, 0.035, 12.0, 14.0, 0.04, beyazb); kutu("H_Orta", 9.5, 11.75, 0.035, 11.5, 12.25, 0.04, beyazb)
+    pistisik = malz("PistIsik", (0.2, 1.0, 0.3), 0.4, isima=(0.2, 1.0, 0.3), guc=40)
+    for i in range(16):
+        a_ = i * math.tau / 16; bpy.ops.mesh.primitive_cylinder_add(radius=0.08, depth=0.12, location=(10.5 + 7.2 * math.cos(a_), 12.0 + 7.2 * math.sin(a_), 0.06)); bpy.context.object.data.materials.append(pistisik)
+    # anten direği + ikaz lambası
+    def silin(ad, x, y, z0, z1, r, m, seg=12):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=seg, radius=r, depth=z1 - z0, location=(x, y, (z0 + z1) / 2)); o = bpy.context.object; o.name = ad; o.data.materials.append(m); return o
+    alu = malz("Alu", (0.6, 0.62, 0.64), 0.35, 1.0); ikaz = malz("Ikaz", (1, 0.05, 0.02), 0.4, isima=(1.0, 0.05, 0.02), guc=60)
+    silin("AntenDirek", 30.0, 20.0, 0, 14, 0.12, alu); silin("AntenIkaz", 30.0, 20.0, 14, 14.25, 0.14, ikaz)
+    for k in range(6): silin(f"AntenKol{k}", 30.0, 20.0, 3 + k * 2, 3.05 + k * 2, 0.9 - k * 0.1, alu, 8)
+    for (x, y) in ((27.5, 20.5), (32.5, 19.5), (30.0, 22.3)): kutu("AntenAyak", x - 0.3, y - 0.3, 0, x + 0.3, y + 0.3, 0.3, M["beton"])
+    # uydu çanakları (beyaz, eğik) + radom
+    beyaz = malz("CanakBeyaz", (0.62, 0.62, 0.6), 0.55)
+    for i, (x, y, r) in enumerate(((24.0, 4.0, 1.6), (28.5, 4.0, 1.2), (33.0, 4.0, 1.2))):
+        kutu(f"CanakKaide{i}", x - 0.6, y - 0.6, 0, x + 0.6, y + 0.6, 0.4, M["beton"]); silin(f"CanakAyak{i}", x, y, 0.4, 1.6, 0.1, M["celik"])
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=(x, y, 1.6 + r * 0.6), segments=32, ring_count=16); d = bpy.context.object; d.scale = (1, 0.22, 1); d.rotation_euler = (math.radians(-40), 0, math.radians(15)); d.data.materials.append(beyaz); d.data.shade_smooth()
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=2.2, location=(35.0, 13.0, 2.4), segments=48, ring_count=24); bpy.context.object.data.materials.append(malz("Radom", (0.85, 0.84, 0.8), 0.6)); bpy.context.object.data.shade_smooth()
+    silin("RadomKaide", 35.0, 13.0, 0, 1.0, 1.8, M["beton"], 24)
+    # soğutma üniteleri (sunucu) + kablo tavası
+    for i in range(4): gltf(KOK + "Assets/Bodycam/Hazir/PolyHaven/exterior_aircon_unit/exterior_aircon_unit.gltf", (22.0 + i * 2.2, 22.6, 0), 180, uz=1.6)
+    kutu("KabloTava", 21.0, 21.6, 0.5, 38.0, 21.9, 0.6, M["kafes"])
+    for x in (22, 26, 30, 34, 37): kutu(f"TavaAyak{x}", x, 21.7, 0, x + 0.08, 21.8, 0.5, M["celik"])
+    gltf(KOK + "Assets/Bodycam/Hazir/PolyHaven/flood_lights/flood_lights.gltf", (1.0, 23.4, 1.1), 200, boy=0.6)
+    gltf(KOK + "Assets/Bodycam/Hazir/PolyHaven/security_camera_02/security_camera_02.gltf", (38.8, 7.6, 1.2), 225, uz=0.4)
+    duzlem("CatiMuhur", (21.0, 12.0, 0.035), (2.2, 2.2), (0, 0, 1), M["muhur"])
+    for (x, y) in ((3, 2), (20, 2), (37, 2), (3, 22), (20, 22)): isik(f"CatiAplik{x}{y}", "SPOT", (x, y, 1.0), 300, (1.0, 0.85, 0.65), yon=(0, (1 if y < 12 else -1), -0.6), aci=80)
+    isik("Ay", "SUN", (0, 0, 30), 0.6, (0.55, 0.68, 1.0), yon=(0.35, 0.55, -0.75))
+    for (x, y, h) in ((30.0, 20.0, 7.0), (38.6, 8.4, 3.2)): isik(f"Projektor{x}", "SPOT", (x, y, h), 2500, (0.85, 0.92, 1.0), yon=(12 - x, 12 - y, -h), aci=55, boy=0.3)
+    isik("RadomYikama", "SPOT", (38.6, 16.0, 3.0), 600, (1.0, 0.85, 0.65), yon=(-1, -1, -0.3), aci=50)
+    kamera((38.0, 1.0, 1.7), (12.0, 14.0, 0.5), 18)
 w = bpy.data.worlds.new("W"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (0.01, 0.012, 0.02, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.3
 sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.use_denoising = True; sc.cycles.denoiser = "OPENIMAGEDENOISE"
 sc.render.resolution_x = GEN; sc.render.resolution_y = int(GEN * 9 / 16)
@@ -222,6 +262,41 @@ elif ODA == "kenan":
 elif ODA == "sunucu":
     esya("korean_fire_extinguisher_01", (0.4, 0.4, 0), 0, boy=0.6); esya("fire_alarm", (0.05, 1.0, 1.4), 90, boy=0.15)
     esya("classic_laptop", (13.2, 0.8, 0.9), 180, uz=0.34)
+if ODA == "cati":   # gece gökyüzü: şehir ışığı yansıyan bulut (alt ufuk sıcak, üst soğuk)
+    bg = w.node_tree.nodes["Background"]; gr = w.node_tree.nodes.new("ShaderNodeTexSky") if False else None
+    bg.inputs[0].default_value = (0.03, 0.04, 0.07, 1); bg.inputs[1].default_value = 1.0
+    sc.view_settings.exposure = 0.8
+# ------------------------------------------------------------------ gerçekçilik: fotoğraf PBR dokular + kir/aşınma (yere yakın kir, leke, pürüz kırılımı)
+exec(open(KOK + "Araclar/vanta_kit/doku_pisir.py").read().split("def hepsini_pisir")[0])
+def kirlet(m, kir=0.35, dip=0.45):
+    """Taban rengine dünya konumlu leke gürültüsü + zemine yakın koyulaşma (süpürgelik kiri), pürüzlülüğe kırılım."""
+    if not (m and m.use_nodes) or m.get("kirli"): return
+    nt = m.node_tree; n = nt.nodes; L = nt.links; p = next((x for x in n if x.type == "BSDF_PRINCIPLED"), None)
+    if not p: return
+    geo = n.new("ShaderNodeNewGeometry"); sep = n.new("ShaderNodeSeparateXYZ"); L.new(geo.outputs["Position"], sep.inputs[0])
+    nz = n.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 1.6; nz.inputs["Detail"].default_value = 8; nz.inputs["Roughness"].default_value = 0.65; L.new(geo.outputs["Position"], nz.inputs[0])
+    cr = n.new("ShaderNodeMapRange"); cr.inputs["From Min"].default_value = 0.45; cr.inputs["From Max"].default_value = 0.75; L.new(nz.outputs[0], cr.inputs[0])
+    zr = n.new("ShaderNodeMapRange"); zr.inputs["From Min"].default_value = 0.5; zr.inputs["From Max"].default_value = 0.0; L.new(sep.outputs["Z"], zr.inputs[0])   # yerden yükseldikçe azalır
+    zg = n.new("ShaderNodeMath"); zg.operation = "MULTIPLY"; zg.inputs[1].default_value = dip; L.new(zr.outputs[0], zg.inputs[0])
+    lk = n.new("ShaderNodeMath"); lk.operation = "MULTIPLY"; lk.inputs[1].default_value = kir; L.new(cr.outputs[0], lk.inputs[0])
+    top = n.new("ShaderNodeMath"); top.operation = "ADD"; top.use_clamp = True; L.new(zg.outputs[0], top.inputs[0]); L.new(lk.outputs[0], top.inputs[1])
+    mix = n.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.blend_type = "MULTIPLY"; L.new(top.outputs[0], mix.inputs["Factor"])
+    mix.inputs[7].default_value = (0.32, 0.29, 0.25, 1)   # kir rengi (B)
+    bc = p.inputs["Base Color"]
+    if bc.links: L.new(bc.links[0].from_socket, mix.inputs[6])
+    else: mix.inputs[6].default_value = bc.default_value
+    L.new(mix.outputs[2], bc)
+    rg = p.inputs["Roughness"]; ra = n.new("ShaderNodeMath"); ra.operation = "ADD"; ra.use_clamp = True
+    if rg.links: L.new(rg.links[0].from_socket, ra.inputs[0])
+    else: ra.inputs[0].default_value = rg.default_value
+    rb = n.new("ShaderNodeMath"); rb.operation = "MULTIPLY"; rb.inputs[1].default_value = 0.25; L.new(top.outputs[0], rb.inputs[0]); L.new(rb.outputs[0], ra.inputs[1]); L.new(ra.outputs[0], rg)
+    m["kirli"] = True; m["pisir"] = True; m["cozunurluk"] = m.get("cozunurluk", 1024)
+for m_ in list(bpy.data.materials):
+    if m_.users == 0: continue
+    gercekci(m_) or ahsap_gercek(m_)
+    if any(m_.name.startswith(k) for k in ("Karola", "DuvarKaro", "DolapDuvar", "DolapYesil", "Dinlenme", "Laminat", "Garaj", "Kepenk", "Mutfak", "Tezgah", "Cati", "Pist", "Parapet", "CanakBeyaz", "Radom",
+                                             "BetonIc", "Epoksi", "Duvar", "Celik", "Kanepe", "Canta", "Buzdolabi", "Kademe")):
+        kirlet(m_, 0.3 if m_.name.startswith(("Celik", "Mutfak", "Tezgah")) else 0.4, 0.5 if "Zemin" in m_.name or m_.name.startswith(("Karola", "Garaj", "Laminat", "Pist", "Cati")) else 0.4)
 if SIN:
     bpy.ops.wm.save_as_mainfile(filepath=CIKTI); print("@@SINEMATIK ODA", CIKTI)
 else:

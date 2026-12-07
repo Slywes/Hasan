@@ -24,12 +24,16 @@ def prosedurel_mu(m):
 # ------------------------------------------------------------------ gerçekçilik: düz renkli yüzeylere gerçek PBR doku (Poly Haven CC0)
 DOKU = "/home/user/Hasan/bodycam/Assets/Bodycam/Dokular/"
 # ad anahtarı → (doku seti, pürüz çarpanı, normal gücü)
-GERCEK = [("BetonIc", "concrete_wall_006", 1.0, 1.0), ("KoridorDuvar", "painted_plaster_wall", 1.0, 0.6), ("Duvar", "painted_plaster_wall", 1.0, 0.6),
+GERCEK = [("DuvarKaro", "dirty_tiles", 0.6, 0.8), ("KarolaZemin", "large_grey_tiles", 0.6, 0.8), ("DolapDuvar", "painted_plaster_wall", 1.0, 0.7),
+          ("DinlenmeDuvar", "beige_wall_002", 1.0, 0.6), ("GarajEpoksi", "concrete_floor_worn_001", 0.55, 0.8), ("CatiMembran", "asphalt_02", 1.0, 1.0),
+          ("PistZemin", "asphalt_02", 0.9, 0.8), ("DolapYesil", "green_metal_rust", 0.8, 0.7), ("Kepenk", "metal_plate", 0.9, 0.6),
+          ("MutfakDolap", "painted_plaster_wall", 0.6, 0.25), ("Celik", "metal_plate", 1.0, 0.5), ("Parapet", "concrete_wall_008", 1.0, 1.0),
+          ("BetonIc", "concrete_wall_006", 1.0, 1.0), ("KoridorDuvar", "painted_plaster_wall", 1.0, 0.6), ("Duvar", "painted_plaster_wall", 1.0, 0.6),
           ("Tavan", "ceiling_interior", 1.0, 0.8), ("Epoksi", "concrete_floor_worn_001", 0.45, 0.5), ("YukseltilmisDoseme", "large_grey_tiles", 0.8, 0.8),
           ("Kademe", "concrete_floor_worn_001", 0.7, 0.6), ("BoyaGri", "painted_plaster_wall", 0.55, 0.25), ("MasaOn", "painted_plaster_wall", 0.5, 0.2),
           ("Akustik", "fabric_pattern_05", 1.0, 1.0)]
 # prosedürel ahşabı gerçek kaplama dokusuyla değiştir (renkli doku, kendi tonu): ad → (set, pürüz çarpanı, normal, ton çarpanı)
-AHSAP = [("Ceviz", "american_walnut_veneer", 0.8, 0.5, 0.45), ("AhsapCita", "oak_veneer_01", 0.9, 0.5, 0.75), ("Ahsap", "american_walnut_veneer", 0.9, 0.5, 1.2)]
+AHSAP = [("Laminat", "oak_veneer_01", 0.8, 0.4, 0.5), ("Ceviz", "american_walnut_veneer", 0.8, 0.5, 0.45), ("AhsapCita", "oak_veneer_01", 0.9, 0.5, 0.75), ("Ahsap", "american_walnut_veneer", 0.9, 0.5, 1.2)]
 _ortalama = {}
 def _ort(yol):
     if yol not in _ortalama:   # Blender'ın Python'unda PIL yok → bpy görüntüsünü küçült, piksel ortalaması (sRGB → doğrusal)
@@ -48,7 +52,7 @@ def ahsap_gercek(m):
     for x in [x for x in n if x.type in PROSEDUREL or x.type in ("VALTORGB", "NEW_GEOMETRY")]: n.remove(x)
     geo = n.new("ShaderNodeNewGeometry"); mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (0.5, 0.5, 0.5); L.new(geo.outputs["Position"], mp.inputs[0])
     def tx(ek, renkli):
-        t = n.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(d + ek, check_existing=True)
+        t = n.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(d + ek, check_existing=True); t.projection = "BOX"; t.projection_blend = 0.25   # üç düzlemli: duvarlarda dikey çizgi yok
         if not renkli: t.image.colorspace_settings.name = "Non-Color"
         L.new(mp.outputs[0], t.inputs[0]); return t
     c = n.new("ShaderNodeVectorMath"); c.operation = "SCALE"; c.inputs["Scale"].default_value = ton; L.new(tx("_renk.jpg", True).outputs[0], c.inputs[0]); L.new(c.outputs[0], p.inputs["Base Color"])
@@ -68,7 +72,7 @@ def gercekci(m):
     renk = list(p.inputs["Base Color"].default_value)[:3]; puruz = p.inputs["Roughness"].default_value
     geo = n.new("ShaderNodeNewGeometry"); mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (0.5, 0.5, 0.5); L.new(geo.outputs["Position"], mp.inputs[0])
     def tx(ek, renkli):
-        t = n.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(d + ek, check_existing=True)
+        t = n.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(d + ek, check_existing=True); t.projection = "BOX"; t.projection_blend = 0.25   # üç düzlemli: duvarlarda dikey çizgi yok
         if not renkli: t.image.colorspace_settings.name = "Non-Color"
         L.new(mp.outputs[0], t.inputs[0]); return t
     # dokunun yalnız parlaklık deseni alınır (gri), renk tasarımdan gelir → ton kayması yok
