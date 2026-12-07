@@ -442,33 +442,13 @@ def kart_yeri(t0, t1):
                 puan = once * 50 + yak * 60 + abs(giris - f0) * 0.5 + abs(uz - 2.0) * 10
                 if en is None or puan < en[0]: en = (puan, p, giris, once, yak)
     print("@@KART", t0, en); return en[1] if en else (0.0, 2.0, 1.6)
-KARTLAR = [("JenK1", "Directed by", "TERION INTERACTIVE", 21.4, 25.0), ("JenK2", "Director, VANTA", "KENAN ATEŞ", 39.2, 42.6),
-           ("JenK3", "Story & Game Design", "TERION INTERACTIVE", 35.6, 39.0), ("JenK4", "Art, Animation & Programming", "TERION INTERACTIVE", 29.4, 33.4),
+KARTLAR = [("JenK1", "Directed by", "TERION INTERACTIVE", 21.4, 25.0), ("JenK2", "Director, VANTA", "KENAN ATEŞ", 29.4, 33.4),
+           ("JenK3", "Story & Game Design", "TERION INTERACTIVE", 35.6, 39.0), ("JenK4", "Art, Animation & Programming", "TERION INTERACTIVE", 39.2, 42.6),
            ("JenK5", "Original Music & Sound", "TERION INTERACTIVE", 45.2, 49.6)]
 KART_GRUP = []
-MASADA = {}
-# sorgucu = Kenan Ateş: adı, oturduktan sonra başının yanında havada (ekranda yüzüne yakın ama üstüne binmeden, süresince görünür)
-def kenan_yeri(t0, t1):
-    f0, f1 = int(t0 * FPS), int(t1 * FPS); bas = Vector(YUZLER[1]); en = None
-    for x in [i * 0.12 for i in range(-8, 9)]:
-        for y in (0.55, 0.75, 0.95, 1.15):
-            for z in (1.3, 1.42, 1.55, 1.68, 1.8):
-                p = Vector((x, y, z)); d = (p - bas).length
-                if not 0.38 < d < 0.95: continue
-                sure = [ekranda(p, f, -0.12) for f in range(f0, f1, 3)]
-                if sum(sure) < len(sure) * 0.75: continue
-                ceza = 0
-                for f in range(f0, f1, 3):
-                    q, h = izd(p, f), izd(bas, f)
-                    if q and h:
-                        dx, dy = abs(q[0] - h[0]), abs(q[1] - h[1])
-                        if dx < 0.2 and dy < 0.22: ceza += 5            # yüzün üstüne binmesin
-                        ceza += max(0, dx - 0.35) * 10                 # ama yanında kalsın
-                puan = ceza - sum(sure) * 2 + abs(d - 0.6) * 4
-                if en is None or puan < en[0]: en = (puan, tuple(p))
-    print("@@KENAN", en); return en[1] if en else (0.55, 0.9, 1.5)
+MASADA = {"JenK2": (-0.66, -0.34)}   # Kenan'ın adı: dosyasının yanında masanın üstüne yatık (onun dosyası)
 for ad, rol, isim, t0, t1 in KARTLAR:
-    pk = kenan_yeri(t0, t1) if ad == "JenK2" else kart_yeri(t0, t1); sc.frame_set(int((t0 + 1.0) * FPS))
+    pk = (MASADA[ad][0], MASADA[ad][1], MASA_UST + 0.002) if ad in MASADA else kart_yeri(t0, t1); sc.frame_set(int((t0 + 1.0) * FPS))
     o_ad = kart(ad + "Ad", isim, FONT + "Anton-Regular.ttf", 0.5, 0.5, 0, 0.42, 16, (0.93, 0.92, 0.9), [(1, 1)], konum=pk)
     o_rol = kart(ad + "Rol", rol, FONT + "Oswald[wght].ttf", 0.5, 0.5, 0, 0.2, 16, (0.8, 0.78, 0.74), [(1, 1)], konum=pk)
     o_rol.rotation_euler = o_ad.rotation_euler.copy(); bpy.context.view_layer.update()
@@ -481,73 +461,6 @@ for ad, rol, isim, t0, t1 in KARTLAR:
                 if n_.type == "EMISSION": n_.inputs["Color"].default_value = (0.8, 0.78, 0.74, 1)
     Rr = o_ad.matrix_world.to_3x3().normalized(); o_rol.location = o_ad.location + Rr @ Vector((0, o_ad.data.size * 0.8, 0))   # rol, ismin üstünde
     KART_GRUP.append(((o_ad.name, o_rol.name), int(t0 * FPS) - 40))
-# okunabilirlik: her yazı kendi penceresinde en az %70 oranında TAMAMEN kadraj içinde kalsın — sığmıyorsa merkezi etrafında küçülür ve
-# kameranın baktığı noktaya doğru kayar (yazı yine sahnede sabittir; yalnız yeri/boyu ayarlanır)
-def sigdir(adlar, f0, f1, hedef=0.7):
-    """Yazı grubunu, süresinin çoğunda kadrajın tam içinde, kimsenin arkasında kalmadan ve kameraya dönük okunacak yere taşır.
-    Aday ekran noktaları × ölçekler; her karede örnek köşeler ekrana izdüşürülür + kameradan ışın atılır (kafa/gövde önünü kapatıyor mu)."""
-    obs = [bpy.data.objects[n] for n in adlar]; adset = set(adlar)
-    fm = (f0 + f1) // 2; sc.frame_set(fm); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
-    C = sum((o.location for o in obs), Vector()) / len(obs)
-    orn = []                                   # örnek noktalar (C'ye göre, dünya)
-    for o in obs:
-        e = o.evaluated_get(dg); me = e.to_mesh(); orn += [o.matrix_world @ v.co - C for v in me.vertices]; e.to_mesh_clear()
-    orn = orn[::max(1, len(orn) // 36)]
-    yerler = [(C, 1.0), (C, 0.85)]; adaylar = [("yerinde", 1.0, 1.0), ("yerinde", 0.85, 1.0)]
-    for fa in (f0 + (f1 - f0) // 5, fm, f1 - (f1 - f0) // 5):     # aday ekran noktaları pencerenin üç anında (kamera dönerken sabit kalan yer bulunsun)
-        sc.frame_set(fa); bpy.context.view_layer.update()
-        kp = cam.matrix_world.translation.copy(); ileri = (cam.matrix_world.to_3x3() @ Vector((0, 0, -1))).normalized(); d = max(0.8, (C - kp).dot(ileri))
-        vf = [cam.matrix_world @ c for c in cam.data.view_frame(scene=sc)]
-        for u in (0.22, 0.36, 0.5, 0.64, 0.78):
-            for v in (0.18, 0.3, 0.7, 0.82):
-                q = vf[2] + (vf[1] - vf[2]) * u + (vf[3] - vf[2]) * v; r_ = q - kp; P0 = kp + r_ * (d / r_.dot(ileri))
-                for s_ in (1.0, 0.8):
-                    for k_ in (1.0, 0.7, 0.5):
-                        yerler.append((kp + (P0 - kp) * k_, s_ * k_)); adaylar.append(((fa, u, v), s_, k_))
-    kollar = [o for o in sc.objects if o.type == "ARMATURE" and "Bip01 Head" in o.pose.bones]
-    GOVDE = (("Bip01 Head", 0.19, 0.05), ("Bip01 Neck", 0.1, 0), ("Bip01 Spine1", 0.15, 0))
-    ASP = sc.render.resolution_x / sc.render.resolution_y
-    puan = [0.0] * len(yerler); top = 0; seri = [0] * len(yerler); enuzun = [0] * len(yerler)
-    for f in range(max(1, f0 - 60), min(SON, f1 + 96) + 1, 3):
-        icinde = f0 - 24 <= f <= f1 + 24
-        sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); kp_ = cam.matrix_world.translation; top += icinde
-        kz = cd.lens / 36.0; Ri = cam.matrix_world.inverted()
-        bolge = []                                  # karakterlerin baş/gövdesi ekranda (merkez, yarıçap): yazı bunların üstüne binmez
-        for a_ in kollar:
-            for bn, rr, yuk in GOVDE:
-                if bn not in a_.pose.bones: continue
-                w = a_.matrix_world @ a_.pose.bones[bn].head + Vector((0, 0, yuk)); dz = -(Ri @ w).z
-                if dz <= 0.05: continue
-                e2 = w2c(sc, cam, w); bolge.append((e2.x, e2.y, rr / dz * kz))
-        for k, (P, s_) in enumerate(yerler):
-            iyi = acik = 0; xs = []; ys = []; gor = False
-            for q in orn:
-                w = P + q * s_; e2 = w2c(sc, cam, w)
-                if 0 < e2.x < 1 and 0 < e2.y < 1 and e2.z > 0: gor = True
-                if not icinde: continue
-                if not (0.03 < e2.x < 0.97 and 0.05 < e2.y < 0.95 and e2.z > 0): iyi = -1; break
-                xs.append(e2.x); ys.append(e2.y)
-                yon = w - kp_; L = yon.length; hit, _, _, _, ho, _ = sc.ray_cast(dg, kp_, yon / L, distance=L - 0.02)
-                acik += (not hit) or ho.type == "FONT"
-            if not icinde:
-                if gor: puan[k] -= 0.25            # penceresi dışında ekranda kalmasın (başka yazıyla üst üste binmesin)
-                continue
-            if iyi == 0 and any(min(xs) - r < bx < max(xs) + r and min(ys) - r * ASP < by < max(ys) + r * ASP for bx, by, r in bolge): iyi = -1
-            if iyi == 0 and acik >= len(orn): seri[k] += 1; enuzun[k] = max(enuzun[k], seri[k])
-            else: seri[k] = 0
-    for k in range(len(yerler)): puan[k] += enuzun[k]
-    sec = max(range(len(yerler)), key=lambda k: puan[k] / max(1, top) + 0.06 * yerler[k][1] - (0.03 if k > 1 else 0))
-    P, s_ = yerler[sec]; o0 = puan[0] / max(1, top)
-    if sec != 0:
-        sc.frame_set(fm); bpy.context.view_layer.update()
-        for o in obs:
-            o.location = P + (o.location - C) * s_; o.data.size *= s_
-            yon = cam.matrix_world.translation - P; o.rotation_euler.z += math.atan2(yon.y, yon.x) - math.atan2((cam.matrix_world.translation - C).y, (cam.matrix_world.translation - C).x)
-    print("@@SIGDIR", adlar, "temiz okunur oran", round(o0, 2), "→", round(puan[sec] / max(1, top), 2), "aday", adaylar[sec])
-sigdir(("JenerikDusty",), int(DAVUL * FPS), T1)
-for (ad, rol, isim, t0, t1), (grup, _) in zip(KARTLAR, KART_GRUP):
-    if ad in MASADA: continue
-    sigdir(grup, int(t0 * FPS), int(t1 * FPS))
 # kadrajdan çıkan yazı sahneden kalkar (kamera geri dönse de görünmez): köşelerin ekran izdüşümüyle
 def kadrajda(o, f):
     sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); me = e.to_mesh()
