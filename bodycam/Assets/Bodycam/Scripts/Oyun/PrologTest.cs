@@ -40,7 +40,13 @@ public class PrologTest : MonoBehaviour
             (14.8f, () => Cek("6_hedef_tamam")),
             (17.0f, () => { if (OyunMenu.Ornek) OyunMenu.Ornek.Duraklat(); }),
             (17.6f, () => Cek("7_durak_gorevler")),
-            (18.5f, () => Bitir()),
+            (18.2f, () => { if (OyunMenu.Ornek) OyunMenu.Ornek.SendMessage("Devam", SendMessageOptions.DontRequireReceiver); }),
+            (18.6f, () => Bak("8_pazar_milis", 40f, -13f, 44f, 13.5f)),
+            (19.2f, () => Bak("9_marcus", 72f, -40f, 78.6f, -50.5f)),
+            (19.8f, () => Bak("10_bodrum_ekip", 70.5f, 17.5f, 64.9f, 16.5f, true)),
+            (20.4f, () => Bak("11_konvoy", 30f, 12f, 17.5f, 20.6f)),
+            (21.0f, () => Bak("12_sokak_koylu", 52f, 16f, 58.5f, 22.5f)),
+            (21.6f, () => Bitir()),
         };
         while (adim < plan.Length && t >= plan[adim].zaman) { var p = plan[adim]; adim++; try { p.is_(); } catch (System.Exception e) { Debug.LogError("PROLOGTEST HATA " + e); } }
     }
@@ -57,6 +63,25 @@ public class PrologTest : MonoBehaviour
         RenderTexture.active = on; RenderTexture.ReleaseTemporary(rt);
         File.WriteAllBytes(Path.Combine(klasor, ad + ".png"), tx.EncodeToPNG()); Destroy(tx);
         Debug.Log("PROLOGTEST kare " + ad);
+    }
+
+    /// <summary>Sahne denetimi: verilen noktadan hedefe bakan geçici kamerayla kare (HUD yok).</summary>
+    void Bak(string ad, float x, float z, float hx, float hz, bool bodrum = false)
+    {
+        float Y(float px, float pz, float ust) => Physics.Raycast(new Vector3(px, ust, pz), Vector3.down, out var h, 400f, ~0, QueryTriggerInteraction.Ignore) ? h.point.y : 0f;
+        float avlu = Y(72f, 22f, 90f);
+        float ust = bodrum ? avlu - 0.9f : 90f;
+        var g = new GameObject("TestKamera"); var k = g.AddComponent<Camera>(); k.fieldOfView = 55; k.nearClipPlane = 0.05f; k.farClipPlane = 1500;
+        g.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
+        var p = new Vector3(x, Y(x, z, ust) + 1.7f, z); var hdf = new Vector3(hx, Y(hx, hz, ust) + 1.1f, hz);
+        g.transform.SetPositionAndRotation(p, Quaternion.LookRotation(hdf - p));
+        int w = 1280, h2 = 720; var rt = RenderTexture.GetTemporary(w, h2, 24, RenderTextureFormat.ARGB32);
+        k.targetTexture = rt; for (int i = 0; i < 3; i++) k.Render(); k.targetTexture = null;
+        var on = RenderTexture.active; RenderTexture.active = rt;
+        var tx = new Texture2D(w, h2, TextureFormat.RGB24, false); tx.ReadPixels(new Rect(0, 0, w, h2), 0, 0); tx.Apply();
+        RenderTexture.active = on; RenderTexture.ReleaseTemporary(rt);
+        File.WriteAllBytes(Path.Combine(klasor, ad + ".png"), tx.EncodeToPNG()); Destroy(tx); Destroy(g);
+        Debug.Log("PROLOGTEST bakis " + ad);
     }
 
     void Bitir()
