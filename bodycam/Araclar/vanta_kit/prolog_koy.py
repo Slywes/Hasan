@@ -243,6 +243,8 @@ for s in (-1, 1): silindir(f"KuyuDirek{s}", 40 + s * 1.1, 5, zk, zk + 2.4, 0.07,
 o = silindir("KuyuMil", 0, 0, -1.25, 1.25, 0.06, AHSAP, 6); o.data.transform(Matrix.Translation((40, 5, zk + 2.2)) @ Matrix.Rotation(math.radians(90), 4, "Y"))
 silindir("KuyuKova", 40.2, 5, zk + 1.2, zk + 1.55, 0.16, DEMIR, 10, 0.2)
 def esya(ad, konum, rotz=0, boy=None, uz=None):
+    """Aynı model + boy bir kez içe aktarılır, sonrası bağlı kopya: boy 3 kademeye yuvarlanır (yüzlerce içe aktarma yerine birkaç)."""
+    if boy: boy = round(boy * 4) / 4 if boy >= 1 else round(boy * 10) / 10
     yol = PH + f"{ad}/{ad}.gltf"
     return gltf(yol, (konum[0], konum[1], yukseklik(konum[0], konum[1])), rotz, boy=boy, uz=uz) if os.path.exists(yol) else None
 for k in range(14):   # sandık, varil, bidon, çuval, kasa yığınları (tezgâh çevresi ve duvar dipleri)
@@ -280,14 +282,14 @@ def hurma(ad, x, y, boy=None):
     tepe = Vector((x, y, z0)) + egik + Vector((0, 0, boy))
     bm = bmesh.new(); bk = bmesh.new()
     for f_ in range(18):
-        a = f_ / 18 * math.tau + random.uniform(-0.15, 0.15); kuru = f_ >= 14; L_ = random.uniform(2.6, 3.6); dus = random.uniform(0.35, 0.9) if not kuru else random.uniform(1.4, 2.0)
+        a = f_ / 18 * math.tau + random.uniform(-0.15, 0.15); kuru = f_ >= 16; L_ = random.uniform(2.6, 3.6); dus = random.uniform(0.35, 0.9) if not kuru else random.uniform(1.4, 2.0)
         yon = Vector((math.cos(a), math.sin(a), 0)); yan = Vector((-yon.y, yon.x, 0)); hedef_bm = bk if kuru else bm
         def omurga(u): return tepe + yon * (L_ * u) + Vector((0, 0, L_ * (0.45 * u - dus * u * u)))
         for j in range(14):
-            u = 0.12 + 0.86 * j / 13; p0 = omurga(u); uz = 0.55 * math.sin(math.pi * min(1, u * 1.1)) + 0.12
+            u = 0.12 + 0.86 * j / 13; p0 = omurga(u); uz = (0.42 if not kuru else 0.18) * math.sin(math.pi * min(1, u * 1.1)) + 0.08
             for s_ in (-1, 1):
-                uc = p0 + yan * s_ * uz + Vector((0, 0, -0.25 * uz)) + yon * 0.12
-                hedef_bm.faces.new((hedef_bm.verts.new(p0), hedef_bm.verts.new(omurga(u + 0.07)), hedef_bm.verts.new(uc)))
+                uc = p0 + yan * s_ * uz + Vector((0, 0, -0.35 * uz)) + yon * 0.22   # yaprakçık: ince, uca doğru öne yatık
+                hedef_bm.faces.new((hedef_bm.verts.new(p0), hedef_bm.verts.new(omurga(u + 0.035)), hedef_bm.verts.new(uc)))
     ag_nesne(f"{ad}_Yaprak", bm, YAPRAK); ag_nesne(f"{ad}_KuruYaprak", bk, KURU)
 # hurmalar: kuyu çevresi + meydan köşeleri + cami avlusu + kapı dışı (vaha hissi)
 for k, (x, y) in enumerate([(34, 0), (46, 10), (36, 12), (45, -1), (20, 21), (61, 21), (19, -9), (62, -8), (70, 22), (84, 22), (88, 40), (30, -25), (50, -26), (55, -30), (25, -28)]):
@@ -304,9 +306,10 @@ dagit(["dead_tree_trunk", "dead_tree_trunk_02"], 10, (-40, 120, -75, 75), boy=(0
 dagit(["shrub_01", "shrub_02", "shrub_03", "wild_rooibos_bush"], 110, (-40, 120, -75, 75), boy=(0.5, 1.2), kacin=MEYDAN)
 dagit(["grass_medium_01"], 160, (-40, 120, -75, 75), boy=(0.25, 0.5), kacin=MEYDAN)
 dagit(["namaqualand_boulder_02", "namaqualand_boulder_04", "namaqualand_rocks_01"], 45, (-45, 125, -78, 78), boy=(0.8, 3.5), kacin=(-12, 92, -20, 64))
-dagit(["namaqualand_stones_01", "sand_rocks_small_01"], 70, (-40, 120, -75, 75), boy=(0.3, 0.8))
-for (x, y, r) in ((-42, 0, 90), (-42, 40, 80), (118, -10, -90), (118, 35, -100), (40, 76, 180), (0, -78, 0), (80, -78, 10)):   # vadi duvarları: kaya yüzleri
-    esya("rock_face_01", (x, y), r, boy=random.uniform(14, 20))
+dagit(["namaqualand_stones_01", "sand_rocks_small_01"], 70, (-40, 120, -75, 75), boy=(0.3, 0.8), kacin=MEYDAN)
+for (x, y, r) in ((-46, 0, 90), (-46, 40, 80), (124, -10, -90), (124, 35, -100), (0, -84, 0), (80, -84, 10)):   # vadi duvarları: kaya yüzleri (yamaca gömülü)
+    o = esya("rock_face_01", (x, y), r, boy=9)
+    if o: o.location.z -= 3.5
 # kapı önleri: küpler, vazolar, sepetler, kovalar, tabure; bazı kapılarda ateş çukuru + tencere
 KAP = ["ceramic_pot", "ceramic_vase_01", "ceramic_vase_03", "antique_ceramic_vase_01", "planter_pot_clay", "wicker_basket_01", "wicker_basket_02", "wooden_bucket_01", "wooden_bowl_01"]
 BOY = {"ceramic_pot": 0.45, "ceramic_vase_01": 0.6, "ceramic_vase_03": 0.75, "antique_ceramic_vase_01": 0.55, "planter_pot_clay": 0.35, "wicker_basket_01": 0.35, "wicker_basket_02": 0.4,
