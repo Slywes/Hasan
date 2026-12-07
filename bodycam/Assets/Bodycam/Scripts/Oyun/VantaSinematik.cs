@@ -17,6 +17,8 @@ public class VantaSinematik : MonoBehaviour
         public Vector3 bas, basBakis, son, sonBakis; public float fov = 40f;
         public string baslik, alt;   // bu çekim boyunca ekranda
         public bool siyahGecis = true;   // çekim başında kısa siyah açılış
+        public Transform takip;           // doluysa bakış noktaları (basBakis/sonBakis) bu nesneye göre ofsettir
+        public bool kameraTakip;          // takip doluysa kamera konumu da ofset olur (yanında yürüyen kamera)
     }
     public Cekim[] cekimler = new Cekim[0];
     public bool otomatikBasla = true;
@@ -63,7 +65,15 @@ public class VantaSinematik : MonoBehaviour
         Uygula();
     }
 
-    void Uygula() { var (p, r, f, _, _, _) = Poz(t); kamera.transform.SetPositionAndRotation(p, r); kamera.fieldOfView = f; }
+    void Uygula() { Hareketler(t); var (p, r, f, _, _, _) = Poz(t); kamera.transform.SetPositionAndRotation(p, r); kamera.fieldOfView = f; }
+
+    ISinematikZaman[] hareketler;
+    /// <summary>Sahnedeki zamana bağlı hareketleri (araç, kepenk, ekip) t anına getirir. Editörde kare kare kayıtta da çağrılır.</summary>
+    public void Hareketler(float zaman)
+    {
+        hareketler ??= System.Linq.Enumerable.ToArray(System.Linq.Enumerable.OfType<ISinematikZaman>(FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)));
+        foreach (var h in hareketler) h.Uygula(zaman);
+    }
 
     /// <summary>t anındaki kamera konumu, yönü, görüş açısı, siyah örtü (0–1), başlık ve alt yazı.</summary>
     public (Vector3, Quaternion, float, float, string, string) Poz(float zaman)
@@ -75,6 +85,7 @@ public class VantaSinematik : MonoBehaviour
             {
                 float u = Mathf.Clamp01((zaman - bas) / c.sure), e = u * u * (3 - 2 * u);   // yumuşak başla/dur
                 var p = Vector3.Lerp(c.bas, c.son, e); var h = Vector3.Lerp(c.basBakis, c.sonBakis, e);
+                if (c.takip) { h += c.takip.position; if (c.kameraTakip) p += c.takip.position; }
                 float siyah = 0;
                 float yerel = zaman - bas;
                 if (c.siyahGecis && yerel < 0.6f) siyah = 1 - yerel / 0.6f;
@@ -90,6 +101,7 @@ public class VantaSinematik : MonoBehaviour
     void Bitir()
     {
         Oynuyor = false;
+        if (hareketler != null) foreach (var h in hareketler) h.Bitti();
         if (!string.IsNullOrEmpty(sonrakiSahne)) { SceneManager.LoadScene(sonrakiSahne); return; }
         if (sonrakiVideo) { var v = sonrakiVideo; sonrakiVideo = null; v.Oynat(KontrolVer); return; }   // CGI sinematik, sonra kontrol
         KontrolVer();

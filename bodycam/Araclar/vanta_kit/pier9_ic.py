@@ -176,5 +176,6 @@ for sira, (xr, zr) in enumerate(((5.0, 0.0), (9.0, 0.3), (13.0, 0.6))):
 for (x, y) in ((0.8, 9.7), (19.2, 23.3), (19.2, 9.7)): esya("potted_plant_02", (x, y, 0), random.uniform(0, 360), boy=1.3)
 esya("korean_fire_extinguisher_01", (19.6, 22.2, 0), 180, boy=0.6); esya("fire_alarm", (19.95, 22.2, 1.4), 90, boy=0.15)
 esya("potted_plant_04", (16.6, 18.6, 1.68), 0, boy=0.3)   # süpervizör masası
+exec(open(KOK + "Araclar/vanta_kit/gercekcilik.py").read())   # fotoğraf dokular + kir/aşınma
 exec(open(KOK + "Araclar/vanta_kit/disa_aktar.py").read())
 sc.render.filepath = CIKTI; bpy.ops.render.render(write_still=True); print("@@BITTI", CIKTI)

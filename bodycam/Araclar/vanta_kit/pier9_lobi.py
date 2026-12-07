@@ -111,5 +111,6 @@ esya("security_camera_02", (1.0, 0.8, 6.3), -45, uz=0.4); esya("security_camera_
 esya("korean_fire_extinguisher_01", (23.6, 10.8, 0), -90, boy=0.6); esya("fire_alarm", (23.95, 10.8, 1.4), -90, boy=0.15)
 esya("office_notepads", (10.0, 9.5, 1.15), 10, uz=0.28); esya("binder_notebook", (13.6, 9.5, 1.15), 80, uz=0.3)
 esya("wall_clock", (12.0, 15.6, 6.9), 0, uz=0.6)
+exec(open(KOK + "Araclar/vanta_kit/gercekcilik.py").read())   # fotoğraf dokular + kir/aşınma
 exec(open(KOK + "Araclar/vanta_kit/disa_aktar.py").read())
 sc.render.filepath = CIKTI; bpy.ops.render.render(write_still=True); print("@@BITTI", CIKTI)

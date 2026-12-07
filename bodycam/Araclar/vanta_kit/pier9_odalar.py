@@ -186,8 +186,9 @@ elif ODA == "garaj":   # zemin kat, 14,5 × 7,6 m: iki zırhlı araç, kepenk (g
     kabuk(14.5, 7.6, 4.0, malz("GarajEpoksi", (0.12, 0.125, 0.13), 0.35), M["beton"], M["tavan"], kapilar=[("N", 1.0, 2.4)])
     for x in (0.0, 7.25, 14.5): kutu(f"ParkHat{x}", x - 0.06 if x else 0.1, 0.3, 0.001, (x + 0.06) if x else 0.22, 7.0, 0.004, M["sari"])
     kutu("KepenkCerceveSol", 2.0, 0, 0, 2.2, 0.14, 3.55, M["celik"]); kutu("KepenkCerceveSag", 12.3, 0, 0, 12.5, 0.14, 3.55, M["celik"]); kutu("KepenkKutu", 2.0, 0, 3.55, 12.5, 0.45, 3.95, M["celik"])
-    for i in range(35): kutu(f"KepenkLamel{i}", 2.2, 0.02, i * 0.1, 12.3, 0.1, i * 0.1 + 0.095, malz("Kepenk", (0.25, 0.26, 0.27), 0.5, 0.7))
-    for x in (3.6, 10.9): gltf(KOK + "Assets/Fab/Baskin/arac/bearcat_g3/bearcat_g3.glb", (x, 3.6, 0), 90, uz=6.1)
+    kep = bpy.data.objects.new("Kepenk", None); sc.collection.objects.link(kep)   # Unity sinematiği bu kökü yukarı kaldırır
+    for i in range(35): kutu(f"KepenkLamel{i}", 2.2, 0.02, i * 0.1, 12.3, 0.1, i * 0.1 + 0.095, malz("Kepenk", (0.25, 0.26, 0.27), 0.5, 0.7)).parent = kep
+    for i, x in enumerate((3.6, 10.9)): gltf(KOK + "Assets/Fab/Baskin/arac/bearcat_g3/bearcat_g3.glb", (x, 3.6, 0), 90, uz=6.1).name = f"ZirhliArac{i}"   # Unity sinematiği bunları sürer
     kutu("TakimPanosu", 0.0, 4.0, 0.9, 0.05, 7.2, 2.4, malz("DelikliPano", (0.1, 0.1, 0.11), 0.6, 0.4)); kutu("TakimTezgah", 0.0, 4.0, 0, 0.7, 7.2, 0.9, M["celik"], 0.01)
     for (x, y) in ((13.9, 6.9), (13.5, 6.9), (13.9, 6.5)): esya_ = gltf(KOK + "Assets/Bodycam/Hazir/PolyHaven/barrel_03/barrel_03.gltf", (x, y, 0), random.uniform(0, 360), boy=0.9)
     gltf(KOK + "Assets/Bodycam/Hazir/PolyHaven/portable_generator/portable_generator.gltf", (13.6, 1.2, 0), 180, uz=0.7)
@@ -266,37 +267,7 @@ if ODA == "cati":   # gece gökyüzü: şehir ışığı yansıyan bulut (alt uf
     bg = w.node_tree.nodes["Background"]; gr = w.node_tree.nodes.new("ShaderNodeTexSky") if False else None
     bg.inputs[0].default_value = (0.03, 0.04, 0.07, 1); bg.inputs[1].default_value = 1.0
     sc.view_settings.exposure = 0.8
-# ------------------------------------------------------------------ gerçekçilik: fotoğraf PBR dokular + kir/aşınma (yere yakın kir, leke, pürüz kırılımı)
-exec(open(KOK + "Araclar/vanta_kit/doku_pisir.py").read().split("def hepsini_pisir")[0])
-def kirlet(m, kir=0.35, dip=0.45):
-    """Taban rengine dünya konumlu leke gürültüsü + zemine yakın koyulaşma (süpürgelik kiri), pürüzlülüğe kırılım."""
-    if not (m and m.use_nodes) or m.get("kirli"): return
-    nt = m.node_tree; n = nt.nodes; L = nt.links; p = next((x for x in n if x.type == "BSDF_PRINCIPLED"), None)
-    if not p: return
-    geo = n.new("ShaderNodeNewGeometry"); sep = n.new("ShaderNodeSeparateXYZ"); L.new(geo.outputs["Position"], sep.inputs[0])
-    nz = n.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 1.6; nz.inputs["Detail"].default_value = 8; nz.inputs["Roughness"].default_value = 0.65; L.new(geo.outputs["Position"], nz.inputs[0])
-    cr = n.new("ShaderNodeMapRange"); cr.inputs["From Min"].default_value = 0.45; cr.inputs["From Max"].default_value = 0.75; L.new(nz.outputs[0], cr.inputs[0])
-    zr = n.new("ShaderNodeMapRange"); zr.inputs["From Min"].default_value = 0.5; zr.inputs["From Max"].default_value = 0.0; L.new(sep.outputs["Z"], zr.inputs[0])   # yerden yükseldikçe azalır
-    zg = n.new("ShaderNodeMath"); zg.operation = "MULTIPLY"; zg.inputs[1].default_value = dip; L.new(zr.outputs[0], zg.inputs[0])
-    lk = n.new("ShaderNodeMath"); lk.operation = "MULTIPLY"; lk.inputs[1].default_value = kir; L.new(cr.outputs[0], lk.inputs[0])
-    top = n.new("ShaderNodeMath"); top.operation = "ADD"; top.use_clamp = True; L.new(zg.outputs[0], top.inputs[0]); L.new(lk.outputs[0], top.inputs[1])
-    mix = n.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.blend_type = "MULTIPLY"; L.new(top.outputs[0], mix.inputs["Factor"])
-    mix.inputs[7].default_value = (0.32, 0.29, 0.25, 1)   # kir rengi (B)
-    bc = p.inputs["Base Color"]
-    if bc.links: L.new(bc.links[0].from_socket, mix.inputs[6])
-    else: mix.inputs[6].default_value = bc.default_value
-    L.new(mix.outputs[2], bc)
-    rg = p.inputs["Roughness"]; ra = n.new("ShaderNodeMath"); ra.operation = "ADD"; ra.use_clamp = True
-    if rg.links: L.new(rg.links[0].from_socket, ra.inputs[0])
-    else: ra.inputs[0].default_value = rg.default_value
-    rb = n.new("ShaderNodeMath"); rb.operation = "MULTIPLY"; rb.inputs[1].default_value = 0.25; L.new(top.outputs[0], rb.inputs[0]); L.new(rb.outputs[0], ra.inputs[1]); L.new(ra.outputs[0], rg)
-    m["kirli"] = True; m["pisir"] = True; m["cozunurluk"] = m.get("cozunurluk", 1024)
-for m_ in list(bpy.data.materials):
-    if m_.users == 0: continue
-    gercekci(m_) or ahsap_gercek(m_)
-    if any(m_.name.startswith(k) for k in ("Karola", "DuvarKaro", "DolapDuvar", "DolapYesil", "Dinlenme", "Laminat", "Garaj", "Kepenk", "Mutfak", "Tezgah", "Cati", "Pist", "Parapet", "CanakBeyaz", "Radom",
-                                             "BetonIc", "Epoksi", "Duvar", "Celik", "Kanepe", "Canta", "Buzdolabi", "Kademe")):
-        kirlet(m_, 0.3 if m_.name.startswith(("Celik", "Mutfak", "Tezgah")) else 0.4, 0.5 if "Zemin" in m_.name or m_.name.startswith(("Karola", "Garaj", "Laminat", "Pist", "Cati")) else 0.4)
+exec(open(KOK + "Araclar/vanta_kit/gercekcilik.py").read())
 if SIN:
     bpy.ops.wm.save_as_mainfile(filepath=CIKTI); print("@@SINEMATIK ODA", CIKTI)
 else:

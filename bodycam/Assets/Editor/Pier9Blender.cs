@@ -386,20 +386,81 @@ public static class Pier9Blender
         // en başta: açılış sinematiği "SORGU" (Blender CGI + jenerik + tema müziği, StreamingAssets/Sinematik/acilis_sorgu.mp4; yoksa atlanır)
         var ag = new GameObject("Sinematik_Acilis_Sorgu"); var av = ag.AddComponent<VantaVideoSinematik>(); av.dosya = "Sinematik/acilis_sorgu.mp4"; s.oncekiVideo = av;
     }
-    /// <summary>İç varış sinematiği (~24 sn): lobi → galeri → operasyon merkezi → video duvarı → operatör; sonra kontrol oyuncuda.</summary>
+    /// <summary>İç varış sinematiği (~40 sn, motor içi): gece, iki zırhlı araç rıhtım yolundan gelir, garaj kepengi açılır, araçlar girer;
+    /// ekip iner, koridordan lobiye yürür → operasyon merkezi çekimleri → 1-1 brifing videosu → kontrol oyuncuda.</summary>
     static void IcSinematik(GameObject oyuncu)
     {
         var g = new GameObject("Sinematik_Varis"); var s = g.AddComponent<VantaSinematik>(); s.oyuncu = oyuncu;
-        // ardından Chapter 1 · 1-1 brifing (Blender Cycles CGI videosu, StreamingAssets/Sinematik/brifing_1_1.mp4)
         var vg = new GameObject("Sinematik_Brifing_1_1"); var v = vg.AddComponent<VantaVideoSinematik>(); v.dosya = "Sinematik/brifing_1_1.mp4"; s.sonrakiVideo = v;
         float y2 = 2 * KH;
+        Transform Bul(Transform kok, string ad) { foreach (var x in kok.GetComponentsInChildren<Transform>(true)) if (x.name == ad) return x; return null; }
+        var garaj = A.kok.Find("oda_garaj");
+        // ---- araçlar: 34 m geriden (rıhtım yolu) gelir, kepenk önünde yavaşlar, garaja girip park eder
+        for (int i = 0; i < 2; i++)
+        {
+            var arac = garaj ? Bul(garaj, "ZirhliArac" + i) : null; if (!arac) { Debug.LogWarning("PIER9B sinematik: araç yok ZirhliArac" + i); continue; }
+            foreach (var x in arac.GetComponentsInChildren<Transform>(true)) x.gameObject.isStatic = false;
+            var rs = arac.GetComponentsInChildren<Renderer>(); var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds);
+            var p0 = arac.position; float gec = i * 1.2f;
+            var h = arac.gameObject.AddComponent<SinematikHareket>();
+            h.zaman = new[] { 0f + gec, 6.5f + gec, 8.0f + gec, 12.0f + gec }; h.nokta = new[] { p0 + new Vector3(0, 0, -36), p0 + new Vector3(0, 0, -10), p0 + new Vector3(0, 0, -7.5f), p0 };
+            foreach (var dx in new[] { -0.75f, 0.75f })   // farlar (araçla gelir)
+            {
+                var fg = new GameObject("Far"); fg.transform.SetParent(arac, false); fg.transform.position = new Vector3(bb.center.x + dx, 1.15f, bb.max.z - 0.1f); fg.transform.rotation = Quaternion.LookRotation(new Vector3(0, -0.08f, 1));
+                var l = fg.AddComponent<Light>(); fg.AddComponent<HDAdditionalLightData>(); l.type = LightType.Spot; l.spotAngle = 55; l.innerSpotAngle = 25; l.range = 35;
+                l.lightUnit = LightUnit.Lumen; l.intensity = 9000; l.useColorTemperature = true; l.colorTemperature = 5600; l.shadows = LightShadows.Soft;
+            }
+        }
+        // ---- kepenk: araçlar gelirken açılır
+        var kep = garaj ? Bul(garaj, "Kepenk") : null;
+        if (kep)
+        {
+            foreach (var x in kep.GetComponentsInChildren<Transform>(true)) x.gameObject.isStatic = false;
+            var h = kep.gameObject.AddComponent<SinematikHareket>(); var p0 = kep.position;
+            h.zaman = new[] { 2.0f, 6.0f }; h.nokta = new[] { p0, p0 + new Vector3(0, 3.45f, 0) };
+        }
+        else Debug.LogWarning("PIER9B sinematik: kepenk yok");
+        // ---- dışarısı: rıhtım yolu (asfalt), sodyum sokak lambaları
+        var asfalt = Malzemeler.Al("asphalt_02", 0.25f, true, new Color(0.35f, 0.35f, 0.36f), 1f);
+        A.Kutu("DisYol", new Vector3(18, -0.1f, -48), new Vector3(46, 0, 0.3f), asfalt, A.kok);
+        foreach (var (x, z) in new[] { (22f, -8f), (41f, -18f), (22f, -30f) })
+            Isik(A.isiklar, $"SokakLamba{x}{z}", LightType.Spot, new Vector3(x, 7, z), 12000, 2200, 22, Vector3.down, 100, true);
+        // ---- ekip: araçların yanından iner → kuzeye → garaj kapısı → koridor → lobi
+        var walk = NpcKurucu.Klip("m_walk_neutral"); var idle = NpcKurucu.Klip("m_idle_neutral_01");
+        Vector3 Y(float x, float z) => new Vector3(x, 0, z);
+        var ortak = new[] { Y(26.2f, 7.6f), Y(26.2f, 9.2f), Y(26.2f, 11.0f), Y(24.6f, 12.4f), Y(20f, 12.4f), Y(14f, 10.6f), Y(9f, 8.6f) };
+        var ekip = new (Vector3 bas, Vector3[] ara, float t0)[] {
+            (Y(29.8f, 4.6f), new[] { Y(29.9f, 7.4f) }, 12.6f), (Y(29.8f, 3.0f), new[] { Y(30.1f, 7.6f) }, 13.3f),
+            (Y(33.8f, 5.0f), new[] { Y(33.8f, 7.5f), Y(30.4f, 7.4f) }, 13.6f), (Y(33.8f, 3.4f), new[] { Y(33.6f, 7.6f), Y(30.6f, 7.6f) }, 14.3f),
+            (Y(33.9f, 2.0f), new[] { Y(33.9f, 7.4f), Y(30.8f, 7.5f) }, 15.0f) };
+        Transform onde = null; int n = 0;
+        var sablon = BaskinKurucu.SwatOperator("VANTA_gece", A.kok);
+        foreach (var (bas, ara, t0) in ekip)
+        {
+            if (!sablon) break;
+            var op = Object.Instantiate(sablon, A.kok); op.name = "Ekip_" + n;
+            var yol = new List<Vector3> { bas }; yol.AddRange(ara); yol.AddRange(ortak.Select((q, j) => q + new Vector3(0, 0, (n % 2 == 0 ? 0.35f : -0.35f) * (j > 2 ? 1 : 0))));
+            var zs = new List<float> { t0 }; float tt = t0 + 0.6f;   // inip bir an durur
+            zs[0] = t0; var yol2 = new List<Vector3> { yol[0], yol[0] }; zs.Add(tt);
+            for (int j = 1; j < yol.Count; j++) { tt += Vector3.Distance(yol[j - 1], yol[j]) / 1.45f; zs.Add(tt); yol2.Add(yol[j]); }
+            var h = op.AddComponent<SinematikHareket>(); h.zaman = zs.ToArray(); h.nokta = yol2.ToArray(); h.yumusak = false; h.yoneBak = true;
+            h.oncesiGizli = true; h.bitinceGizle = true; h.yuruKlip = walk; h.durKlip = idle; h.adimHizi = 1.05f;
+            op.transform.position = bas; if (n == 0) onde = op.transform; n++;
+        }
+        if (sablon) Object.DestroyImmediate(sablon);
+        Debug.Log($"PIER9B sinematik ekip {n} kişi");
+        var gu = new Vector3(0, 1.3f, 0);
+        var ekipCek = new VantaSinematik.Cekim { ad = "ekip", sure = 6f, bas = new Vector3(37.6f, 1.75f, 7.2f), son = new Vector3(36.4f, 1.7f, 7.3f), basBakis = gu, sonBakis = gu, fov = 42, takip = onde, siyahGecis = true };
+        var koridorCek = new VantaSinematik.Cekim { ad = "koridor", sure = 6f, bas = new Vector3(21.0f, 1.65f, 12.6f), son = new Vector3(20.2f, 1.65f, 12.4f), basBakis = gu, sonBakis = gu, fov = 46, takip = onde, siyahGecis = true };
         s.cekimler = new[] {
-            Cek("lobi", new Vector3(12, 1.7f, 0.8f), new Vector3(12, 3f, 16), 6f, 0.22f, 0f, 55, "PIER 9", "Kat 0  ·  Lobi  ·  19:44"),
-            Cek("galeri", new Vector3(22.5f, 5.9f, 2.6f), new Vector3(6, 1.4f, 12.5f), 4.5f, 0.12f, 1.5f, 55, null, null, true),
-            Cek("ops", new Vector3(19.4f, y2 + 2.35f, 22.6f), new Vector3(0, y2 + 2f, 15.8f), 6f, 0.15f, -1.5f, 55, "OPERASYON MERKEZİ", "Kat 2  ·  7/24 gözetim", true),
+            Cek("yol", new Vector3(20.5f, 1.4f, -13f), new Vector3(31.5f, 1.6f, -2f), 7f, 0.12f, 0.8f, 50, "PIER 9", "VANTA karargâhı  ·  Araç girişi  ·  19:44"),
+            Cek("garaj", new Vector3(38.2f, 1.55f, 7.4f), new Vector3(30.5f, 1.3f, 0.8f), 5.5f, 0.08f, -0.4f, 48, null, null, true),
+            ekipCek, koridorCek,
+            Cek("lobi", new Vector3(12, 1.7f, 0.8f), new Vector3(12, 3f, 16), 5.5f, 0.18f, 0f, 55, null, "Kat 0  ·  Lobi", true),
+            Cek("ops", new Vector3(19.4f, y2 + 2.35f, 22.6f), new Vector3(0, y2 + 2f, 15.8f), 5.5f, 0.15f, -1.5f, 55, "OPERASYON MERKEZİ", "Kat 2  ·  7/24 gözetim", true),
             Cek("duvar", new Vector3(9f, y2 + 1.8f, 16.5f), new Vector3(0.5f, y2 + 2.2f, 16.5f), 4f, 0.35f, 0f, 50, null, null, true),
-            Cek("operator", new Vector3(14.6f, y2 + 1.9f, 9.6f), new Vector3(9f, y2 + 0.9f, 15f), 4.5f, 0.15f, 0.6f, 45, null, null, true),
         };
+        // ekip çekimi araç parkından sonra (≈ 12.5 sn) başlasın: yol 7 + garaj 5.5 = 12.5 ✓
     }
     /// <summary>Editörde sinematiği kare kare çizer (Logs/sinematik_&lt;ad&gt;/k#####.jpg + kareler.json: siyah örtü, başlık) → ffmpeg ile videoya.</summary>
     public static void SinematikKaydet(string sahne, string ad, float fps, int w, int h)
@@ -421,7 +482,7 @@ public static class Pier9Blender
         int n = Mathf.CeilToInt(s.Toplam * fps); var sb = new System.Text.StringBuilder("[");
         for (int i = 0; i < n; i++)
         {
-            var (p, r, fov, siyah, b, a) = s.Poz(i / fps);
+            s.Hareketler(i / fps); var (p, r, fov, siyah, b, a) = s.Poz(i / fps);
             kam.transform.SetPositionAndRotation(p, r); kam.fieldOfView = fov;
             for (int j = 0; j < (i == 0 ? 12 : 2); j++) kam.Render();
             RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply(); RenderTexture.active = null;
