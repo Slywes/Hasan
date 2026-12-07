@@ -500,20 +500,34 @@ def sigdir(adlar, f0, f1, hedef=0.7):
     def derin(P, k_): return kp + (P - kp) * k_
     yerler = [(C if uv is None else derin(nokta(*uv), k_), s_ * k_) for uv, s_, k_ in adaylar]     # kameraya yaklaşan yazı aynı ekran boyunda kalır
     kollar = [o for o in sc.objects if o.type == "ARMATURE" and "Bip01 Head" in o.pose.bones]
-    puan = [0] * len(yerler); top = 0
-    for f in range(f0, f1 + 1, 3):
-        sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); kp_ = cam.matrix_world.translation; top += 1
-        bas2 = [w2c(sc, cam, a.matrix_world @ a.pose.bones["Bip01 Head"].head) for a in kollar]
-        bas2 = [b for b in bas2 if b.z > 0]
+    GOVDE = (("Bip01 Head", 0.2, 0.05), ("Bip01 Neck", 0.12, 0), ("Bip01 Spine1", 0.24, 0), ("Bip01 Spine", 0.24, 0), ("Bip01 Pelvis", 0.22, 0))
+    ASP = sc.render.resolution_x / sc.render.resolution_y
+    puan = [0.0] * len(yerler); top = 0
+    for f in range(max(1, f0 - 60), min(SON, f1 + 96) + 1, 3):
+        icinde = f0 <= f <= f1
+        sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); kp_ = cam.matrix_world.translation; top += icinde
+        kz = cd.lens / 36.0; Ri = cam.matrix_world.inverted()
+        bolge = []                                  # karakterlerin baş/gövdesi ekranda (merkez, yarıçap): yazı bunların üstüne binmez
+        for a_ in kollar:
+            for bn, rr, yuk in GOVDE:
+                if bn not in a_.pose.bones: continue
+                w = a_.matrix_world @ a_.pose.bones[bn].head + Vector((0, 0, yuk)); dz = -(Ri @ w).z
+                if dz <= 0.05: continue
+                e2 = w2c(sc, cam, w); bolge.append((e2.x, e2.y, rr / dz * kz))
         for k, (P, s_) in enumerate(yerler):
-            iyi = acik = 0; xs = []; ys = []
+            iyi = acik = 0; xs = []; ys = []; gor = False
             for q in orn:
                 w = P + q * s_; e2 = w2c(sc, cam, w)
+                if 0 < e2.x < 1 and 0 < e2.y < 1 and e2.z > 0: gor = True
+                if not icinde: continue
                 if not (0.03 < e2.x < 0.97 and 0.05 < e2.y < 0.95 and e2.z > 0): iyi = -1; break
                 xs.append(e2.x); ys.append(e2.y)
                 yon = w - kp_; L = yon.length; hit, _, _, _, ho, _ = sc.ray_cast(dg, kp_, yon / L, distance=L - 0.02)
                 acik += (not hit) or ho.type == "FONT"
-            if iyi == 0 and any(min(xs) - 0.07 < b.x < max(xs) + 0.07 and min(ys) - 0.1 < b.y < max(ys) + 0.06 for b in bas2): iyi = -1   # yüzün üstüne binmesin
+            if not icinde:
+                if gor: puan[k] -= 0.25            # penceresi dışında ekranda kalmasın (başka yazıyla üst üste binmesin)
+                continue
+            if iyi == 0 and any(min(xs) - r < bx < max(xs) + r and min(ys) - r * ASP < by < max(ys) + r * ASP for bx, by, r in bolge): iyi = -1
             if iyi == 0 and acik >= len(orn) - 1: puan[k] += 1
     sec = max(range(len(yerler)), key=lambda k: puan[k] / max(1, top) + 0.06 * yerler[k][1] - (0.03 if k > 1 else 0))
     P, s_ = yerler[sec]; o0 = puan[0] / max(1, top)
