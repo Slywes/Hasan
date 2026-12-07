@@ -283,7 +283,8 @@ def hurma(ad, x, y, boy=None):
     bm = bmesh.new(); bk = bmesh.new()
     for f_ in range(18):
         a = f_ / 18 * math.tau + random.uniform(-0.15, 0.15); kuru = False
-        if f_ >= 16: continue   # kuru yapraklar çıkarıldı (zincir gibi görünüyordu) L_ = random.uniform(2.6, 3.6); dus = random.uniform(0.35, 0.9) if not kuru else random.uniform(1.4, 2.0)
+        if f_ >= 16: continue   # kuru yapraklar çıkarıldı (zincir gibi görünüyordu)
+        L_ = random.uniform(2.6, 3.6); dus = random.uniform(0.35, 0.9) if not kuru else random.uniform(1.4, 2.0)
         yon = Vector((math.cos(a), math.sin(a), 0)); yan = Vector((-yon.y, yon.x, 0)); hedef_bm = bk if kuru else bm
         def omurga(u): return tepe + yon * (L_ * u) + Vector((0, 0, L_ * (0.45 * u - dus * u * u)))
         for j in range(14):

@@ -60,7 +60,7 @@ public static class PrologKurucu
         gun.transform.rotation = Quaternion.LookRotation(new Vector3(-0.95f, -0.2f, -0.15f));
         {   // keskin ama yumuşak kenarlı uzun şafak gölgeleri, güneş huzmesi (hacimsel sis içinde)
             var hd = gun.GetComponent<HDAdditionalLightData>(); hd.SetShadowResolution(4096); hd.angularDiameter = 1.2f; hd.volumetricDimmer = 1.4f;
-            hd.shadowDimmer = 1f; hd.contactShadows.useOverride = true; hd.contactShadows.@override = true;
+            hd.shadowDimmer = 1f;
         }
         // gökyüzü dolgu ışığı (gölgede kalan duvarlar simsiyah olmasın): batıdan, soğuk, gölgesiz, zayıf
         var dolgu = new GameObject("GokDolgu").AddComponent<Light>(); dolgu.gameObject.AddComponent<HDAdditionalLightData>(); dolgu.type = LightType.Directional; dolgu.transform.SetParent(A.isiklar, true);
