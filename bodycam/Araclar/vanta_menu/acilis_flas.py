@@ -147,8 +147,9 @@ for f in range(F0, F1 + 1, 2):
     if g: gor = True
     elif gor: cikis = f; break
 for o in (o_ad, o_lk):
-    o.hide_render = False; o.keyframe_insert("hide_render", frame=F0)
-    if cikis: o.hide_render = True; o.keyframe_insert("hide_render", frame=cikis)
+    for alan in ("hide_render", "hide_viewport"):
+        setattr(o, alan, False); o.keyframe_insert(alan, frame=F0)
+        if cikis: setattr(o, alan, True); o.keyframe_insert(alan, frame=cikis)
 print("@@FLAS_KADRAJ", CEK, "çıkış", cikis)
 
 # ---------------------------------------------------------------- render ayarı (Mac M4, GPU)

@@ -479,9 +479,10 @@ for grup, bas in [(("JenerikUst", "JenerikAlt"), 1), (("JenerikDusty",), OT0 - 3
         elif gorundu: cikis = f; break
     print("@@KADRAJ", grup, "ekle", ekle_f, "çıkış", cikis)
     for o in obs:
-        o.hide_render = ekle_f > 1; o.keyframe_insert("hide_render", frame=1)
-        if ekle_f > 1: o.hide_render = False; o.keyframe_insert("hide_render", frame=ekle_f)
-        if cikis: o.hide_render = True; o.keyframe_insert("hide_render", frame=cikis)
+        for alan in ("hide_render", "hide_viewport"):   # çalışma ekranında da render'daki gibi görünsün
+            setattr(o, alan, ekle_f > 1); o.keyframe_insert(alan, frame=1)
+            if ekle_f > 1: setattr(o, alan, False); o.keyframe_insert(alan, frame=ekle_f)
+            if cikis: setattr(o, alan, True); o.keyframe_insert(alan, frame=cikis)
 sc.frame_set(1)
 # açılış: siyahtan beliriş (pozlama)
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
