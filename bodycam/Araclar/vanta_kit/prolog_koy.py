@@ -502,5 +502,23 @@ sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium H
 sc.cycles.volume_step_rate = 4.0; sc.cycles.volume_max_steps = 256
 SIN = False
 exec(open(KOK + "Araclar/vanta_kit/gercekcilik.py").read())
+def birlestir():
+    """Oyun için: aynı malzemeli ağları 40 m'lik hücrelerde tek nesnede birleştir (5000+ nesne → birkaç yüz; Unity içe aktarma belleği ve çizim çağrısı)."""
+    from collections import defaultdict
+    grup = defaultdict(list)
+    for o in list(sc.objects):
+        if o.type != "MESH" or o.hide_render or len(o.data.materials) != 1 or o.matrix_world.translation.z < -1000: continue
+        if o.name.startswith(("Bodrum", "Pus", "Arazi")): continue   # Unity bunları adıyla arar / tek kalmalı
+        c = o.matrix_world.translation; grup[(o.data.materials[0].name, int((c.x + 60) // 40), int((c.y + 90) // 40))].append(o)
+    n0 = sum(len(v) for v in grup.values()); n1 = 0
+    for key, objs in grup.items():
+        n1 += 1
+        if len(objs) < 2: continue
+        for o in objs:
+            if o.data.users > 1: o.data = o.data.copy()
+        with bpy.context.temp_override(active_object=objs[0], selected_editable_objects=objs, selected_objects=objs, object=objs[0]):
+            bpy.ops.object.join()
+    print(f"@@BIRLESTIR {n0} → {n1} nesne")
+if os.environ.get("DISA"): birlestir()
 exec(open(KOK + "Araclar/vanta_kit/disa_aktar.py").read())
 sc.render.filepath = CIKTI; bpy.ops.render.render(write_still=True); print("@@BITTI", CIKTI)

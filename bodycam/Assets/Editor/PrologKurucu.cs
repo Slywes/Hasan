@@ -41,7 +41,8 @@ public static class PrologKurucu
         {
             if (!mf.sharedMesh) continue; mf.gameObject.isStatic = true;
             string ad = mf.gameObject.name;
-            bool carpismasiz = ad.StartsWith("Cali") || ad.Contains("Kilim") || ad.Contains("Tente") || ad.Contains("_Mal");   // çalı/kumaş içinden geçilir
+            string ak = ad.ToLowerInvariant();
+            bool carpismasiz = new[] { "cali", "kilim", "tente", "_mal", "kuruot", "surot", "shrub", "grass", "rooibos", "camasir", "ip", "tel", "yaprak" }.Any(k => ak.StartsWith(k) || ak.Contains("_" + k) || ak.Contains(k + "_"));   // bitki/kumaş/tel içinden geçilir
             if (!carpismasiz && mf.sharedMesh.bounds.size.magnitude > 0.25f && !mf.GetComponent<Collider>()) mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
         }
         foreach (var r in g.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
