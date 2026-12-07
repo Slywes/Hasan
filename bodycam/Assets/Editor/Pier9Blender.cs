@@ -490,10 +490,11 @@ public static class Pier9Blender
         Alan("DolapTavan", new Vector3(28.1f, KH + 3.1f, 4.2f), 4, 4, 5000, 5200);
         Isik(I, "MarcusDolabi", LightType.Point, new Vector3(27.05f, KH + 1.9f, 7.2f), 120, 3000, 1.5f);   // Marcus'un açık dolabının içi
         // çatı terası (gece): ay ışığı + projektörler + radom yıkama
-        { var ay = A.Isik("CatiAy", LightType.Directional, new Vector3(20, 3 * KH + 30, 12), new Vector3(50, -30, 0), 1f, 9000, 0, true); ay.transform.SetParent(I, true); ay.lightUnit = LightUnit.Lux; ay.intensity = 2f; ay.color = new Color(0.75f, 0.85f, 1f); }
+        { var ay = A.Isik("CatiAy", LightType.Directional, new Vector3(20, 3 * KH + 30, 12), new Vector3(50, -30, 0), 1f, 9000, 0, true); ay.transform.SetParent(I, true); ay.lightUnit = LightUnit.Lux; ay.intensity = 6f; ay.color = new Color(0.75f, 0.85f, 1f); }
         Isik(I, "CatiProjektorDirek", LightType.Spot, new Vector3(30, 3 * KH + 7, 20), 30000, 6500, 40, new Vector3(-18, -7, -8), 55, true);
         Isik(I, "CatiProjektorKule", LightType.Spot, new Vector3(38.6f, 3 * KH + 3.2f, 8.4f), 20000, 6500, 35, new Vector3(-26, -3.2f, 3.6f), 55, true);
-        Isik(I, "RadomYikama", LightType.Spot, new Vector3(38.6f, 3 * KH + 3f, 16), 6000, 3200, 12, new Vector3(-1, -0.3f, -1), 50);
+        Isik(I, "RadomYikama", LightType.Spot, new Vector3(38.6f, 3 * KH + 3f, 16), 1500, 3200, 12, new Vector3(-1, -0.3f, -1), 50);
+        for (int i = 0; i < 4; i++) Isik(I, $"CatiAplik{i}", LightType.Spot, new Vector3(4 + i * 10, 3 * KH + 1.0f, 0.3f), 4000, 3000, 14, new Vector3(0, -0.6f, 1), 80);   // parapet aplikleri: zemini yalar
         Alan("DinlenmeTavan", new Vector3(35.4f, KH + 3.1f, 4.2f), 4, 4, 6000, 3000);          // sıcak
         Profil(false);
         YerelPozlama("CephanelikPozlama", new Vector3(26, 0, 14.5f), new Vector3(38, 3.5f, 23.5f), -1.4f);   // gri beton oda otomatik pozlamada beyaza kaçıyordu
