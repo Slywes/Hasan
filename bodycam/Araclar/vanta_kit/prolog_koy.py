@@ -269,9 +269,18 @@ def avlu_ve_bodrum():
     BODRUM_ISIK.extend([(72.0, 15.5, zb + 1.1), (66.5, 17.0, zb + 2.3), (77.0, 17.0, zb + 2.3)])
 BODRUM_ISIK = []
 avlu_ve_bodrum()
-# A: helikopter (iniş tepesinde; ekip buradan dağılır)
+# A: helikopter (iniş tepesinde; ekip buradan dağılır). Model ters geliyor → X ekseninde 180° çevir, kızaklarını araziye oturt
 yol_h = KOK + "Assets/Fab/Baskin/arac/helikopter_animasyonlu/helikopter_animasyonlu.glb"
-if os.path.exists(yol_h): gltf(yol_h, (82, -56, yukseklik(82, -56) - 0.05), 140, uz=17.5)
+def heli(x, y, rotz):
+    k = gltf(yol_h, (x, y, yukseklik(x, y)), rotz, uz=17.5)
+    if not k: return
+    bpy.context.view_layer.update(); cs = [o for o in k.children_recursive if o.type == "MESH"]
+    pts = [o.matrix_world @ Vector(c) for o in cs for c in o.bound_box]; c = sum(pts, Vector()) / len(pts)
+    M = Matrix.Translation(c) @ Matrix.Rotation(math.pi, 4, Vector((math.cos(math.radians(rotz)), math.sin(math.radians(rotz)), 0))) @ Matrix.Translation(-c)
+    for o in cs: o.matrix_world = M @ o.matrix_world
+    bpy.context.view_layer.update(); zmin = min((o.matrix_world @ Vector(cc)).z for o in cs for cc in o.bound_box)
+    for o in cs: o.matrix_world = Matrix.Translation((0, 0, yukseklik(x, y) - zmin - 0.02)) @ o.matrix_world
+if os.path.exists(yol_h): heli(82, -56, 140)
 
 # ------------------------------------------------------------------ pazar: tezgâhlar (direk + tente + tezgâh), kuyu, sandıklar, çuvallar, eski araç
 def tezgah(ad, x, y, rotz=0):
@@ -328,7 +337,7 @@ for k, (x, y, r) in enumerate([(2, 28, 20), (-10, 25, 35), (-18, 41, 30), (-28, 
     z = yukseklik(x, y); o = kutu_el(f"YolSiper{k}", x - 2.2, y - 0.35, z - 0.2, x + 2.2, y + 0.35, z + random.uniform(0.8, 1.15), TAS, 0.07, 0.4)
     dondur([o], (x, y, 0), r)
 # G: tahliye helikopteri (vadinin ağzında, rotorlar dönüyor — oyunda animasyonlu)
-if os.path.exists(yol_h): gltf(yol_h, (-46, 62, yukseklik(-46, 62) - 0.05), 220, uz=17.5)
+if os.path.exists(yol_h): heli(-46, 62, 220)
 # A: iniş tepesi — alçak taş duvarlar (çoban ağılı), kuru çalılar
 for k in range(9):
     a_ = k / 9 * math.tau; cx, cy = 78 + math.cos(a_) * 14, -52 + math.sin(a_) * 10
