@@ -480,9 +480,13 @@ public static class Pier9Blender
         var go = new GameObject("KayitKamera"); var kam = go.AddComponent<Camera>(); kam.nearClipPlane = 0.1f; kam.farClipPlane = 3000f; var hd = go.AddComponent<HDAdditionalCameraData>(); hd.stopNaNs = true;
         var rt = new RenderTexture(w, h, 24); kam.targetTexture = rt; var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
         int n = Mathf.CeilToInt(s.Toplam * fps); var sb = new System.Text.StringBuilder("[");
+        var anlar = System.Environment.GetEnvironmentVariable("SIN_ANLAR");   // "3,9.5,14" → yalnız bu saniyeler (hızlı kontrol)
+        var secili = string.IsNullOrEmpty(anlar) ? null : anlar.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        if (secili != null) n = secili.Length;
         for (int i = 0; i < n; i++)
         {
-            s.Hareketler(i / fps); var (p, r, fov, siyah, b, a) = s.Poz(i / fps);
+            float tz = secili != null ? secili[i] : i / fps;
+            s.Hareketler(tz); var (p, r, fov, siyah, b, a) = s.Poz(tz);
             kam.transform.SetPositionAndRotation(p, r); kam.fieldOfView = fov;
             for (int j = 0; j < (i == 0 ? 12 : 2); j++) kam.Render();
             RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply(); RenderTexture.active = null;
