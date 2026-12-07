@@ -26,6 +26,9 @@ public static class Pier9Blender
         ("oda_cephanelik.gltf", new Vector3(26, 0, 14.5f)),
         ("oda_kenan.gltf", new Vector3(22, 2 * KH, 16)),
         ("oda_sunucu.gltf", new Vector3(22, 2 * KH, 1)),
+        ("oda_garaj.gltf", new Vector3(24.5f, 0, 0.4f)),          // zemin, koridorun güneyi (kapı x25.5–26.9; kepenk güneyde, dışarı)
+        ("oda_dolap.gltf", new Vector3(24.5f, KH, 0.4f)),         // 1. kat: ekip dolapları, Marcus'un dolabı (kapı x29.9–31.1)
+        ("oda_dinlenme.gltf", new Vector3(31.9f, KH, 0.4f)),      // 1. kat: dinlenme + mutfak (kapı x32.5–33.7)
     };
 
     /// <summary>.gltf'in yanındaki ayrı dokular (&lt;ad&gt;_doku/): normal haritası türü, doğrusal (sRGB değil) veri haritaları, sıkıştırma.
@@ -139,16 +142,25 @@ public static class Pier9Blender
         var led = Mt("KoridorLED", Color.white, 0.5f, 0f, new Color(1f, 0.95f, 0.88f) * 600f);
         var kupeste = Mt("Kupeste", new Color(0.05f, 0.05f, 0.055f), 0.5f, 0.9f);
         void K(string ad, float x0, float y0, float z0, float x1, float y1, float z1, Material m) => A.Kutu(ad, new Vector3(x0, y0, z0), new Vector3(x1, y1, z1), m, e);
-        void Koridor(string ad, float x0, float x1, float z0, float z1, float y, float tavanY, bool guneyDuvar)
+        void Koridor(string ad, float x0, float x1, float z0, float z1, float y, float tavanY, bool guneyDuvar, params float[] kapi)
         {
             K(ad + "_Zemin", x0, y - 0.1f, z0, x1, y, z1, zemin);
             K(ad + "_Tavan", x0, tavanY, z0, x1, tavanY + 0.1f, z1, tavan);
-            if (guneyDuvar) K(ad + "_GuneyDuvar", x0, y, z0 - 0.2f, x1, tavanY, z0, duvar);
+            if (guneyDuvar)   // güney duvarı; kapi = (x başı, x sonu) çiftleri → 2,3 m kapı boşluğu + lento
+            {
+                float im = x0;
+                for (int i = 0; i + 1 < kapi.Length; i += 2)
+                {
+                    K(ad + "_GuneyDuvar" + i, im, y, z0 - 0.2f, kapi[i], tavanY, z0, duvar);
+                    K(ad + "_Lento" + i, kapi[i], y + 2.3f, z0 - 0.2f, kapi[i + 1], tavanY, z0, duvar); im = kapi[i + 1];
+                }
+                K(ad + "_GuneyDuvarSon", im, y, z0 - 0.2f, x1, tavanY, z0, duvar);
+            }
             K(ad + "_Led", x0 + 0.5f, tavanY - 0.04f, (z0 + z1) / 2 - 0.05f, x1 - 0.5f, tavanY, (z0 + z1) / 2 + 0.05f, led);
             for (float x = x0 + 2; x < x1; x += 4) Isik(e, $"{ad}_Isik{x}", LightType.Point, new Vector3(x, tavanY - 0.3f, (z0 + z1) / 2), 1400, 4200, 7);
         }
-        Koridor("ZeminKoridor", 24.3f, 39.2f, 8.2f, 14.0f, 0f, 3.6f, true);
-        Koridor("Kat1Koridor", 24.3f, 39.2f, 8.2f, 13.8f, KH, KH + 3.4f, true);
+        Koridor("ZeminKoridor", 24.3f, 39.2f, 8.2f, 14.0f, 0f, 3.6f, true, 25.5f, 26.9f);                  // garaj kapısı
+        Koridor("Kat1Koridor", 24.3f, 39.2f, 8.2f, 13.8f, KH, KH + 3.4f, true, 29.9f, 31.1f, 32.5f, 33.7f);  // dolap odası, dinlenme
         Koridor("Kat2Koridor", 20.0f, 39.2f, 8.2f, 15.8f, 2 * KH, 2 * KH + 3.4f, false);
         K("Kat2ArkaDuvar", 36.4f, 2 * KH, 8.0f, 39.2f, 2 * KH + 3.4f, 8.2f, duvar);   // sunucu odasının doğusu
         // merdiven kulesi
@@ -470,6 +482,10 @@ public static class Pier9Blender
         Alan("CephanelikTavan", new Vector3(32, 3.3f, 19), 10, 7, 11000, 5000);
         Alan("KenanTavan", new Vector3(26, 2 * KH + 3.3f, 19), 6, 4, 9000, 3300);
         Alan("SunucuTavan", new Vector3(29, 2 * KH + 3.1f, 4.5f), 12, 2, 10000, 8000);
+        Alan("GarajTavan", new Vector3(31.75f, 3.9f, 4.2f), 12, 3, 12000, 2700);                 // sodyum sarısı
+        Alan("DolapTavan", new Vector3(28.1f, KH + 3.1f, 4.2f), 4, 4, 5000, 5200);
+        Isik(I, "MarcusDolabi", LightType.Point, new Vector3(27.05f, KH + 1.9f, 7.2f), 120, 3000, 1.5f);   // Marcus'un açık dolabının içi
+        Alan("DinlenmeTavan", new Vector3(35.4f, KH + 3.1f, 4.2f), 4, 4, 6000, 3000);          // sıcak
         Profil(false);
         YerelPozlama("CephanelikPozlama", new Vector3(26, 0, 14.5f), new Vector3(38, 3.5f, 23.5f), -1.4f);   // gri beton oda otomatik pozlamada beyaza kaçıyordu
         var oy = A.OyuncuKur(new Vector3(12, 0, 1.5f), 0, "Assets/Bodycam/Settings/VantaIcProfil.asset");
@@ -617,7 +633,13 @@ public static class Pier9Blender
             ("15_kapi_cephanelik", new Vector3(30.7f, 1.6f, 11.0f), new Vector3(30.7f, 1.2f, 14.5f)),
             ("12_video_duvari", new Vector3(9f, 2 * KH + 1.8f, 16.5f), new Vector3(0.5f, 2 * KH + 2.2f, 16.5f)),
             ("11_brifing_dinleyici", new Vector3(36.6f, KH + 2.2f, 15.2f), new Vector3(27f, KH + 0.9f, 19f)),
+            ("16_garaj", new Vector3(38.3f, 2.2f, 7.4f), new Vector3(28.5f, 1.0f, 1.9f)),
+            ("17_dolap_marcus", new Vector3(30.5f, KH + 1.6f, 1.7f), new Vector3(26.9f, KH + 1.3f, 7.7f)),
+            ("18_dinlenme", new Vector3(32.7f, KH + 1.65f, 1.2f), new Vector3(37.9f, KH + 1.2f, 6.8f)),
+            ("19_kat1_koridor_kapilar", new Vector3(38.5f, KH + 1.7f, 11.5f), new Vector3(29f, KH + 1.2f, 8.3f)),
         };
+        var sadece = System.Environment.GetEnvironmentVariable("PIER9_BAK");   // "16,17" → yalnız bu bakışlar
+        if (!string.IsNullOrEmpty(sadece)) { var s_ = sadece.Split(','); bak = bak.Where(b => s_.Any(x => b.ad.StartsWith(x + "_"))).ToArray(); }
         // lavapipe: saydam malzemeler bozuk piksel → önizlemede opak koyu cam (sahne kaydedilmez)
         if (SystemInfo.graphicsDeviceName.ToLowerInvariant().Contains("llvmpipe") || SystemInfo.graphicsDeviceName.ToLowerInvariant().Contains("lavapipe"))
         {

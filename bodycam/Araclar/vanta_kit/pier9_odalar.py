@@ -117,6 +117,83 @@ elif ODA == "sunucu":   # 14 × 7 m, sıcak/soğuk koridor, mavi LED, yükseltil
     kutu("Konsol", 12.5, 3.1, 0, 13.3, 3.9, 0.9, M["celik"]); duzlem("KonsolEkran", (12.7, 3.5, 1.25), (0.6, 0.4), (-1, 0, 0), ekran_m("veri1", 5.0))
     kamera((0.5, 3.5, 1.6), (13.0, 3.5, 1.2), 22)
 
+elif ODA == "dolap":   # 1. kat, 7,2 × 7,6 m: ekip dolapları, banklar, ayna; Marcus'un dolabı (aralık, içinde fotoğraf + not)
+    kabuk(7.2, 7.6, 3.2, malz("KarolaZemin", (0.16, 0.17, 0.18), 0.35), malz("DolapDuvar", (0.2, 0.21, 0.22), 0.6), kapilar=[("N", 5.4, 6.6)])
+    yesil = malz("DolapYesil", (0.07, 0.11, 0.09), 0.45, 0.6); isimlik = malz("Isimlik", (0.8, 0.78, 0.72), 0.6); kilit = malz("Kilit", (0.5, 0.5, 0.52), 0.3, 1.0)
+    def dolap_sirasi(ad, x0, y, n, yon, marcus=None):
+        """n adet 0,5 m genişliğinde çelik dolap; yon=+1 önü +y'ye, -1 önü -y'ye bakar. marcus: aralık bırakılan dolabın sırası."""
+        d = 0.55
+        for i in range(n):
+            xa = x0 + i * 0.5; ya, yb = (y, y + d) if yon > 0 else (y - d, y)
+            kutu(f"{ad}Govde{i}", xa + 0.01, ya, 0.12, xa + 0.49, yb, 2.0, yesil, 0.004)
+            on = yb if yon > 0 else ya
+            if i == marcus:   # kapak 35° açık: içi görünür
+                kp = kutu(f"{ad}MarcusKapak{i}", xa + 0.02, on - 0.01, 0.14, xa + 0.48, on + 0.01, 1.98, yesil, 0.003)
+                kp.data.transform(__import__("mathutils").Matrix.Translation((-(xa + 0.02), -on, 0))); kp.location = (xa + 0.02, on, 0); kp.rotation_euler.z = math.radians(70 * yon)
+                ic = malz("DolapIc", (0.02, 0.025, 0.022), 0.7)
+                kutu(f"{ad}MarcusIc{i}", xa + 0.03, ya + 0.02, 0.14, xa + 0.47, yb - 0.04, 1.97, ic)
+                foto = malz("Fotograf", (0.55, 0.45, 0.35), 0.5); kutu("MarcusFoto", xa + 0.12, ya + 0.03, 1.45, xa + 0.27, ya + 0.031, 1.6, foto)
+                kutu("MarcusNot", xa + 0.29, ya + 0.03, 1.38, xa + 0.42, ya + 0.031, 1.55, malz("NotKagit", (0.86, 0.83, 0.62), 0.8))
+                kutu("MarcusKanca", xa + 0.2, ya + 0.1, 1.75, xa + 0.3, ya + 0.12, 1.77, kilit)
+                isik("MarcusDolapIsik", "POINT", (xa + 0.25, on + 0.25 * yon, 1.9), 6, (1, 0.85, 0.65), boy=0.05)
+            else:
+                for j in range(5): kutu(f"{ad}Havalandirma{i}_{j}", xa + 0.12, on, 1.75 - j * 0.04, xa + 0.38, on + 0.004 * yon, 1.765 - j * 0.04, M["cerceve"])
+                kutu(f"{ad}Kilit{i}", xa + 0.4, on, 1.0, xa + 0.43, on + 0.01 * yon, 1.1, kilit)
+            kutu(f"{ad}Isimlik{i}", xa + 0.15, on, 1.86, xa + 0.35, on + 0.003 * yon, 1.91, isimlik)
+        kutu(f"{ad}Kaide", x0, (y if yon > 0 else y - d), 0, x0 + n * 0.5, (y + d if yon > 0 else y), 0.12, M["kademe"])
+    karo = malz("DuvarKaro", (0.13, 0.15, 0.15), 0.25)
+    for (x0_, y0_, x1_, y1_) in ((0, 0, 7.2, 0.02), (0, 7.58, 5.4, 7.6), (6.6, 7.58, 7.2, 7.6), (0, 0, 0.02, 7.6), (7.18, 0, 7.2, 7.6)): kutu("Karo", x0_, y0_, 0, x1_, y1_, 1.2, karo)
+    dolap_sirasi("GuneyDolap", 0.3, 0.0, 12, +1)                  # güney duvarı boyunca
+    dolap_sirasi("BatiDolap", 0.3, 7.6, 9, -1, marcus=4)           # kuzey duvarı (kapının solu): Marcus'un dolabı ortada
+    for (x, y) in ((1.8, 3.8), (4.4, 3.8)): gltf(P9 + "soyunma_banki/soyunma_banki.glb", (x, y, 0), 0, uz=2.0)
+    ayna = malz("Ayna", (0.9, 0.9, 0.92), 0.02, 1.0); kutu("Ayna", 7.18, 2.0, 1.1, 7.2, 5.0, 2.0, ayna); kutu("AynaRaf", 7.05, 2.0, 1.0, 7.2, 5.0, 1.03, M["celik"])
+    duzlem("DolapMuhur", (7.19, 6.6, 2.4), (0.6, 0.6), (-1, 0, 0), M["muhur"])
+    for x in (1.8, 4.4): isik(f"DolapTavan{x}", "AREA", (x, 3.8, 3.1), 60, (0.95, 0.97, 1.0), sx=0.3, sy=5.0)
+    isik("AynaIsik", "AREA", (6.9, 3.5, 2.15), 40, (1, 0.93, 0.85), yon=(1, 0, 0), sx=0.2, sy=3.0)
+    canta = malz("Canta", (0.03, 0.035, 0.03), 0.8)
+    kutu("SporCanta", 1.2, 3.6, 0.45, 1.9, 3.95, 0.75, canta, 0.08); kutu("Havlu", 4.0, 3.65, 0.45, 4.4, 3.95, 0.5, malz("Havlu", (0.7, 0.7, 0.68), 0.95), 0.02)
+    gltf(KOK + "Assets/Bodycam/Hazir/PolyHaven/wall_clock/wall_clock.gltf", (3.6, 7.55, 2.6), 180, boy=0.3) if os.path.exists(KOK + "Assets/Bodycam/Hazir/PolyHaven/wall_clock/wall_clock.gltf") else None
+    if not SIN: swat((5.2, 1.4, 0), 10, "VANTA_gece")
+    kamera((6.0, 1.3, 1.6), (2.4, 7.3, 1.3), 20)
+elif ODA == "dinlenme":   # 1. kat, 7 × 7,6 m: mutfak tezgâhı, kahve makinesi (Leo), buzdolabı, otomat, su sebili, kanepe, haber ekranı
+    kabuk(7.0, 7.6, 3.2, malz("Laminat", (0.12, 0.09, 0.06), 0.5), malz("DinlenmeDuvar", (0.16, 0.15, 0.14), 0.7), kapilar=[("N", 0.6, 1.8)])
+    tezgah = malz("Tezgah", (0.05, 0.05, 0.055), 0.25, 0.1); dolapon = malz("MutfakDolap", (0.22, 0.2, 0.18), 0.55)
+    kutu("AltDolap", 6.4, 0.6, 0, 7.0, 5.0, 0.86, dolapon, 0.005); kutu("Tezgah", 6.35, 0.55, 0.86, 7.0, 5.05, 0.9, tezgah, 0.005)
+    kutu("UstDolap", 6.65, 0.6, 1.5, 7.0, 5.0, 2.2, dolapon, 0.005)
+    kutu("Evye", 6.5, 2.2, 0.84, 6.9, 2.8, 0.905, M["celik"]); kutu("Batarya", 6.88, 2.48, 0.9, 6.92, 2.52, 1.2, M["celik"])
+    kutu("KahveMakinesi", 6.5, 3.6, 0.9, 6.9, 4.0, 1.32, M["cerceve"], 0.01); kutu("KahveHazne", 6.48, 3.7, 1.05, 6.5, 3.9, 1.2, M["celik"])
+    kutu("KahveIsik", 6.479, 3.75, 1.25, 6.48, 3.85, 1.27, M["ledm"])
+    for i in range(6): kutu(f"Fincan{i}", 6.55 + (i % 3) * 0.1, 4.3 + (i // 3) * 0.12, 0.9, 6.62 + (i % 3) * 0.1, 4.37 + (i // 3) * 0.12, 0.99, malz(f"Fincan{i%2}", (0.85, 0.84, 0.8) if i % 2 else (0.05, 0.08, 0.15), 0.3))
+    kutu("Buzdolabi", 6.2, 5.2, 0, 7.0, 6.0, 1.95, M["celik"], 0.01)
+    gltf(P9 + "otomat/otomat.glb", (6.4, 6.9, 0), 90, boy=1.85)
+    gltf(P9 + "su_sebili/su_sebili.glb", (0.4, 0.5, 0), 0, boy=1.2)
+    kanepe = malz("Kanepe", (0.08, 0.09, 0.1), 0.85)
+    kutu("KanepeOturak", 0.3, 2.0, 0.2, 1.2, 5.0, 0.45, kanepe, 0.04); kutu("KanepeSirt", 0.05, 2.0, 0.2, 0.3, 5.0, 0.95, kanepe, 0.04)
+    for y in (2.0, 4.8): kutu(f"KanepeKol{y}", 0.05, y, 0.2, 1.2, y + 0.2, 0.65, kanepe, 0.04)
+    kutu("SehpaUst", 1.6, 2.9, 0.4, 2.4, 4.1, 0.43, M["masa"], 0.01); kutu("SehpaAyak", 1.7, 3.0, 0, 2.3, 4.0, 0.4, M["celik"])
+    kutu("TVCerceve", 3.2, 7.55, 1.2, 5.2, 7.6, 2.35, M["cerceve"]); duzlem("HaberEkran", (4.2, 7.54, 1.775), (1.9, 1.07), (0, -1, 0), ekran_m("harita2", 5.0))
+    kutu("YuvarlakMasa", 3.3, 2.3, 0.72, 4.5, 3.5, 0.75, M["masa"], 0.02); kutu("MasaAyak", 3.85, 2.85, 0, 3.95, 2.95, 0.72, M["celik"])
+    for a in range(4):
+        ang = a * math.pi / 2 + 0.3; gltf(PH_ := KOK + "Assets/Bodycam/Hazir/PolyHaven/plastic_monobloc_chair_01/plastic_monobloc_chair_01.gltf", (3.9 + math.cos(ang) * 0.85, 2.9 + math.sin(ang) * 0.85, 0), math.degrees(ang) + 90, boy=0.8)
+    beyaz = malz("KagitBeyaz2", (0.85, 0.84, 0.8), 0.8); kutu("Pano", 3.0, 0.0, 1.2, 4.4, 0.03, 2.0, malz("Mantar", (0.35, 0.25, 0.15), 0.9))
+    for i in range(5): kutu(f"PanoKagit{i}", 3.1 + i * 0.26, 0.03, 1.35 + (i % 2) * 0.25, 3.3 + i * 0.26, 0.032, 1.6 + (i % 2) * 0.25, beyaz)
+    for x, y in ((2.0, 3.5), (5.0, 3.5)): isik(f"SicakTavan{x}", "AREA", (x, y, 3.1), 120, (1, 0.82, 0.62), sx=1.2, sy=1.2)
+    isik("TezgahAlti", "AREA", (6.75, 2.8, 1.45), 30, (1, 0.85, 0.65), sx=0.2, sy=4.2)
+    if not SIN:
+        insan("Male_Adult_06", (6.0, 3.8, 0), -90, "dur"); insan("Female_Adult_04", (2.6, 6.6, 0), 0, "dur")
+    kamera((0.8, 0.8, 1.65), (6.0, 6.4, 1.2), 18)
+elif ODA == "garaj":   # zemin kat, 14,5 × 7,6 m: iki zırhlı araç, kepenk (güney, dışarı), takım duvarı, yakıt bidonları
+    kabuk(14.5, 7.6, 4.0, malz("GarajEpoksi", (0.12, 0.125, 0.13), 0.35), M["beton"], M["tavan"], kapilar=[("N", 1.0, 2.4)])
+    for x in (0.0, 7.25, 14.5): kutu(f"ParkHat{x}", x - 0.06 if x else 0.1, 0.3, 0.001, (x + 0.06) if x else 0.22, 7.0, 0.004, M["sari"])
+    kutu("KepenkCerceveSol", 2.0, 0, 0, 2.2, 0.14, 3.55, M["celik"]); kutu("KepenkCerceveSag", 12.3, 0, 0, 12.5, 0.14, 3.55, M["celik"]); kutu("KepenkKutu", 2.0, 0, 3.55, 12.5, 0.45, 3.95, M["celik"])
+    for i in range(35): kutu(f"KepenkLamel{i}", 2.2, 0.02, i * 0.1, 12.3, 0.1, i * 0.1 + 0.095, malz("Kepenk", (0.25, 0.26, 0.27), 0.5, 0.7))
+    for x in (3.6, 10.9): gltf(KOK + "Assets/Fab/Baskin/arac/bearcat_g3/bearcat_g3.glb", (x, 3.6, 0), 90, uz=6.1)
+    kutu("TakimPanosu", 0.0, 4.0, 0.9, 0.05, 7.2, 2.4, malz("DelikliPano", (0.1, 0.1, 0.11), 0.6, 0.4)); kutu("TakimTezgah", 0.0, 4.0, 0, 0.7, 7.2, 0.9, M["celik"], 0.01)
+    for (x, y) in ((13.9, 6.9), (13.5, 6.9), (13.9, 6.5)): esya_ = gltf(KOK + "Assets/Bodycam/Hazir/PolyHaven/barrel_03/barrel_03.gltf", (x, y, 0), random.uniform(0, 360), boy=0.9)
+    gltf(KOK + "Assets/Bodycam/Hazir/PolyHaven/portable_generator/portable_generator.gltf", (13.6, 1.2, 0), 180, uz=0.7)
+    for x in (2.0, 5.5, 9.0, 12.5): isik(f"GarajSodyum{x}", "AREA", (x, 3.8, 3.9), 170, (1.0, 0.85, 0.62), sx=0.4, sy=2.0)
+    if not SIN: swat((7.25, 5.8, 0), 160, "VANTA_gece"); insan("Male_Adult_12", (1.0, 5.0, 0), 90, "dur")
+    kamera((13.8, 7.0, 2.2), (4.0, 1.5, 1.0), 18)
 w = bpy.data.worlds.new("W"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (0.01, 0.012, 0.02, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.3
 sc.render.engine = "CYCLES"; sc.cycles.samples = ORNEK; sc.cycles.use_denoising = True; sc.cycles.denoiser = "OPENIMAGEDENOISE"
 sc.render.resolution_x = GEN; sc.render.resolution_y = int(GEN * 9 / 16)
