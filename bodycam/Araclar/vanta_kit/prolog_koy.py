@@ -305,6 +305,30 @@ for k in range(14):   # sandık, varil, bidon, çuval, kasa yığınları (tezg�
                                                  "plastic_crate_01": 0.35, "old_military_crate": 0.45, "plastic_bottle_gallon": 0.3}[ad])
 esya("covered_car", (47.5, -4.5), 75, uz=4.6)            # brandalı eski araç (meydan köşesi)
 esya("old_tyre", (49.8, -6.6), 30, uz=0.7); esya("old_tyre", (50.3, -6.2), 80, uz=0.7)
+# ------------------------------------------------------------------ D–F–G: batı sokakları → konvoy yolu (vadi, ~300 m kıvrımlı) → tahliye helikopteri (fırtınanın içinde)
+YOL = malz("Patika_Yol", (0.46, 0.35, 0.24), 1.0)
+def serit(ad, noktalar, gen, m, yukselt=0.03):
+    """Araziye oturan şerit yol (kenarları hafif dalgalı, kot araziden)."""
+    bm = bmesh.new(); onceki = None
+    for i in range(len(noktalar) - 1):
+        a, b = Vector((*noktalar[i], 0)), Vector((*noktalar[i + 1], 0)); d = b - a; n_ = max(2, int(d.length / 1.2)); yan = Vector((-d.y, d.x, 0)).normalized()
+        for k in range(n_ + (1 if i == len(noktalar) - 2 else 0)):
+            p = a + d * (k / n_); w = gen / 2 * (1 + 0.18 * noise.noise(p * 0.25))
+            l_, r_ = p - yan * w, p + yan * w
+            cift = (bm.verts.new((l_.x, l_.y, yukseklik(l_.x, l_.y) + yukselt)), bm.verts.new((r_.x, r_.y, yukseklik(r_.x, r_.y) + yukselt)))
+            if onceki: bm.faces.new((onceki[0], onceki[1], cift[1], cift[0]))
+            onceki = cift
+    return ag_nesne(ad, bm, m)
+KONVOY = [(16, 21), (4, 24), (-8, 29), (-20, 36), (-30, 43), (-38, 50), (-44, 58)]
+serit("KonvoyYolu", KONVOY, 4.5, YOL)
+# yol boyu: terk edilmiş araç, varil barikatı, alçak taş duvarlar (siper), yanmış lastikler
+esya("covered_car", (-14, 31.5), 32, uz=4.6); esya("old_tyre", (-12, 30.2), 0, uz=0.7); esya("old_tyre", (-11.5, 29.6), 50, uz=0.7)
+for k, (x, y) in enumerate([(-24, 37.5), (-25.2, 38.4), (-23, 36.6)]): esya("barrel_03", (x, y), random.uniform(0, 360), boy=0.9)
+for k, (x, y, r) in enumerate([(2, 28, 20), (-10, 25, 35), (-18, 41, 30), (-28, 38, 40), (-34, 52, 45), (-6, 34, 25)]):
+    z = yukseklik(x, y); o = kutu_el(f"YolSiper{k}", x - 2.2, y - 0.35, z - 0.2, x + 2.2, y + 0.35, z + random.uniform(0.8, 1.15), TAS, 0.07, 0.4)
+    dondur([o], (x, y, 0), r)
+# G: tahliye helikopteri (vadinin ağzında, rotorlar dönüyor — oyunda animasyonlu)
+if os.path.exists(yol_h): gltf(yol_h, (-46, 62, yukseklik(-46, 62) - 0.05), 220, uz=17.5)
 # A: iniş tepesi — alçak taş duvarlar (çoban ağılı), kuru çalılar
 for k in range(9):
     a_ = k / 9 * math.tau; cx, cy = 78 + math.cos(a_) * 14, -52 + math.sin(a_) * 10
@@ -460,7 +484,8 @@ if not os.environ.get("PUSSUZ"):
     pm.node_tree.links.new(pv.outputs[0], next(x for x in pn if x.type == "OUTPUT_MATERIAL").inputs["Volume"])
 KAMERALAR = {"meydan": ((40, -9, 1.7), (42, 15, 2.2), 24), "kapi": ((44, -38, 1.7), (40, -16, 3.0), 28), "tepe": ((84, -58, yukseklik(84, -58) + 1.7), (40, -10, 2.0), 30),
              "kus": ((100, -75, 45), (38, 10, 0), 30), "cami": ((52, 12, 1.7), (80, 30, 8), 26),
-             "avlu": ((67, 26, 1.7), (73, 21, 0.0), 22), "heli": ((70, -46, 1.7), (82, -56, 2.0), 26)}
+             "avlu": ((67, 26, 1.7), (73, 21, 0.0), 22), "heli": ((70, -46, 1.7), (82, -56, 2.0), 26),
+             "konvoy": ((10, 23, 1.7), (-30, 44, 1.0), 24), "tahliye": ((-28, 44, 1.7), (-46, 62, 2.0), 24)}
 _zb = yukseklik(72, 22) - 3.4
 KAMERALAR["bodrum"] = ((72.0, 19.6, _zb + 1.6 + 100), (66.0, 15.0, _zb + 0.6), 16)   # +100 işareti: mutlak kot (aşağıda düzeltilir)
 p_, h_, lens = KAMERALAR.get(KAMERA, KAMERALAR["meydan"])
