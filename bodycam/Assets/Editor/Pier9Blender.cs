@@ -341,6 +341,9 @@ public static class Pier9Blender
             ("Cephanelik", new Vector3(30.0f, 0, 14.5f), 0, 1.4f, true),
             ("Kenan", new Vector3(25.0f, 2 * KH, 16.0f), 0, 1.2f, false),
             ("Sunucu", new Vector3(28.0f, 2 * KH, 8.0f), 0, 1.4f, true),
+            ("Garaj", new Vector3(25.5f, 0, 8.0f), 0, 1.4f, true),
+            ("Dolap", new Vector3(29.9f, KH, 8.0f), 0, 1.2f, false),
+            ("Dinlenme", new Vector3(32.5f, KH, 8.0f), 0, 1.2f, false),
         };
         foreach (var (ad, p, yon, gen, metal) in liste)
         {
@@ -449,6 +452,12 @@ public static class Pier9Blender
         }
         if (sablon) Object.DestroyImmediate(sablon);
         Debug.Log($"PIER9B sinematik ekip {n} kişi");
+        // ekip geçerken kapılar açılır (garaj → koridor, koridor → lobi), sinematik bitince kapanır
+        foreach (var (kad, acT, yon) in new[] { ("Kapi_Garaj", 15.6f, Vector3.forward), ("Kapi_Lobi_Koridor_A", 19.2f, Vector3.left), ("Kapi_Lobi_Koridor_B", 19.4f, Vector3.left) })
+        {
+            var kt = Bul(A.kok, kad); var kp = kt ? kt.GetComponent<Kapi>() : null; if (!kp) { Debug.LogWarning("PIER9B sinematik: kapı yok " + kad); continue; }
+            var sk = kt.gameObject.AddComponent<SinematikKapi>(); sk.kapi = kp; sk.acT = acT; sk.acanYonu = yon;
+        }
         var gu = new Vector3(0, 1.3f, 0);
         var ekipCek = new VantaSinematik.Cekim { ad = "ekip", sure = 6f, bas = new Vector3(37.6f, 1.75f, 7.2f), son = new Vector3(36.4f, 1.7f, 7.3f), basBakis = gu, sonBakis = gu, fov = 42, takip = onde, siyahGecis = true };
         var koridorCek = new VantaSinematik.Cekim { ad = "koridor", sure = 6f, bas = new Vector3(21.0f, 1.65f, 12.6f), son = new Vector3(20.2f, 1.65f, 12.4f), basBakis = gu, sonBakis = gu, fov = 46, takip = onde, siyahGecis = true };

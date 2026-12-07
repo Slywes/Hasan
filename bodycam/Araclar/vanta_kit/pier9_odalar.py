@@ -28,9 +28,9 @@ def kabuk(gx, gy, h, zemin, duvar, tavan_m=None, kapilar=()):
     kutu("Doseme", 0, 0, -0.1, gx, gy, 0, zemin); kutu("Tavan", 0, 0, h, gx, gy, h + 0.1, tavan_m or M["tavan"])
     duvarlar = {"W": ("y", -0.2, 0, 0, gy), "E": ("y", gx, gx + 0.2, 0, gy), "S": ("x", 0, -0.2, 0, gx), "N": ("x", gy, gy + 0.2, 0, gx)}
     for kenar, (eksen, s0, s1, u0, u1) in duvarlar.items():
-        acik = sorted((a_, b_) for (k_, a_, b_) in kapilar if k_ == kenar)
+        acik = sorted((k[1], k[2], k[3] if len(k) > 3 else KAPI_H) for k in kapilar if k[0] == kenar)   # (kenar, baş, son[, yükseklik])
         parca = []; imlec = u0
-        for (a_, b_) in acik: parca.append((imlec, a_, 0, h)); parca.append((a_, b_, KAPI_H, h)); imlec = b_
+        for (a_, b_, kh_) in acik: parca.append((imlec, a_, 0, h)); parca.append((a_, b_, kh_, h)); imlec = b_
         parca.append((imlec, u1, 0, h))
         for (p0, p1, z0, z1) in parca:
             if p1 - p0 < 1e-3: continue
@@ -183,7 +183,7 @@ elif ODA == "dinlenme":   # 1. kat, 7 × 7,6 m: mutfak tezgâhı, kahve makinesi
         insan("Male_Adult_06", (6.0, 3.8, 0), 90, "dur"); insan("Female_Adult_04", (2.6, 6.6, 0), 180, "dur")
     kamera((0.8, 0.8, 1.65), (6.0, 6.4, 1.2), 18)
 elif ODA == "garaj":   # zemin kat, 14,5 × 7,6 m: iki zırhlı araç, kepenk (güney, dışarı), takım duvarı, yakıt bidonları
-    kabuk(14.5, 7.6, 4.0, malz("GarajEpoksi", (0.12, 0.125, 0.13), 0.35), M["beton"], M["tavan"], kapilar=[("N", 1.0, 2.4)])
+    kabuk(14.5, 7.6, 4.0, malz("GarajEpoksi", (0.12, 0.125, 0.13), 0.35), M["beton"], M["tavan"], kapilar=[("N", 1.0, 2.4), ("S", 2.2, 12.3, 3.55)])   # güney: kepenk boşluğu (araçlar girer)
     for x in (0.0, 7.25, 14.5): kutu(f"ParkHat{x}", x - 0.06 if x else 0.1, 0.3, 0.001, (x + 0.06) if x else 0.22, 7.0, 0.004, M["sari"])
     kutu("KepenkCerceveSol", 2.0, 0, 0, 2.2, 0.14, 3.55, M["celik"]); kutu("KepenkCerceveSag", 12.3, 0, 0, 12.5, 0.14, 3.55, M["celik"]); kutu("KepenkKutu", 2.0, 0, 3.55, 12.5, 0.45, 3.95, M["celik"])
     kep = bpy.data.objects.new("Kepenk", None); sc.collection.objects.link(kep)   # Unity sinematiği bu kökü yukarı kaldırır
