@@ -9,6 +9,8 @@ public class OyunSes : MonoBehaviour
     public static event Action<Vector3> SilahSesi;
 
     public AudioClip[] atis, adimBeton, adimKaro, adimMerdiven, adimToprak;
+    public static AudioClip[] OzelAdim;   // haritaya özel zemin (Prolog: kum) — doluysa tüm adımlar bundan
+    public static float OzelAdimSes = 1f;
     public AudioClip ortamYeralti, ortamSehir;   // metro haritası: yeraltı uğultusu, yüzeyde uzak şehir
     public AudioClip uzakAtis, kovan, sarjor, kapi, dusme, isabet, ortam, floresan, nefes, kulak, telsiz;
     public AudioClip bagirPolis, bagirDur, bagirKipirdama, telsizAtes, merkezCevap;
@@ -238,7 +240,8 @@ public class OyunSes : MonoBehaviour
                 bool ahsap = Physics.Raycast(p + Vector3.up * 0.3f, Vector3.down, out var zh, 0.8f, ~0, QueryTriggerInteraction.Ignore) && Yuzey.Bul(zh.collider) == Malzeme.Ahsap;
                 var ad = ahsap ? VurusSes.Dizi("adim_ahsap") : null;
                 if (ad != null && ad.Length > 0) d = ad;
-                Cal(Rastgele(d), 0.35f + 0.25f * Mathf.Clamp01(kontrol.Hareket));
+                if (OzelAdim != null && OzelAdim.Length > 0) { d = OzelAdim; CalPerde(Rastgele(d), (0.4f + 0.3f * Mathf.Clamp01(kontrol.Hareket)) * OzelAdimSes, UnityEngine.Random.Range(0.9f, 1.08f)); }
+                else Cal(Rastgele(d), 0.35f + 0.25f * Mathf.Clamp01(kontrol.Hareket));
                 if (ahsap && UnityEngine.Random.value < (kontrol.Kosuyor ? 0.35f : 0.2f)) CalPerde(VurusSes.Rastgele("gicirti"), 0.18f + 0.12f * Mathf.Clamp01(kontrol.Hareket), UnityEngine.Random.Range(0.9f, 1.1f));
             }
             oncekiFaz = faz;

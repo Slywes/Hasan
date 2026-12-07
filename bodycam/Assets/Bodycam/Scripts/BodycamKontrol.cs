@@ -55,12 +55,20 @@ public class BodycamKontrol : MonoBehaviour
 
     // ---- oyun kontrolü (Bodycam tarzı): serbest nişan, eğilme, serbest bakış, ivmeli hareket, dayanıklılık ----
     public static bool Duraklatildi;
+    // ---- ortam (KumFirtinasi vb. ayarlar): yumuşak zemin + rüzgâr → ağır, zorlu yürüyüş ----
+    public static float ZeminHiz = 1f;        // kumda yürüyüş/koşu hızı çarpanı
+    public static float ZeminIvme = 1f;       // ivmelenme çarpanı (düşük = kütle hissi: geç kalkar, geç durur)
+    public static float ZeminYorgunluk = 1f;  // koşuda dayanıklılık tüketimi çarpanı
+    public static float AdimAgirlik = 0f;     // 0..1: adımda kamera daha derin çöker (ayak kuma gömülür), adım kısalır
+    public static Vector3 Ruzgar;             // dünya uzayında rüzgâr itmesi (m/s); yürüyüşe eklenir
+    public static float RuzgarSarsinti = 0f;  // 0..1: rüzgâr darbesiyle gövde/kamera sarsılır
     [Header("Oyun")]
     public float fareCarpani = 1f;                      // menüden ayarlanır (PlayerPrefs "fare")
     public float nisanAlaniYatay = 1.4f, nisanAlaniDikey = 0.9f, yatmaMesafe = 0.38f, yatmaAci = 13f;   // serbest nişan: kalçada 3°×2°, nişanda kapalı
     public Vector2 NisanKayma { get; private set; }     // silahın ekranda serbest dolaşma açısı (derece)
     public Vector2 BasKayma { get; private set; }       // serbest bakış (Alt): baş gövdeden bağımsız
     public float Yatma { get; private set; }            // -1 sol, +1 sağ
+    float ruzgarT;
     public float Dayaniklilik { get; private set; } = 1f;
     public bool NisanAliyor { get; private set; }
     public bool Kosuyor { get; private set; }
@@ -132,7 +140,7 @@ public class BodycamKontrol : MonoBehaviour
             kos = Tuslar.Basili("kos") && g.y > 0 && !comel && !NisanAliyor && Dayaniklilik > 0.08f;
         }
         Kosuyor = kos;
-        Dayaniklilik = Mathf.Clamp01(Dayaniklilik + (kos ? -0.17f : 0.10f) * dt);
+        Dayaniklilik = Mathf.Clamp01(Dayaniklilik + (kos ? -0.17f * ZeminYorgunluk : 0.10f / Mathf.Max(1f, ZeminYorgunluk * 0.8f)) * dt);
         if (Yuzustu) { kos = false; Kosuyor = false; }
         float hiz = comel ? comelme : (kos ? kosu : (NisanAliyor ? yuruyus * 0.62f : yuruyus));
         if (Mathf.Abs(Yatma) > 0.3f) hiz = Mathf.Min(hiz, yuruyus * 0.75f);
@@ -141,10 +149,14 @@ public class BodycamKontrol : MonoBehaviour
         if (Topal > 0) { hiz *= Mathf.Lerp(1f, 0.62f, Topal); if (kos) hiz = Mathf.Min(hiz, kosu * Mathf.Lerp(1f, 0.6f, Topal)); }
         Vector3 yon = (transform.right * g.x + transform.forward * g.y);
         if (yon.sqrMagnitude > 1) yon.Normalize();
-        float ivme = yon.sqrMagnitude > 0.01f ? 24f : 30f;   // çevik: ~0,2 sn'de tam hız, ~0,15 sn'de durma
+        hiz *= ZeminHiz;
+        // rüzgâra karşı yürümek yavaşlatır, rüzgârla birlikte hafif hızlandırır
+        if (Ruzgar.sqrMagnitude > 0.01f && yon.sqrMagnitude > 0.01f) hiz *= Mathf.Clamp(1f + Vector3.Dot(yon.normalized, Ruzgar) * 0.06f, 0.6f, 1.15f);
+        float ivme = (yon.sqrMagnitude > 0.01f ? 24f : 30f) * ZeminIvme;   // çevik: ~0,2 sn'de tam hız; kumda ağır
         yatayHizV = Vector3.MoveTowards(yatayHizV, yon * hiz, ivme * dt);
         if (cc.isGrounded) dikeyHiz = -1f; else dikeyHiz -= yercekimi * dt;
-        cc.Move((yatayHizV + Vector3.up * dikeyHiz) * dt);
+        var itme = Ruzgar * (Yuzustu ? 0.05f : (comel ? 0.12f : 0.22f));   // rüzgâr gövdeyi iter (çömelince az)
+        cc.Move((yatayHizV + itme + Vector3.up * dikeyHiz) * dt);
         KameraGuncelle(dt, new Vector3(cc.velocity.x, 0, cc.velocity.z).magnitude, comel);
     }
 
@@ -223,7 +235,7 @@ public class BodycamKontrol : MonoBehaviour
         // adım ritmi: koşuda adım uzar (kadans çılgınca artmasın)
         float kosuEk = Mathf.Clamp01((yatayHiz - yuruyus) / (kosu - yuruyus));
         KosuOran = Yay.Yaklas(KosuOran, kosuEk, 0.12f, dt);
-        adimFazi += yatayHiz / Mathf.Lerp(adimBoyu, adimBoyu * 1.45f, KosuOran) * Mathf.PI * dt;
+        adimFazi += yatayHiz / (Mathf.Lerp(adimBoyu, adimBoyu * 1.45f, KosuOran) * (1f - AdimAgirlik * 0.25f)) * Mathf.PI * dt;   // kumda adım kısalır
         float hareket = Mathf.Clamp01(yatayHiz / yuruyus); Hareket = hareket;
         // yan adım: gövde adım yönüne hafif yatar
         float yanHiz = Vector3.Dot(cc ? cc.velocity : Vector3.zero, transform.right);
@@ -251,7 +263,7 @@ public class BodycamKontrol : MonoBehaviour
         // yumuşak adım eğrisi: sin² (ayak basınca keskin kırılma yok), yan salınım yarım frekansta (sekiz çizer)
         float s = Mathf.Sin(adimFazi), c = Mathf.Cos(adimFazi * 0.5f), s2 = s * s;
         float adimG = hareket + KosuOran * 1.5f;
-        Vector3 bob = new Vector3(c * yanSallanti * (1f + KosuOran * 0.6f), -s2 * dikeySallanti * 2f + dikeySallanti, 0) * adimG;
+        Vector3 bob = new Vector3(c * yanSallanti * (1f + KosuOran * 0.6f + AdimAgirlik * 0.8f), -s2 * dikeySallanti * (2f + AdimAgirlik * 2.2f) + dikeySallanti, 0) * adimG;   // kumda ağır, derin adım
         bob *= 1f + merdiven * 0.7f;
         float basamak = -Mathf.Pow(s2, 5f) * 0.018f * merdiven;                 // ayak basamağa vurunca kısa sarsıntı
         nefes *= 1f + (1f - Dayaniklilik) * 2.5f; nx *= 1f + (1f - Dayaniklilik) * 1.8f; ny *= 1f + (1f - Dayaniklilik) * 1.8f;
@@ -260,10 +272,12 @@ public class BodycamKontrol : MonoBehaviour
         float topalDus = Topal > 0 ? Mathf.Pow(Mathf.Max(0, Mathf.Sin(adimFazi * 0.5f)), 6f) * 0.06f * Topal * hareket : 0f;
         Vector3 konum = gogusKonumu + bob * (1f - YuzustuOran * 0.6f) + yatmaKonum + new Vector3(0, nefes - comelOran * 0.45f * (1f - YuzustuOran) - YuzustuOran * 1.12f + basamak - topalDus, 0) + sarsinti * 0.02f;
         kamera.localPosition = konum;
-        float roll = c * yuvarlanma * (hareket + KosuOran * 1.8f) + nx * 1.2f + sarsinti.x * 5f - donusYatma + yanYatma + topalDus * 45f;
+        ruzgarT += dt * (1.5f + RuzgarSarsinti * 4f);
+        float darbe = RuzgarSarsinti * (Mathf.PerlinNoise(ruzgarT, 3.3f) - 0.5f) * 2f;   // rüzgâr darbesi: gövde sallanır
+        float roll = c * yuvarlanma * (hareket + KosuOran * 1.8f) * (1f + AdimAgirlik * 0.6f) + nx * 1.2f + sarsinti.x * 5f - donusYatma + yanYatma + topalDus * 45f + darbe * 2.2f;
         float pitch = egim + gogusEgimi + s2 * 0.8f * hareket + ny * 1.0f - sarsinti.y * 4f + egimYay + basamak * 60f - kamTepme.x
                       + KosuOran * 3.5f - nefesDalga * Mathf.Lerp(0.25f, 0.9f, yorgun) * (1f - hareket * 0.5f);   // koşuda öne eğilir; nefeste göğüs kalkar
-        float yaw = nx * 0.8f + sarsinti.z * 3f + bakisYaw + kamTepme.y;
+        float yaw = nx * 0.8f + sarsinti.z * 3f + bakisYaw + kamTepme.y + darbe * 0.9f;
         kamera.localRotation = Quaternion.Euler(pitch + BasKayma.y, yaw + BasKayma.x, roll - Yatma * yatmaAci);
     }
 }

@@ -1,0 +1,111 @@
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
+using A = AtolyeKurucu;
+
+// VANTA — Prolog "Kal'at Sefid" (Araclar/vanta_kit/prolog_koy.py → DISA → Assets/Fab/Vanta/prolog/prolog_koy.gltf).
+// Blender (x, y, z-yukarı) → Unity (x, z, y). Oyuncu iniş tepesinde (A) başlar; köye inerken kum fırtınası yükselir.
+public static class PrologKurucu
+{
+    const string G = "Assets/Fab/Vanta/prolog/";
+    public const string SAHNE = "Assets/Vanta/Scenes/Prolog.unity";
+    static Vector3 U(float bx, float by, float h = 0) => new Vector3(bx, h, by);
+
+    static void DokuAyarla(string dosya)
+    {
+        string klasor = G + Path.GetFileNameWithoutExtension(dosya) + "_doku"; if (!AssetDatabase.IsValidFolder(klasor)) return; int n = 0;
+        foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { klasor }))
+        {
+            var yol = AssetDatabase.GUIDToAssetPath(guid); var ti = AssetImporter.GetAtPath(yol) as TextureImporter; if (ti == null) continue;
+            string ad = Path.GetFileNameWithoutExtension(yol).ToLowerInvariant(); bool d = false;
+            if ((ad.Contains("normal") || ad.Contains("_nor")) && ti.textureType != TextureImporterType.NormalMap) { ti.textureType = TextureImporterType.NormalMap; d = true; }
+            if ((ad.Contains("puruz") || ad.Contains("rough") || ad.Contains("metal") || ad.Contains("ao")) && ti.sRGBTexture) { ti.sRGBTexture = false; d = true; }
+            if (ti.textureCompression != TextureImporterCompression.CompressedHQ) { ti.textureCompression = TextureImporterCompression.CompressedHQ; d = true; }
+            if (ti.maxTextureSize > 2048) { ti.maxTextureSize = 2048; d = true; }
+            if (d) { ti.SaveAndReimport(); n++; }
+        }
+        if (n > 0) AssetDatabase.ImportAsset(G + dosya, ImportAssetOptions.ForceUpdate);
+    }
+
+    static GameObject Yerlestir(string dosya, Transform eb)
+    {
+        DokuAyarla(dosya);
+        var src = AssetDatabase.LoadAssetAtPath<GameObject>(G + dosya); if (!src) { Debug.LogError("HATA prolog glTF yok " + G + dosya); return null; }
+        var g = (GameObject)Object.Instantiate(src, eb); g.name = Path.GetFileNameWithoutExtension(dosya);
+        g.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0, 180, 0));   // glTFast: Blender (x, y) → Unity (−x, −z) → karşı dönüş
+        foreach (var mf in g.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (!mf.sharedMesh) continue; mf.gameObject.isStatic = true;
+            string ad = mf.gameObject.name;
+            bool carpismasiz = ad.StartsWith("Cali") || ad.Contains("Kilim") || ad.Contains("Tente") || ad.Contains("_Mal");   // çalı/kumaş içinden geçilir
+            if (!carpismasiz && mf.sharedMesh.bounds.size.magnitude > 0.25f && !mf.GetComponent<Collider>()) mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+        }
+        foreach (var r in g.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+        return g;
+    }
+
+    [MenuItem("VANTA/Prolog Kur")]
+    public static void Kur()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        A.kok = new GameObject("Mekan").transform; A.isiklar = new GameObject("Isiklar").transform; A.esyalar = new GameObject("Esyalar").transform;
+        Yerlestir("prolog_koy.gltf", A.kok);
+        // şafak güneşi: alçak (7°), doğudan, turuncu; kum fırtınası ilerledikçe sis onu söndürür
+        var gun = new GameObject("Gunes").AddComponent<Light>(); gun.gameObject.AddComponent<HDAdditionalLightData>(); gun.type = LightType.Directional; gun.transform.SetParent(A.isiklar, true);
+        gun.lightUnit = LightUnit.Lux; gun.intensity = 9000f; gun.useColorTemperature = true; gun.colorTemperature = 2600; gun.shadows = LightShadows.Soft;
+        gun.transform.rotation = Quaternion.LookRotation(new Vector3(-0.95f, -0.2f, -0.15f));
+        // hacim: dış profilden kopya (gökyüzü + pozlama), kum rengi sis; şiddeti KumFirtinasi sürer
+        var vg = new GameObject("Hacim"); var vol = vg.AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 10;   // bodycam efekt hacminin üstünde (sis/pozlama burada)
+        var kaynak = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Bodycam/Settings/VantaDisProfil.asset");
+        var prof = kaynak ? Object.Instantiate(kaynak) : ScriptableObject.CreateInstance<VolumeProfile>(); prof.name = "PrologProfil";
+        if (!prof.TryGet<Fog>(out var sis)) sis = prof.Add<Fog>(true);
+        sis.enabled.Override(true); sis.enableVolumetricFog.Override(true); sis.meanFreePath.Override(140f); sis.albedo.Override(new Color(0.85f, 0.68f, 0.5f)); sis.maximumHeight.Override(30f);
+        if (prof.TryGet<Exposure>(out var poz)) { poz.compensation.Override(0.3f); }
+        var il = prof.TryGet<IndirectLightingController>(out var x0) ? x0 : prof.Add<IndirectLightingController>(true); il.indirectDiffuseLightingMultiplier.Override(1.6f);
+        string py = "Assets/Bodycam/Settings/PrologProfil.asset"; AssetDatabase.DeleteAsset(py); AssetDatabase.CreateAsset(prof, py); vol.sharedProfile = prof;
+        // oyuncu: iniş tepesi (A), köy kapısına (B) bakar
+        var oy = A.OyuncuKur(U(76f, -47f, 9f), Mathf.Atan2(40f - 76f, -18f + 47f) * Mathf.Rad2Deg, "Assets/Bodycam/Settings/VantaIcProfil.asset");   // bodycam kamera efektleri
+        foreach (var hd in oy.GetComponentsInChildren<HDAdditionalCameraData>(true)) hd.stopNaNs = true;
+        // kum fırtınası: bölge bazlı şiddet (A sakin → B → C → batı sokakları → konvoy yolu tam fırtına)
+        var fg = new GameObject("KumFirtinasi"); var kf = fg.AddComponent<KumFirtinasi>(); kf.hacim = vol; kf.oyuncu = oy.transform;
+        string S = "Assets/Vanta/Ses/Prolog/";
+        kf.kumAdim = Enumerable.Range(0, 4).Select(i => AssetDatabase.LoadAssetAtPath<AudioClip>($"{S}adim_kum_{i}.ogg")).Where(c => c).ToArray();
+        kf.firtinaDongu = AssetDatabase.LoadAssetAtPath<AudioClip>(S + "firtina_dongu.ogg"); kf.hafifRuzgar = AssetDatabase.LoadAssetAtPath<AudioClip>(S + "ruzgar_hafif.ogg");
+        kf.kumCarpma = AssetDatabase.LoadAssetAtPath<AudioClip>(S + "kum_carpma.ogg");
+        kf.bolgeMerkez = new[] { U(78, -52), U(40, -22), U(40, 5), U(0, 25), U(-30, 40) };
+        kf.bolgeSiddet = new[] { 0.12f, 0.22f, 0.32f, 0.6f, 0.95f };
+        kf.siddet = 0.12f; kf.hedef = 0.12f;
+        Directory.CreateDirectory(Path.GetDirectoryName(SAHNE));
+        EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), SAHNE);
+        var liste = EditorBuildSettings.scenes.ToList(); if (!liste.Any(s => s.path == SAHNE)) { liste.Add(new EditorBuildSettingsScene(SAHNE, true)); EditorBuildSettings.scenes = liste.ToArray(); }
+        Debug.Log("PROLOG sahne kuruldu");
+    }
+    public static void KurCik() { Kur(); if (Application.isBatchMode) EditorApplication.Exit(0); }
+
+    /// <summary>Önizleme: köyden bakışlar; PROLOG_SIDDET ortam değişkeni fırtına şiddetini sabitler (0..1).</summary>
+    public static void Goruntule()
+    {
+        EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single); ShaderUtil.allowAsyncCompilation = false; Directory.CreateDirectory("Logs/prolog");
+        var oy = GameObject.Find("Oyuncu"); if (oy) { foreach (var c in oy.GetComponentsInChildren<Camera>()) c.enabled = false; foreach (var r in oy.GetComponentsInChildren<Renderer>()) r.enabled = false; }
+        float s = float.Parse(System.Environment.GetEnvironmentVariable("PROLOG_SIDDET") ?? "0.15", System.Globalization.CultureInfo.InvariantCulture);
+        var vol = Object.FindFirstObjectByType<Volume>(); if (vol && vol.sharedProfile.TryGet<Fog>(out var sis)) { sis.meanFreePath.Override(Mathf.Lerp(140f, 7f, Mathf.Pow(s, 0.7f))); sis.albedo.Override(Color.Lerp(new Color(0.85f, 0.68f, 0.5f), new Color(0.62f, 0.45f, 0.3f), s)); sis.maximumHeight.Override(Mathf.Lerp(30f, 120f, s)); }
+        var g = new GameObject("K"); var kam = g.AddComponent<Camera>(); kam.fieldOfView = 62; kam.nearClipPlane = 0.05f; kam.farClipPlane = 2000; g.AddComponent<HDAdditionalCameraData>().stopNaNs = true;
+        float Y(Vector3 p) => Physics.Raycast(p + Vector3.up * 50, Vector3.down, out var h, 100) ? h.point.y : 0;
+        var bak = new (string ad, Vector3 p, Vector3 h)[] {
+            ("1_tepe", U(76, -47), U(40, -18, 3)), ("2_kapi", U(44, -38), U(40, -16, 3)), ("3_meydan", U(40, -9), U(42, 15, 2.2f)), ("4_cami", U(52, 12), U(80, 30, 8)) };
+        var sadece = System.Environment.GetEnvironmentVariable("PROLOG_BAK");
+        foreach (var (ad, p0, h) in bak)
+        {
+            if (!string.IsNullOrEmpty(sadece) && !sadece.Split(',').Any(x => ad.StartsWith(x + "_"))) continue;
+            var p = new Vector3(p0.x, Y(p0) + 1.7f, p0.z); g.transform.SetPositionAndRotation(p, Quaternion.LookRotation(h - p));
+            var rt = new RenderTexture(1280, 720, 24); kam.targetTexture = rt; for (int i = 0; i < 16; i++) kam.Render();
+            RenderTexture.active = rt; var tx = new Texture2D(1280, 720, TextureFormat.RGB24, false); tx.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); tx.Apply(); RenderTexture.active = null;
+            File.WriteAllBytes($"Logs/prolog/{ad}_{s:0.00}.jpg", tx.EncodeToJPG(90)); Debug.Log("PROLOG bakış " + ad);
+        }
+        if (Application.isBatchMode) EditorApplication.Exit(0);
+    }
+}
