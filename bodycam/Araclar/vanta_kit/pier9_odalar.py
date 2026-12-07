@@ -54,9 +54,9 @@ if ODA == "brifing":   # 14 × 10 m, amfi oturma, büyük ekran, Leo'nun kahve l
             y = 1.8 + k * 1.6; gltf(IC + "deri_koltuk/deri_koltuk.glb", (x - 0.8, y, z), 90 + random.uniform(-10, 10), boy=1.15)
             if random.random() < 0.6 and not SIN:
                 kim = random.choice(["Male_Adult_06", "Business_Male_02", "Female_Adult_04"])
-                swat((x - 0.95, y + 0.2, z), -90 + random.uniform(-15, 15), "VANTA_gece", kayit=False) if r % 2 else insan(kim, (x - 0.95, y + 0.2, z), -90, "dur", kayit=False)
+                swat((x - 0.95, y + 0.2, z), 90 + random.uniform(-15, 15), "VANTA_gece", kayit=False) if r % 2 else insan(kim, (x - 0.95, y + 0.2, z), 90, "dur", kayit=False)
                 npc_kaydet("swat" if r % 2 else "rb", "VANTA_gece" if r % 2 else kim, (x - 0.87, y, z), 90, "otur")   # oyunda koltukta, ekrana dönük
-    if not SIN: insan("Business_Male_02", (12.6, 5.6, 0), 90, "dur", kayit=False); npc_kaydet("rb", "Business_Male_02", (12.6, 5.6, 0), -90, "konus")   # Kenan brifing veriyor (oyunda dinleyicilere dönük)
+    if not SIN: insan("Business_Male_02", (12.6, 5.6, 0), -90, "dur", kayit=False); npc_kaydet("rb", "Business_Male_02", (12.6, 5.6, 0), -90, "konus")   # Kenan brifing veriyor (oyunda dinleyicilere dönük)
     gltf(P9 + "sorusturma_panosu/sorusturma_panosu.glb", (7.0, 9.6, 0), 180, boy=2.0)
     beyaz = malz("KagitBeyaz", (0.85, 0.84, 0.8), 0.8); kutu("KahveListesi", 2.2, 9.97, 1.4, 2.62, 9.99, 1.95, beyaz)   # Leo'nun kahve listesi
     for x in (2.5, 5.5, 8.5, 11.5): isik(f"Spot{x}", "AREA", (x, 5.0, 3.5), 220, (1, 0.9, 0.78), sx=2.5, sy=6)
@@ -82,7 +82,7 @@ elif ODA == "cephanelik":   # 12 × 9 m, kafesli teslim gişesi, silah dolaplar�
         kutu(f"Raf{s}", 11.5, 3.9 + s * 1.0, 0, 11.95, 4.8 + s * 1.0, 2.2, M["celik"])
     for (x, y) in ((4.0, 5.5), (7.5, 5.5)): swat((x, y, 0), random.uniform(0, 180), "VANTA_gece")
     insan("Male_Adult_12", (9.6, 1.4, 0), 20, "dur")   # teslim görevlisi (gişenin dışı: oyuncu tarafı)
-    swat((5.0, 3.4, 0), 180, "VANTA_gece")   # gişe arkasında silah görevlisi
+    swat((5.0, 3.4, 0), 0, "VANTA_gece")   # gişe arkasında silah görevlisi
     for x in (2.0, 6.0, 10.0): isik(f"Tavan{x}", "AREA", (x, 4.5, 3.3), 160, (0.95, 0.97, 1.0), sx=0.3, sy=7.5)
     kamera((1.2, 0.5, 2.4), (8.0, 8.4, 1.2), 18)
 elif ODA == "kenan":   # 8 × 6 m, ceviz masa, limana bakan cam, mühür, ödüller
@@ -180,7 +180,7 @@ elif ODA == "dinlenme":   # 1. kat, 7 × 7,6 m: mutfak tezgâhı, kahve makinesi
     for x, y in ((2.0, 3.5), (5.0, 3.5)): isik(f"SicakTavan{x}", "AREA", (x, y, 3.1), 120, (1, 0.82, 0.62), sx=1.2, sy=1.2)
     isik("TezgahAlti", "AREA", (6.75, 2.8, 1.45), 30, (1, 0.85, 0.65), sx=0.2, sy=4.2)
     if not SIN:
-        insan("Male_Adult_06", (6.0, 3.8, 0), -90, "dur"); insan("Female_Adult_04", (2.6, 6.6, 0), 0, "dur")
+        insan("Male_Adult_06", (6.0, 3.8, 0), 90, "dur"); insan("Female_Adult_04", (2.6, 6.6, 0), 180, "dur")
     kamera((0.8, 0.8, 1.65), (6.0, 6.4, 1.2), 18)
 elif ODA == "garaj":   # zemin kat, 14,5 × 7,6 m: iki zırhlı araç, kepenk (güney, dışarı), takım duvarı, yakıt bidonları
     kabuk(14.5, 7.6, 4.0, malz("GarajEpoksi", (0.12, 0.125, 0.13), 0.35), M["beton"], M["tavan"], kapilar=[("N", 1.0, 2.4)])
