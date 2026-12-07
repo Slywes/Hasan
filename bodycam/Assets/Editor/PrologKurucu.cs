@@ -60,13 +60,17 @@ public static class PrologKurucu
         gun.transform.rotation = Quaternion.LookRotation(new Vector3(-0.95f, -0.2f, -0.15f));
         // hacim: dış profilden kopya (gökyüzü + pozlama), kum rengi sis; şiddeti KumFirtinasi sürer
         var vg = new GameObject("Hacim"); var vol = vg.AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 10;   // bodycam efekt hacminin üstünde (sis/pozlama burada)
-        var kaynak = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Bodycam/Settings/VantaDisProfil.asset");
-        var prof = kaynak ? Object.Instantiate(kaynak) : ScriptableObject.CreateInstance<VolumeProfile>(); prof.name = "PrologProfil";
-        if (!prof.TryGet<Fog>(out var sis)) sis = prof.Add<Fog>(true);
-        sis.enabled.Override(true); sis.enableVolumetricFog.Override(true); sis.meanFreePath.Override(140f); sis.albedo.Override(new Color(0.85f, 0.68f, 0.5f)); sis.maximumHeight.Override(30f);
-        if (prof.TryGet<Exposure>(out var poz)) { poz.compensation.Override(0.3f); }
-        var il = prof.TryGet<IndirectLightingController>(out var x0) ? x0 : prof.Add<IndirectLightingController>(true); il.indirectDiffuseLightingMultiplier.Override(1.6f);
-        string py = "Assets/Bodycam/Settings/PrologProfil.asset"; AssetDatabase.DeleteAsset(py); AssetDatabase.CreateAsset(prof, py); vol.sharedProfile = prof;
+        // ana dış profilin derin kopyası (alt bileşenler dahil; Instantiate bileşenleri paylaşıyordu → kaynak profil bozulurdu)
+        string py = "Assets/Bodycam/Settings/PrologProfil.asset"; AssetDatabase.DeleteAsset(py); AssetDatabase.CopyAsset(Pier9Kurucu.PROFIL, py); AssetDatabase.ImportAsset(py);
+        var prof = AssetDatabase.LoadAssetAtPath<VolumeProfile>(py);
+        var sis = IsikGercekci.Bilesen<Fog>(prof);
+        sis.enabled.Override(true); sis.enableVolumetricFog.Override(true); sis.meanFreePath.Override(140f); sis.albedo.Override(new Color(0.85f, 0.68f, 0.5f)); sis.baseHeight.Override(0f); sis.maximumHeight.Override(30f);
+        var poz = IsikGercekci.Bilesen<Exposure>(prof); poz.mode.Override(ExposureMode.AutomaticHistogram); poz.limitMin.Override(5f); poz.limitMax.Override(14f); poz.compensation.Override(0.3f);
+        var il = IsikGercekci.Bilesen<IndirectLightingController>(prof); il.indirectDiffuseLightingMultiplier.Override(1.6f);
+        var ton = IsikGercekci.Bilesen<Tonemapping>(prof); ton.mode.Override(TonemappingMode.ACES);
+        if (prof.TryGet<VolumetricClouds>(out var vc)) vc.active = false;   // toz pusu var, bulut gerekmez
+        EditorUtility.SetDirty(prof); AssetDatabase.SaveAssets(); vol.sharedProfile = prof;
+
         // oyuncu: iniş tepesi (A), köy kapısına (B) bakar
         var oy = A.OyuncuKur(U(76f, -47f, 9f), Mathf.Atan2(40f - 76f, -18f + 47f) * Mathf.Rad2Deg, "Assets/Bodycam/Settings/VantaIcProfil.asset");   // bodycam kamera efektleri
         foreach (var hd in oy.GetComponentsInChildren<HDAdditionalCameraData>(true)) hd.stopNaNs = true;
