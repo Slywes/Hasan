@@ -31,7 +31,7 @@ public class OyunMenu : MonoBehaviour
     AudioSource menuMuzik; Text[] tusYazilari; int bekleyenTus = -1; Text profilYazi, kayit, tarafYazi, zorlukYazi, hedefYazi, sureYazi, modYazi, hedefEtiket, sureEtiket; GameObject sureSatir; Image[] haritaKart; Text baslikAlt;
     // ayarlar sekmeleri
     GameObject[] sekmeler; Image[] sekmeDugme; int sekme;
-    Text onAyarYazi, cozYazi, kipYazi, vsyncYazi, fpsYazi, gostergeYazi, isabetYazi, kamHazirYazi, kamDamgaYazi, nvgFosforYazi, nvgTupYazi; Slider olcekKaydirici, kamLens, kamGren, kamKeskin; int cozI = -1; bool kamYukleniyor;
+    Text nisStilYazi, nisRenkYazi, onAyarYazi, cozYazi, kipYazi, vsyncYazi, fpsYazi, gostergeYazi, isabetYazi, kamHazirYazi, kamDamgaYazi, nvgFosforYazi, nvgTupYazi; Slider olcekKaydirici, kamLens, kamGren, kamKeskin; int cozI = -1; bool kamYukleniyor;
     void KamKaydiricilar() { kamYukleniyor = true; if (kamLens) kamLens.value = KameraAyar.Lens; if (kamGren) kamGren.value = KameraAyar.Gren; if (kamKeskin) kamKeskin.value = KameraAyar.Keskin; kamYukleniyor = false; }
     bool oyunBasladi; int taraf; float kayitT;
     static readonly Color Turuncu = new Color(0.95f, 0.62f, 0.22f), Soluk = new Color(0.78f, 0.78f, 0.74f), Kirmizi = new Color(0.9f, 0.12f, 0.1f), Panel0 = new Color(0.02f, 0.022f, 0.026f, 0.86f);
@@ -153,6 +153,8 @@ public class OyunMenu : MonoBehaviour
         Kaydirici(oy, Dil.D("ANA SES", "MASTER VOLUME"), 0.39f, 0f, 1f, AudioListener.volume, d => { PlayerPrefs.SetFloat("ses", d); AudioListener.volume = d; });
         Kaydirici(oy, Dil.D("MÜZİK", "MUSIC"), 0.19f, 0f, 1f, PlayerPrefs.GetFloat("muzik", 0.8f), d => { PlayerPrefs.SetFloat("muzik", d); if (menuMuzik) menuMuzik.volume = 0.35f * d; });
         isabetYazi = SecenekIki(oy, "İSABET GÖSTERGESİ", 0.29f, y => { IsabetGostergesi.Acik = !IsabetGostergesi.Acik; Yaz(); });
+        nisStilYazi = SecenekIki(oy, Dil.D("NİŞANGÂH", "CROSSHAIR"), 0.10f, y => { int n = VantaHUD.NISANGAH_AD.Length; VantaHUD.NisangahStil = (VantaHUD.NisangahStil + y + n) % n; Yaz(); });
+        nisRenkYazi = SecenekIki(oy, Dil.D("NİŞANGÂH RENGİ", "CROSSHAIR COLOR"), 0.02f, y => { int n = VantaHUD.NISANGAH_RENK_AD.Length; VantaHUD.NisangahRenk = (VantaHUD.NisangahRenk + y + n) % n; Yaz(); });
         // KAMERA: vücut kamerası efektleri (varsayılan kapalı)
         var km = sekmeler[2].transform;
         kamHazirYazi = SecenekIki(km, "VÜCUT KAMERASI", 0.71f, y => { KameraAyar.Hazir = (KameraAyar.Hazir + y + 4) % 4; KameraAyar.Uygula(); KamKaydiricilar(); Yaz(); });
@@ -383,6 +385,8 @@ public class OyunMenu : MonoBehaviour
         if (fpsYazi) { int f = GrafikAyar.FPS_SINIR[GrafikAyar.FpsSinirI]; fpsYazi.text = f == 0 ? "SINIRSIZ" : f + " FPS"; }
         if (gostergeYazi) gostergeYazi.text = new[] { "KAPALI", "FPS", "AYRINTILI" }[GrafikAyar.Gosterge];
         if (isabetYazi) isabetYazi.text = IsabetGostergesi.Acik ? "AÇIK" : "KAPALI";
+        if (nisStilYazi) nisStilYazi.text = VantaHUD.NISANGAH_AD[VantaHUD.NisangahStil];
+        if (nisRenkYazi) nisRenkYazi.text = VantaHUD.NISANGAH_RENK_AD[VantaHUD.NisangahRenk];
         if (kamHazirYazi) kamHazirYazi.text = KameraAyar.HAZIR[KameraAyar.Hazir];
         if (kamDamgaYazi) kamDamgaYazi.text = KameraAyar.Damga ? "AÇIK" : "KAPALI";
         if (nvgFosforYazi) nvgFosforYazi.text = GeceGorus.FOSFOR_AD[GeceGorus.Fosfor];

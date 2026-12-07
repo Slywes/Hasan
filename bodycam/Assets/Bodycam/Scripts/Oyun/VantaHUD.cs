@@ -21,6 +21,16 @@ public class VantaHUD : MonoBehaviour
     /// <summary>Tam ekran siyah (0..1) — sinematik geçişler, sesli giriş.</summary>
     public static float Karartma;
 
+    // ---- nişangâh (CoD tarzı, dinamik açılma) — ayarlar menüsünden
+    public static readonly string[] NISANGAH_AD = { "4 ÇİZGİ", "4 ÇİZGİ + NOKTA", "NOKTA", "DAİRE + NOKTA", "T", "KAPALI" };
+    public static readonly string[] NISANGAH_RENK_AD = { "BEYAZ", "YEŞİL", "KIRMIZI", "SARI", "CAMGÖBEĞİ" };
+    static readonly Color[] NISANGAH_RENK = { new Color(0.96f, 0.96f, 0.94f), new Color(0.35f, 1f, 0.45f), new Color(1f, 0.25f, 0.22f), new Color(1f, 0.88f, 0.25f), new Color(0.3f, 0.95f, 1f) };
+    public static int NisangahStil { get => Mathf.Clamp(PlayerPrefs.GetInt("nisangah_stil", 0), 0, NISANGAH_AD.Length - 1); set => PlayerPrefs.SetInt("nisangah_stil", value); }
+    public static int NisangahRenk { get => Mathf.Clamp(PlayerPrefs.GetInt("nisangah_renk", 0), 0, NISANGAH_RENK.Length - 1); set => PlayerPrefs.SetInt("nisangah_renk", value); }
+    /// <summary>Dürbün açıkken (keskin nişancı) nişangâh çizilmez.</summary>
+    public static bool DurbunAcik;
+    float acilma;   // piksel: anlık nişangâh açıklığı (hareket + ateş)
+
     // altyazı: konuşan + metin (Türkçe arayüzde Türkçe), alt orta
     static string altKim, altMetin; static float altT = 99f, altSure;
     /// <summary>Alt ortada altyazı; kim: konuşanın adı (boş olabilir).</summary>
@@ -182,6 +192,7 @@ public class VantaHUD : MonoBehaviour
         if (oyun)
         {
             DusukCan(W, H);
+            Nisangah(W, H);
             Kume(W, H);
             SilahKarti(W, H);
             GorevBildirimi(W, H);
@@ -235,6 +246,45 @@ public class VantaHUD : MonoBehaviour
         Kutu(new Rect(x, y, kw, kh), new Color(0.08f, 0.07f, 0.06f, 0.9f * a), 5f * u);
         Yazi(new Rect(x, y, kw, kh), ipTus, sAd, new Color(KREM.r, KREM.g, KREM.b, a), TextAnchor.MiddleCenter, 0f, false);
         Yazi(new Rect(x + kw + 12f * u, y, tw + 4, kh), ipMetin, sListe, new Color(KREM.r, KREM.g, KREM.b, a), TextAnchor.MiddleLeft);
+    }
+
+    // ---- nişangâh: kalçadan atışta görünür, nişan alınca (ADS) söner; hareket ve seri ateşle açılır
+    void Nisangah(float W, float H)
+    {
+        int stil = NisangahStil; if (stil == 5 || DurbunAcik) return;
+        var s = Aktif; if (!s) return;
+        float ads = Mathf.Clamp01((s.nisan - 0.55f) / 0.35f);
+        if (s.Degistiriyor) ads = Mathf.Max(ads, 0.6f);
+        float a = 1f - ads; if (a < 0.02f) return;
+        // açılma: silahın sapması (derece) → piksel; hareket, koşu ve seri ateş büyütür
+        var kam = Camera.main; float fov = kam ? kam.fieldOfView : 70f;
+        float derece = s.yakin ? 0.6f : s.sapma * (1f + (kontrol ? kontrol.Hareket * 1.4f + (kontrol.Kosuyor ? 1.5f : 0f) : 0f)) + atisVurgu * 1.6f + Mathf.Min(s.Seri, 8) * 0.12f * (Time.time - sonAtis < 0.35f ? 1f : 0f);
+        float hedefPx = Mathf.Tan(derece * Mathf.Deg2Rad) * (H * 0.5f) / Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+        acilma = Mathf.Lerp(acilma, hedefPx, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 14f));
+        float bosluk = Mathf.Max(5f * u, acilma), uz = 9f * u, kal = 2f * u;
+        var c = NISANGAH_RENK[NisangahRenk]; c.a = 0.92f * a; var g = new Color(0, 0, 0, 0.55f * a);
+        float cx = W * 0.5f, cy = H * 0.5f;
+        void Cizgi(Rect r) { Kutu(new Rect(r.x - 1f * u, r.y - 1f * u, r.width + 2f * u, r.height + 2f * u), g, 0.6f * u); Kutu(r, c, 0.4f * u); }
+        void Nokta(float boy) { Kutu(new Rect(cx - boy * 0.5f - 1f * u, cy - boy * 0.5f - 1f * u, boy + 2f * u, boy + 2f * u), g, boy); Kutu(new Rect(cx - boy * 0.5f, cy - boy * 0.5f, boy, boy), c, boy * 0.5f); }
+        if (stil == 0 || stil == 1 || stil == 4)
+        {
+            if (stil != 4) Cizgi(new Rect(cx - kal * 0.5f, cy - bosluk - uz, kal, uz));      // üst (T'de yok)
+            Cizgi(new Rect(cx - kal * 0.5f, cy + bosluk, kal, uz));                        // alt
+            Cizgi(new Rect(cx - bosluk - uz, cy - kal * 0.5f, uz, kal));                   // sol
+            Cizgi(new Rect(cx + bosluk, cy - kal * 0.5f, uz, kal));                        // sağ
+            if (stil == 1) Nokta(3f * u);
+        }
+        else if (stil == 2) Nokta(4.5f * u);
+        else if (stil == 3)
+        {
+            float r = bosluk + 6f * u; int n = 40;
+            for (int i = 0; i < n; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / n; var p = new Vector2(cx + Mathf.Cos(a0) * r, cy + Mathf.Sin(a0) * r);
+                Kutu(new Rect(p.x - 1.2f * u, p.y - 1.2f * u, 2.4f * u, 2.4f * u), c, 1.2f * u);
+            }
+            Nokta(3.5f * u);
+        }
     }
 
     // ---- 7A: düşük can — kırmızı kenarlar kalp atışıyla atar
