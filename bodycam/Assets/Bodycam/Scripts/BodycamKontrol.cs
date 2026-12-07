@@ -55,6 +55,8 @@ public class BodycamKontrol : MonoBehaviour
 
     // ---- oyun kontrolü (Bodycam tarzı): serbest nişan, eğilme, serbest bakış, ivmeli hareket, dayanıklılık ----
     public static bool Duraklatildi;
+    public static bool KalkmaKilidi;          // senaryo: yaralı oyuncu yalnız sürünebilir (Prolog patlaması)
+    public void ZorlaYuzustu() { if (!Yuzustu) YuzustuDegistir(); }
     // ---- ortam (KumFirtinasi vb. ayarlar): yumuşak zemin + rüzgâr → ağır, zorlu yürüyüş ----
     public static float ZeminHiz = 1f;        // kumda yürüyüş/koşu hızı çarpanı
     public static float ZeminIvme = 1f;       // ivmelenme çarpanı (düşük = kütle hissi: geç kalkar, geç durur)
@@ -127,7 +129,7 @@ public class BodycamKontrol : MonoBehaviour
         Yatma = Yay.Yaklas(Yatma, yatmaHedef, 0.045f, dt);   // eğilme ~0,2 sn, yumuşak başlayıp yumuşak biter
 
         // --- M3: yüzüstü (Z), engel aşma (Boşluk) ---
-        if (YurumeAktif && Tuslar.Basildi("yuzustu")) YuzustuDegistir();
+        if (YurumeAktif && Tuslar.Basildi("yuzustu") && !KalkmaKilidi) YuzustuDegistir();
         if (asmaT >= 0) { AsmaIlerle(dt); KameraGuncelle(dt, 1.2f, false); return; }
         if (YurumeAktif && Tuslar.Basildi("atla") && !Yuzustu) EngelAs();
 

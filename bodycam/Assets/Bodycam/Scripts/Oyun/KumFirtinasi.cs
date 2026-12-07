@@ -15,6 +15,7 @@ using UnityEngine.Rendering.HighDefinition;
 public class KumFirtinasi : MonoBehaviour
 {
     public static KumFirtinasi Ornek;
+    public static float EkBogulma;   // 0..1: patlama sonrası sağırlık (sesler çok daha boğuk)
     [Range(0, 1)] public float siddet = 0.1f;
     public float hedef = 0.1f, degisimHizi = 0.05f;          // saniyede şiddet değişimi
     public Vector3 ruzgarYonu = new Vector3(-1, 0, 0.35f);    // dünya uzayında (fırtına batıdan doğuya değil: doğudan esiyor)
@@ -115,7 +116,7 @@ public class KumFirtinasi : MonoBehaviour
         if (kaynakHafif) kaynakHafif.volume = Mathf.Lerp(0.35f, 0.1f, s);
         if (kaynakFirtina) { kaynakFirtina.volume = Mathf.Lerp(0f, 0.95f, Mathf.Pow(s, 0.8f)) * (0.75f + darbe * 0.35f); kaynakFirtina.pitch = 0.9f + darbe * 0.2f; }
         if (kaynakCarpma) kaynakCarpma.volume = Mathf.Clamp01((s - 0.35f) * 1.4f) * (0.5f + darbe * 0.6f);
-        if (alcak) alcak.cutoffFrequency = Mathf.Lerp(22000f, 1400f, Mathf.Pow(s, 1.3f));
+        if (alcak) alcak.cutoffFrequency = Mathf.Min(Mathf.Lerp(22000f, 1400f, Mathf.Pow(s, 1.3f)), Mathf.Lerp(22000f, 280f, EkBogulma));
     }
 
     /// <summary>Editör önizlemesi (oyun çalışmıyorken): verilen şiddette kurar, parçacıkları birkaç saniye ileri sarar (savrulan kum görünsün).</summary>

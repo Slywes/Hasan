@@ -129,6 +129,8 @@ public static class PrologKurucu
         kf.bolgeMerkez = new[] { U(78, -52), U(40, -22), U(40, 5), U(0, 25), U(-30, 40) };
         kf.bolgeSiddet = new[] { 0.12f, 0.22f, 0.32f, 0.6f, 0.95f };
         kf.siddet = 0.12f; kf.hedef = 0.12f;
+        // P-5: tahliye helikopterine son ~50 m'de patlama (konvoy yolunda); sonra sürünme → Marcus'un dönüşü (sinematik, sonra eklenecek)
+        var pg = new GameObject("PrologPatlama"); pg.transform.position = U(-36f, 48f); var pp = pg.AddComponent<PrologPatlama>(); pp.yaricap = 4f; pp.sure = 14f;
         Directory.CreateDirectory(Path.GetDirectoryName(SAHNE));
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), SAHNE);
         var liste = EditorBuildSettings.scenes.ToList(); if (!liste.Any(s => s.path == SAHNE)) { liste.Add(new EditorBuildSettingsScene(SAHNE, true)); EditorBuildSettings.scenes = liste.ToArray(); }
