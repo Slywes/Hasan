@@ -442,8 +442,8 @@ def kart_yeri(t0, t1):
                 puan = once * 50 + yak * 60 + abs(giris - f0) * 0.5 + abs(uz - 2.0) * 10
                 if en is None or puan < en[0]: en = (puan, p, giris, once, yak)
     print("@@KART", t0, en); return en[1] if en else (0.0, 2.0, 1.6)
-KARTLAR = [("JenK1", "Directed by", "TERION INTERACTIVE", 21.4, 25.0), ("JenK2", "Director, VANTA", "KENAN ATEŞ", 29.4, 33.4),
-           ("JenK3", "Story & Game Design", "TERION INTERACTIVE", 35.6, 39.0), ("JenK4", "Art, Animation & Programming", "TERION INTERACTIVE", 39.2, 42.6),
+KARTLAR = [("JenK1", "Directed by", "TERION INTERACTIVE", 21.4, 25.0), ("JenK2", "Director, VANTA", "KENAN ATEŞ", 39.2, 42.6),
+           ("JenK3", "Story & Game Design", "TERION INTERACTIVE", 35.6, 39.0), ("JenK4", "Art, Animation & Programming", "TERION INTERACTIVE", 29.4, 33.4),
            ("JenK5", "Original Music & Sound", "TERION INTERACTIVE", 45.2, 49.6)]
 KART_GRUP = []
 MASADA = {}
@@ -496,19 +496,25 @@ def sigdir(adlar, f0, f1, hedef=0.7):
     vf = [cam.matrix_world @ c for c in cam.data.view_frame(scene=sc)]       # sağ-üst, sağ-alt, sol-alt, sol-üst
     def nokta(u, v):
         q = vf[2] + (vf[1] - vf[2]) * u + (vf[3] - vf[2]) * v; r_ = (q - kp); return kp + r_ * (d / r_.dot(ileri))
-    adaylar = [(None, 1.0), (None, 0.85)] + [((u, v), s_) for u in (0.22, 0.36, 0.5, 0.64, 0.78) for v in (0.2, 0.32, 0.68, 0.8) for s_ in (1.0, 0.85, 0.7)]
-    yerler = [(C if uv is None else nokta(*uv), s_) for uv, s_ in adaylar]
+    adaylar = [(None, 1.0, 1.0), (None, 0.85, 1.0)] + [((u, v), s_, k_) for u in (0.22, 0.36, 0.5, 0.64, 0.78) for v in (0.2, 0.32, 0.68, 0.8) for s_ in (1.0, 0.85, 0.7) for k_ in (1.0, 0.72, 0.52)]
+    def derin(P, k_): return kp + (P - kp) * k_
+    yerler = [(C if uv is None else derin(nokta(*uv), k_), s_ * k_) for uv, s_, k_ in adaylar]     # kameraya yaklaşan yazı aynı ekran boyunda kalır
+    kollar = [o for o in sc.objects if o.type == "ARMATURE" and "Bip01 Head" in o.pose.bones]
     puan = [0] * len(yerler); top = 0
     for f in range(f0, f1 + 1, 3):
         sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); kp_ = cam.matrix_world.translation; top += 1
+        bas2 = [w2c(sc, cam, a.matrix_world @ a.pose.bones["Bip01 Head"].head) for a in kollar]
+        bas2 = [b for b in bas2 if b.z > 0]
         for k, (P, s_) in enumerate(yerler):
-            iyi = acik = 0
+            iyi = acik = 0; xs = []; ys = []
             for q in orn:
                 w = P + q * s_; e2 = w2c(sc, cam, w)
                 if not (0.03 < e2.x < 0.97 and 0.05 < e2.y < 0.95 and e2.z > 0): iyi = -1; break
+                xs.append(e2.x); ys.append(e2.y)
                 yon = w - kp_; L = yon.length; hit, _, _, _, ho, _ = sc.ray_cast(dg, kp_, yon / L, distance=L - 0.02)
                 acik += (not hit) or ho.type == "FONT"
-            if iyi == 0 and acik >= 0.93 * len(orn): puan[k] += 1
+            if iyi == 0 and any(min(xs) - 0.07 < b.x < max(xs) + 0.07 and min(ys) - 0.1 < b.y < max(ys) + 0.06 for b in bas2): iyi = -1   # yüzün üstüne binmesin
+            if iyi == 0 and acik >= len(orn) - 1: puan[k] += 1
     sec = max(range(len(yerler)), key=lambda k: puan[k] / max(1, top) + 0.06 * yerler[k][1] - (0.03 if k > 1 else 0))
     P, s_ = yerler[sec]; o0 = puan[0] / max(1, top)
     if sec != 0:
