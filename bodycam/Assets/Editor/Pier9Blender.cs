@@ -498,7 +498,7 @@ public static class Pier9Blender
         Debug.Log($"TAMAM sinematik {ad} {n} kare");
     }
     public static void DisSinematikKaydet() { SinematikKaydet(SAHNE_DIS, "dis", float.Parse(System.Environment.GetEnvironmentVariable("SIN_FPS") ?? "8"), 960, 540); if (Application.isBatchMode) EditorApplication.Exit(0); }
-    public static void IcSinematikKaydet() { SinematikKaydet(SAHNE_IC, "ic", float.Parse(System.Environment.GetEnvironmentVariable("SIN_FPS") ?? "8"), 960, 540); if (Application.isBatchMode) EditorApplication.Exit(0); }
+    public static void IcSinematikKaydet() { int gw = int.Parse(System.Environment.GetEnvironmentVariable("SIN_GEN") ?? "960"); SinematikKaydet(SAHNE_IC, "ic", float.Parse(System.Environment.GetEnvironmentVariable("SIN_FPS") ?? "8"), gw, gw * 9 / 16); if (Application.isBatchMode) EditorApplication.Exit(0); }
 
     /// <summary>İki sahne derleme listesinde: dış sinematik → iç sahne geçişi çalışsın.</summary>
     static void DerlemeListesi()
