@@ -491,20 +491,25 @@ def sigdir(adlar, f0, f1, hedef=0.7):
     C = sum((o.location for o in obs), Vector()) / len(obs)
     orn = []                                   # örnek noktalar (C'ye göre, dünya)
     for o in obs:
-        e = o.evaluated_get(dg); me = e.to_mesh(); orn += [o.matrix_world @ v.co - C for i, v in enumerate(me.vertices) if i % 5 == 0]; e.to_mesh_clear()
-    kp = cam.matrix_world.translation; R = cam.matrix_world.to_3x3(); ileri = (R @ Vector((0, 0, -1))).normalized(); d = (C - kp).dot(ileri)
-    vf = [cam.matrix_world @ c for c in cam.data.view_frame(scene=sc)]       # sağ-üst, sağ-alt, sol-alt, sol-üst
-    def nokta(u, v):
-        q = vf[2] + (vf[1] - vf[2]) * u + (vf[3] - vf[2]) * v; r_ = (q - kp); return kp + r_ * (d / r_.dot(ileri))
-    adaylar = [(None, 1.0, 1.0), (None, 0.85, 1.0)] + [((u, v), s_, k_) for u in (0.22, 0.36, 0.5, 0.64, 0.78) for v in (0.2, 0.32, 0.68, 0.8) for s_ in (1.0, 0.85, 0.7) for k_ in (1.0, 0.72, 0.52)]
-    def derin(P, k_): return kp + (P - kp) * k_
-    yerler = [(C if uv is None else derin(nokta(*uv), k_), s_ * k_) for uv, s_, k_ in adaylar]     # kameraya yaklaşan yazı aynı ekran boyunda kalır
+        e = o.evaluated_get(dg); me = e.to_mesh(); orn += [o.matrix_world @ v.co - C for v in me.vertices]; e.to_mesh_clear()
+    orn = orn[::max(1, len(orn) // 36)]
+    yerler = [(C, 1.0), (C, 0.85)]; adaylar = [("yerinde", 1.0, 1.0), ("yerinde", 0.85, 1.0)]
+    for fa in (f0 + (f1 - f0) // 5, fm, f1 - (f1 - f0) // 5):     # aday ekran noktaları pencerenin üç anında (kamera dönerken sabit kalan yer bulunsun)
+        sc.frame_set(fa); bpy.context.view_layer.update()
+        kp = cam.matrix_world.translation.copy(); ileri = (cam.matrix_world.to_3x3() @ Vector((0, 0, -1))).normalized(); d = max(0.8, (C - kp).dot(ileri))
+        vf = [cam.matrix_world @ c for c in cam.data.view_frame(scene=sc)]
+        for u in (0.22, 0.36, 0.5, 0.64, 0.78):
+            for v in (0.18, 0.3, 0.7, 0.82):
+                q = vf[2] + (vf[1] - vf[2]) * u + (vf[3] - vf[2]) * v; r_ = q - kp; P0 = kp + r_ * (d / r_.dot(ileri))
+                for s_ in (1.0, 0.8):
+                    for k_ in (1.0, 0.7, 0.5):
+                        yerler.append((kp + (P0 - kp) * k_, s_ * k_)); adaylar.append(((fa, u, v), s_, k_))
     kollar = [o for o in sc.objects if o.type == "ARMATURE" and "Bip01 Head" in o.pose.bones]
-    GOVDE = (("Bip01 Head", 0.2, 0.05), ("Bip01 Neck", 0.12, 0), ("Bip01 Spine1", 0.24, 0), ("Bip01 Spine", 0.24, 0), ("Bip01 Pelvis", 0.22, 0))
+    GOVDE = (("Bip01 Head", 0.19, 0.05), ("Bip01 Neck", 0.1, 0), ("Bip01 Spine1", 0.15, 0))
     ASP = sc.render.resolution_x / sc.render.resolution_y
-    puan = [0.0] * len(yerler); top = 0
+    puan = [0.0] * len(yerler); top = 0; seri = [0] * len(yerler); enuzun = [0] * len(yerler)
     for f in range(max(1, f0 - 60), min(SON, f1 + 96) + 1, 3):
-        icinde = f0 <= f <= f1
+        icinde = f0 - 24 <= f <= f1 + 24
         sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); kp_ = cam.matrix_world.translation; top += icinde
         kz = cd.lens / 36.0; Ri = cam.matrix_world.inverted()
         bolge = []                                  # karakterlerin baş/gövdesi ekranda (merkez, yarıçap): yazı bunların üstüne binmez
@@ -528,7 +533,9 @@ def sigdir(adlar, f0, f1, hedef=0.7):
                 if gor: puan[k] -= 0.25            # penceresi dışında ekranda kalmasın (başka yazıyla üst üste binmesin)
                 continue
             if iyi == 0 and any(min(xs) - r < bx < max(xs) + r and min(ys) - r * ASP < by < max(ys) + r * ASP for bx, by, r in bolge): iyi = -1
-            if iyi == 0 and acik >= len(orn) - 1: puan[k] += 1
+            if iyi == 0 and acik >= len(orn): seri[k] += 1; enuzun[k] = max(enuzun[k], seri[k])
+            else: seri[k] = 0
+    for k in range(len(yerler)): puan[k] += enuzun[k]
     sec = max(range(len(yerler)), key=lambda k: puan[k] / max(1, top) + 0.06 * yerler[k][1] - (0.03 if k > 1 else 0))
     P, s_ = yerler[sec]; o0 = puan[0] / max(1, top)
     if sec != 0:
