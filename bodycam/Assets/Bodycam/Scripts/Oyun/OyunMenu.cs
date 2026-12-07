@@ -12,6 +12,8 @@ public class OyunMenu : MonoBehaviour
 {
     public static OyunMenu Ornek;
     public static bool Acik { get; private set; }
+    /// <summary>Oyun içi duraklatma paneli açık mı (VantaHUD görev listesini gösterir).</summary>
+    public static bool DurakAcik => Ornek && Ornek.durakPanel && Ornek.durakPanel.activeSelf && Acik;
     public HazirSilah silah;
     public BodycamSikistirma bodycam;
 
@@ -34,6 +36,9 @@ public class OyunMenu : MonoBehaviour
     bool oyunBasladi; int taraf; float kayitT;
     static readonly Color Turuncu = new Color(0.95f, 0.62f, 0.22f), Soluk = new Color(0.78f, 0.78f, 0.74f), Kirmizi = new Color(0.9f, 0.12f, 0.1f), Panel0 = new Color(0.02f, 0.022f, 0.026f, 0.86f);
 
+    /// <summary>Hikâye bölümü (Prolog, Pier 9 ...): ana menü yok, sahne açılınca doğrudan oyun başlar.</summary>
+    public bool hikaye;
+
     void Awake() { Ornek = this; }
 
     void Start()
@@ -45,7 +50,7 @@ public class OyunMenu : MonoBehaviour
         AudioListener.volume = PlayerPrefs.GetFloat("ses", 0.9f);
         // menü müziği (CC0, Resources/Ortam2/muzik_menu): oyun başlayınca söner
         var mc = Resources.Load<AudioClip>("Ortam2/muzik_menu");
-        if (mc && !MacSuruyor) { menuMuzik = gameObject.AddComponent<AudioSource>(); menuMuzik.clip = mc; menuMuzik.loop = true; menuMuzik.spatialBlend = 0; menuMuzik.ignoreListenerPause = true; menuMuzik.volume = 0.35f * PlayerPrefs.GetFloat("muzik", 0.8f); menuMuzik.Play(); }
+        if (mc && !MacSuruyor && !hikaye) { menuMuzik = gameObject.AddComponent<AudioSource>(); menuMuzik.clip = mc; menuMuzik.loop = true; menuMuzik.spatialBlend = 0; menuMuzik.ignoreListenerPause = true; menuMuzik.volume = 0.35f * PlayerPrefs.GetFloat("muzik", 0.8f); menuMuzik.Play(); }
         if (bodycam != null) bodycam.lens.value = PlayerPrefs.GetFloat("lens2", 0f);
         Zorluk = PlayerPrefs.GetInt("zorluk", 1); Hedef = PlayerPrefs.GetInt("hedef", 50); SureDk = PlayerPrefs.GetInt("sure", 10);
         Mod = Mathf.Clamp(PlayerPrefs.GetInt("mod", 1), 0, 2); RauntHedef = PlayerPrefs.GetInt("raunthedef", 7);
@@ -54,7 +59,7 @@ public class OyunMenu : MonoBehaviour
         Harita = Mathf.Max(0, System.Array.FindIndex(HARITALAR, h => h.sahne == SceneManager.GetActiveScene().name));
         Kur();
         taraf = SecilenTaraf; Yaz();
-        if (MacSuruyor) Basla(); else Goster(anaPanel);
+        if (MacSuruyor || hikaye) Basla(); else Goster(anaPanel);
     }
 
     // ---------- kurulum ----------
@@ -337,6 +342,9 @@ public class OyunMenu : MonoBehaviour
         if (Application.CanStreamedLevelBeLoaded(ad)) SceneManager.LoadScene(ad);
         else SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
+
+    /// <summary>Oyun içi duraklatma panelini aç (ESC ile aynı).</summary>
+    public void Duraklat() { if (oyunBasladi && !Acik) Goster(durakPanel); }
 
     void Basla()
     {

@@ -30,8 +30,7 @@ public static class OyunKur
         kurulanHarita = haritaNo;
         var harita = haritaNo == 2 ? BaskinKurucu.Kur() : haritaNo == 1 ? MetroKurucu.KurIstasyon() : MetroKurucu.Kur();   // 0: Metro İnşaatı, 1: Metro İstasyonu, 2: Sedir Sokak (baskın)
         var oyuncu = GameObject.Find("Oyuncu"); var kam = oyuncu.GetComponentInChildren<Camera>();
-        var h = HazirSilahKur.Kur(oyuncu);
-        var yon = SilahKur.HepsiniKur(oyuncu, h);   // 1 tüfek, 2 tabanca, 3 pompalı, 4 AK, 5 bıçak
+        var (h, yon) = SilahlariKur(oyuncu);
         // lazer kaldırıldı (kullanıcı isteği)
         SupheliKur.GoruntuAyari();
         // oyunda gerçek zamanlı otomatik pozlama (yavaş uyum: namlu alevi görüntüyü karartmaz)
@@ -49,14 +48,32 @@ public static class OyunKur
         var sek = kam.gameObject.AddComponent<IsikSekmesi>(); sek.fener = fener;
         TaktikKur.GovdeKur(oyuncu, haritaNo == 2);   // oyuncunun kendi gövdesi: takımının asker modeli + gölge kopyası
         var can = oyuncu.AddComponent<OyuncuCan>();
-
         // takım maçı: 5'e 5 bot (eski şüpheli görevi yerine)
         if (haritaNo == 2) BaskinKurucu.GorevKur(oyuncu, h.alevMalzeme, harita);   // polis baskını: maç yok, görev akışı; yüzler sansürsüz
         else TakimKur.MacKur(oyuncu, kam, h.alevMalzeme, harita);
         var ot = new GameObject("OtoTest"); ot.AddComponent<OtoTest>(); ot.AddComponent<VideoKayit>(); ot.AddComponent<Vitrin>();
         if (haritaNo != 2) kam.gameObject.AddComponent<YuzSansur>().kam = kam;   // takım maçında askerlerin yüzü sansürlü
 
-        // ses
+        SesKur(oyuncu, h, yon);
+        var ar = ArayuzKur(oyuncu, kam, yon);
+        // en sonda: diğer kurulumlar ilk bulduğu hacmi genel hacim sanıyor
+        if (haritaNo == 1) MetroKurucu.YeraltiHacmi(new Vector3(0, 3f, 0), new Vector3(80f, 14f, 24f)); else if (haritaNo == 0) MetroKurucu.YeraltiHacmi();
+        EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), haritaNo == 2 ? BaskinKurucu.SAHNE : haritaNo == 1 ? SAHNE2 : SAHNE);
+        EditorBuildSettings.scenes = Sahneler().Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
+        Debug.Log("TAMAM oyun sahnesi kuruldu");
+    }
+
+    // ---------------- ortak oyuncu donanımı (bütün bölümler) ----------------
+    /// <summary>Görüş modeli silahları: Glock 17 (hazır kollar) + tüfek, pompalı, AK, bıçak.</summary>
+    public static (HazirSilah h, SilahYonetici yon) SilahlariKur(GameObject oyuncu)
+    {
+        var h = HazirSilahKur.Kur(oyuncu);
+        var yon = SilahKur.HepsiniKur(oyuncu, h);   // 1 tüfek, 2 tabanca, 3 pompalı, 4 AK, 5 bıçak
+        return (h, yon);
+    }
+
+    public static void SesKur(GameObject oyuncu, HazirSilah h, SilahYonetici yon)
+    {
         var ses = oyuncu.AddComponent<OyunSes>();
         ses.kontrol = oyuncu.GetComponent<BodycamKontrol>(); ses.silah = h; ses.silahlar = yon.silahlar;
         ses.bicakSavur = S("bicak_savur"); ses.bicakSaplama = S("bicak_saplama");
@@ -87,14 +104,30 @@ public static class OyunKur
         tz.sesler = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Bodycam/Ses/Telsiz" }).Select(g => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g))).Where(c => c).ToArray();
         oyuncu.AddComponent<IsabetGostergesi>();
 
+    }
+
+    public static OyunArayuz ArayuzKur(GameObject oyuncu, Camera kam, SilahYonetici yon)
+    {
+        var fener = GameObject.Find("Fener") ? GameObject.Find("Fener").GetComponent<Light>() : null;
         var ar = new GameObject("OyunArayuz").AddComponent<OyunArayuz>(); ar.fener = fener; ar.kam = kam; ar.supheliler = new SupheliYZ[0];
         var menu = new GameObject("OyunMenu").AddComponent<OyunMenu>(); menu.silah = yon.Aktif;
 
-        // en sonda: diğer kurulumlar ilk bulduğu hacmi genel hacim sanıyor
-        if (haritaNo == 1) MetroKurucu.YeraltiHacmi(new Vector3(0, 3f, 0), new Vector3(80f, 14f, 24f)); else if (haritaNo == 0) MetroKurucu.YeraltiHacmi();
-        EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), haritaNo == 2 ? BaskinKurucu.SAHNE : haritaNo == 1 ? SAHNE2 : SAHNE);
-        EditorBuildSettings.scenes = Sahneler().Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
-        Debug.Log("TAMAM oyun sahnesi kuruldu");
+        return ar;
+    }
+
+    /// <summary>Hikâye bölümleri (Prolog, Pier 9 ...): oyuncuyu tam donat — silahlar, can/zırh, sesler, telsiz, menü. HUD (VantaHUD) kendiliğinden kurulur.</summary>
+    public static SilahYonetici Donat(GameObject oyuncu, int birincil, int yedekSarjor, float zirh)
+    {
+        var kam = oyuncu.GetComponentInChildren<Camera>();
+        var (h, yon) = SilahlariKur(oyuncu);
+        var can = oyuncu.AddComponent<OyuncuCan>(); can.zirh = zirh;
+        oyuncu.AddComponent<OyuncuYara>();
+        SesKur(oyuncu, h, yon);
+        ArayuzKur(oyuncu, kam, yon);
+        Object.FindFirstObjectByType<OyunMenu>().hikaye = true;
+        yon.Techizat(birincil);
+        foreach (var s in yon.silahlar) if (s && !s.yakin) s.yedek = s.sarjorKapasite * yedekSarjor;
+        return yon;
     }
 
     static string[] Sahneler() => new[] { SAHNE, SAHNE2, BaskinKurucu.SAHNE }.Where(File.Exists).ToArray();

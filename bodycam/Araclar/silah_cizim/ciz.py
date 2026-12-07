@@ -9,6 +9,9 @@ for o in list(bpy.data.objects):
         mats=[ (m.name.lower() if m else '') for m in o.data.materials]
         if any(k in o.name.lower() for k in KOL) or any(any(k in m for k in KOL) for m in mats): bpy.data.objects.remove(o)
     elif o.type not in ('ARMATURE','EMPTY'): bpy.data.objects.remove(o)
+import os as _o
+for o in list(bpy.data.objects):
+    if any(h and h in o.name for h in _o.environ.get('HARIC','').split(',')): bpy.data.objects.remove(o)
 ms=[o for o in bpy.data.objects if o.type=='MESH']
 print('MESH', [o.name for o in ms])
 import numpy as np
@@ -87,8 +90,15 @@ if RENK:
         for i,m in enumerate(me.materials):
             ad=m.name.split('.')[0]; kur[i]=kural.get(ad.lower(),kural.get('*','lum:polimer,metal,celik'))
             c=[p for p in glob.glob(dok+'/*') if not p.endswith('.meta') and os.path.basename(p).lower().startswith(ad.lower()+'_') and ('renk' in p.lower() or 'basecolor' in p.lower())] or ([varsay] if varsay else [])
-            if c:
-                im=bpy.data.images.load(c[0]); im.colorspace_settings.name='sRGB'; w,h=im.size; px=np.empty(w*h*4,dtype=np.float32); im.pixels.foreach_get(px); imgs[i]=(px.reshape(h,w,4)[...,:3],w,h)
+            im=None
+            if c: im=bpy.data.images.load(c[0])
+            elif m.node_tree:
+                b_=[n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED']
+                if b_ and b_[0].inputs['Base Color'].links:
+                    fn=b_[0].inputs['Base Color'].links[0].from_node
+                    if fn.type=='TEX_IMAGE': im=fn.image
+            if im:
+                w,h=im.size; px=np.empty(w*h*4,dtype=np.float32); im.pixels.foreach_get(px); imgs[i]=(px.reshape(h,w,4)[...,:3],w,h)
         ana=list(range(len(me.vertices)))
         def bul(x):
             while ana[x]!=x: ana[x]=ana[ana[x]]; x=ana[x]

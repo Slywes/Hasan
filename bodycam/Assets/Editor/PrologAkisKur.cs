@@ -1,0 +1,158 @@
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.Rendering;
+
+/// <summary>
+/// Prolog oynanış kurulumu (PrologKurucu.Kur çağırır): yol ağı, Marcus (takip eden SWAT operatörü), milis grupları (pusuda),
+/// genç köylü, bodrumdaki 4 yardım görevlisi, pazar yerindeki terk edilmiş araç, konvoy, replikler → PrologAkisi.
+/// Koordinatlar: Blender köyü (x, y) → Unity (x, z); yükseklik ışınla zeminden bulunur.
+/// </summary>
+public static class PrologAkisKur
+{
+    const string REPLIK = "Assets/Vanta/Ses/Prolog/Replik/", SES = "Assets/Vanta/Ses/Prolog/";
+
+    static Vector3 Zemin(float x, float z, float ust = 90f)
+    {
+        Physics.SyncTransforms();
+        if (Physics.Raycast(new Vector3(x, ust, z), Vector3.down, out var h, 400f, ~0, QueryTriggerInteraction.Ignore)) return h.point;
+        Debug.LogWarning($"PROLOGAKIS zemin yok {x},{z}"); return new Vector3(x, 0, z);
+    }
+    static float avluY;
+    static Vector3 Bodrum(float x, float z) => Zemin(x, z, avluY - 0.9f);
+
+    public static PrologAkisi Kur(GameObject oy)
+    {
+        var kok = new GameObject("PrologOynanis").transform;
+        avluY = Zemin(72f, 22f).y;
+        if (!oy.GetComponent<OyuncuHedef>()) oy.AddComponent<OyuncuHedef>();
+        // ---- yol ağı (köy + bodrum + konvoy yolu)
+        TakimKur.AnimHazirla();
+        var nav = TakimKur.NavMeshPisir(oy, new Bounds(new Vector3(22f, 10f, 3f), new Vector3(180f, 120f, 150f)));
+        var klipler = TakimKur.AskerKlipleri();
+        var sesler = new[] { "tufek_seri_0", "tufek_seri_1", "tufek_0" }.Select(n => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Bodycam/Ses/Gercek/{n}.wav")).Where(c => c).ToArray();
+        var alev = AssetDatabase.LoadAssetAtPath<Material>("Assets/Bodycam/Malzemeler/M_NamluAlevi.mat");
+        var kovan = GameObject.Find("KovanSablon");
+
+        Asker Milis(string ad, float x, float z, float bx, float bz, bool bodrum = false, bool aktif = true)
+        {
+            var p = bodrum ? Bodrum(x, z) : Zemin(x, z);
+            var bak = new Vector3(bx, p.y + 1.4f, bz);
+            float yaw = Mathf.Atan2(bx - x, bz - z) * Mathf.Rad2Deg;
+            var g = TakimKur.Olustur("FSB", p, yaw, 1, ad); g.transform.SetParent(kok, true);
+            TakimKur.SilahGizle(g, "FSB"); Asker.RagdollKur(g);
+            var a = g.AddComponent<Asker>(); a.takim = 1; a.klipler = klipler; a.ad = ad;
+            var (tf, nb) = TakimKur.Tufek("AKM", 0.88f); tf.SetParent(g.transform, true); a.silah = tf; a.namluBoyu = nb;
+            var ag = g.AddComponent<NavMeshAgent>(); ag.radius = 0.32f; ag.height = 1.8f; ag.speed = 2.1f; ag.angularSpeed = 300; ag.acceleration = 8; ag.stoppingDistance = 0.4f; ag.enabled = false;
+            var b = g.AddComponent<Bot>(); b.rota = new[] { p }; b.atisSesleri = sesler; b.alevMalzeme = alev; b.kovanOrnegi = kovan;
+            b.tepki = 0.6f; b.cesur = false; b.hasar = 14f; b.pusu = true;
+            b.gorev = Bot.Gorev.Tut; b.gorevNokta = p; b.bakisNokta = bak;
+            g.SetActive(aktif);
+            return a;
+        }
+
+        // ---- P-2 pazar yeri: terk edilmiş araç + arkasında iki silahlı (sur kapısına bakar)
+        var arac = Arac("Assets/Fab/Vanta/arac/koruma_suv/koruma_suv.glb", "TerkEdilmisArac", new Vector3(44f, 0, 12.5f), 78f, kok, new Color(0.62f, 0.55f, 0.46f));
+        var pazar = new[] { Milis("Milis_Pazar0", 43.2f, 14.9f, 40f, -16f), Milis("Milis_Pazar1", 46.1f, 14.4f, 41f, -16f) };
+        // ---- P-3 ara sokak: köylü (silahsız) + camiye bakan iki milis
+        var sokak = new[] { Milis("Milis_Sokak0", 63.5f, 29.5f, 52f, 18f), Milis("Milis_Sokak1", 66.5f, 31.2f, 55f, 20f) };
+        Sivil koylu = null;
+        var avatarlar = NpcKurucu.Avatarlar();
+        if (avatarlar.Length > 0)
+        {
+            var erkek = avatarlar.Where(x => !NpcKurucu.Kadin(x)).ToArray();
+            var sab = NpcKurucu.SivilSablonu(erkek.Length > 0 ? erkek[0] : avatarlar[0], Sivil.Tip.Donar, 7);
+            if (sab)
+            {
+                var g = (GameObject)PrefabUtility.InstantiatePrefab(sab); g.name = "GencKoylu"; g.transform.SetParent(kok, true);
+                g.transform.SetPositionAndRotation(Zemin(58.5f, 22.5f), Quaternion.Euler(0, 230f, 0)); koylu = g.GetComponent<Sivil>();
+            }
+        }
+        // ---- P-4 cami avlusu + bodrum
+        var avlu = new[] { Milis("Milis_Avlu0", 84.5f, 26f, 70f, 22f), Milis("Milis_Avlu1", 79f, 27.2f, 66f, 24f) };
+        var bodrum = new[] { Milis("Milis_Bodrum0", 72.2f, 16.4f, 72f, 22f, true), Milis("Milis_Bodrum1", 77.8f, 17.2f, 72f, 16.5f, true), Milis("Milis_Bodrum2", 78.6f, 15.0f, 72f, 16f, true) };
+        var ekip = new System.Collections.Generic.List<GameObject>();
+        if (avatarlar.Length > 0)
+        {
+            string[] secim = { avatarlar.FirstOrDefault(x => x.Contains("Male_Adult_12")) ?? avatarlar[0], avatarlar.FirstOrDefault(NpcKurucu.Kadin) ?? avatarlar[0],
+                               avatarlar.FirstOrDefault(x => x.Contains("Male_Adult_09")) ?? avatarlar[0], avatarlar.LastOrDefault(NpcKurucu.Kadin) ?? avatarlar[0] };
+            string[] adlar = { "DrBianchi", "Hartmann", "Haddad", "Ruiz" };
+            for (int i = 0; i < 4; i++)
+            {
+                var sab = NpcKurucu.SivilSablonu(secim[i], Sivil.Tip.Rehine, 20 + i); if (!sab) continue;
+                var g = (GameObject)PrefabUtility.InstantiatePrefab(sab); g.name = "YardimEkibi_" + adlar[i]; g.transform.SetParent(kok, true);
+                g.transform.SetPositionAndRotation(Bodrum(64.9f, 14.6f + i * 1.35f), Quaternion.Euler(0, 90f, 0)); ekip.Add(g);
+            }
+        }
+        // ---- Marcus: SWAT operatörü, oyuncunun önünde-solunda yürür (Bot.Gorev.Takip)
+        Transform marcus = null;
+        var op = BaskinKurucu.SwatOperator("Siyah", kok);
+        if (!op) { op = TakimKur.Olustur("SWAT", Vector3.zero, 0, 0, "Marcus"); TakimKur.SilahGizle(op, "SWAT"); }
+        if (op)
+        {
+            op.name = "Marcus"; op.transform.SetParent(kok, true);
+            var p = Zemin(78.6f, -50.5f); op.transform.SetPositionAndRotation(p, Quaternion.Euler(0, -30f, 0)); op.SetActive(true);
+            Asker.RagdollKur(op);
+            var a = op.AddComponent<Asker>(); a.takim = 0; a.klipler = klipler; a.ad = "Marcus"; a.can = 400f;   // hikâye: Marcus düşmez
+            var (tf, nb) = TakimKur.Tufek("M4A1", 0.84f); tf.SetParent(op.transform, true); a.silah = tf; a.namluBoyu = nb;
+            var ag = op.AddComponent<NavMeshAgent>(); ag.radius = 0.3f; ag.height = 1.8f; ag.speed = 2.6f; ag.angularSpeed = 300; ag.acceleration = 9; ag.stoppingDistance = 0.4f; ag.avoidancePriority = 30; ag.enabled = false;
+            var b = op.AddComponent<Bot>(); b.rota = new[] { p }; b.atisSesleri = sesler; b.alevMalzeme = alev; b.kovanOrnegi = kovan; b.tepki = 0.3f; b.cesur = true; b.hasar = 34f;
+            b.gorev = Bot.Gorev.Takip; b.takipSira = 0;
+            marcus = op.transform;
+        }
+        // ---- P-5 konvoy (köyün batısı) + yol boyu milis takviyesi (P-5'te açılır)
+        var konvoyYolu = new[] { (16f, 21f), (4f, 24f), (-8f, 29f), (-20f, 36f), (-30f, 43f), (-38f, 50f), (-44f, 58f) }.Select(q => Zemin(q.Item1, q.Item2)).ToArray();
+        var lider = Arac("Assets/Fab/Baskin/arac/bearcat_g3/bearcat_g3.glb", "Konvoy_Zirhli", new Vector3(17.5f, 0, 20.6f), -76f, kok, null);
+        var ikinci = Arac("Assets/Fab/Vanta/arac/koruma_suv/koruma_suv.glb", "Konvoy_SUV", new Vector3(27f, 0, 18.5f), -76f, kok, new Color(0.75f, 0.72f, 0.66f));
+        var takviye = new[] { Milis("Milis_Takviye0", 2f, 33f, 6f, 24f, false, false), Milis("Milis_Takviye1", -11f, 40f, -6f, 30f, false, false),
+                              Milis("Milis_Takviye2", -19f, 45f, -16f, 37f, false, false), Milis("Milis_Takviye3", -27f, 53f, -26f, 44f, false, false), Milis("Milis_Takviye4", -13f, 26f, -8f, 30f, false, false) };
+
+        // ---- akış yöneticisi
+        var akis = new GameObject("PrologAkisi").AddComponent<PrologAkisi>(); akis.transform.SetParent(kok, true);
+        akis.replikler = Replikler();
+        akis.rotor = AssetDatabase.LoadAssetAtPath<AudioClip>(SES + "heli_rotor_dongu.ogg");
+        akis.telsizTik = AssetDatabase.LoadAssetAtPath<AudioClip>(SES + "telsiz_tik.ogg");
+        akis.kapiAcilis = AssetDatabase.LoadAssetAtPath<AudioClip>(SES + "heli_kapi_acilis.ogg");
+        akis.marcus = marcus; akis.milisPazar = pazar; akis.milisSokak = sokak; akis.milisAvlu = avlu; akis.milisBodrum = bodrum; akis.milisTakviye = takviye;
+        akis.koylu = koylu; akis.yardimEkibi = ekip.ToArray();
+        akis.konvoy = new[] { lider, ikinci }.Where(x => x).ToArray(); akis.konvoyYolu = konvoyYolu;
+        akis.patlama = Object.FindFirstObjectByType<PrologPatlama>();
+        akis.kapiNokta = Zemin(40f, -21f); akis.pazarBakis = Zemin(40f, 5f); akis.sokakNokta = Zemin(58f, 22f); akis.avluNokta = Zemin(76f, 23.5f);
+        akis.merdivenNokta = Zemin(72f, 24.2f); akis.rehineNokta = Bodrum(66.5f, 16.6f); akis.konvoyNokta = Zemin(16f, 21f); akis.heliNokta = Zemin(-46f, 62f);
+        Debug.Log($"PROLOGAKIS kuruldu: milis {pazar.Length + sokak.Length + avlu.Length + bodrum.Length + takviye.Length}, köylü {(koylu ? 1 : 0)}, ekip {ekip.Count}, marcus {(marcus ? 1 : 0)}, replik {akis.replikler.Length}, konvoy {akis.konvoy.Length}, nav {(nav ? 1 : 0)}");
+        return akis;
+    }
+
+    /// <summary>glb aracı zemine oturtur (renderer sınırlarının altı = zemin); ton verilirse eski/tozlu boya.</summary>
+    static Transform Arac(string yol, string ad, Vector3 xz, float yaw, Transform eb, Color? ton)
+    {
+        var kaynak = AssetDatabase.LoadAssetAtPath<GameObject>(yol); if (!kaynak) { Debug.LogWarning("PROLOGAKIS araç yok " + yol); return null; }
+        var kok = new GameObject(ad).transform; kok.SetParent(eb, true);
+        var g = (GameObject)PrefabUtility.InstantiatePrefab(kaynak); g.transform.SetParent(kok, false);
+        var rs = g.GetComponentsInChildren<Renderer>();
+        var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+        // uzun eksen +Z (ileri) olsun
+        if (b.size.x > b.size.z) g.transform.localRotation = Quaternion.Euler(0, 90f, 0) * g.transform.localRotation;
+        b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+        g.transform.localPosition -= new Vector3(b.center.x, b.min.y, b.center.z);
+        var p = Zemin(xz.x, xz.z); kok.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
+        foreach (var r in rs)
+        {
+            r.shadowCastingMode = ShadowCastingMode.On;
+            if (ton.HasValue) { var m = r.sharedMaterials.Select(x => { if (!x) return x; var k = new Material(x); if (k.HasProperty("_BaseColor")) k.SetColor("_BaseColor", k.GetColor("_BaseColor") * ton.Value); return k; }).ToArray(); r.sharedMaterials = m; }
+            var mf = r.GetComponent<MeshFilter>(); if (mf && mf.sharedMesh && !r.GetComponent<Collider>()) r.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+        }
+        return kok;
+    }
+
+    [System.Serializable] class R { public string id, kim, en, tr; public float sure; }
+    [System.Serializable] class RListe { public R[] l; }
+    static PrologAkisi.Replik[] Replikler()
+    {
+        var json = File.ReadAllText(REPLIK + "prolog_replik.json");
+        var liste = JsonUtility.FromJson<RListe>("{\"l\":" + json + "}").l;
+        return liste.Select(r => new PrologAkisi.Replik { id = r.id, kim = r.kim, en = r.en, tr = r.tr, sure = r.sure, ses = AssetDatabase.LoadAssetAtPath<AudioClip>(REPLIK + r.id + ".ogg") }).ToArray();
+    }
+}

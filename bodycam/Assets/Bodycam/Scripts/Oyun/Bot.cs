@@ -21,6 +21,7 @@ public class Bot : MonoBehaviour
     public Material alevMalzeme;
     public GameObject kovanOrnegi;
     public bool cesur;                              // ayakta çatışır (diğerleri çömelir)
+    public bool pusu;                               // hikâye: uyandırılana (ya da vurulana / yakınına gelinene) kadar bekler, görmez, duymaz
     public static float CanliBaslangic = -99f;      // raunt kiplerinde raundun başladığı an (ilk saniyeler koşarak ilerlenir)
 
     // raunt kipleri: maç yöneticisinin verdiği görev (çatışma her zaman önce gelir)
@@ -73,6 +74,7 @@ public class Bot : MonoBehaviour
     /// <summary>Asker vurulunca (Asker.Vur çağırır).</summary>
     public void Vuruldu(Vector3 yon)
     {
+        pusu = false;
         sonVurulma = Time.time; Baski = Mathf.Clamp01(Baski + 0.45f);
         if (d != D.Catis) { sonGorulen = transform.position - yon * 12f; d = D.Ara; araSure = 5f; }
         if (a.can < 50f) Telsiz.Konus(a, "vuruldum");
@@ -136,7 +138,7 @@ public class Bot : MonoBehaviour
 
     void Duydu(Vector3 p, float menzil)
     {
-        if (!Aktif || a.Olu || d == D.Catis || Vector3.Distance(p, transform.position) > menzil) return;
+        if (!Aktif || pusu || a.Olu || d == D.Catis || Vector3.Distance(p, transform.position) > menzil) return;
         if (d == D.Ilerle && Time.time - duymaT > 8f) { duymaT = Time.time; if (Random.value < 0.4f) Telsiz.Konus(a, "ses_duydum"); }
         sonGorulen = p; d = D.Ara; araSure = 7f;
     }
@@ -193,7 +195,7 @@ public class Bot : MonoBehaviour
         alevSure -= dt; if (alevSure <= 0) { namluIsik.enabled = false; alev.gameObject.SetActive(false); }
         Baski = Mathf.MoveTowards(Baski, 0f, dt * 0.3f);
         AyakSesleri(dt);
-        if (!Aktif || OyunMenu.Acik) { if (ag && ag.isOnNavMesh) ag.isStopped = true; a.Durum("A_Rifle_Idle"); return; }
+        if (!Aktif || pusu || OyunMenu.Acik) { if (ag && ag.isOnNavMesh) ag.isStopped = true; a.Durum("A_Rifle_Idle"); return; }
         BotTakim.Guncelle(a.takim);
         // bomba atma animasyonu sürüyor
         if (firlatiyor) { firlatmaT -= dt; if (ag && ag.isOnNavMesh) ag.isStopped = true; if (firlatmaT <= 0) firlatiyor = false; return; }

@@ -1,0 +1,288 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// PROLOG — STOPPED CLOCK akış yöneticisi (senaryo 03, P-1…P-7). Editörde PrologKurucu kurar.
+///  P-1  sesli giriş: siyah ekran, rotor; Marcus–Deniz konuşması (altyazılı) → kapı açılır (ışık) → "STOPPED CLOCK" kartı
+///  P-2  sur kapısı: Marcus "eğil, bak" → Q/E → Deniz pazar yerini söyler → Marcus geri sayar; erken ateşte azarlar
+///  P-3  ara sokak: silahsız genç köylü → "F Bağır" → teslim; vurulursa Marcus sert tepki (sonda ek replik)
+///  P-4  cami avlusu + bodrum: milisler, 4 yardım görevlisi (Dr. Bianchi) → kurtarma
+///  P-5  kum fırtınası: konvoy yolu, milis takviyesi, pilotun uyarısı → son 50 m'de patlama (PrologPatlama)
+///  P-6  Marcus geri döner (sesli sahne, bulanık görüş) · P-7 helikopter — yemin (siyah ekran) → "6 YIL SONRA"
+/// Hedefler VantaGorev'e, replikler VantaHUD altyazısına gider.
+/// </summary>
+public class PrologAkisi : MonoBehaviour
+{
+    [System.Serializable] public class Replik { public string id, kim, en, tr; public float sure; public AudioClip ses; }
+    public Replik[] replikler;
+    public AudioClip rotor, telsizTik, kapiAcilis;
+    public Transform marcus;                               // Bot (Takip) — sahnede
+    public Asker[] milisPazar, milisSokak, milisAvlu, milisBodrum, milisTakviye;
+    public Sivil koylu;                                    // P-3 silahsız genç
+    public GameObject[] yardimEkibi;                       // P-4 bodrumdaki 4 kişi (ilki Dr. Bianchi)
+    public Transform[] konvoy;                             // P-5 konvoy araçları (yol boyunca ilerler)
+    public Vector3[] konvoyYolu;
+    public PrologPatlama patlama;
+    public Vector3 kapiNokta, pazarBakis, sokakNokta, avluNokta, merdivenNokta, rehineNokta, konvoyNokta, heliNokta;
+    public string sonrakiSahne = "";
+
+    BodycamKontrol oyuncu; OyuncuCan can; SilahYonetici yon; AudioSource konus, telsiz, ortam;
+    readonly Dictionary<string, Replik> R = new Dictionary<string, Replik>();
+    int faz; bool isaret, erkenAtes, sivilOldu, konvoyBasladi, bitti; float t0;
+    public static PrologAkisi Ornek;
+
+    void Awake()
+    {
+        Ornek = this;
+        foreach (var r in replikler) if (r != null && !string.IsNullOrEmpty(r.id)) R[r.id] = r;
+    }
+
+    void Start()
+    {
+        oyuncu = FindFirstObjectByType<BodycamKontrol>(); can = oyuncu ? oyuncu.GetComponent<OyuncuCan>() : null; yon = oyuncu ? oyuncu.GetComponent<SilahYonetici>() : null;
+        konus = Kaynak(false); telsiz = Kaynak(true); ortam = Kaynak(false); ortam.loop = true;
+        VantaGorev.Temizle();
+        Bot.Baskin = false;
+        Bot.Aktif = true;                      // Marcus yürür; milisler pusuda (Bot.pusu) — Marcus'un işaretiyle uyanır
+        if (patlama) patlama.bitince.AddListener(() => StartCoroutine(P6P7()));
+        if (PrologTest.Calisiyor || PlayerPrefs.GetInt("prolog_atla_giris", 0) == 1) { faz = 1; GirisBitti(); }
+        else StartCoroutine(P1());
+    }
+
+    AudioSource Kaynak(bool radyo)
+    {
+        var g = new GameObject(radyo ? "Telsiz" : "Konusma"); g.transform.SetParent(transform, false);
+        var a = g.AddComponent<AudioSource>(); a.spatialBlend = 0; a.playOnAwake = false; a.bypassListenerEffects = !radyo; a.volume = 1f;
+        if (radyo) { var hp = g.AddComponent<AudioHighPassFilter>(); hp.cutoffFrequency = 420f; var lp = g.AddComponent<AudioLowPassFilter>(); lp.cutoffFrequency = 3400f; var d = g.AddComponent<AudioDistortionFilter>(); d.distortionLevel = 0.35f; }
+        return a;
+    }
+
+    string Ad(string kim) => kim == "MARCUS" ? "MARCUS" : kim == "DENIZ" ? "DENİZ" : kim == "PILOT" ? Dil.D("PİLOT", "PILOT") : kim == "BIANCHI" ? "DR. BIANCHI" : kim;
+
+    /// <summary>Repliği çalar, altyazısını gösterir; süresi kadar bekler (+ ara).</summary>
+    IEnumerator Soyle(string id, float ara = 0.35f)
+    {
+        if (!R.TryGetValue(id, out var r)) { Debug.LogWarning("PROLOG replik yok " + id); yield break; }
+        bool radyo = r.kim == "PILOT";
+        if (radyo && telsizTik) telsiz.PlayOneShot(telsizTik, 0.6f);
+        var kaynak = radyo ? telsiz : konus;
+        if (r.ses) { kaynak.clip = r.ses; kaynak.Play(); }
+        float sure = r.ses ? r.ses.length : Mathf.Max(1.5f, r.sure);
+        VantaHUD.Altyazi(Ad(r.kim), Dil.D(r.tr, r.en), sure + 0.3f);
+        yield return new WaitForSecondsRealtime(sure + ara);
+    }
+
+    // ------------------------------------------------------------------ P-1
+    IEnumerator P1()
+    {
+        VantaHUD.Karartma = 1f; VantaHUD.Gizli = true; if (oyuncu) oyuncu.enabled = false;
+        if (rotor) { ortam.clip = rotor; ortam.volume = 0.55f; ortam.Play(); }
+        yield return new WaitForSecondsRealtime(2.5f);
+        foreach (var id in new[] { "p1_01", "p1_02", "p1_03", "p1_04", "p1_05", "p1_06", "p1_07", "p1_08" }) yield return Soyle(id, id == "p1_05" ? 0.9f : 0.45f);
+        // kapı açılır: kum ve ışık içeri dolar
+        if (kapiAcilis) konus.PlayOneShot(kapiAcilis, 0.9f);
+        for (float t = 0; t < 1.6f; t += Time.unscaledDeltaTime) { VantaHUD.Karartma = 1f - t / 1.6f; ortam.volume = Mathf.Lerp(0.55f, 0.25f, t / 1.6f); yield return null; }
+        VantaHUD.Karartma = 0f;
+        VantaHUD.Baslik("STOPPED CLOCK", Dil.D("KAL'AT SEFİD · 06:12 · 6 YIL ÖNCE", "KAL'AT SEFID · 06:12 · SIX YEARS AGO"), 7.5f);
+        for (float t = 0; t < 6f; t += Time.unscaledDeltaTime) { ortam.volume = Mathf.Lerp(0.25f, 0f, t / 6f); yield return null; }
+        ortam.Stop();
+        GirisBitti();
+    }
+
+    void GirisBitti()
+    {
+        VantaHUD.Gizli = false; VantaHUD.Karartma = 0f; if (oyuncu) oyuncu.enabled = true;
+        faz = 1; t0 = Time.time;
+        VantaGorev.Ekle("kapi", Dil.D("Köye gir", "Enter the village"), Dil.D("Sur kapısı · Marcus'un solunda kal", "Village gate · stay on Marcus's left"));
+    }
+
+    // ------------------------------------------------------------------ akış
+    int sonMermi = -1;
+    void Update()
+    {
+        if (!oyuncu || bitti) return;
+        var p = oyuncu.transform.position;
+        // erken ateş: Marcus'un işaretinden önce mermi azalırsa
+        var s = yon ? yon.Aktif : null; int m = s ? s.mermi : -1;
+        bool atesEtti = sonMermi >= 0 && m >= 0 && m < sonMermi && !(s && s.Degistiriyor); sonMermi = m;
+        if (koylu && !sivilOldu && koylu.Olu) { sivilOldu = true; StartCoroutine(SivilVuruldu()); }
+
+        switch (faz)
+        {
+            case 1: if (Yatay(p, kapiNokta) < 9f) { faz = 2; StartCoroutine(P2()); } break;
+            case 2: if (atesEtti && !isaret) { erkenAtes = true; isaret = true; Uyandir(milisPazar); } break;
+            case 3: if (Temiz(milisPazar)) { faz = 4; StartCoroutine(P2Bitti()); } break;
+            case 5: if (koylu && Yatay(p, koylu.transform.position) < 10f) { faz = 6; StartCoroutine(P3()); } else if (!koylu && Yatay(p, sokakNokta) < 8f) { faz = 7; StartCoroutine(P3Son()); } break;
+            case 8: if (Yatay(p, avluNokta) < 16f) Uyandir(milisAvlu); if (Yatay(p, avluNokta) < 11f) { faz = 9; VantaGorev.Ekle("bodrum", Dil.D("Bodruma in", "Go down to the basement"), Dil.D("Cami avlusu · merdiven", "Mosque courtyard · stairs")); } break;
+            case 9: if (Vector3.Distance(p, merdivenNokta) < 3.5f) { faz = 10; Uyandir(milisBodrum); StartCoroutine(Soyle("p4_01")); VantaGorev.Tamamla("bodrum"); VantaGorev.Ekle("temizle", Dil.D("Bodrumu temizle", "Clear the basement"), Dil.D("Yardım ekibi içeride", "Aid workers are inside")); } break;
+            case 10: if (Temiz(milisBodrum) && Vector3.Distance(p, rehineNokta) < 4.5f) { faz = 11; StartCoroutine(P4()); } break;
+            case 12: if (Yatay(p, konvoyNokta) < 12f) { faz = 13; StartCoroutine(P5()); } break;
+        }
+        if (konvoyBasladi) KonvoyIlerle();
+        // pusudaki milis: oyuncu 11 m'ye gelirse ya da yanındaki uyanmışsa uyanır
+        YakinUyandir(milisPazar, p); YakinUyandir(milisSokak, p); YakinUyandir(milisAvlu, p); YakinUyandir(milisBodrum, p);
+        if (rehineGizle && Vector3.Distance(p, rehineNokta) > 16f) { rehineGizle = false; if (yardimEkibi != null) foreach (var g in yardimEkibi) if (g) g.SetActive(false); }
+    }
+
+    bool rehineGizle;
+    static void Uyandir(Asker[] dizi) { if (dizi == null) return; foreach (var a in dizi) if (a) { var b = a.GetComponent<Bot>(); if (b) b.pusu = false; } }
+    static void YakinUyandir(Asker[] dizi, Vector3 p)
+    {
+        if (dizi == null) return; bool biri = false;
+        foreach (var a in dizi) if (a && !a.Olu) { var b = a.GetComponent<Bot>(); if (b && (!b.pusu || Vector3.Distance(a.transform.position, p) < 11f)) biri = true; }
+        if (biri) Uyandir(dizi);
+    }
+
+    static float Yatay(Vector3 a, Vector3 b) { a.y = b.y = 0; return Vector3.Distance(a, b); }
+    static bool Temiz(Asker[] dizi) { if (dizi == null) return true; foreach (var a in dizi) if (a && !a.Olu) return false; return true; }
+
+    // ------------------------------------------------------------------ P-2
+    IEnumerator P2()
+    {
+        VantaGorev.Tamamla("kapi");
+        yield return Soyle("p2_01");
+        VantaGorev.Ekle("gozetle", Dil.D("Duvarın arkasından meydanı gözetle", "Scout the square from cover"), Dil.D("Q / E ile eğil", "Lean with Q / E"));
+        VantaHUD.Ipucu("Q / E", Dil.D("Eğil", "Lean"), 6f);
+        float bekle = 0f;
+        while (bekle < 12f && Mathf.Abs(oyuncu.Yatma) < 0.5f && !isaret) { bekle += Time.unscaledDeltaTime; yield return null; }
+        if (!isaret) { yield return Soyle("p2_02"); yield return Soyle("p2_03"); }
+        VantaGorev.Tamamla("gozetle");
+        VantaGorev.Ekle("pazar", Dil.D("Pazar yerini temizle", "Clear the market square"), Dil.D("İki silahlı · arabanın arkası", "Two armed · behind the car"));
+        if (!isaret)
+        {
+            // geri sayım: oyuncu "şimdi"den önce ateş ederse azar
+            if (R.TryGetValue("p2_04", out var r) && r.ses) { konus.clip = r.ses; konus.Play(); VantaHUD.Altyazi("MARCUS", Dil.D(r.tr, r.en), r.ses.length + 0.3f); }
+            float sure = R.TryGetValue("p2_04", out var r2) && r2.ses ? r2.ses.length : 3.5f;
+            for (float t = 0; t < sure && !isaret; t += Time.unscaledDeltaTime) yield return null;
+            if (erkenAtes) { konus.Stop(); yield return new WaitForSecondsRealtime(0.6f); yield return Soyle("p2_05"); }
+            isaret = true; Uyandir(milisPazar);
+        }
+        else if (erkenAtes) { yield return new WaitForSecondsRealtime(0.8f); yield return Soyle("p2_05"); }
+        faz = 3;
+    }
+
+    IEnumerator P2Bitti()
+    {
+        VantaGorev.Tamamla("pazar");
+        yield return new WaitForSecondsRealtime(1.2f);
+        yield return Soyle("p2_06");
+        VantaGorev.Ekle("sokak", Dil.D("Ara sokaklardan camiye ilerle", "Move through the alleys to the mosque"), Dil.D("Herkes düşman değil", "Not everybody's the enemy"));
+        faz = 5;
+    }
+
+    // ------------------------------------------------------------------ P-3
+    IEnumerator P3()
+    {
+        VantaHUD.Ipucu("F", Dil.D("Bağır", "Shout"), 6f);
+        var uy = koylu ? koylu.GetComponent<Uyum>() : null;
+        float t = 0;
+        while (t < 14f && koylu && !koylu.Olu && !(uy && uy.hal != Uyum.Hal.Serbest)) { t += Time.unscaledDeltaTime; yield return null; }
+        if (koylu && !koylu.Olu)
+        {
+            yield return Soyle("p3_01");
+            yield return Soyle("p3_02", 0.8f);
+        }
+        yield return P3Son();
+    }
+
+    IEnumerator SivilVuruldu()
+    {
+        yield return new WaitForSecondsRealtime(0.5f);
+        konus.Stop(); yield return Soyle("p3_03");
+        VantaGorev.Kisi(Dil.D("Genç köylü", "Young villager"), VantaGorev.Durum.Kaybedildi);
+    }
+
+    IEnumerator P3Son()
+    {
+        while (konus.isPlaying) yield return null;
+        VantaGorev.Tamamla("sokak");
+        yield return Soyle("p3_04");
+        faz = 8;
+    }
+
+    // ------------------------------------------------------------------ P-4
+    IEnumerator P4()
+    {
+        VantaGorev.Tamamla("temizle");
+        yield return Soyle("p4_02"); yield return Soyle("p4_03"); yield return Soyle("p4_04", 0.6f);
+        VantaGorev.Ekle("tahliye", Dil.D("Yardım ekibiyle konvoya ulaş", "Get the aid workers to the convoy"), Dil.D("Köyün batısı · fırtına yaklaşıyor", "West of the village · storm incoming"));
+        // yardım ekibi Marcus'la çıkar (oyuncu bodrumdan uzaklaşınca görüş dışında konvoya biner)
+        rehineGizle = true;
+        faz = 12;
+    }
+
+    // ------------------------------------------------------------------ P-5
+    IEnumerator P5()
+    {
+        VantaGorev.Tamamla("tahliye");
+        // ekip araçlara biner (görüş dışı): kurtarılanlar listesine
+        string[] adlar = { "Dr. Bianchi", "Lena Hartmann", "Samir Haddad", "Ana Ruiz" };
+        for (int i = 0; i < adlar.Length; i++) VantaGorev.Kisi(adlar[i], VantaGorev.Durum.Kurtarildi);
+        konvoyBasladi = true;
+        if (milisTakviye != null) foreach (var a in milisTakviye) if (a) { a.gameObject.SetActive(true); }
+        Uyandir(milisTakviye);
+        yield return Soyle("p5_01");
+        VantaGorev.Ekle("heli", Dil.D("Helikoptere ulaş", "Reach the helicopter"), Dil.D("300 m · konvoyun yanında kal", "300 m · stay with the convoy"));
+        yield return new WaitForSecondsRealtime(14f);
+        yield return Soyle("p5_02");
+    }
+
+    int konvoyHedef = 1;
+    void KonvoyIlerle()
+    {
+        if (konvoy == null || konvoyYolu == null || konvoyYolu.Length < 2 || konvoyHedef >= konvoyYolu.Length) return;
+        // oyuncu 22 m'den fazla geride kalırsa konvoy bekler
+        var on = konvoy[0]; if (!on) return;
+        if (Yatay(oyuncu.transform.position, on.position) > 22f) return;
+        var hedef = konvoyYolu[konvoyHedef];
+        for (int i = 0; i < konvoy.Length; i++)
+        {
+            var k = konvoy[i]; if (!k) continue;
+            var h = i == 0 ? hedef : konvoy[i - 1].position - konvoy[i - 1].forward * 9f;
+            var d = h - k.position; d.y = 0; if (d.magnitude < 0.3f) continue;
+            var yonu = Quaternion.LookRotation(d.normalized, Vector3.up);
+            k.rotation = Quaternion.RotateTowards(k.rotation, yonu, 35f * Time.deltaTime);
+            var yeni = k.position + k.forward * Mathf.Min(d.magnitude, 3.2f * Time.deltaTime);
+            if (Physics.Raycast(yeni + Vector3.up * 30f, Vector3.down, out var hit, 60f, ~0, QueryTriggerInteraction.Ignore)) yeni.y = hit.point.y;
+            k.position = yeni;
+        }
+        if (Yatay(on.position, hedef) < 1.5f) konvoyHedef++;
+    }
+
+    // ------------------------------------------------------------------ P-6 / P-7
+    IEnumerator P6P7()
+    {
+        VantaGorev.Tamamla("heli");
+        VantaHUD.Gizli = true; if (oyuncu) oyuncu.enabled = false;
+        // Marcus kumun içinden çıkar: oyuncunun önüne
+        if (marcus)
+        {
+            var b = marcus.GetComponent<Bot>(); if (b) b.enabled = false;
+            var ag = marcus.GetComponent<UnityEngine.AI.NavMeshAgent>(); if (ag) ag.enabled = false;
+            var kam = Camera.main.transform; var f = kam.forward; f.y = 0; f.Normalize();
+            marcus.position = oyuncu.transform.position + f * 3.2f; marcus.rotation = Quaternion.LookRotation(-f);
+        }
+        yield return Soyle("p6_01"); yield return Soyle("p6_02"); yield return Soyle("p6_03"); yield return Soyle("p6_04", 0.8f);
+        for (float t = 0; t < 1.2f; t += Time.unscaledDeltaTime) { VantaHUD.Karartma = t / 1.2f * 0.85f; yield return null; }
+        yield return Soyle("p6_05", 1.0f);
+        for (float t = 0; t < 1.5f; t += Time.unscaledDeltaTime) { VantaHUD.Karartma = Mathf.Lerp(0.85f, 1f, t / 1.5f); yield return null; }
+        VantaHUD.Karartma = 1f;
+        // P-7: helikopter kabini (siyah ekran, boğuk rotor)
+        if (rotor) { ortam.clip = rotor; ortam.volume = 0.0f; ortam.Play(); for (float t = 0; t < 2f; t += Time.unscaledDeltaTime) { ortam.volume = t / 2f * 0.35f; yield return null; } }
+        KumFirtinasi.EkBogulma = 0.35f;
+        foreach (var id in new[] { "p7_01", "p7_02", "p7_03", "p7_04", "p7_05" }) yield return Soyle(id, id == "p7_03" ? 1.0f : 0.6f);
+        if (sivilOldu) yield return Soyle("p7_06", 1.0f);
+        yield return new WaitForSecondsRealtime(1.5f);
+        for (float t = 0; t < 2f; t += Time.unscaledDeltaTime) { ortam.volume = Mathf.Lerp(0.35f, 0f, t / 2f); yield return null; }
+        ortam.Stop(); KumFirtinasi.EkBogulma = 0f;
+        VantaHUD.Baslik(Dil.D("6 YIL SONRA", "SIX YEARS LATER"), "", 5f);
+        yield return new WaitForSecondsRealtime(5.5f);
+        bitti = true;
+        Debug.Log("PROLOG bitti" + (sivilOldu ? " (sivil kaybı)" : ""));
+        if (!string.IsNullOrEmpty(sonrakiSahne) && Application.CanStreamedLevelBeLoaded(sonrakiSahne)) UnityEngine.SceneManagement.SceneManager.LoadScene(sonrakiSahne);
+    }
+
+    /// <summary>Test / hata ayıklama: belirli faza atla.</summary>
+    public void FazAtla(int f) { faz = f; }
+}

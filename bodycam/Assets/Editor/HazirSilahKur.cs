@@ -8,6 +8,7 @@ using UnityEngine.Rendering.HighDefinition;
 public static class HazirSilahKur
 {
     const string K = "Assets/Bodycam/Hazir/FPSTabanca";
+    const string FBX = "FPSTabancaG17.fbx";   // XD sub-compact yerine tam boy Glock 17 (CC BY, Fab/Baskin/silah/g17_olight); Araclar/silah_cizim/glock_degistir.py
 
     static Material Mat(string ad, string renk, string nor, string mask)
     {
@@ -32,7 +33,7 @@ public static class HazirSilahKur
             if (f.Contains("_normal")) imp.textureType = TextureImporterType.NormalMap;
             imp.sRGBTexture = f.Contains("_renk"); imp.maxTextureSize = 2048; imp.SaveAndReimport();
         }
-        var mi = (ModelImporter)AssetImporter.GetAtPath($"{K}/FPSTabanca.fbx");
+        var mi = (ModelImporter)AssetImporter.GetAtPath($"{K}/{FBX}");
         if (mi.animationType != ModelImporterAnimationType.Legacy || !mi.importAnimation)
         { mi.animationType = ModelImporterAnimationType.Legacy; mi.importAnimation = true; mi.materialImportMode = ModelImporterMaterialImportMode.None; mi.SaveAndReimport(); }
     }
@@ -43,11 +44,13 @@ public static class HazirSilahKur
         Hazirla();
         var kol = Mat("M_HazirKol", "kol_renk.jpg", "kol_normal.png", "kol_maske.png");
         var sil = Mat("M_HazirSilah", "silah_renk.jpg", "silah_normal.png", "silah_maske.png");
+        var g17 = new System.Collections.Generic.Dictionary<string, Material>();
+        foreach (var p in new[] { "govde", "surgu", "sarjor" }) g17[p] = Mat("M_G17_Silah_" + p, $"G17_{p}_renk.png", $"G17_{p}_normal.png", $"G17_{p}_maske.png");
         var kam = oyuncu.GetComponentInChildren<Camera>().transform;
         var eski = kam.Find("GorusModeli"); if (eski) eski.gameObject.SetActive(false);
         var sk = oyuncu.GetComponent<SilahKontrol>(); if (sk) sk.enabled = false;
 
-        var fbx = AssetDatabase.LoadAssetAtPath<GameObject>($"{K}/FPSTabanca.fbx");
+        var fbx = AssetDatabase.LoadAssetAtPath<GameObject>($"{K}/{FBX}");
         var g = (GameObject)PrefabUtility.InstantiatePrefab(fbx); g.name = "GorusModeliHazir";
         g.transform.SetParent(kam, false);
         var silahR = new System.Collections.Generic.List<Renderer>();
@@ -55,7 +58,9 @@ public static class HazirSilahKur
         {
             bool kolMu = r.name.ToLower().Contains("arm");
             if (r.name.ToLower().Contains("ico")) { r.enabled = false; continue; }
-            var mats = r.sharedMaterials; for (int i = 0; i < mats.Length; i++) mats[i] = kolMu ? kol : sil; r.sharedMaterials = mats;
+            var hedefMat = kolMu ? kol : sil;
+            foreach (var kv in g17) if (r.name.Contains("G17_" + kv.Key)) hedefMat = kv.Value;
+            var mats = r.sharedMaterials; for (int i = 0; i < mats.Length; i++) mats[i] = hedefMat; r.sharedMaterials = mats;
             r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
             if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true;
             if (!kolMu) silahR.Add(r);

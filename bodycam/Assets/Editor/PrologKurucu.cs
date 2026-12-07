@@ -121,6 +121,9 @@ public static class PrologKurucu
         // oyuncu: iniş tepesi (A), köy kapısına (B) bakar
         var oy = A.OyuncuKur(U(76f, -47f, 9f), Mathf.Atan2(40f - 76f, -18f + 47f) * Mathf.Rad2Deg, "Assets/Bodycam/Settings/VantaIcProfil.asset");   // bodycam kamera efektleri
         foreach (var hd in oy.GetComponentsInChildren<HDAdditionalCameraData>(true)) hd.stopNaNs = true;
+        // tam donanım (bütün bölümlerde ortak): ACR + Glock 17 + karambit, 3 yedek şarjör, 3 zırh plakası; VantaHUD kendiliğinden kurulur
+        OyunKur.Donat(oy, 0, 3, 100f);
+        HudDokulari();
         // kum fırtınası: bölge bazlı şiddet (A sakin → B → C → batı sokakları → konvoy yolu tam fırtına)
         var fg = new GameObject("KumFirtinasi"); var kf = fg.AddComponent<KumFirtinasi>(); kf.hacim = vol; kf.oyuncu = oy.transform;
         string S = "Assets/Vanta/Ses/Prolog/";
@@ -132,12 +135,33 @@ public static class PrologKurucu
         kf.siddet = 0.12f; kf.hedef = 0.12f;
         // P-5: tahliye helikopterine son ~50 m'de patlama (konvoy yolunda); sonra sürünme → Marcus'un dönüşü (sinematik, sonra eklenecek)
         var pg = new GameObject("PrologPatlama"); pg.transform.position = U(-36f, 48f); var pp = pg.AddComponent<PrologPatlama>(); pp.yaricap = 4f; pp.sure = 14f;
+        PrologAkisKur.Kur(oy);   // Marcus, milisler, köylü, yardım ekibi, konvoy, replikler, akış (patlama kurulduktan sonra)
+        new GameObject("PrologTest").AddComponent<PrologTest>();   // yalnız oynatma testinde çalışır
         Directory.CreateDirectory(Path.GetDirectoryName(SAHNE));
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), SAHNE);
         var liste = EditorBuildSettings.scenes.ToList(); if (!liste.Any(s => s.path == SAHNE)) { liste.Add(new EditorBuildSettingsScene(SAHNE, true)); EditorBuildSettings.scenes = liste.ToArray(); }
         Debug.Log("PROLOG sahne kuruldu");
     }
+    /// <summary>HUD silah çizimleri: saydam kenar temiz, mip yok, sıkıştırmasız (proje geneli yeniden içe aktarmayı tetiklememek için postprocessor değil).</summary>
+    public static void HudDokulari()
+    {
+        foreach (var y in Directory.GetFiles("Assets/Vanta/Arayuz/Resources/VantaHUD/Silahlar", "*.png"))
+        {
+            var t = AssetImporter.GetAtPath(y.Replace("\\", "/")) as TextureImporter; if (t == null || (t.alphaIsTransparency && !t.mipmapEnabled)) continue;
+            t.alphaIsTransparency = true; t.mipmapEnabled = false; t.npotScale = TextureImporterNPOTScale.None; t.textureCompression = TextureImporterCompression.Uncompressed; t.wrapMode = TextureWrapMode.Clamp; t.SaveAndReimport();
+        }
+    }
+
     public static void KurCik() { Kur(); if (Application.isBatchMode) EditorApplication.Exit(0); }
+
+    /// <summary>Oynatma testi: HUD olaylarını tetikleyip Logs/prologtest/*.png kaydeder (KALSIN=1 ile çalıştır).</summary>
+    public static void OynaTest()
+    {
+        EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single);
+        if (Directory.Exists("Logs/prologtest")) Directory.Delete("Logs/prologtest", true);
+        PlayerPrefs.SetInt("prologtest", 1); PlayerPrefs.Save();
+        EditorApplication.isPlaying = true;
+    }
 
     /// <summary>Önizleme: köyden bakışlar; PROLOG_SIDDET ortam değişkeni fırtına şiddetini sabitler (0..1).</summary>
     public static void Goruntule()

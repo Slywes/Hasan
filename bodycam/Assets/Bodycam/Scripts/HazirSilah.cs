@@ -15,6 +15,7 @@ public class HazirSilah : MonoBehaviour
     public GameObject kovanOrnegi;
     public Material alevMalzeme, mermiIziMalzeme;
     public int sarjorKapasite = 15, mermi = 15;
+    public int yedek = -1;                        // yedek mermi (-1: sınırsız). Şarjör değişimi her zaman tam doldurur, yedekten düşer (yarım şarjör hesabı yok)
     public float atisAraligi = 0.16f;
     [Header("Silah tanımı (animasyon adlarında aranan parçalar)")]
     public string ad = "Tabanca";
@@ -162,15 +163,19 @@ public class HazirSilah : MonoBehaviour
         {
             if (tekTekDoldur)
             {   // pompalı: fişekler tek tek; ateşe basınca kesilir
-                mermi = Mathf.Min(sarjorKapasite, mermi + 1); olay?.Invoke("fisek");
-                if (mermi < sarjorKapasite && !atesBas) Oynat(cKolay); else degistiriyor = false;
+                if (yedek != 0) { mermi = Mathf.Min(sarjorKapasite, mermi + 1); if (yedek > 0) yedek--; olay?.Invoke("fisek"); }
+                if (mermi < sarjorKapasite && !atesBas && yedek != 0) Oynat(cKolay); else degistiriyor = false;
             }
-            else { degistiriyor = false; mermi = sarjorKapasite + (mermi > 0 ? 1 : 0); }
+            else
+            {
+                degistiriyor = false; int hedef = sarjorKapasite + (mermi > 0 ? 1 : 0);
+                if (yedek < 0) mermi = hedef; else { int al = Mathf.Min(hedef - mermi, yedek); mermi += al; yedek -= al; }
+            }
         }
         if (!degistiriyor)
         {
             if (atesBas && ates <= 0 && mermi > 0) Ates();
-            if (sarjorBas && mermi <= sarjorKapasite) SarjorDegistir();
+            if (sarjorBas && mermi <= sarjorKapasite && yedek != 0) SarjorDegistir();
         }
         float hiz = govdeKontrol ? govdeKontrol.Hareket : 0;
         if (elle) ElleAnim(dt, hiz);
