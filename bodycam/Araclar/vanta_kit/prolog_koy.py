@@ -294,8 +294,25 @@ def hurma(ad, x, y, boy=None):
                 hedef_bm.faces.new((hedef_bm.verts.new(p0), hedef_bm.verts.new(omurga(u + 0.035)), hedef_bm.verts.new(uc)))
     ag_nesne(f"{ad}_Yaprak", bm, YAPRAK); ag_nesne(f"{ad}_KuruYaprak", bk, KURU)
 # hurmalar: kuyu çevresi + meydan köşeleri + cami avlusu + kapı dışı (vaha hissi)
-for k, (x, y) in enumerate([(34, 0), (46, 10), (36, 12), (45, -1), (20, 21), (61, 21), (19, -9), (62, -8), (70, 22), (84, 22), (88, 40), (30, -25), (50, -26), (55, -30), (25, -28)]):
-    hurma(f"Hurma{k}", x + random.uniform(-1, 1), y + random.uniform(-1, 1))
+# (hurmalar kullanıcı isteğiyle kaldırıldı → yerine sarı kuru bitki öbekleri)
+SARI = [malz("KuruOtSari", (0.78, 0.62, 0.28), 0.9), malz("KuruOtAcik", (0.86, 0.74, 0.42), 0.9), malz("KuruOtKoyu", (0.6, 0.45, 0.2), 0.9)]
+def kuru_ot(ad, x, y, boy=None):
+    """Sarı kuru ot öbeği: tabandan dışa açılan ince, kavisli yapraklar (çöl otu / sarı çalı)."""
+    boy = boy or random.uniform(0.35, 0.9); z = yukseklik(x, y) - 0.02; bm = bmesh.new()
+    for k in range(random.randint(18, 34)):
+        a = random.uniform(0, math.tau); egim = random.uniform(0.25, 0.9); L_ = boy * random.uniform(0.6, 1.1); gen = random.uniform(0.012, 0.03)
+        yon = Vector((math.cos(a), math.sin(a), 0)); yan = Vector((-yon.y, yon.x, 0)) * gen
+        taban = Vector((x, y, z)) + yon * random.uniform(0, boy * 0.15)
+        p1 = taban + yon * L_ * egim * 0.45 + Vector((0, 0, L_ * 0.75)); p2 = taban + yon * L_ * egim + Vector((0, 0, L_ * (0.9 - egim * 0.45)))
+        v = [bm.verts.new(taban - yan), bm.verts.new(taban + yan), bm.verts.new(p1 + yan * 0.6), bm.verts.new(p1 - yan * 0.6), bm.verts.new(p2)]
+        bm.faces.new((v[0], v[1], v[2], v[3])); bm.faces.new((v[3], v[2], v[4]))
+    ag_nesne(ad, bm, random.choice(SARI))
+for k in range(420):   # köy dışı + sokak kenarları + duvar dipleri (meydan ortası boş)
+    x, y = random.uniform(-40, 120), random.uniform(-75, 75)
+    if 22 < x < 58 and -8 < y < 18: continue
+    kuru_ot(f"KuruOt{k}", x, y)
+for (x0, y0, x1, y1) in ((-10, -16.5, 92, -16.0), (-10, -19.5, 92, -19.0)):   # sur dibi otları (iki yanda)
+    for k in range(60): kuru_ot(f"SurOt{y0}_{k}", random.uniform(x0, x1), random.uniform(y0, y1), random.uniform(0.3, 0.6))
 def dagit(adlar, n, alan, boy=(0.8, 1.2), uz=None, kacin=None, yuzey=True):
     """alan: (x0, x1, y0, y1); kacin: meydan gibi boş kalacak dikdörtgen."""
     for _ in range(n):
@@ -303,12 +320,20 @@ def dagit(adlar, n, alan, boy=(0.8, 1.2), uz=None, kacin=None, yuzey=True):
         if kacin and kacin[0] < x < kacin[1] and kacin[2] < y < kacin[3]: continue
         ad = random.choice(adlar); o = esya(ad, (x, y), random.uniform(0, 360), boy=random.uniform(*boy) if not uz else None, uz=uz)
 MEYDAN = (14, 66, -16, 26)
-dagit(["quiver_tree_01", "quiver_tree_02"], 18, (-40, 120, -75, 75), boy=(3.5, 6.0), kacin=(-12, 92, -20, 64))      # çöl ağaçları (köy dışı yamaçlar)
-dagit(["dead_tree_trunk", "dead_tree_trunk_02"], 10, (-40, 120, -75, 75), boy=(0.6, 1.4), kacin=MEYDAN)
+def sariya_boya():
+    """Poly Haven çalı/ot malzemeleri: taban rengi sarı-saman ile çarpılır (kurumuş çöl bitkisi)."""
+    for m in bpy.data.materials:
+        if not any(k in m.name.lower() for k in ("shrub", "grass", "rooibos")) or m.get("sari") or not m.use_nodes: continue
+        nt = m.node_tree; p = next((x for x in nt.nodes if x.type == "BSDF_PRINCIPLED"), None)
+        if not p or not p.inputs["Base Color"].links: continue
+        src = p.inputs["Base Color"].links[0].from_socket; hsv = nt.nodes.new("ShaderNodeHueSaturation")
+        hsv.inputs["Hue"].default_value = 0.42; hsv.inputs["Saturation"].default_value = 0.85; hsv.inputs["Value"].default_value = 1.35   # yeşil → saman sarısı
+        nt.links.new(src, hsv.inputs["Color"]); nt.links.new(hsv.outputs[0], p.inputs["Base Color"]); m["sari"] = True; m["pisir"] = True
 dagit(["shrub_01", "shrub_02", "shrub_03", "wild_rooibos_bush"], 110, (-40, 120, -75, 75), boy=(0.5, 1.2), kacin=MEYDAN)
 dagit(["grass_medium_01"], 160, (-40, 120, -75, 75), boy=(0.25, 0.5), kacin=MEYDAN)
 dagit(["namaqualand_boulder_02", "namaqualand_boulder_04", "namaqualand_rocks_01"], 40, (-45, 125, -78, 78), boy=(0.6, 2.0), kacin=(-15, 95, -64, 66))   # köy ve iniş yolunun dışında
 dagit(["namaqualand_stones_01", "sand_rocks_small_01"], 70, (-40, 120, -75, 75), boy=(0.3, 0.8), kacin=MEYDAN)
+sariya_boya()
 for (x, y, r) in ((-46, 0, 90), (-46, 40, 80), (124, -10, -90), (124, 35, -100), (0, -84, 0), (80, -84, 10)):   # vadi duvarları: kaya yüzleri (yamaca gömülü)
     o = esya("rock_face_01", (x, y), r, boy=9)
     if o: o.location.z -= 3.5
@@ -356,6 +381,13 @@ for k in range(len(tepeler) - 1):
         for v in o.data.skin_vertices[0].data: v.radius = (0.012, 0.012)
         with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o]): bpy.ops.object.modifier_apply(modifier=m_.name)
 
+if not os.environ.get("DISA"):
+    TOZ = bpy.data.materials.new("PusToz"); TOZ.use_nodes = True; tn = TOZ.node_tree.nodes; [tn.remove(x) for x in list(tn) if x.type == "BSDF_PRINCIPLED"]
+    tv = tn.new("ShaderNodeVolumePrincipled"); tv.inputs["Color"].default_value = (0.9, 0.7, 0.48, 1); tv.inputs["Density"].default_value = 0.0
+    nz = tn.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 0.08; nz.inputs["Detail"].default_value = 6; tc = tn.new("ShaderNodeTexCoord"); TOZ.node_tree.links.new(tc.outputs["Object"], nz.inputs[0])
+    mr = tn.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value = 0.48; mr.inputs["To Max"].default_value = 0.06; TOZ.node_tree.links.new(nz.outputs[0], mr.inputs[0]); TOZ.node_tree.links.new(mr.outputs[0], tv.inputs["Density"])
+    TOZ.node_tree.links.new(tv.outputs[0], next(x for x in tn if x.type == "OUTPUT_MATERIAL").inputs["Volume"])
+    o = kutu("PusTozPerdesi", -45, -80, -1, 125, 80, 2.2, TOZ)   # yerden 2 m: rüzgârla sürüklenen kum perdesi (lekeli)
 # ------------------------------------------------------------------ ışık: şafak (güneş alçak, turuncu) + kahverengi pus; gökyüzü
 gunes = isik("Gunes", "SUN", (0, 0, 50), 7.5, (1.0, 0.58, 0.32), yon=(-0.95, -0.15, -0.26))
 gunes.data.angle = math.radians(1.2)
