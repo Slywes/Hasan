@@ -48,12 +48,41 @@ public static class PrologKurucu
         return g;
     }
 
+    /// <summary>Cami bodrumu: menteşeli ahşap kapılar (yavaş aç / aralık / tekme; Kapi bileşeni) + sıcak fener ışıkları.
+    /// Kot, Blender'daki "BodrumZemin" nesnesinin üst yüzünden okunur.</summary>
+    static void Bodrum(Transform e)
+    {
+        var zemin = e.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name.StartsWith("BodrumZemin"));
+        if (!zemin || !zemin.GetComponent<Renderer>()) { Debug.LogWarning("PROLOG bodrum zemini yok"); return; }
+        float zb = zemin.GetComponent<Renderer>().bounds.max.y;
+        var kok = new GameObject("BodrumKapilar").transform; kok.SetParent(e, false);
+        var ahsap = Malzemeler.Al("dark_wooden_planks", 1f, false, new Color(0.5f, 0.42f, 0.34f));
+        var kasa = new Material(Shader.Find("HDRP/Lit")); kasa.SetColor("_BaseColor", new Color(0.12f, 0.09f, 0.06f)); kasa.SetFloat("_Smoothness", 0.2f);
+        void LK(Transform eb, string ad, Vector3 m, Vector3 b, Material mt, bool carp = true)
+        { var g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.name = ad; g.transform.SetParent(eb, false); g.transform.localPosition = m; g.transform.localScale = b; g.GetComponent<Renderer>().sharedMaterial = mt; if (!carp) Object.DestroyImmediate(g.GetComponent<Collider>()); }
+        foreach (var (ad, x) in new[] { ("RehineOdasi", 70.2f), ("Depo", 73.8f) })
+        {
+            var m = new GameObject("Kapi_" + ad).transform; m.SetParent(kok, false); m.position = new Vector3(x, zb, 16.0f); m.rotation = Quaternion.Euler(0, -90, 0);
+            var kanat = new GameObject("Kanat").transform; kanat.SetParent(m, false); float h = 2.05f, gen = 1.1f, w = gen - 0.03f;
+            LK(kanat, "Panel", new Vector3(w / 2 + 0.015f, h / 2 + 0.01f, 0), new Vector3(w, h, 0.05f), ahsap);
+            LK(kanat, "Kol", new Vector3(w - 0.1f, 1.0f, 0.05f), new Vector3(0.1f, 0.03f, 0.04f), kasa, false);
+            var k = m.gameObject.AddComponent<Kapi>(); k.kanat = kanat; k.genislik = gen; k.kirilabilir = true;
+        }
+        foreach (var (p, lm) in new[] { (new Vector3(72f, zb + 1.1f, 15.5f), 380f), (new Vector3(66.5f, zb + 2.2f, 17f), 260f), (new Vector3(77f, zb + 2.2f, 17f), 220f) })
+        {
+            var l = new GameObject("BodrumFener").AddComponent<Light>(); l.gameObject.AddComponent<HDAdditionalLightData>(); l.transform.SetParent(A.isiklar, true); l.transform.position = p;
+            l.type = LightType.Point; l.lightUnit = LightUnit.Lumen; l.intensity = lm; l.useColorTemperature = true; l.colorTemperature = 2100; l.range = 7f; l.shadows = LightShadows.Soft;
+        }
+        Debug.Log($"PROLOG bodrum kot {zb:0.00}, 2 kapı, 3 fener");
+    }
+
     [MenuItem("VANTA/Prolog Kur")]
     public static void Kur()
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         A.kok = new GameObject("Mekan").transform; A.isiklar = new GameObject("Isiklar").transform; A.esyalar = new GameObject("Esyalar").transform;
         Yerlestir("prolog_koy.gltf", A.kok);
+        Bodrum(A.kok);
         // şafak güneşi: alçak (7°), doğudan, turuncu; kum fırtınası ilerledikçe sis onu söndürür
         var gun = new GameObject("Gunes").AddComponent<Light>(); gun.gameObject.AddComponent<HDAdditionalLightData>(); gun.type = LightType.Directional; gun.transform.SetParent(A.isiklar, true);
         gun.lightUnit = LightUnit.Lux; gun.intensity = 9000f; gun.useColorTemperature = true; gun.colorTemperature = 2600; gun.shadows = LightShadows.Soft;
@@ -117,7 +146,8 @@ public static class PrologKurucu
         var g = new GameObject("K"); var kam = g.AddComponent<Camera>(); kam.fieldOfView = 62; kam.nearClipPlane = 0.05f; kam.farClipPlane = 2000; g.AddComponent<HDAdditionalCameraData>().stopNaNs = true;
         float Y(Vector3 p) => Physics.Raycast(p + Vector3.up * 50, Vector3.down, out var h, 100) ? h.point.y : 0;
         var bak = new (string ad, Vector3 p, Vector3 h)[] {
-            ("1_tepe", U(76, -47), U(40, -18, 3)), ("2_kapi", U(44, -38), U(40, -16, 3)), ("3_meydan", U(40, -9), U(42, 15, 2.2f)), ("4_cami", U(52, 12), U(80, 30, 8)) };
+            ("1_tepe", U(76, -47), U(40, -18, 3)), ("2_kapi", U(44, -38), U(40, -16, 3)), ("3_meydan", U(40, -9), U(42, 15, 2.2f)), ("4_cami", U(52, 12), U(80, 30, 8)),
+            ("5_avlu", U(67, 26), U(73, 21, 0f)), ("6_heli", U(70, -46), U(82, -56, 2f)) };
         var sadece = System.Environment.GetEnvironmentVariable("PROLOG_BAK");
         foreach (var (ad, p0, h) in bak)
         {
