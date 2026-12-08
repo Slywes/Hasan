@@ -1,0 +1,82 @@
+[
+ {
+  "no": 1,
+  "kim": "S",
+  "dosya": "replik_01.wav",
+  "bas": 21.3,
+  "sure": 0.89,
+  "tr": "Adınız."
+ },
+ {
+  "no": 2,
+  "kim": "D",
+  "dosya": "replik_02.wav",
+  "bas": 23.2,
+  "sure": 2.19,
+  "tr": "Deniz Aksoy."
+ },
+ {
+  "no": 3,
+  "kim": "S",
+  "dosya": "replik_03.wav",
+  "bas": 25.45,
+  "sure": 1.14,
+  "tr": "Çağrı adınız."
+ },
+ {
+  "no": 4,
+  "kim": "D",
+  "dosya": "replik_04.wav",
+  "bas": 27.0,
+  "sure": 0.94,
+  "tr": "Dusty."
+ },
+ {
+  "no": 5,
+  "kim": "S",
+  "dosya": "replik_05.wav",
+  "bas": 30.3,
+  "sure": 3.25,
+  "tr": "Ekibinizden kimse hayatta değil, Bay Aksoy."
+ },
+ {
+  "no": 6,
+  "kim": "S",
+  "dosya": "replik_06.wav",
+  "bas": 33.6,
+  "sure": 3.52,
+  "tr": "Ve hepsinin dosyasında sizin imzanız var."
+ },
+ {
+  "no": 7,
+  "kim": "D",
+  "dosya": "replik_07.wav",
+  "bas": 37.6,
+  "sure": 2.08,
+  "tr": "O imzaları ben atmadım."
+ },
+ {
+  "no": 8,
+  "kim": "S",
+  "dosya": "replik_08.wav",
+  "bas": 40.0,
+  "sure": 3.37,
+  "tr": "O hâlde anlatın. Her şey nerede başladı?"
+ },
+ {
+  "no": 9,
+  "kim": "D",
+  "dosya": "replik_09.wav",
+  "bas": 44.2,
+  "sure": 1.74,
+  "tr": "Bir kum fırtınasında."
+ },
+ {
+  "no": 10,
+  "kim": "D",
+  "dosya": "replik_10.wav",
+  "bas": 46.6,
+  "sure": 3.74,
+  "tr": "Bana bu adı veren adam... beni orada kurtardı."
+ }
+]
