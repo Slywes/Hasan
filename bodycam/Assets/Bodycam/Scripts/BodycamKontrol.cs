@@ -169,9 +169,9 @@ public class BodycamKontrol : MonoBehaviour
         // iniş: düşüş hızına göre kamera çöker (diz kırılır) ve yayla toparlanır; sert düşüşte sarsıntı + iniş sesi
         if (cc.isGrounded && !oncekiYerde && dikeyHiz < -3.5f)
         {
-            float d = Mathf.Clamp01((-dikeyHiz - 3.5f) / 8f);
-            inisDus = Mathf.Max(inisDus, 0.05f + 0.12f * d); travma = Mathf.Max(travma, 0.25f * d);
-            if (OyunSes.Ornek && OyunSes.Ornek.dusme) OyunSes.Ornek.Cal3B(OyunSes.Ornek.dusme, transform.position, 0.25f + 0.5f * d);
+            float inisG = Mathf.Clamp01((-dikeyHiz - 3.5f) / 8f);
+            inisDus = Mathf.Max(inisDus, 0.05f + 0.12f * inisG); travma = Mathf.Max(travma, 0.25f * inisG);
+            if (OyunSes.Ornek && OyunSes.Ornek.dusme) OyunSes.Ornek.Cal3B(OyunSes.Ornek.dusme, transform.position, 0.25f + 0.5f * inisG);
         }
         oncekiYerde = cc.isGrounded;
         if (cc.isGrounded) dikeyHiz = -1f; else dikeyHiz -= yercekimi * dt;
