@@ -319,7 +319,9 @@ public class PrologAkisi : MonoBehaviour
             var yonu = Quaternion.LookRotation(d.normalized, Vector3.up);
             k.rotation = Quaternion.RotateTowards(k.rotation, yonu, 35f * Time.deltaTime);
             var yeni = k.position + k.forward * Mathf.Min(d.magnitude, 3.2f * Time.deltaTime);
-            if (Physics.Raycast(yeni + Vector3.up * 30f, Vector3.down, out var hit, 60f, ~0, QueryTriggerInteraction.Ignore)) yeni.y = hit.point.y;
+            // yalnız araziye otur: ışın aracın kendi tavanına/üstündeki oyuncuya çarpıyor, araç her karede yükselip oyuncuyu 10+ m fırlatıyordu
+            foreach (var hit in Physics.RaycastAll(yeni + Vector3.up * 30f, Vector3.down, 60f, ~0, QueryTriggerInteraction.Ignore))
+                if (hit.collider.name.Contains("Arazi")) { yeni.y = hit.point.y; break; }
             k.position = yeni;
         }
         if (Yatay(on.position, hedef) < 1.5f) konvoyHedef++;

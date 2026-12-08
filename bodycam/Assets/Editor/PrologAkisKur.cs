@@ -188,6 +188,7 @@ public static class PrologAkisKur
         Debug.Log($"PROLOGSOZ {sz.sozler?.Length ?? 0} ses, bodrum yankı {(bz ? 1 : 0)}");
         akis.kapiNokta = Zemin(40f, -21f); akis.pazarBakis = Zemin(40f, 5f); akis.sokakNokta = Zemin(58f, 22f); akis.avluNokta = Zemin(76f, 23.5f);
         akis.merdivenNokta = Zemin(72f, 24.2f); akis.rehineNokta = Bodrum(66.5f, 16.6f); akis.konvoyNokta = Zemin(16f, 21f); akis.heliNokta = Zemin(-46f, 62f);
+        if (akis.patlama) akis.patlama.hedef = akis.heliNokta;
         YolDenetimi(oy ? oy.transform.position : new Vector3(76f, 9f, -47f), akis, nav);
         Debug.Log($"PROLOGAKIS kuruldu: milis {pazar.Length + sokak.Length + avlu.Length + bodrum.Length + takviye.Length}, köylü {(koylu ? 1 : 0)}, ekip {ekip.Count}, marcus {(marcus ? 1 : 0)}, replik {akis.replikler.Length}, konvoy {akis.konvoy.Length}, nav {(nav ? 1 : 0)}");
         return akis;

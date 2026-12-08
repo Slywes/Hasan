@@ -11,6 +11,7 @@ using UnityEngine.Events;
 public class PrologPatlama : MonoBehaviour
 {
     public float yaricap = 5f, sure = 14f;
+    public Vector3 hedef;   // helikopter (PrologAkisKur atar)
     public AudioClip patlamaSesi;
     public UnityEvent bitince;
     Transform oyuncu; BodycamKontrol kontrol; float t = -1f; AudioSource cinlama; Texture2D beyaz;
@@ -31,7 +32,9 @@ public class PrologPatlama : MonoBehaviour
         if (t < 0f)
         {
             var d = oyuncu.position - transform.position; d.y = 0;
-            if (d.magnitude > yaricap) return;
+            // yarıçap içine girince; ya da oyuncu patlama noktasını geçip helikoptere (hedef) patlamadan daha yakınsa (yoldan sapınca hiç tetiklenmiyordu)
+            bool gecti = hedef != Vector3.zero && Vector3.Distance(oyuncu.position, hedef) < Vector3.Distance(transform.position, hedef) - 2f;
+            if (d.magnitude > yaricap && !gecti) return;
             t = 0f; Patla();
         }
         t += Time.unscaledDeltaTime;

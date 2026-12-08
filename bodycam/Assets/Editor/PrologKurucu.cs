@@ -274,7 +274,7 @@ public static class PrologKurucu
         kf.bolgeSiddet = new[] { 0.12f, 0.22f, 0.32f, 0.6f, 0.95f };
         kf.siddet = 0.12f; kf.hedef = 0.12f;
         // P-5: tahliye helikopterine son ~50 m'de patlama (konvoy yolunda); sonra sürünme → Marcus'un dönüşü (sinematik, sonra eklenecek)
-        var pg = new GameObject("PrologPatlama"); pg.transform.position = U(-36f, 48f); var pp = pg.AddComponent<PrologPatlama>(); pp.yaricap = 4f; pp.sure = 14f;
+        var pg = new GameObject("PrologPatlama"); pg.transform.position = U(-36f, 48f); var pp = pg.AddComponent<PrologPatlama>(); pp.yaricap = 10f; pp.sure = 14f;
         PrologCevreKur.Kur(A.kok);                 // ufka kadar kum tepeleri
         PrologCevreKur.Sinir(A.kok);
         PrologCevreKur.Lambalar(A.kok);            // akşam: gaz lambaları ve ateş varilleri               // oynanabilir alan: görünmez duvarlar + düşme koruması

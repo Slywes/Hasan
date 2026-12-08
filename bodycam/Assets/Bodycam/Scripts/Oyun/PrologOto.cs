@@ -84,7 +84,7 @@ public class PrologOto : MonoBehaviour
             case 10: return EnYakin(akis.milisBodrum) ?? akis.rehineNokta;
             case 11: return null;
             case 12: return akis.konvoyNokta;
-            default: return EnYakin(akis.milisTakviye) ?? akis.heliNokta;
+            default: return EnYakin(akis.milisTakviye) ?? (akis.patlama && akis.patlama.enabled ? akis.patlama.transform.position : akis.heliNokta);
         }
     }
 
