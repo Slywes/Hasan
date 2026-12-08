@@ -41,8 +41,9 @@ public class VantaHUD : MonoBehaviour
     static string ipTus, ipMetin; static float ipT = 99f, ipSure;
     public static void Ipucu(string tus, string metin, float sure = 4f) { ipTus = tus; ipMetin = metin; ipSure = sure; ipT = 0f; }
     // bölüm başlık kartı: ortada büyük başlık (kum altını), sol altta daktilo satırı
-    static string bsBuyuk, bsDaktilo; static float bsT = 99f, bsSure;
-    public static void Baslik(string buyuk, string daktilo, float sure = 7f) { bsBuyuk = buyuk; bsDaktilo = daktilo; bsSure = sure; bsT = 0f; }
+    static string bsBuyuk, bsDaktilo, bsUst, bsAlt; static float bsT = 99f, bsSure;
+    /// <summary>Bölüm kartı: ust = küçük üst satır ("PROLOG", "BÖLÜM I"), buyuk = ad, alt = yerel ad ("Duran Saat"), daktilo = sol alt yer/saat.</summary>
+    public static void Baslik(string buyuk, string daktilo, float sure = 7f, string ust = null, string alt = null) { bsBuyuk = buyuk; bsDaktilo = daktilo; bsSure = sure; bsUst = ust; bsAlt = alt; bsT = 0f; }
     // otomatik kayıt göstergesi: sağ üst (silah kümesi sağ altta, görev bildirimi üst ortada, altyazı alt ortada — çakışmaz)
     static float kayitT = 99f;
     /// <summary>"KAYDEDİLİYOR · Kontrol noktası" — VANTA V simgesi alttan dolar; en az 1,5 sn görünür.</summary>
@@ -224,6 +225,21 @@ public class VantaHUD : MonoBehaviour
         float acil = 1f - Mathf.Pow(1f - Mathf.Clamp01(bsT / 2.5f), 3f);
         var st = new Stil { f = bebas ? bebas : barlow, boy = Mathf.RoundToInt(150f * u) };
         Yazi(new Rect(0, H * 0.5f - 80 * u, W, 160 * u), bsBuyuk, st, new Color(KUM.r * 1.05f, KUM.g * 1.02f, KUM.b, a), TextAnchor.MiddleCenter, Mathf.Lerp(40f, 14f, acil) * u);
+        if (!string.IsNullOrEmpty(bsUst))
+        {   // üst satır: kırmızı çizgiler arasında aralıklı küçük yazı, başlıktan önce belirir
+            float au = Mathf.Clamp01(bsT / 0.8f) * Mathf.Clamp01((bsSure - bsT) / 1.2f);
+            var us = new Stil { f = barlow ? barlow : interOrta, boy = Mathf.RoundToInt(26f * u) };
+            Yazi(new Rect(0, H * 0.5f - 128 * u, W, 36 * u), bsUst, us, new Color(KREM.r, KREM.g, KREM.b, au), TextAnchor.MiddleCenter, 9f * u);
+            float cw = Mathf.Lerp(0f, 90f, acil) * u, cy = H * 0.5f - 110 * u, gw = (bsUst.Length * 26f * 0.62f + bsUst.Length * 9f) * u * 0.5f + 24 * u;
+            var o = GUI.color; GUI.color = new Color(0.78f, 0.06f, 0.18f, au);
+            GUI.DrawTexture(new Rect(W * 0.5f - gw - cw, cy, cw, 2 * u), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(W * 0.5f + gw, cy, cw, 2 * u), Texture2D.whiteTexture); GUI.color = o;
+        }
+        if (!string.IsNullOrEmpty(bsAlt))
+        {
+            float aa = Mathf.Clamp01((bsT - 1.0f) / 1.0f) * Mathf.Clamp01((bsSure - bsT) / 1.2f);
+            var als = new Stil { f = interOrta, boy = Mathf.RoundToInt(24f * u) };
+            Yazi(new Rect(0, H * 0.5f + 78 * u, W, 36 * u), bsAlt, als, new Color(KREM.r, KREM.g, KREM.b, aa * 0.85f), TextAnchor.MiddleCenter, 4f * u);
+        }
         if (!string.IsNullOrEmpty(bsDaktilo))
         {
             float n = Mathf.Max(0f, (bsT - 1.4f) * 22f); int k = Mathf.Min(bsDaktilo.Length, (int)n);

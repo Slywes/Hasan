@@ -149,7 +149,7 @@ public class PrologAkisi : MonoBehaviour
         if (kapiAcilis) konus.PlayOneShot(kapiAcilis, 0.9f);
         for (float t = 0; t < 1.6f; t += Time.unscaledDeltaTime) { VantaHUD.Karartma = 1f - t / 1.6f; ortam.volume = Mathf.Lerp(0.55f, 0.25f, t / 1.6f); yield return null; }
         VantaHUD.Karartma = 0f;
-        VantaHUD.Baslik("STOPPED CLOCK", Dil.D("KAL'AT SEFİD · 06:12 · 6 YIL ÖNCE", "KAL'AT SEFID · 06:12 · SIX YEARS AGO"), 7.5f);
+        VantaHUD.Baslik("STOPPED CLOCK", Dil.D("KAL'AT SEFİD · 06:12 · 6 YIL ÖNCE", "KAL'AT SEFID · 06:12 · SIX YEARS AGO"), 8f, Dil.D("PROLOG", "PROLOGUE"), Dil.En ? null : "Duran Saat");
         for (float t = 0; t < 6f; t += Time.unscaledDeltaTime) { ortam.volume = Mathf.Lerp(0.25f, 0f, t / 6f); yield return null; }
         ortam.Stop();
         GirisBitti();
