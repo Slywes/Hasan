@@ -69,8 +69,11 @@ public class KumFirtinasi : MonoBehaviour
         mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); mat.renderQueue = (int)RenderQueue.Transparent;
         UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(mat);   // HDRP geçişleri/anahtar kelimeleri kurulmadan siyah kare çiziliyordu
         r.sharedMaterial = mat;
+        r.enabled = !PARCACIK_KAPALI;   // GEÇİCİ: yerleşik parçacıklar bu HDRP kurulumunda siyah kare/çizgi çiziyor → VFX Graph'a geçene kadar görünmez (sis ve ses fırtınayı taşır)
         ps.Play(); return ps;
     }
+
+    const bool PARCACIK_KAPALI = true;
 
     void Update()
     {
