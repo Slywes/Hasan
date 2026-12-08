@@ -1499,7 +1499,7 @@ MonoBehaviour:
     m_Value: 1
   compensation:
     m_OverrideState: 1
-    m_Value: -0.6
+    m_Value: -1.5
   limitMin:
     m_OverrideState: 1
     m_Value: 5
@@ -1598,7 +1598,7 @@ MonoBehaviour:
     m_Value: {fileID: 0}
   histogramPercentages:
     m_OverrideState: 1
-    m_Value: {x: 50, y: 96}
+    m_Value: {x: 45, y: 82}
   histogramUseCurveRemapping:
     m_OverrideState: 1
     m_Value: 0
