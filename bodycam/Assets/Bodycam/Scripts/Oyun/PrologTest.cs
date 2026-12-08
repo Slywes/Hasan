@@ -15,7 +15,7 @@ public class PrologTest : MonoBehaviour
     {
         if (PlayerPrefs.GetInt("prologtest", 0) != 1) { enabled = false; return; }
         PlayerPrefs.DeleteKey("prologtest"); PlayerPrefs.Save(); Calisiyor = true;
-        Directory.CreateDirectory(klasor); Time.maximumDeltaTime = 0.2f;
+        Directory.CreateDirectory(klasor); Time.maximumDeltaTime = 0.2f; Time.captureFramerate = 20;   // sabit adım: yavaş yazılımsal GPU’da süreli HUD öğeleri (altyazı, ipucu, kayıt) kare alınmadan bitmesin
         Debug.Log("PROLOGTEST basladi");
     }
 
