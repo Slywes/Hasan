@@ -21,13 +21,13 @@ MonoBehaviour:
     m_Value: 0
   intensity:
     m_OverrideState: 1
-    m_Value: 1.5
+    m_Value: 1.8
   directLightingStrength:
     m_OverrideState: 1
-    m_Value: 0.25
+    m_Value: 0.4
   radius:
     m_OverrideState: 1
-    m_Value: 1.6
+    m_Value: 2.2
   spatialBilateralAggressiveness:
     m_OverrideState: 1
     m_Value: 0.15
@@ -172,7 +172,7 @@ MonoBehaviour:
     m_Value: 1
   opacity:
     m_OverrideState: 1
-    m_Value: 1
+    m_Value: 0.85
 --- !u!114 &-8293460350617523500
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -219,6 +219,40 @@ MonoBehaviour:
   m_SampleCount:
     m_OverrideState: 1
     m_Value: 8
+--- !u!114 &-8243671878136851763
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b24b200358312b4fa1004e2431c2f1f, type: 3}
+  m_Name: ShadowsMidtonesHighlights
+  m_EditorClassIdentifier: Unity.RenderPipelines.HighDefinition.Runtime::UnityEngine.Rendering.HighDefinition.ShadowsMidtonesHighlights
+  active: 1
+  shadows:
+    m_OverrideState: 1
+    m_Value: {x: 0.94, y: 0.98, z: 1.06, w: -0.02}
+  midtones:
+    m_OverrideState: 1
+    m_Value: {x: 1, y: 1, z: 0.99, w: 0}
+  highlights:
+    m_OverrideState: 1
+    m_Value: {x: 1.05, y: 1.01, z: 0.95, w: 0}
+  shadowsStart:
+    m_OverrideState: 1
+    m_Value: 0
+  shadowsEnd:
+    m_OverrideState: 1
+    m_Value: 0.3
+  highlightsStart:
+    m_OverrideState: 1
+    m_Value: 0.55
+  highlightsEnd:
+    m_OverrideState: 1
+    m_Value: 1
 --- !u!114 &-7565702134836432210
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -243,10 +277,10 @@ MonoBehaviour:
     m_Value: {x: 0.5, y: 0.5}
   intensity:
     m_OverrideState: 1
-    m_Value: 0.22
+    m_Value: 0.18
   smoothness:
     m_OverrideState: 1
-    m_Value: 0.45
+    m_Value: 0.5
   roundness:
     m_OverrideState: 1
     m_Value: 1
@@ -649,7 +683,7 @@ MonoBehaviour:
     m_Value: 1
   length:
     m_OverrideState: 1
-    m_Value: 0.45
+    m_Value: 0.6
   opacity:
     m_OverrideState: 1
     m_Value: 0.9
@@ -922,6 +956,8 @@ MonoBehaviour:
   - {fileID: 5292020096159268368}
   - {fileID: -5997297373048392740}
   - {fileID: 6735873309685598917}
+  - {fileID: -8243671878136851763}
+  - {fileID: 7316494160112471833}
 --- !u!114 &1029539187160216007
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -984,16 +1020,16 @@ MonoBehaviour:
     m_Value: 0
   contrast:
     m_OverrideState: 1
-    m_Value: 12
+    m_Value: 14
   colorFilter:
     m_OverrideState: 1
-    m_Value: {r: 1, g: 0.95, b: 0.88, a: 1}
+    m_Value: {r: 1, g: 0.985, b: 0.96, a: 1}
   hueShift:
     m_OverrideState: 1
     m_Value: 0
   saturation:
     m_OverrideState: 1
-    m_Value: -4
+    m_Value: 6
 --- !u!114 &2863369586755475568
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -1009,7 +1045,7 @@ MonoBehaviour:
   active: 1
   indirectDiffuseLightingMultiplier:
     m_OverrideState: 1
-    m_Value: 1.6
+    m_Value: 1
   indirectDiffuseLightingLayers:
     m_OverrideState: 1
     m_Value: 65535
@@ -1232,10 +1268,10 @@ MonoBehaviour:
     m_Value: 0
   intensity:
     m_OverrideState: 1
-    m_Value: 0
+    m_Value: 0.12
   response:
     m_OverrideState: 1
-    m_Value: 0.95
+    m_Value: 0.85
   texture:
     m_OverrideState: 1
     m_Value: {fileID: 0}
@@ -1499,7 +1535,7 @@ MonoBehaviour:
     m_Value: 1
   compensation:
     m_OverrideState: 1
-    m_Value: -1.5
+    m_Value: -0.7
   limitMin:
     m_OverrideState: 1
     m_Value: 5
@@ -1598,7 +1634,7 @@ MonoBehaviour:
     m_Value: {fileID: 0}
   histogramPercentages:
     m_OverrideState: 1
-    m_Value: {x: 45, y: 82}
+    m_Value: {x: 40, y: 85}
   histogramUseCurveRemapping:
     m_OverrideState: 1
     m_Value: 0
@@ -1671,25 +1707,25 @@ MonoBehaviour:
     m_Value: 30
   meanFreePath:
     m_OverrideState: 1
-    m_Value: 140
+    m_Value: 260
   enableVolumetricFog:
     m_OverrideState: 1
     m_Value: 1
   albedo:
     m_OverrideState: 1
-    m_Value: {r: 0.85, g: 0.68, b: 0.5, a: 1}
+    m_Value: {r: 0.8, g: 0.72, b: 0.62, a: 1}
   globalLightProbeDimmer:
     m_OverrideState: 1
     m_Value: 0.8
   depthExtent:
     m_OverrideState: 1
-    m_Value: 140
+    m_Value: 220
   denoisingMode:
     m_OverrideState: 1
     m_Value: 2
   anisotropy:
     m_OverrideState: 1
-    m_Value: 0.65
+    m_Value: 0.72
   sliceDistributionUniformity:
     m_OverrideState: 1
     m_Value: 0.75
@@ -1830,7 +1866,29 @@ MonoBehaviour:
   active: 1
   temperature:
     m_OverrideState: 1
-    m_Value: -12
+    m_Value: -4
   tint:
     m_OverrideState: 1
-    m_Value: 4
+    m_Value: 0
+--- !u!114 &7316494160112471833
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da5ab44aadfb1804db5fd470983ac1b8, type: 3}
+  m_Name: LiftGammaGain
+  m_EditorClassIdentifier: Unity.RenderPipelines.HighDefinition.Runtime::UnityEngine.Rendering.HighDefinition.LiftGammaGain
+  active: 1
+  lift:
+    m_OverrideState: 1
+    m_Value: {x: 1, y: 1, z: 1.02, w: -0.015}
+  gamma:
+    m_OverrideState: 1
+    m_Value: {x: 1, y: 1, z: 1, w: 0.01}
+  gain:
+    m_OverrideState: 1
+    m_Value: {x: 1, y: 1, z: 1, w: 0}
