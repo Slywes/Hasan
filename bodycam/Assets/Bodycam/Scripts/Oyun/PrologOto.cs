@@ -20,7 +20,7 @@ public class PrologOto : MonoBehaviour
     bool video; float sinir, t; string klasor = "Logs/prologvideo";
     Keyboard kb; Mouse ms; RenderTexture rt; Texture2D tex; int kare;
     PrologAkisi akis; Transform o; Camera kam;
-    int sonFaz = -1; float durumT, gorunmezT; Vector3? dolas; float fazT, takilT; Vector3 sonKonum; int yolI; Vector3[] yol; Vector3 yolHedef; float yolT;
+    int sonFaz = -1, takilmaSay; float durumT, gorunmezT; Vector3? dolas; float fazT, takilT; Vector3 sonKonum; int yolI; Vector3[] yol; Vector3 yolHedef; float yolT;
     Asker dusman; float taramaT, atesSure; bool fBasildi;
     readonly System.Text.StringBuilder ozet = new System.Text.StringBuilder();
 
@@ -120,7 +120,7 @@ public class PrologOto : MonoBehaviour
         if (!kam) kam = Camera.main;
         var kt = kam ? kam.transform : o;
         int faz = akis.Faz;
-        if (faz != sonFaz) { Log($"faz {sonFaz} → {faz} konum={o.position:F1}"); sonFaz = faz; fazT = 0; yol = null; }
+        if (faz != sonFaz) { Log($"faz {sonFaz} → {faz} konum={o.position:F1}"); sonFaz = faz; fazT = 0; yol = null; takilmaSay = 0; }
         fazT += Time.deltaTime;
         if (akis.Bitti) { Bitir("PROLOG BITTI"); return; }
         if (t > sinir) { Bitir($"SURE DOLDU faz={faz}"); return; }
@@ -138,6 +138,15 @@ public class PrologOto : MonoBehaviour
                     if (sb2.Length > 0) engel = sb2.ToString(); } }
             TakilmaKaresi($"takildi_{(int)t:000}_faz{faz}");
             Log($"TAKILDI faz={faz} {fazT:F0} sn konum={o.position:F1} hedef={hd} {yb} navAyak={ayak} navHedef={hdf} yolDurum={st} dusman={(dusman ? dusman.name : "-")} engel={engel}"); fazT = 0;
+            // aynı fazda ikinci takılma: testin sonuna gidebilmek için hedefe doğru en yakın yol noktasına ışınla (BULGU olarak kayda geçer, gizlenmez)
+            if (++takilmaSay >= 2 && hd.HasValue && hdf)
+            {
+                var hedefN = NavMesh.SamplePosition(hd.Value, out var hn, 6f, NavMesh.AllAreas) ? hn.position : hd.Value;
+                var yeni = hedefN; var pth2 = new NavMeshPath();
+                if (ayak && NavMesh.CalculatePath(an.position, hedefN, NavMesh.AllAreas, pth2) && pth2.corners.Length > 0) yeni = pth2.status == NavMeshPathStatus.PathComplete ? pth2.corners[Mathf.Min(1, pth2.corners.Length - 1)] : hedefN;
+                var cc2 = o.GetComponent<CharacterController>(); if (cc2) cc2.enabled = false; o.position = yeni + Vector3.up * 0.1f; if (cc2) cc2.enabled = true;
+                Log($"BULGU ışınlandı faz={faz} {an.position:F1} → {yeni:F1} (gerçek oyuncu burada takılabilir mi? bakılacak)"); takilmaSay = 0; yol = null;
+            }
         }
 
         durumT += Time.deltaTime;
