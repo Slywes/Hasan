@@ -144,6 +144,17 @@ public static class PrologKurucu
             g.transform.position = new Vector3(xd, ust + 1.6f, (zg0 + zg1) * 0.5f);
             g.AddComponent<BoxCollider>().size = new Vector3(0.42f, 2.6f, zg1 - zg0);
         }
+        // görünmez rampa: basamak burunlarından geçen eğik düzlem; kapsül basamak yüzlerine takılıp yukarı çıkamıyordu (iniş oluyordu, çıkış olmuyordu)
+        {
+            var alt = new Vector3((x0 + x1) * 0.5f, b.min.y + 0.02f, b.min.z);                        // en alt basamağın önü, bodrum zemini
+            var ustN = new Vector3((x0 + x1) * 0.5f, ust + 0.3f, b.max.z + 0.05f);                    // en üst basamağın arkası, avlu kotu
+            var yonR = ustN - alt; float boyR = yonR.magnitude;
+            var g = new GameObject("MerdivenRampa"); g.isStatic = true; g.transform.SetParent(e, false);
+            g.transform.rotation = Quaternion.LookRotation(yonR.normalized, Vector3.up);
+            g.transform.position = (alt + ustN) * 0.5f - g.transform.up * 0.05f;                       // üst yüzü burun çizgisinde
+            g.AddComponent<BoxCollider>().size = new Vector3(x1 - x0, 0.1f, boyR);
+            Debug.Log($"PROLOG merdiven rampası: eğim {Mathf.Atan2(yonR.y, new Vector2(yonR.x, yonR.z).magnitude) * Mathf.Rad2Deg:F1}°, boy {boyR:F1} m");
+        }
         Physics.SyncTransforms();
         Debug.Log($"PROLOG merdiven ağzı açıldı: arazi {arazi} üçgen, korkuluk {korkuluk} üçgen silindi (x {x0:F1}..{x1:F1}, z {z0:F1}..{z1:F1}, üst {ust:F2})");
     }

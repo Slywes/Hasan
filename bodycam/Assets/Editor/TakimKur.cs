@@ -200,7 +200,7 @@ public static class TakimKur
         var cc = oyuncu.GetComponent<CharacterController>(); cc.enabled = false;
         var kaynak = new System.Collections.Generic.List<UnityEngine.AI.NavMeshBuildSource>();
         UnityEngine.AI.NavMeshBuilder.CollectSources(sinir, ~(1 << 2), UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders, 0, new System.Collections.Generic.List<UnityEngine.AI.NavMeshBuildMarkup>(), kaynak);
-        var ayar = UnityEngine.AI.NavMesh.GetSettingsByID(0); ayar.agentRadius = yaricap; ayar.agentHeight = boy; ayar.agentClimb = 0.32f;   // oyuncu basamağı (stepOffset) 0,35: 0,4 m çömlek/sepet yolda "aşılır" sanılıyordu ayar.agentSlope = 45;
+        var ayar = UnityEngine.AI.NavMesh.GetSettingsByID(0); ayar.agentRadius = yaricap; ayar.agentHeight = boy; ayar.agentClimb = 0.32f; ayar.agentSlope = 45;   // tırmanma: oyuncu basamağı (stepOffset) 0,35 altında; 0,4 m çömlek/sepet yolda "aşılır" sanılıyordu
         var veri = UnityEngine.AI.NavMeshBuilder.BuildNavMeshData(ayar, kaynak, sinir, Vector3.zero, Quaternion.identity);
         cc.enabled = true;
         Directory.CreateDirectory("Assets/Bodycam/Navigasyon");
