@@ -39,7 +39,7 @@ public static class PrologAkisKur
         if (!oy.GetComponent<OyuncuHedef>()) oy.AddComponent<OyuncuHedef>();
         // ---- yol ağı (köy + bodrum + konvoy yolu)
         TakimKur.AnimHazirla();
-        var nav = TakimKur.NavMeshPisir(oy, new Bounds(new Vector3(22f, 10f, 3f), new Vector3(180f, 120f, 150f)), 0.42f);   // oyuncu kapsülü 0,30 + deri payı: daha dar aralıkları yol sayma (kapı+tabure arası takılma)
+        var nav = TakimKur.NavMeshPisir(oy, new Bounds(new Vector3(22f, 10f, 3f), new Vector3(180f, 120f, 150f)), 0.42f, 2.05f);   // boy: oyuncu 1,8 + deri + adım payı (alçak kirişlerin altı yol sayılmasın)   // oyuncu kapsülü 0,30 + deri payı: daha dar aralıkları yol sayma (kapı+tabure arası takılma)
         var klipler = TakimKur.AskerKlipleri();
         var sesler = new[] { "tufek_seri_0", "tufek_seri_1", "tufek_0" }.Select(n => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Bodycam/Ses/Gercek/{n}.wav")).Where(c => c).ToArray();
         var alev = AssetDatabase.LoadAssetAtPath<Material>("Assets/Bodycam/Malzemeler/M_NamluAlevi.mat");
