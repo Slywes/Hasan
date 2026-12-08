@@ -209,6 +209,9 @@ public class PrologOto : MonoBehaviour
                     }
                 }
                 else hedefYaw = o.eulerAngles.y + 25f * Mathf.Sin(t * 0.5f);
+                // önündeki kapalı kapıyı aç (oyuncu F ile açar; otomatik oyuncu doğrudan)
+                foreach (var kp in Kapi.Hepsi)
+                    if (kp && !kp.Acik && (kp.Orta - kt.position).magnitude < 2.2f) { kp.Ac(o.position, 95f, 200f); Log($"kapı açıldı {kp.name}"); }
                 // takılma: 6 sn neredeyse hiç ilerlemediyse yeni yol + yana adım
                 takilT += Time.deltaTime;
                 if (takilT > 6f) { if ((o.position - sonKonum).magnitude < 0.8f && h.HasValue) { yol = null; tuslar.Add((int)t % 2 == 0 ? Key.A : Key.D); tuslar.Add(Key.Space); } takilT = 0; sonKonum = o.position; }

@@ -19,6 +19,9 @@ public class Kapi : MonoBehaviour, IEtkilesim
     void OnEnable() { Hepsi.Add(this); Etkilesim.Ekle(this); }
     void OnDisable() { Hepsi.Remove(this); Etkilesim.Cikar(this); }
 
+    public bool Acik => kirik || Mathf.Abs(aci) > 45f;
+    public Vector3 Orta => Merkez;
+
     Vector3 Merkez => transform.position + transform.right * genislik * 0.5f + Vector3.up * 1.0f;
 
     /// <summary>Açanın bulunduğu tarafın tersine dön (+: kapının ön yüzünden uzağa).</summary>
