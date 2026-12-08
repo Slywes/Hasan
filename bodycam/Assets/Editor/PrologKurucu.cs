@@ -106,7 +106,7 @@ public static class PrologKurucu
         var prof = AssetDatabase.LoadAssetAtPath<VolumeProfile>(py);
         var sis = IsikGercekci.Bilesen<Fog>(prof);
         sis.enabled.Override(true); sis.enableVolumetricFog.Override(true); sis.meanFreePath.Override(140f); sis.albedo.Override(new Color(0.85f, 0.68f, 0.5f)); sis.baseHeight.Override(0f); sis.maximumHeight.Override(30f);
-        var poz = IsikGercekci.Bilesen<Exposure>(prof); poz.mode.Override(ExposureMode.AutomaticHistogram); poz.limitMin.Override(5f); poz.limitMax.Override(16.5f); poz.compensation.Override(-0.6f);   // parlak çöl sabahı EV 15+: üst sınır 14 görüntüyü patlatıyordu
+        var poz = IsikGercekci.Bilesen<Exposure>(prof); poz.mode.Override(ExposureMode.AutomaticHistogram); poz.limitMin.Override(5f); poz.limitMax.Override(16.5f); poz.compensation.Override(-1.5f); poz.histogramPercentages.Override(new Vector2(45f, 82f));   // kum ve gök beyaza kaçıyordu: belirgin kısık   // parlak çöl sabahı EV 15+: üst sınır 14 görüntüyü patlatıyordu
         var il = IsikGercekci.Bilesen<IndirectLightingController>(prof); il.indirectDiffuseLightingMultiplier.Override(1.6f);
         var ton = IsikGercekci.Bilesen<Tonemapping>(prof); ton.mode.Override(TonemappingMode.ACES);
         if (prof.TryGet<VolumetricClouds>(out var vc)) vc.active = false;   // toz pusu var, bulut gerekmez
