@@ -178,7 +178,11 @@ public static class PrologAkisKur
         if (b.size.x > b.size.z) g.transform.localRotation = Quaternion.Euler(0, 90f, 0) * g.transform.localRotation;
         b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
         g.transform.localPosition -= new Vector3(b.center.x, b.min.y, b.center.z);
-        var p = Zemin(xz.x, xz.z); kok.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
+        // zemin: yalnız arazi (tente, tezgâh, dam üstüne oturmasın — terk edilmiş SUV pazar tentesinin üstünde havada duruyordu)
+        var p = Zemin(xz.x, xz.z);
+        foreach (var h in Physics.RaycastAll(new Vector3(xz.x, 90f, xz.z), Vector3.down, 200f, ~0, QueryTriggerInteraction.Ignore))
+            if (h.collider.name.StartsWith("Arazi")) { p = h.point; break; }
+        kok.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
         // araçlar NavMesh pişirildikten sonra kuruluyor: yol hesabı (oyuncu botu, milisler, Marcus) araçları görsün diye oyulan engel
         { var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds);
           var en = kok.gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>(); en.carving = true; en.carveOnlyStationary = false;
