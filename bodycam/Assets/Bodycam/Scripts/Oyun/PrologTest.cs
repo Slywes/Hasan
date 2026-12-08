@@ -9,6 +9,7 @@ public class PrologTest : MonoBehaviour
 {
     public static bool Calisiyor;
     float t; int adim; string klasor = "Logs/prologtest";
+    bool bakisModu = System.Environment.GetEnvironmentVariable("PROLOG_BAKIS") == "1";   // yalnız köy bakışları, sahne açılır açılmaz (lavapipe belleği zamanla şişiyor)
     OyuncuCan can; SilahYonetici yon;
 
     void Awake()
@@ -51,6 +52,11 @@ public class PrologTest : MonoBehaviour
             (21.0f, () => Bak("12_sokak_koylu", 52f, 16f, 58.5f, 22.5f)),
             (21.6f, () => Bitir()),
         };
+        if (bakisModu) plan = new (float, System.Action)[] {
+            (1.0f, () => Bak("13_meydan", 40f, -9f, 42f, 15f)), (1.6f, () => Bak("8_pazar_milis", 39f, -4f, 44f, 13.5f)),
+            (2.2f, () => Bak("12_sokak_koylu", 52f, 16f, 58.5f, 22.5f)), (2.8f, () => Bak("14_avlu", 64f, 22f, 78f, 25f)),
+            (3.4f, () => Bak("10_bodrum_ekip", 68.6f, 18.6f, 64.9f, 16.2f, true)), (4.0f, () => Bak("11_konvoy", 30f, 12f, 17.5f, 20.6f)),
+            (4.6f, () => Bak("9_marcus", 72f, -40f, 78.6f, -50.5f)), (5.2f, () => Bitir()) };
         while (adim < plan.Length && t >= plan[adim].zaman) { var p = plan[adim]; adim++; try { p.is_(); } catch (System.Exception e) { Debug.LogError("PROLOGTEST HATA " + e); } }
     }
 
