@@ -43,7 +43,7 @@ public class HazirSilah : MonoBehaviour
     [Range(0, 1)] public float nisan = 0.3f;
     /// <summary>FPS kalça pozisyonu: alçak tutuş ile nişan arasındaki oran (silah ekranda, namlu ileri) + ek kaydırma.</summary>
     public const float KALCA = 0.5f;
-    public Vector3 kalcaEk = new Vector3(0.05f, 0.05f, 0.06f);   // test ölçümü: eski kalça konumunda tüfek ekranın %11 altında kalıyordu
+    public Vector3 kalcaEk = new Vector3(0.05f, -0.035f, -0.03f);    // 0: alçak tutuş (namlu aşağı, sağ alt), 1: nişan (kollar uzanır, silah ortaya)
     float nisanYumusak = 0.3f;
     public void NisanAyarla(float v) { nisan = nisanYumusak = v; }
     [Range(0, 1)] public float indirme;          // 1: silah aşağıda (değiştirme sırasında), 0: elde

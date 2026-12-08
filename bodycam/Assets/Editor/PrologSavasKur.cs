@@ -170,6 +170,9 @@ public static class PrologSavasKur
     static void Duman(Transform eb, Vector3 p, float boy, float yukseklik, bool ates)
     {
         var g = new GameObject(ates ? "YanginDumani" : "TutenDuman"); g.transform.SetParent(eb, true); g.transform.position = p;
+        // GEÇİCİ: yerleşik ParticleSystem bu HDRP kurulumunda dokunun alfasını kullanmıyor (siyah kareler) → duman kapalı, yalnız ateş ışığı.
+        // Yapılacak: VFX Graph ile duman (görev listesinde).
+        if (DUMAN_KAPALI) { if (ates) AtesIsigi(g, boy); return; }
         var ps = g.AddComponent<ParticleSystem>(); var ana = ps.main;
         ana.loop = true; ana.prewarm = true; ana.startLifetime = new ParticleSystem.MinMaxCurve(yukseklik / 1.6f, yukseklik / 1.1f);
         ana.startSpeed = new ParticleSystem.MinMaxCurve(1.0f, 1.8f); ana.startSize = new ParticleSystem.MinMaxCurve(boy * 0.8f, boy * 1.4f);
@@ -186,7 +189,12 @@ public static class PrologSavasKur
         var don = ps.rotationOverLifetime; don.enabled = true; don.z = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f);
         var r = g.GetComponent<ParticleSystemRenderer>(); r.renderMode = ParticleSystemRenderMode.Billboard; r.sortMode = ParticleSystemSortMode.Distance;
         r.sharedMaterial = DumanMalzeme(); r.shadowCastingMode = ShadowCastingMode.Off;
-        if (ates)
+        if (ates) AtesIsigi(g, boy);
+    }
+
+    const bool DUMAN_KAPALI = true;
+    static void AtesIsigi(GameObject g, float boy)
+    {
         {
             var l = new GameObject("AtesIsigi").AddComponent<Light>(); l.gameObject.AddComponent<HDAdditionalLightData>(); l.transform.SetParent(g.transform, false); l.transform.localPosition = Vector3.up * 0.3f;
             l.type = LightType.Point; l.lightUnit = LightUnit.Lumen; l.intensity = boy > 2f ? 20000f : 1800f; l.color = new Color(1f, 0.5f, 0.2f); l.range = boy > 2f ? 40f : 9f;
