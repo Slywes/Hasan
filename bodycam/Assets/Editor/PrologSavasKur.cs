@@ -155,7 +155,7 @@ public static class PrologSavasKur
             var e = (GameObject)PrefabUtility.InstantiatePrefab(suv); e.name = "Enkaz_DevrikArac"; e.transform.SetParent(s, true);
             e.transform.SetPositionAndRotation(ep.Value + Vector3.up * 0.9f, Quaternion.Euler(0, 35f, 92f));
             foreach (var r in e.GetComponentsInChildren<Renderer>())
-                r.sharedMaterials = r.sharedMaterials.Select(x => { if (!x) return x; var k = new Material(x); if (k.HasProperty("_BaseColor")) k.SetColor("_BaseColor", k.GetColor("_BaseColor") * new Color(0.12f, 0.11f, 0.1f)); if (k.HasProperty("_Smoothness")) k.SetFloat("_Smoothness", 0.1f); return k; }).ToArray();
+                r.sharedMaterials = r.sharedMaterials.Select(x => { if (!x) return x; var k = new Material(x); foreach (var ad in new[] { "_BaseColor", "baseColorFactor", "_Color" }) if (k.HasProperty(ad)) k.SetColor(ad, k.GetColor(ad) * new Color(0.12f, 0.11f, 0.1f)); if (k.HasProperty("_Smoothness")) k.SetFloat("_Smoothness", 0.1f); if (k.HasProperty("roughnessFactor")) k.SetFloat("roughnessFactor", 0.9f); return k; }).ToArray();
             foreach (var mf in e.GetComponentsInChildren<MeshFilter>()) if (mf.sharedMesh) mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
             Iz(s, "Enkaz_Yanik", ep.Value, Vector3.up, 6f, mYanik, 1.4f);
             Duman(s, ep.Value + Vector3.up * 1.2f, 0.8f, 9f, true);

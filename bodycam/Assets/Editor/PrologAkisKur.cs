@@ -190,7 +190,7 @@ public static class PrologAkisKur
         foreach (var r in rs)
         {
             r.shadowCastingMode = ShadowCastingMode.On;
-            if (ton.HasValue) { var m = r.sharedMaterials.Select(x => { if (!x) return x; var k = new Material(x); if (k.HasProperty("_BaseColor")) k.SetColor("_BaseColor", k.GetColor("_BaseColor") * ton.Value); return k; }).ToArray(); r.sharedMaterials = m; }
+            if (ton.HasValue) { var m = r.sharedMaterials.Select(x => { if (!x) return x; var k = new Material(x); foreach (var ad in new[] { "_BaseColor", "baseColorFactor", "_Color" }) if (k.HasProperty(ad)) k.SetColor(ad, k.GetColor(ad) * ton.Value); foreach (var ad in new[] { "_Smoothness", "roughnessFactor" }) if (k.HasProperty(ad)) k.SetFloat(ad, ad == "roughnessFactor" ? 0.85f : 0.15f); return k; }).ToArray(); r.sharedMaterials = m; }   // glTF (glTFast) malzemesi baseColorFactor kullanıyor; tozlu, mat
             var mf = r.GetComponent<MeshFilter>(); if (mf && mf.sharedMesh && !r.GetComponent<Collider>()) r.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
         }
         return kok;
