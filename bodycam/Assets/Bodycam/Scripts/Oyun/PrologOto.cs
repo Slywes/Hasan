@@ -143,7 +143,7 @@ public class PrologOto : MonoBehaviour
             {
                 var hedefN = NavMesh.SamplePosition(hd.Value, out var hn, 6f, NavMesh.AllAreas) ? hn.position : hd.Value;
                 var yeni = hedefN; var pth2 = new NavMeshPath();
-                if (ayak && NavMesh.CalculatePath(an.position, hedefN, NavMesh.AllAreas, pth2) && pth2.corners.Length > 0) yeni = pth2.status == NavMeshPathStatus.PathComplete ? pth2.corners[Mathf.Min(1, pth2.corners.Length - 1)] : hedefN;
+                if (ayak && NavMesh.CalculatePath(an.position, hedefN, NavMesh.AllAreas, pth2) && pth2.corners.Length > 0) yeni = hedefN;   // doğrudan hedefe (bir köşe ileri ışınlamak aynı yerde yeniden takılıyordu)
                 var cc2 = o.GetComponent<CharacterController>(); if (cc2) cc2.enabled = false; o.position = yeni + Vector3.up * 0.1f; if (cc2) cc2.enabled = true;
                 Log($"BULGU ışınlandı faz={faz} {an.position:F1} → {yeni:F1} (gerçek oyuncu burada takılabilir mi? bakılacak)"); takilmaSay = 0; yol = null;
             }
