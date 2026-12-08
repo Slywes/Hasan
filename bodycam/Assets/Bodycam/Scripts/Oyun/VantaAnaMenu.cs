@@ -173,7 +173,7 @@ public class VantaAnaMenu : MonoBehaviour
         switch (i)
         {
             case 0: Dil.En = !Dil.En; break;
-            case 1: PlayerPrefs.SetInt("zorluk", Mathf.Clamp(PlayerPrefs.GetInt("zorluk", 1) + x, 0, 2)); break;
+            case 1: PlayerPrefs.SetInt("zorluk", Mathf.Clamp(PlayerPrefs.GetInt("zorluk", 1) + x, 0, 2)); Bot.Zorluk = PlayerPrefs.GetInt("zorluk", 1); break;
             case 2: PlayerPrefs.SetFloat("fare", Mathf.Clamp(PlayerPrefs.GetFloat("fare", 1f) + x * 0.05f, 0.2f, 3f)); break;
             case 3: PlayerPrefs.SetFloat("fov", Mathf.Clamp(PlayerPrefs.GetFloat("fov", 72f) + x, 60f, 95f)); break;
             case 4: { float f = Mathf.Clamp01(PlayerPrefs.GetFloat("ses", 0.9f) + x * 0.05f); PlayerPrefs.SetFloat("ses", f); AudioListener.volume = f; break; }

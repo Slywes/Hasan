@@ -15,6 +15,7 @@ public class Bot : MonoBehaviour
     public static readonly List<Bot> Hepsi = new List<Bot>();
     public static bool Aktif;                       // maç başlayınca true
     public static int Zorluk = 1;                   // 0 kolay, 1 normal, 2 zor (menü): tepki süresi, algı hızı, isabet
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void ZorlukYukle() { Zorluk = Mathf.Clamp(PlayerPrefs.GetInt("zorluk", 1), 0, 2); UnityEngine.SceneManagement.SceneManager.sceneLoaded += (_, __) => { if (!OyunMenu.MacSuruyor) Zorluk = Mathf.Clamp(PlayerPrefs.GetInt("zorluk", 1), 0, 2); }; }   // hikâye bölümleri: ayarlardaki zorluk (algı, tepki, isabet)
     public Vector3[] rota;
     public float tepki = 0.5f, hasar = 24f, atisAraligi = 0.105f, gorus = 45f;
     public AudioClip[] atisSesleri;
