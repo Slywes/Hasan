@@ -56,6 +56,9 @@ public static class PrologKurucu
         var zemin = e.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name.StartsWith("BodrumZemin"));
         if (!zemin || !zemin.GetComponent<Renderer>()) { Debug.LogWarning("PROLOG bodrum zemini yok"); return; }
         float zb = zemin.GetComponent<Renderer>().bounds.max.y;
+        // bodrum parçaları birleştirmenin dışında kalır; çarpışmaları yoksa ekle (oyuncu basabilsin, yerleşim ışınları zemini görsün)
+        foreach (var t in e.GetComponentsInChildren<MeshFilter>(true))
+            if (t.name.StartsWith("Bodrum") && !t.GetComponent<Collider>()) t.gameObject.AddComponent<MeshCollider>();
         var kok = new GameObject("BodrumKapilar").transform; kok.SetParent(e, false);
         var ahsap = Malzemeler.Al("dark_wooden_planks", 1f, false, new Color(0.5f, 0.42f, 0.34f));
         var kasa = new Material(Shader.Find("HDRP/Lit")); kasa.SetColor("_BaseColor", new Color(0.12f, 0.09f, 0.06f)); kasa.SetFloat("_Smoothness", 0.2f);
