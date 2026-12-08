@@ -10,6 +10,18 @@ public partial class Asker
     readonly HashSet<Transform> kopanlar = new HashSet<Transform>();
     static Material yaraMalzeme;
 
+    /// <summary>Kopma sonrası 2 sn atardamar fışkırması (kalp atışıyla kesik kesik) + yerde büyüyen kan gölü.</summary>
+    System.Collections.IEnumerator KanFiskir(Vector3 p, Transform ust)
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            var nokta = ust ? ust.TransformPoint(ust.InverseTransformPoint(p)) : p;
+            if (BodycamEfekt.Ornek) { BodycamEfekt.Ornek.Kan(nokta, (Vector3.up * 0.4f + Random.insideUnitSphere).normalized); BodycamEfekt.Ornek.Kan(nokta, Random.onUnitSphere); }
+            yield return new WaitForSeconds(0.33f);
+        }
+        if (BodycamEfekt.Ornek && Physics.Raycast(p + Vector3.up * 0.5f, Vector3.down, out var h, 3f, ~0, QueryTriggerInteraction.Ignore)) BodycamEfekt.Ornek.KanGolu(h.point, 1.3f);
+    }
+
     /// <summary>Uzvu kopar (kemik: vurulan kemik; üst kol/üst bacak vurulduysa tüm uzuv, alt kol/alt bacak vurulduysa dirsek/dizden aşağısı).</summary>
     public void Parcala(Transform kemik, Vector3 nokta, Vector3 yon)
     {
@@ -44,7 +56,7 @@ public partial class Asker
                 yeni.SetTriangles(kal, s); toplam += kal.Count;
             }
             Destroy(pis);
-            if (toplam < 9) { Destroy(yeni); continue; }
+            if (toplam < 120) { Destroy(yeni); continue; }   // ayrık birkaç üçgen (kıyafet kenarı): parça sayma
             yeni.RecalculateBounds();
             var g = new GameObject("Kopan_" + kemik.name); g.transform.SetPositionAndRotation(smr.transform.position, smr.transform.rotation);
             g.transform.localScale = Vector3.one;   // BakeMesh(useScale=true): ölçek örgüye işlendi
@@ -68,10 +80,11 @@ public partial class Asker
         }
         var yara = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(yara.GetComponent<Collider>()); yara.name = "YaraKesiti";
         yara.transform.SetParent(ust, false); yara.transform.position = kemik.position;
-        float r = kemik == kafaK ? 0.12f : 0.09f; yara.transform.localScale = new Vector3(r, r * 0.55f, r) / Mathf.Max(0.001f, ust.lossyScale.x);
+        float r = kemik == kafaK ? 0.16f : 0.12f; yara.transform.localScale = new Vector3(r, r * 0.55f, r) / Mathf.Max(0.001f, ust.lossyScale.x);
         yara.GetComponent<Renderer>().sharedMaterial = yaraMalzeme;
         // kan: fışkırma (birkaç sıçrama, kesit yönünde)
-        if (BodycamEfekt.Ornek) for (int i = 0; i < 4; i++) BodycamEfekt.Ornek.Kan(kemik.position, (yon + Random.insideUnitSphere * 0.6f).normalized);
+        if (BodycamEfekt.Ornek) for (int i = 0; i < 7; i++) BodycamEfekt.Ornek.Kan(kemik.position, (yon + Random.insideUnitSphere * 0.7f).normalized);
+        StartCoroutine(KanFiskir(kemik.position, ust));
         if (kemik == kafaK) can = Mathf.Min(can, 0f);
         var sagKol = an.GetBoneTransform(HumanBodyBones.RightUpperArm); if (sagKol && (kemik == sagKol || kemik.IsChildOf(sagKol)) && silah) SilahDusur(yon);   // tetik kolu koptu
     }
