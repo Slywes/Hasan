@@ -241,7 +241,7 @@ def avlu_ve_bodrum():
         y1 = 24.8 - k * 0.32; zt = z0 - (k + 1) * (3.4 / 12)
         kutu(f"BodrumBasamak{k}", 70.6, y1 - 0.32, zb, 73.4, y1, zt + 0.02, TAS)
     for xa in (70.2, 73.4): kutu_el(f"MerdivenDuvar{xa}", xa, 20.4, zb, xa + 0.4, 24.9, z0 + 0.5, DUV, 0.03, 0.4)
-    kutu_el("MerdivenKorkuluk", 70.2, 24.9, z0, 73.8, 25.3, z0 + 0.8, SIVALAR[2], 0.03, 0.4)
+    kutu_el("MerdivenKorkuluk", 70.2, 20.25, z0, 73.8, 20.65, z0 + 0.8, SIVALAR[2], 0.03, 0.4)   # boşluğun güney (düşme) kenarı; giriş kuzeyden
     # odalar: R1 giriş/koridor (70–74 × 14–20.6), R2 batı (63.6–70 × 13.6–20), R3 doğu (74–80.4 × 13.6–20)
     kutu("BodrumZemin", 63.2, 13.2, zb - 0.2, 80.8, 20.8, zb, TOPRAK)
     kutu("BodrumTavan", 63.2, 13.2, z0 - 0.45, 80.8, 20.6, z0 - 0.3, AHSAP)

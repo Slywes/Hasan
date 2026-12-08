@@ -42,10 +42,12 @@ public static class PrologKurucu
             if (!mf.sharedMesh) continue; mf.gameObject.isStatic = true;
             string ad = mf.gameObject.name;
             string ak = ad.ToLowerInvariant();
-            bool carpismasiz = new[] { "cali", "kilim", "tente", "_mal", "kuruot", "surot", "shrub", "grass", "rooibos", "camasir", "ip", "tel", "yaprak" }.Any(k => ak.StartsWith(k) || ak.Contains("_" + k) || ak.Contains(k + "_"));   // bitki/kumaş/tel içinden geçilir
+            bool carpismasiz = new[] { "cali", "kilim", "tente", "_mal", "kuruot", "surot", "shrub", "grass", "rooibos", "camasir", "ip", "tel", "yaprak", "kiris", "oluk" }.Any(k => ak.StartsWith(k) || ak.Contains("_" + k) || ak.Contains(k + "_"));   // bitki/kumaş/tel içinden geçilir; duvardan taşan çatı kirişleri (vigas, ~1,9 m) ve oluklar başa takılıyordu
             if (!carpismasiz && mf.sharedMesh.bounds.size.magnitude > 0.25f && !mf.GetComponent<Collider>()) mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
             // ince levhalar (kapı kanatları 7 cm, yarı açık olanlar sokağa taşıyor): NavMesh vokselleri bunları kaçırıyordu → oyuncu takılıyor, yol haritası geçilebilir sanıyordu.
             // Kaplama kutusu: mesh sınırlarının tamamı, en ince ekseni en az 0,35 m (yol haritası görsün, ajanlar dolaşsın)
+            // bodrum merdiveni korkuluğu Blender'da girişin (kuzey ucu) önüne konmuştu: merdivene girilemiyordu, güneydeki 3 m'lik boşluk açıktı → güney kenarına taşı
+            if (ad.StartsWith("MerdivenKorkuluk") && mf.GetComponent<Renderer>().bounds.center.z > 24f) { mf.transform.position += new Vector3(0f, 0f, -4.55f); Debug.Log("PROLOG merdiven korkuluğu güney kenarına taşındı"); }
             if (ad.EndsWith("_Kapi") || ad.Contains("_Kapi."))
             {
                 foreach (var c in mf.GetComponents<Collider>()) Object.DestroyImmediate(c);
