@@ -20,7 +20,7 @@ public class PrologOto : MonoBehaviour
     bool video; float sinir, t; string klasor = "Logs/prologvideo";
     Keyboard kb; Mouse ms; RenderTexture rt; Texture2D tex; int kare;
     PrologAkisi akis; Transform o; Camera kam;
-    int sonFaz = -1; float fazT, takilT; Vector3 sonKonum; int yolI; Vector3[] yol; Vector3 yolHedef; float yolT;
+    int sonFaz = -1; float durumT, gorunmezT; Vector3? dolas; float fazT, takilT; Vector3 sonKonum; int yolI; Vector3[] yol; Vector3 yolHedef; float yolT;
     Asker dusman; float taramaT, atesSure; bool fBasildi;
     readonly System.Text.StringBuilder ozet = new System.Text.StringBuilder();
 
@@ -34,7 +34,8 @@ public class PrologOto : MonoBehaviour
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
         InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
         kb = InputSystem.AddDevice<Keyboard>("OtoKlavye"); ms = InputSystem.AddDevice<Mouse>("OtoFare"); kb.MakeCurrent(); ms.MakeCurrent();
-        Time.captureFramerate = video ? FPS : 15;      // oyun zamanı sabit adımla ilerler (yazılımsal GPU yavaş olsa da)
+        if (video) Time.captureFramerate = FPS;        // video: oyun zamanı sabit adımla (yazılımsal GPU yavaş olsa da akıcı)
+        // mantık kipi: gerçek zaman (replikler gerçek saniyeyle bekler; sabit adım oyun zamanını kat kat hızlandırıyordu)
         if (video)
         {
             if (Directory.Exists(klasor)) Directory.Delete(klasor, true); Directory.CreateDirectory(klasor);
@@ -86,6 +87,20 @@ public class PrologOto : MonoBehaviour
         }
     }
 
+    void Durum(int faz)
+    {
+        var g = faz <= 4 ? akis.milisPazar : faz <= 7 ? akis.milisSokak : faz <= 9 ? akis.milisAvlu : faz <= 11 ? akis.milisBodrum : akis.milisTakviye;
+        var sb = new System.Text.StringBuilder($"durum faz={faz} oyuncu={o.position:F1} marcus={(akis.marcus ? akis.marcus.position.ToString("F1") : "-")} |");
+        if (g != null) foreach (var a in g)
+        {
+            if (!a) continue; var b = a.GetComponent<Bot>(); var kp = (Camera.main ? Camera.main.transform.position : o.position + Vector3.up * 1.6f);
+            var gp = a.Gogus ? a.Gogus.position : a.transform.position + Vector3.up * 1.3f;
+            bool gor = !Physics.Linecast(kp, gp, out var hh, ~0, QueryTriggerInteraction.Ignore) || hh.collider.transform.IsChildOf(a.transform);
+            sb.Append($" {a.name}: olu={a.Olu} aktif={a.gameObject.activeInHierarchy} pusu={(b ? b.pusu : false)} bot={(b ? b.enabled : false)} mesafe={(a.transform.position - o.position).magnitude:F1} gorus={gor} konum={a.transform.position:F1};");
+        }
+        Log(sb.ToString());
+    }
+
     Vector3? EnYakin(Asker[] g)
     {
         if (g == null) return null; Asker en = null; float d = 1e9f;
@@ -105,6 +120,9 @@ public class PrologOto : MonoBehaviour
         if (akis.Bitti) { Bitir("PROLOG BITTI"); return; }
         if (t > sinir) { Bitir($"SURE DOLDU faz={faz}"); return; }
         if (fazT > 150f && faz != 11) { Log($"TAKILDI faz={faz} {fazT:F0} sn konum={o.position:F1} hedef={Hedef(faz)}"); fazT = 0; }
+
+        durumT += Time.deltaTime;
+        if (durumT > 30f) { durumT = 0; Durum(faz); }
 
         // düşman taraması
         taramaT -= Time.deltaTime;
@@ -148,6 +166,19 @@ public class PrologOto : MonoBehaviour
             else
             {
                 var h = Hedef(faz);
+                // hedef düşmansa ve 10 sn'dir görünmüyorsa: etrafından dolaşacak bir NavMesh noktası seç (siper arkasını gör)
+                gorunmezT = dusman ? 0f : gorunmezT + Time.deltaTime;
+                if (h.HasValue && gorunmezT > 10f && (h.Value - o.position).magnitude < 14f)
+                {
+                    if (!dolas.HasValue || (dolas.Value - o.position).magnitude < 1.2f)
+                    {
+                        float ac = Random.Range(0f, Mathf.PI * 2f); var aday = h.Value + new Vector3(Mathf.Cos(ac), 0, Mathf.Sin(ac)) * Random.Range(3f, 6f);
+                        dolas = NavMesh.SamplePosition(aday, out var nh, 3f, NavMesh.AllAreas) ? nh.position : (Vector3?)null;
+                        if (dolas.HasValue) Log($"dolaş → {dolas.Value:F1}");
+                    }
+                    if (dolas.HasValue) h = dolas;
+                }
+                else if (gorunmezT == 0f) dolas = null;
                 if (h.HasValue)
                 {
                     var nokta = YolNoktasi(h.Value);
