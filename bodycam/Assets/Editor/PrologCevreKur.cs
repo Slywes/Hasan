@@ -102,7 +102,7 @@ public static class PrologCevreKur
             govde.transform.localPosition = Vector3.zero; govde.transform.localScale = new Vector3(0.11f, 0.09f, 0.11f); govde.GetComponent<Renderer>().sharedMaterial = cam;
             var isik = new GameObject("Isik").AddComponent<Light>(); isik.gameObject.AddComponent<HDAdditionalLightData>(); isik.transform.SetParent(l, false); isik.transform.localPosition = new Vector3(0, -0.05f, -0.15f);
             isik.type = LightType.Point; isik.lightUnit = LightUnit.Lumen; isik.intensity = Rf(550f, 800f); isik.useColorTemperature = true; isik.colorTemperature = Rf(1900f, 2300f); isik.range = 11f;
-            isik.shadows = n % 3 == 0 ? LightShadows.Soft : LightShadows.None;    // her üç lambadan biri gölgeli (maliyet)
+            isik.shadows = LightShadows.None;    // gölgesiz: 34 noktasal gölge (küp harita) bellek ve kare hızını yiyordu; gölgeyi ateş varilleri verir
             isik.gameObject.AddComponent<IsikTitreme>();
         }
         // ateş varilleri: meydan, sokak, avlu, kapı önü (milislerin ısındığı yerler)
