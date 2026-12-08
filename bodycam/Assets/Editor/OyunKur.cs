@@ -207,6 +207,9 @@ public static class OyunKur
     static void BoyutKucult(string[] sahneler)
     {
         int n = 0;
+        // toplu içe aktarma: her doku tek tek kaydedilince ona bağlı glTF köyü her seferinde baştan içe aktarılıyordu (163 kez)
+        AssetDatabase.StartAssetEditing();
+        try {
         foreach (var yol in AssetDatabase.GetDependencies(sahneler, true))
         {
             if (!(AssetImporter.GetAtPath(yol) is TextureImporter ti)) continue;
@@ -224,6 +227,7 @@ public static class OyunKur
             if (ti.crunchedCompression != crunch) { ti.crunchedCompression = crunch; ti.compressionQuality = maske ? 55 : 75; d = true; }
             if (d) { ti.SaveAndReimport(); n++; }
         }
+        } finally { AssetDatabase.StopAssetEditing(); }
         Debug.Log("DERLEME doku düzenlendi " + n);
     }
 
