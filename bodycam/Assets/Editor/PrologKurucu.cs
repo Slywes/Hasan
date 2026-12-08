@@ -44,6 +44,14 @@ public static class PrologKurucu
             string ak = ad.ToLowerInvariant();
             bool carpismasiz = new[] { "cali", "kilim", "tente", "_mal", "kuruot", "surot", "shrub", "grass", "rooibos", "camasir", "ip", "tel", "yaprak" }.Any(k => ak.StartsWith(k) || ak.Contains("_" + k) || ak.Contains(k + "_"));   // bitki/kumaş/tel içinden geçilir
             if (!carpismasiz && mf.sharedMesh.bounds.size.magnitude > 0.25f && !mf.GetComponent<Collider>()) mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+            // ince levhalar (kapı kanatları 7 cm, yarı açık olanlar sokağa taşıyor): NavMesh vokselleri bunları kaçırıyordu → oyuncu takılıyor, yol haritası geçilebilir sanıyordu.
+            // Kaplama kutusu: mesh sınırlarının tamamı, en ince ekseni en az 0,35 m (yol haritası görsün, ajanlar dolaşsın)
+            if (ad.EndsWith("_Kapi") || ad.Contains("_Kapi."))
+            {
+                foreach (var c in mf.GetComponents<Collider>()) Object.DestroyImmediate(c);
+                var b = mf.sharedMesh.bounds; var boy = b.size; boy = new Vector3(Mathf.Max(boy.x, 0.35f), boy.y, Mathf.Max(boy.z, 0.35f));
+                var bc = mf.gameObject.AddComponent<BoxCollider>(); bc.center = b.center; bc.size = boy;
+            }
         }
         foreach (var r in g.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
         return g;
