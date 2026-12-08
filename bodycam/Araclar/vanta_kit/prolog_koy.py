@@ -528,9 +528,10 @@ def birlestir():
         return objs[0]
     for gi, (key, objs) in enumerate(grup.items()):
         n1 += 1
+        # örnek (instance) ağlar birleştirilmez: glTF'te tek ağ olarak paylaşılır (kopyalamak belleği patlatıyordu)
+        objs = [o for o in objs if o.data.users == 1]
         if len(objs) < 2: continue
-        for o in objs:
-            if o.data.users > 1: o.data = o.data.copy()
+        if sum(len(o.data.vertices) for o in objs) > 1_500_000: print(f"@@BIRLESTIR_ATLA {key} {len(objs)}", flush=True); continue
         # küçük parçalar halinde birleştir (tek seferde binlerce nesne belleği patlatıyordu)
         while len(objs) > 1:
             yeni = []
@@ -538,7 +539,7 @@ def birlestir():
                 parca = objs[k:k + 24]
                 yeni.append(katil(parca) if len(parca) > 1 else parca[0])
             objs = yeni
-        if gi % 40 == 0:
+        if gi % 40 == 0 or gi > len(grup) - 20:
             for me in [m for m in bpy.data.meshes if m.users == 0]: bpy.data.meshes.remove(me)
             gc.collect(); print(f"@@BIRLESTIR_ILERLEME {gi}/{len(grup)} tepe_bellek={bellek()}MB", flush=True)
     print(f"@@BIRLESTIR {n0} → {n1} nesne")
