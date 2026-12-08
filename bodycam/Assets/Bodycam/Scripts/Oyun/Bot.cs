@@ -610,7 +610,10 @@ public class Bot : MonoBehaviour
             var v = h.collider.GetComponentInParent<IVurulabilir>();
             if (v != null)
             {
-                Istatistik.Atan = a.ad; v.Vur(Balistik.DusmanHasari(hasar, h.distance, v is OyuncuHedef), h.point, yon, a.takim);   // mesafe düşüşü + zorluk
+                Istatistik.Atan = a.ad;
+                // dost botlar (Marcus, ekip) düşmana yarı hasar: çatışmayı oyuncudan önce bitirip sahneyi boşaltıyorlardı (hikâye bölümleri)
+                float dostK = PrologAkisi.Ornek && OyuncuHedef.Ornek && a.takim == OyuncuHedef.Ornek.takim && !(v is OyuncuHedef) ? 0.45f : 1f;
+                v.Vur(Balistik.DusmanHasari(hasar, h.distance, v is OyuncuHedef) * dostK, h.point, yon, a.takim);   // mesafe düşüşü + zorluk
                 if (v.Takim != a.takim && (v is Asker ka && ka.Olu || v is OyuncuHedef ko && ko.Olu)) Telsiz.Konus(a, "indirdim");
             }
             else { Yuzey.Isabet(h, yon, 9f, false); break; }   // yüzey sesi/parçacık/delik, itme, kırılabilir eşya
