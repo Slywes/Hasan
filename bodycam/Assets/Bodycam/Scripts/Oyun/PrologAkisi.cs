@@ -342,6 +342,7 @@ public class PrologAkisi : MonoBehaviour
         // P-7: helikopter kabini (siyah ekran, boğuk rotor)
         if (rotor) { ortam.clip = rotor; ortam.volume = 0.0f; ortam.Play(); for (float t = 0; t < 2f; t += Time.unscaledDeltaTime) { ortam.volume = t / 2f * 0.35f; yield return null; } }
         KumFirtinasi.EkBogulma = 0.35f;
+        if (muzik) muzik.Iste(PrologMuzik.Durum.Kapanis);   // helikopterde: tema, alçak sesle
         foreach (var id in new[] { "p7_01", "p7_02", "p7_03", "p7_04", "p7_05" }) yield return Soyle(id, id == "p7_03" ? 1.0f : 0.6f);
         if (sivilOldu) yield return Soyle("p7_06", 1.0f);
         yield return new WaitForSecondsRealtime(1.5f);
