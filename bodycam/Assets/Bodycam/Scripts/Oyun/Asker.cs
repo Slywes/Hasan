@@ -334,6 +334,9 @@ public partial class Asker : MonoBehaviour, IVurulabilir
         if (grafVar) { graf.Destroy(); grafVar = false; }
         if (an) an.enabled = false;
         foreach (var r in govdeler) { r.isKinematic = false; r.linearVelocity = yon * 1.2f; }
+        // ölü beden oyuncuyu durdurmasın (dar sokakta yolu kapatıyordu): oyuncunun karakter denetleyicisiyle çarpışma yok, mermiler yine isabet eder
+        var oy = OyuncuHedef.Ornek ? OyuncuHedef.Ornek.GetComponent<CharacterController>() : null;
+        if (oy) foreach (var c in GetComponentsInChildren<Collider>()) if (c && c != oy) Physics.IgnoreCollision(c, oy, true);
         Rigidbody en = null; float d = float.MaxValue;
         foreach (var r in govdeler) { float e = (r.worldCenterOfMass - nokta).sqrMagnitude; if (e < d) { d = e; en = r; } }
         if (en) en.AddForceAtPosition(yon * 45f, nokta, ForceMode.Impulse);

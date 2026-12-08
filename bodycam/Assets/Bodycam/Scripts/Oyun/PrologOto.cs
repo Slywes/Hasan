@@ -49,7 +49,7 @@ public class PrologOto : MonoBehaviour
         yield return null;
         akis = PrologAkisi.Ornek; var k = FindFirstObjectByType<BodycamKontrol>(); o = k ? k.transform : null; kam = Camera.main;
         var can = FindFirstObjectByType<OyuncuCan>(); if (can) can.YenidenDog(9999f);
-        if (!video && kam) kam.enabled = false;           // mantık kipi: çizim yok, hızlı
+        if (!video && kam) kam.cullingMask = 0;           // mantık kipi: çizim yok, hızlı (kamera açık kalır: Camera.main gerekli)
         sonKonum = o ? o.position : Vector3.zero;
     }
 
