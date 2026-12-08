@@ -20,7 +20,7 @@ public class PrologOto : MonoBehaviour
     bool video; float sinir, t; string klasor = "Logs/prologvideo";
     Keyboard kb; Mouse ms; RenderTexture rt; Texture2D tex; int kare;
     PrologAkisi akis; Transform o; Camera kam;
-    int sonFaz = -1, takilmaSay; float durumT, gorunmezT; Vector3? dolas; float fazT, takilT; Vector3 sonKonum; int yolI; Vector3[] yol; Vector3 yolHedef; float yolT;
+    int sonFaz = -1, takilmaSay; Vector3? sonKareKonum; float yT, yOnce; float durumT, gorunmezT; Vector3? dolas; float fazT, takilT; Vector3 sonKonum; int yolI; Vector3[] yol; Vector3 yolHedef; float yolT;
     Asker dusman; float taramaT, atesSure; bool fBasildi;
     readonly System.Text.StringBuilder ozet = new System.Text.StringBuilder();
 
@@ -122,6 +122,10 @@ public class PrologOto : MonoBehaviour
         int faz = akis.Faz;
         if (faz != sonFaz) { Log($"faz {sonFaz} → {faz} konum={o.position:F1}"); sonFaz = faz; fazT = 0; yol = null; takilmaSay = 0; }
         fazT += Time.deltaTime;
+        if (sonKareKonum.HasValue && (o.position - sonKareKonum.Value).magnitude > 1.5f)   // tek karede >1,5 m: ışınlanma/fırlatılma (çatıya çıkma nedeni?)
+            Log($"SICRAMA {sonKareKonum.Value:F1} → {o.position:F1} faz={faz} cc={(o.GetComponent<CharacterController>()?.enabled ?? false)} ebeveyn={(o.parent ? o.parent.name : "-")}");
+        sonKareKonum = o.position;
+        if ((yT -= Time.deltaTime) <= 0f) { if (Mathf.Abs(o.position.y - yOnce) > 1.0f) Log($"YUKSEKLIK {yOnce:F1} → {o.position.y:F1} konum={o.position:F1} faz={faz}"); yOnce = o.position.y; yT = 1f; }
         if (akis.Bitti) { Bitir("PROLOG BITTI"); return; }
         if (t > sinir) { Bitir($"SURE DOLDU faz={faz}"); return; }
         if (fazT > 70f && faz != 11)
