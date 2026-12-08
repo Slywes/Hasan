@@ -49,12 +49,34 @@ public static class PrologKurucu
             if (ad.EndsWith("_Kapi") || ad.Contains("_Kapi."))
             {
                 foreach (var c in mf.GetComponents<Collider>()) Object.DestroyImmediate(c);
-                var b = mf.sharedMesh.bounds; var boy = b.size; boy = new Vector3(Mathf.Max(boy.x, 0.35f), boy.y, Mathf.Max(boy.z, 0.35f));
-                var bc = mf.gameObject.AddComponent<BoxCollider>(); bc.center = b.center; bc.size = boy;
+                KapiKutusu(mf);
             }
         }
         foreach (var r in g.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
         return g;
+    }
+
+    /// <summary>Kapı kanadına yönlü kutu: köşeler glTF'te dünya ekseninde pişmiş olabilir, çapraz (yarı açık) kanadın eksen hizalı kutusu
+    /// bütün kapı boşluğunu/sokağı kapatıyordu (oto oynanış köy girişinde takılıyordu). Yatay düzlemde en uzun kenar yönü bulunur,
+    /// kutu o yöne döndürülmüş alt nesneye konur; kalınlık en az 0,35 m.</summary>
+    static void KapiKutusu(MeshFilter mf)
+    {
+        var v = mf.sharedMesh.vertices; if (v.Length < 3) return;
+        var tr = mf.transform; var w = new Vector3[v.Length]; Vector3 ort = Vector3.zero;
+        for (int i = 0; i < v.Length; i++) { w[i] = tr.TransformPoint(v[i]); ort += w[i]; }
+        ort /= v.Length;
+        // yatay kovaryans → ana eksen açısı
+        float sxx = 0, szz = 0, sxz = 0; foreach (var p in w) { float dx = p.x - ort.x, dz = p.z - ort.z; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; }
+        float aci = 0.5f * Mathf.Atan2(2f * sxz, sxx - szz) * Mathf.Rad2Deg;   // x ekseninden, derece
+        var don = Quaternion.Euler(0, -aci, 0); var ters = Quaternion.Inverse(don);
+        Vector3 mn = Vector3.one * 1e9f, mx = -Vector3.one * 1e9f;
+        foreach (var p in w) { var q = ters * (p - ort); mn = Vector3.Min(mn, q); mx = Vector3.Max(mx, q); }
+        var boy = mx - mn; boy = new Vector3(Mathf.Max(boy.x, 0.35f), boy.y, Mathf.Max(boy.z, 0.35f));
+        var g = new GameObject("KapiKutu"); g.isStatic = true; g.transform.SetParent(tr, true);
+        g.transform.SetPositionAndRotation(ort + don * ((mn + mx) * 0.5f), don); g.transform.localScale = Vector3.one;
+        var ls = g.transform.lossyScale; var bc = g.AddComponent<BoxCollider>();
+        bc.size = new Vector3(boy.x / Mathf.Max(1e-4f, Mathf.Abs(ls.x)), boy.y / Mathf.Max(1e-4f, Mathf.Abs(ls.y)), boy.z / Mathf.Max(1e-4f, Mathf.Abs(ls.z)));
+        if (Mathf.Abs(g.transform.position.z + 11f) < 6f && g.transform.position.x > 30f && g.transform.position.x < 50f) Debug.Log($"PROLOG kapikutu {mf.name} konum={g.transform.position:F1} boy={boy:F2} aci={aci:F0}");
     }
 
     /// <summary>Cami bodrumu: menteşeli ahşap kapılar (yavaş aç / aralık / tekme; Kapi bileşeni) + sıcak fener ışıkları.
