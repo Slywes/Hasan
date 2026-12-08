@@ -60,13 +60,15 @@ public class KumFirtinasi : MonoBehaviour
         m.startColor = renk; m.simulationSpace = ParticleSystemSimulationSpace.World; m.loop = true; m.playOnAwake = true;
         var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = yaricap;
         var em = ps.emission; em.rateOverTime = 0;
-        var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
+        var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World; vel.x = new ParticleSystem.MinMaxCurve(0f, 0f); vel.y = new ParticleSystem.MinMaxCurve(0f, 0f); vel.z = new ParticleSystem.MinMaxCurve(0f, 0f);
         var noise = ps.noise; noise.enabled = true; noise.strength = boyMax > 1 ? 0.6f : 2.5f; noise.frequency = 0.6f;
         var col = ps.colorOverLifetime; col.enabled = true; var gr = new Gradient();
         gr.SetKeys(new[] { new GradientColorKey(renk, 0), new GradientColorKey(renk, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(renk.a, 0.2f), new GradientAlphaKey(renk.a, 0.7f), new GradientAlphaKey(0, 1) }); col.color = gr;
         var r = g.GetComponent<ParticleSystemRenderer>(); r.renderMode = boyMax > 1 ? ParticleSystemRenderMode.Billboard : ParticleSystemRenderMode.Stretch; r.velocityScale = 0.04f; r.lengthScale = 2f;
         var mat = new Material(Shader.Find("HDRP/Unlit")); mat.SetColor("_UnlitColor", renk); mat.SetFloat("_SurfaceType", 1); mat.SetFloat("_BlendMode", 0);
-        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); mat.renderQueue = (int)RenderQueue.Transparent; r.sharedMaterial = mat;
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); mat.renderQueue = (int)RenderQueue.Transparent;
+        UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(mat);   // HDRP geçişleri/anahtar kelimeleri kurulmadan siyah kare çiziliyordu
+        r.sharedMaterial = mat;
         ps.Play(); return ps;
     }
 
@@ -110,7 +112,7 @@ public class KumFirtinasi : MonoBehaviour
                 ps.transform.position = oyuncu.position + Vector3.up * (ps == kum ? 1.2f : 3f) - BodycamKontrol.Ruzgar.normalized * (ps == kum ? 6f : 12f);
                 var em = ps.emission; em.rateOverTime = ps == kum ? Mathf.Lerp(30f, 1500f, s2) : Mathf.Lerp(0f, 22f, s);
                 var vel = ps.velocityOverLifetime; var v = BodycamKontrol.Ruzgar * (ps == kum ? 2.2f : 1.1f);
-                vel.x = v.x; vel.y = new ParticleSystem.MinMaxCurve(-0.3f, 0.6f); vel.z = v.z;
+                vel.x = new ParticleSystem.MinMaxCurve(v.x * 0.85f, v.x * 1.15f); vel.y = new ParticleSystem.MinMaxCurve(-0.3f, 0.6f); vel.z = new ParticleSystem.MinMaxCurve(v.z * 0.85f, v.z * 1.15f);   // üçü de iki-sabit kipinde (karışık kip hata verir)
             }
         }
         // ses: rüzgâr katmanları + boğulma

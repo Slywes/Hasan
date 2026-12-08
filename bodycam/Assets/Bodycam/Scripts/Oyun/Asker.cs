@@ -223,9 +223,13 @@ public partial class Asker : MonoBehaviour, IVurulabilir
         return (u, en);
     }
 
+    /// <summary>Ses/söz sistemleri için: asker vuruldu (ölmeden) / öldü.</summary>
+    public static System.Action<Asker> VurulduOlay, OlduOlay;
+
     public void Vur(float hasar, Vector3 nokta, Vector3 yon, int vuranTakim)
     {
         if (vuranTakim == takim) return;
+        if (!Olu && !Yarali) VurulduOlay?.Invoke(this);
         if (Yarali) { YaraliVur(hasar, nokta, yon, vuranTakim); return; }
         if (Olu) { CesetVur(nokta, yon); return; }
         var (uzuv, kemik) = UzuvBul(nokta); SonUzuv = uzuv;
@@ -284,7 +288,7 @@ public partial class Asker : MonoBehaviour, IVurulabilir
         Silahsiz = true;
         silah.SetParent(null, true); Destroy(silah.gameObject, 30f);
         if (!silah.GetComponent<Collider>()) { var bc = silah.gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0, namluBoyu * 0.4f); bc.size = new Vector3(0.06f, 0.15f, namluBoyu * 1.6f); }
-        var rb = silah.gameObject.AddComponent<Rigidbody>(); rb.mass = 3.5f; rb.linearVelocity = yon * 1.2f + Vector3.up * 0.6f; rb.angularVelocity = Random.insideUnitSphere * 6f;
+        OyuncuyuEngelleme(silah); var rb = silah.gameObject.AddComponent<Rigidbody>(); rb.mass = 3.5f; rb.linearVelocity = yon * 1.2f + Vector3.up * 0.6f; rb.angularVelocity = Random.insideUnitSphere * 6f;
         silah = null;
         if (OyunSes.Ornek) OyunSes.Ornek.Cal3B(OyunSes.Ornek.dusme, transform.position, 0.5f);
         // düşen silah yüzeyde metal çınlaması çıkarır; baskında delil olur
@@ -292,11 +296,19 @@ public partial class Asker : MonoBehaviour, IVurulabilir
         if (GetComponent<Uyum>() && !dusen.GetComponent<Delil>()) dusen.gameObject.AddComponent<Delil>().ad = "Şüpheli silahı";
     }
 
+    /// <summary>Yere düşen silah oyuncunun yolunu kapatmasın (üstünden geçilir); mermi ve fizik yine çarpar.</summary>
+    static void OyuncuyuEngelleme(Transform t)
+    {
+        var oy = OyuncuHedef.Ornek ? OyuncuHedef.Ornek.GetComponent<CharacterController>() : null;
+        if (oy && t) foreach (var c in t.GetComponentsInChildren<Collider>()) if (c) Physics.IgnoreCollision(c, oy, true);
+    }
+
     void Ol(Vector3 nokta, Vector3 yon, int vuranTakim)
     {
         // yaralıyken ölüm: istatistik ve olay yaralanınca yazıldıysa ikinci kez yazılmaz
         bool sayildi = Yarali && yaraliSayildi; bool yaralidan = Yarali; Yarali = false;
         Olu = true; nisanAgirlik = 0; if (!sayildi) Istatistik.Olum(ad, takim);
+        OlduOlay?.Invoke(this);
         var ag = GetComponent<UnityEngine.AI.NavMeshAgent>(); if (ag) ag.enabled = false;
         // ölüm animasyonu seçimi: önden vurulduysa ve klip varsa kısa animasyon, sonra ragdoll
         bool onden = Vector3.Dot(Duz(yon), transform.forward) < 0.2f;
@@ -318,7 +330,7 @@ public partial class Asker : MonoBehaviour, IVurulabilir
         {
             silah.SetParent(null, true); Destroy(silah.gameObject, 30f);
             if (!silah.GetComponent<Collider>()) { var bc = silah.gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0, namluBoyu * 0.4f); bc.size = new Vector3(0.06f, 0.15f, namluBoyu * 1.6f); }
-            var rb = silah.gameObject.AddComponent<Rigidbody>(); rb.mass = 3.5f; rb.linearVelocity = yon * 1.5f + Vector3.up; rb.angularVelocity = Random.insideUnitSphere * 5f;
+            OyuncuyuEngelleme(silah); var rb = silah.gameObject.AddComponent<Rigidbody>(); rb.mass = 3.5f; rb.linearVelocity = yon * 1.5f + Vector3.up; rb.angularVelocity = Random.insideUnitSphere * 5f;
             var fn = silah.gameObject.AddComponent<FizikNesne>(); fn.malzeme = Malzeme.Metal; fn.tasinabilir = false;
             silah = null;
         }

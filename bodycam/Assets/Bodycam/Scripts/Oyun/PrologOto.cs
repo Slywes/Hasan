@@ -124,7 +124,14 @@ public class PrologOto : MonoBehaviour
             var hd = Hedef(faz); string yb = yol == null ? "yol yok" : $"yol {yol.Length} köşe, sıradaki {yolI}={yol[Mathf.Min(yolI, yol.Length - 1)]:F1}";
             bool ayak = NavMesh.SamplePosition(o.position, out var an, 3f, NavMesh.AllAreas), hdf = hd.HasValue && NavMesh.SamplePosition(hd.Value, out var bn, 6f, NavMesh.AllAreas);
             var pth = new NavMeshPath(); string st = ayak && hdf ? (NavMesh.CalculatePath(an.position, NavMesh.SamplePosition(hd.Value, out var cn, 6f, NavMesh.AllAreas) ? cn.position : hd.Value, NavMesh.AllAreas, pth) ? pth.status.ToString() : "hesaplanamadı") : "örnek yok";
-            Log($"TAKILDI faz={faz} {fazT:F0} sn konum={o.position:F1} hedef={hd} {yb} navAyak={ayak} navHedef={hdf} yolDurum={st}"); fazT = 0;
+            // önündeki engel: sıradaki yol köşesine doğru kapsül taraması (ne takıyor?)
+            string engel = "yok"; var cc = o.GetComponent<CharacterController>();
+            if (cc && yol != null) { var ileri = yol[Mathf.Min(yolI, yol.Length - 1)] - o.position; ileri.y = 0;
+                if (ileri.sqrMagnitude > 0.01f) { var alt = o.position + cc.center + Vector3.up * (-cc.height * 0.5f + cc.radius); var ust = alt + Vector3.up * (cc.height - 2 * cc.radius);
+                    var hs = Physics.CapsuleCastAll(alt, ust, cc.radius * 0.95f, ileri.normalized, 1.5f, ~0, QueryTriggerInteraction.Ignore); var sb2 = new System.Text.StringBuilder();
+                    foreach (var h in hs) if (h.collider != cc && !h.collider.transform.IsChildOf(o)) sb2.Append($"{Yol(h.collider.transform)}@{h.distance:F2}(n.y={h.normal.y:F2}) ");
+                    if (sb2.Length > 0) engel = sb2.ToString(); } }
+            Log($"TAKILDI faz={faz} {fazT:F0} sn konum={o.position:F1} hedef={hd} {yb} navAyak={ayak} navHedef={hdf} yolDurum={st} dusman={(dusman ? dusman.name : "-")} engel={engel}"); fazT = 0;
         }
 
         durumT += Time.deltaTime;
@@ -226,6 +233,8 @@ public class PrologOto : MonoBehaviour
         while (yolI < yol.Length - 1 && Vector3.Distance(new Vector3(yol[yolI].x, 0, yol[yolI].z), new Vector3(o.position.x, 0, o.position.z)) < 0.9f) yolI++;
         return yol[Mathf.Min(yolI, yol.Length - 1)];
     }
+
+    static string Yol(Transform t) { var s = t.name; while (t.parent && s.Length < 120) { t = t.parent; s = t.name + "/" + s; } return s; }
 
     bool bitti;
     void Bitir(string neden)

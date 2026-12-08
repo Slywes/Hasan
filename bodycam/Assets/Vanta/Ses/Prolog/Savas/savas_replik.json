@@ -1,0 +1,474 @@
+[
+ {
+  "id": "b_d01",
+  "kim": "DENIZ",
+  "ses": "",
+  "dosya": "b_d01",
+  "sure": 0.96,
+  "tr": "Kıpırdama!"
+ },
+ {
+  "id": "b_d02",
+  "kim": "DENIZ",
+  "ses": "",
+  "dosya": "b_d02",
+  "sure": 1.88,
+  "tr": "Silahı bırak! Bırak dedim!"
+ },
+ {
+  "id": "b_d03",
+  "kim": "DENIZ",
+  "ses": "",
+  "dosya": "b_d03",
+  "sure": 1.34,
+  "tr": "Yere yat! Yere!"
+ },
+ {
+  "id": "b_d04",
+  "kim": "DENIZ",
+  "ses": "",
+  "dosya": "b_d04",
+  "sure": 1.28,
+  "tr": "Ellerini göster!"
+ },
+ {
+  "id": "b_d05",
+  "kim": "DENIZ",
+  "ses": "",
+  "dosya": "b_d05",
+  "sure": 1.34,
+  "tr": "Olduğun yerde kal!"
+ },
+ {
+  "id": "b_d06",
+  "kim": "DENIZ",
+  "ses": "",
+  "dosya": "b_d06",
+  "sure": 0.84,
+  "tr": "Temas!"
+ },
+ {
+  "id": "b_d07",
+  "kim": "DENIZ",
+  "ses": "",
+  "dosya": "b_d07",
+  "sure": 0.88,
+  "tr": "Şarjör!"
+ },
+ {
+  "id": "b_d08",
+  "kim": "DENIZ",
+  "ses": "",
+  "dosya": "b_d08",
+  "sure": 0.78,
+  "tr": "Temiz."
+ },
+ {
+  "id": "b_d09",
+  "kim": "DENIZ",
+  "ses": "",
+  "dosya": "b_d09",
+  "sure": 0.9,
+  "tr": ""
+ },
+ {
+  "id": "b_d10",
+  "kim": "DENIZ",
+  "ses": "",
+  "dosya": "b_d10",
+  "sure": 1.14,
+  "tr": ""
+ },
+ {
+  "id": "b_d11",
+  "kim": "DENIZ",
+  "ses": "",
+  "dosya": "b_d11",
+  "sure": 0.98,
+  "tr": ""
+ },
+ {
+  "id": "b_m01",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m01",
+  "sure": 1.4,
+  "tr": "Temas! Önde!"
+ },
+ {
+  "id": "b_m02",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m02",
+  "sure": 0.8,
+  "tr": "Sağda!"
+ },
+ {
+  "id": "b_m03",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m03",
+  "sure": 0.78,
+  "tr": "Solda!"
+ },
+ {
+  "id": "b_m04",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m04",
+  "sure": 1.56,
+  "tr": "Çatıda! Yukarıda!"
+ },
+ {
+  "id": "b_m05",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m05",
+  "sure": 0.88,
+  "tr": "Siper al!"
+ },
+ {
+  "id": "b_m06",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m06",
+  "sure": 1.24,
+  "tr": "Başını eğ, mijo!"
+ },
+ {
+  "id": "b_m07",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m07",
+  "sure": 2.02,
+  "tr": "Şarjör değiştiriyorum, kolla beni!"
+ },
+ {
+  "id": "b_m08",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m08",
+  "sure": 0.98,
+  "tr": "Biri düştü."
+ },
+ {
+  "id": "b_m09",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m09",
+  "sure": 1.4,
+  "tr": "Temiz. İlerle."
+ },
+ {
+  "id": "b_m10",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m10",
+  "sure": 0.86,
+  "tr": "İyi iş."
+ },
+ {
+  "id": "b_m11",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m11",
+  "sure": 1.34,
+  "tr": "Benimle kal, Deniz."
+ },
+ {
+  "id": "b_m12",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m12",
+  "sure": 1.0,
+  "tr": "Bu taraftan."
+ },
+ {
+  "id": "b_m13",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m13",
+  "sure": 1.4,
+  "tr": "Geride kalma, mijo!"
+ },
+ {
+  "id": "b_m14",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m14",
+  "sure": 1.74,
+  "tr": "Ne bekliyorsun? Vakit yok."
+ },
+ {
+  "id": "b_m15",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m15",
+  "sure": 1.9,
+  "tr": "Yanlış yön. Buraya, Deniz!"
+ },
+ {
+  "id": "b_m16",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m16",
+  "sure": 1.68,
+  "tr": "Vuruldun mu? İyi misin?"
+ },
+ {
+  "id": "b_m17",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m17",
+  "sure": 2.58,
+  "tr": "Ah! İyiyim... iyiyim. Devam!"
+ },
+ {
+  "id": "b_m18",
+  "kim": "MARCUS",
+  "ses": "",
+  "dosya": "b_m18",
+  "sure": 1.58,
+  "tr": "Ateşi kes! Sivil!"
+ },
+ {
+  "id": "b_p01",
+  "kim": "PILOT",
+  "ses": "",
+  "dosya": "b_p01",
+  "sure": 2.18,
+  "tr": "Konvoyu görüyorum. Yolunuz açık."
+ },
+ {
+  "id": "b_p02",
+  "kim": "PILOT",
+  "ses": "",
+  "dosya": "b_p02",
+  "sure": 1.1,
+  "tr": "Otuz saniye!"
+ },
+ {
+  "id": "b_p03",
+  "kim": "PILOT",
+  "ses": "",
+  "dosya": "b_p03",
+  "sure": 1.42,
+  "tr": "On beş saniye, Reyes!"
+ },
+ {
+  "id": "b_k01",
+  "kim": "MILIS",
+  "ses": "h",
+  "dosya": "b_k01_h",
+  "sure": 1.58,
+  "tr": "Orada! Orada!"
+ },
+ {
+  "id": "b_k02",
+  "kim": "MILIS",
+  "ses": "h",
+  "dosya": "b_k02_h",
+  "sure": 1.48,
+  "tr": "Ateş et!"
+ },
+ {
+  "id": "b_k03",
+  "kim": "MILIS",
+  "ses": "h",
+  "dosya": "b_k03_h",
+  "sure": 1.04,
+  "tr": "Beni kolla!"
+ },
+ {
+  "id": "b_k04",
+  "kim": "MILIS",
+  "ses": "h",
+  "dosya": "b_k04_h",
+  "sure": 1.9,
+  "tr": "İlerle!"
+ },
+ {
+  "id": "b_k05",
+  "kim": "MILIS",
+  "ses": "h",
+  "dosya": "b_k05_h",
+  "sure": 2.06,
+  "tr": "Askerler geldi!"
+ },
+ {
+  "id": "b_k06",
+  "kim": "MILIS",
+  "ses": "h",
+  "dosya": "b_k06_h",
+  "sure": 0.94,
+  "tr": "Nereye gitti?"
+ },
+ {
+  "id": "b_k07",
+  "kim": "MILIS",
+  "ses": "h",
+  "dosya": "b_k07_h",
+  "sure": 1.12,
+  "tr": "Vuruldum!"
+ },
+ {
+  "id": "b_k08",
+  "kim": "MILIS",
+  "ses": "h",
+  "dosya": "b_k08_h",
+  "sure": 1.44,
+  "tr": ""
+ },
+ {
+  "id": "b_k09",
+  "kim": "MILIS",
+  "ses": "h",
+  "dosya": "b_k09_h",
+  "sure": 1.1,
+  "tr": ""
+ },
+ {
+  "id": "b_k10",
+  "kim": "MILIS",
+  "ses": "h",
+  "dosya": "b_k10_h",
+  "sure": 1.1,
+  "tr": "Çabuk!"
+ },
+ {
+  "id": "b_y01",
+  "kim": "KOYLU",
+  "ses": "h",
+  "dosya": "b_y01",
+  "sure": 2.32,
+  "tr": "Hayır! Hayır! Ben sivilim!"
+ },
+ {
+  "id": "b_y02",
+  "kim": "KOYLU",
+  "ses": "h",
+  "dosya": "b_y02",
+  "sure": 2.0,
+  "tr": "Ateş etme... ateş etme!"
+ },
+ {
+  "id": "b_y03",
+  "kim": "KOYLU",
+  "ses": "h",
+  "dosya": "b_y03",
+  "sure": 2.16,
+  "tr": "Silahım yok... yemin ederim..."
+ },
+ {
+  "id": "b_y04",
+  "kim": "KOYLU",
+  "ses": "h",
+  "dosya": "b_y04",
+  "sure": 1.6,
+  "tr": ""
+ },
+ {
+  "id": "b_k01",
+  "kim": "MILIS",
+  "ses": "a",
+  "dosya": "b_k01_a",
+  "sure": 1.72,
+  "tr": "Orada! Orada!"
+ },
+ {
+  "id": "b_k02",
+  "kim": "MILIS",
+  "ses": "a",
+  "dosya": "b_k02_a",
+  "sure": 1.54,
+  "tr": "Ateş et!"
+ },
+ {
+  "id": "b_k03",
+  "kim": "MILIS",
+  "ses": "a",
+  "dosya": "b_k03_a",
+  "sure": 1.08,
+  "tr": "Beni kolla!"
+ },
+ {
+  "id": "b_k04",
+  "kim": "MILIS",
+  "ses": "a",
+  "dosya": "b_k04_a",
+  "sure": 2.06,
+  "tr": "İlerle!"
+ },
+ {
+  "id": "b_k05",
+  "kim": "MILIS",
+  "ses": "a",
+  "dosya": "b_k05_a",
+  "sure": 1.9,
+  "tr": "Askerler geldi!"
+ },
+ {
+  "id": "b_k06",
+  "kim": "MILIS",
+  "ses": "a",
+  "dosya": "b_k06_a",
+  "sure": 1.02,
+  "tr": "Nereye gitti?"
+ },
+ {
+  "id": "b_k07",
+  "kim": "MILIS",
+  "ses": "a",
+  "dosya": "b_k07_a",
+  "sure": 1.1,
+  "tr": "Vuruldum!"
+ },
+ {
+  "id": "b_k08",
+  "kim": "MILIS",
+  "ses": "a",
+  "dosya": "b_k08_a",
+  "sure": 0.86,
+  "tr": ""
+ },
+ {
+  "id": "b_k10",
+  "kim": "MILIS",
+  "ses": "a",
+  "dosya": "b_k10_a",
+  "sure": 1.12,
+  "tr": "Çabuk!"
+ },
+ {
+  "id": "b_e01",
+  "kim": "YARDIM",
+  "ses": "",
+  "dosya": "b_e01",
+  "sure": 2.56,
+  "tr": "Gott sei Dank... Sonunda..."
+ },
+ {
+  "id": "b_e04",
+  "kim": "YARDIM",
+  "ses": "",
+  "dosya": "b_e04",
+  "sure": 1.78,
+  "tr": "Geliyorum, geliyorum!"
+ },
+ {
+  "id": "b_e02",
+  "kim": "YARDIM",
+  "ses": "",
+  "dosya": "b_e02",
+  "sure": 3.28,
+  "tr": "Şükürler olsun... Yürüyebilirim, yürüyebilirim."
+ },
+ {
+  "id": "b_e03",
+  "kim": "YARDIM",
+  "ses": "",
+  "dosya": "b_e03",
+  "sure": 2.45,
+  "tr": "Dios mío... Hızlı olun, lütfen!"
+ }
+]

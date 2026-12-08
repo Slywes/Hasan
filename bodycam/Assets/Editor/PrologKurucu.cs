@@ -89,7 +89,8 @@ public static class PrologKurucu
         Bodrum(A.kok);
         // şafak güneşi: alçak (7°), doğudan, turuncu; kum fırtınası ilerledikçe sis onu söndürür
         var gun = new GameObject("Gunes").AddComponent<Light>(); gun.gameObject.AddComponent<HDAdditionalLightData>(); gun.type = LightType.Directional; gun.transform.SetParent(A.isiklar, true);
-        gun.lightUnit = LightUnit.Lux; gun.intensity = 32000f; gun.useColorTemperature = true; gun.colorTemperature = 3500;   // gerçekçi sabah: güçlü, sıcak ama doğal gun.shadows = LightShadows.Soft;
+        gun.lightUnit = LightUnit.Lux; gun.intensity = 32000f; gun.useColorTemperature = true; gun.colorTemperature = 4700;   // gerçekçi sabah: güçlü, hafif sıcak (3500 K her şeyi sarıya boyuyordu)
+        gun.shadows = LightShadows.Soft;   // (önceden yorumun içinde kalmıştı: güneş gölge düşürmüyordu)
         gun.transform.rotation = Quaternion.LookRotation(new Vector3(-0.95f, -0.2f, -0.15f));
         {   // keskin ama yumuşak kenarlı uzun şafak gölgeleri, güneş huzmesi (hacimsel sis içinde)
             var hd = gun.GetComponent<HDAdditionalLightData>(); hd.SetShadowResolution(4096); hd.angularDiameter = 1.2f; hd.volumetricDimmer = 1.4f;
@@ -106,7 +107,7 @@ public static class PrologKurucu
         var prof = AssetDatabase.LoadAssetAtPath<VolumeProfile>(py);
         var sis = IsikGercekci.Bilesen<Fog>(prof);
         sis.enabled.Override(true); sis.enableVolumetricFog.Override(true); sis.meanFreePath.Override(260f); sis.albedo.Override(new Color(0.8f, 0.72f, 0.62f)); sis.baseHeight.Override(0f); sis.maximumHeight.Override(30f);
-        var poz = IsikGercekci.Bilesen<Exposure>(prof); poz.mode.Override(ExposureMode.AutomaticHistogram); poz.limitMin.Override(5f); poz.limitMax.Override(16.5f); poz.compensation.Override(-0.7f); poz.histogramPercentages.Override(new Vector2(40f, 85f));   // kum ve gök beyaza kaçıyordu: belirgin kısık   // parlak çöl sabahı EV 15+: üst sınır 14 görüntüyü patlatıyordu
+        var poz = IsikGercekci.Bilesen<Exposure>(prof); poz.mode.Override(ExposureMode.AutomaticHistogram); poz.limitMin.Override(5f); poz.limitMax.Override(16.5f); poz.compensation.Override(-1.0f); poz.histogramPercentages.Override(new Vector2(40f, 85f));   // kum ve gök beyaza kaçıyordu: belirgin kısık   // parlak çöl sabahı EV 15+: üst sınır 14 görüntüyü patlatıyordu
         var il = IsikGercekci.Bilesen<IndirectLightingController>(prof); il.indirectDiffuseLightingMultiplier.Override(1.0f);   // 1,6 gölgeleri düzleştiriyordu
         var ton = IsikGercekci.Bilesen<Tonemapping>(prof); ton.mode.Override(TonemappingMode.ACES);
         if (prof.TryGet<VolumetricClouds>(out var vc)) vc.active = false;   // toz pusu var, bulut gerekmez

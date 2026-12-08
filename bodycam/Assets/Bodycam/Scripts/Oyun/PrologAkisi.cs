@@ -109,7 +109,7 @@ public class PrologAkisi : MonoBehaviour
     AudioSource Kaynak(bool radyo)
     {
         var g = new GameObject(radyo ? "Telsiz" : "Konusma"); g.transform.SetParent(transform, false);
-        var a = g.AddComponent<AudioSource>(); a.spatialBlend = 0; a.playOnAwake = false; a.bypassListenerEffects = !radyo; a.volume = 1f;
+        var a = g.AddComponent<AudioSource>(); a.spatialBlend = 0; a.playOnAwake = false; a.bypassListenerEffects = !radyo; a.volume = 1f; a.bypassReverbZones = true;   // hikâye replikleri mekân yankısıyla pişirildi: sahne yankı alanı ikinci kez eklemesin
         if (radyo) { var hp = g.AddComponent<AudioHighPassFilter>(); hp.cutoffFrequency = 420f; var lp = g.AddComponent<AudioLowPassFilter>(); lp.cutoffFrequency = 3400f; var d = g.AddComponent<AudioDistortionFilter>(); d.distortionLevel = 0.35f; }
         return a;
     }

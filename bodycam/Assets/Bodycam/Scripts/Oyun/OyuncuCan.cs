@@ -36,9 +36,13 @@ public class OyuncuCan : MonoBehaviour
         var y = GetComponent<SilahYonetici>(); if (y) { y.enabled = true; if (y.Aktif) { y.Aktif.gameObject.SetActive(true); y.Aktif.Cek(); } }
     }
 
+    /// <summary>Ses/söz sistemleri için: oyuncu hasar aldı (miktar).</summary>
+    public static System.Action<float> HasarOlay;
+
     public void Hasar(float miktar, Vector3 nereden)
     {
         if (olu || koruma > 0) return;
+        HasarOlay?.Invoke(miktar);
         if (zirh > 0) { float emilen = Mathf.Min(zirh, miktar * 0.5f); zirh -= emilen; miktar -= emilen; }
         Istatistik.Hasar(Istatistik.OyuncuAdi, Mathf.Min(miktar, Mathf.Max(0, can)));
         can -= miktar; kirmizi = 1f; sonHasar = Time.time; SonHasarYonu = nereden; IsabetGostergesi.Vuruldu(nereden, miktar);

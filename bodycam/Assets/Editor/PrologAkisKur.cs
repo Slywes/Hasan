@@ -12,6 +12,9 @@ using UnityEngine.Rendering;
 /// </summary>
 public static class PrologAkisKur
 {
+    [System.Serializable] class SozSatir { public string id, kim, ses, dosya, tr; public float sure; }
+    [System.Serializable] class SozListe { public SozSatir[] l; }
+
     const string REPLIK = "Assets/Vanta/Ses/Prolog/Replik/", SES = "Assets/Vanta/Ses/Prolog/";
 
     static Vector3 Zemin(float x, float z, float ust = 90f)
@@ -137,6 +140,26 @@ public static class PrologAkisKur
         mz.konvoy = new PrologMuzik.Bolum { klip = M("OyunIci/Underground_Blues.mp3"), bas = 148f, son = 226f };
         mz.kapanis = new PrologMuzik.Bolum { klip = M("Shadow_Protocol.mp3"), bas = 0f, son = 175f };
         akis.muzik = mz;
+        // savaş sözleri (kullanıcının kayıtları): Savas/savas_replik.json → kim/altyazı, dosya → ses
+        var sz = new GameObject("PrologSozler").AddComponent<PrologSozler>(); sz.transform.SetParent(kok, true); sz.akis = akis;
+        var js = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vanta/Ses/Prolog/Savas/savas_replik.json");
+        if (js)
+        {
+            var l = JsonUtility.FromJson<SozListe>("{\"l\":" + js.text + "}").l;
+            sz.sozler = l.Select(r => new PrologSozler.Soz { id = r.id, kim = r.kim, tr = r.tr, ses = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Vanta/Ses/Prolog/Savas/" + r.dosya + ".ogg") }).Where(x => x.ses).ToArray();
+        }
+        // mekân yankısı (yalnız 3B savaş sözleri, ayak sesleri, silahlar; hikâye replikleri muaf): köy sokakları kerpiç duvar, bodrum taş oda
+        var koyY = new GameObject("Yanki_Koy").AddComponent<AudioReverbZone>(); koyY.transform.SetParent(kok, true); koyY.transform.position = new Vector3(40f, 0f, 12f);
+        koyY.reverbPreset = AudioReverbPreset.User; koyY.minDistance = 70f; koyY.maxDistance = 95f;
+        koyY.room = -1400; koyY.roomHF = -900; koyY.decayTime = 0.75f; koyY.decayHFRatio = 0.5f; koyY.reflections = -900; koyY.reflectionsDelay = 0.018f; koyY.reverb = -1300; koyY.reverbDelay = 0.03f; koyY.diffusion = 60f; koyY.density = 50f;
+        var bz = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(r => r.name.StartsWith("BodrumZemin"));
+        if (bz)
+        {
+            var bY = new GameObject("Yanki_Bodrum").AddComponent<AudioReverbZone>(); bY.transform.SetParent(kok, true); bY.transform.position = bz.bounds.center + Vector3.up * 1.4f;
+            float r = Mathf.Max(bz.bounds.extents.x, bz.bounds.extents.z);
+            bY.reverbPreset = AudioReverbPreset.StoneCorridor; bY.minDistance = r; bY.maxDistance = r + 2.5f;
+        }
+        Debug.Log($"PROLOGSOZ {sz.sozler?.Length ?? 0} ses, bodrum yankı {(bz ? 1 : 0)}");
         akis.kapiNokta = Zemin(40f, -21f); akis.pazarBakis = Zemin(40f, 5f); akis.sokakNokta = Zemin(58f, 22f); akis.avluNokta = Zemin(76f, 23.5f);
         akis.merdivenNokta = Zemin(72f, 24.2f); akis.rehineNokta = Bodrum(66.5f, 16.6f); akis.konvoyNokta = Zemin(16f, 21f); akis.heliNokta = Zemin(-46f, 62f);
         Debug.Log($"PROLOGAKIS kuruldu: milis {pazar.Length + sokak.Length + avlu.Length + bodrum.Length + takviye.Length}, köylü {(koylu ? 1 : 0)}, ekip {ekip.Count}, marcus {(marcus ? 1 : 0)}, replik {akis.replikler.Length}, konvoy {akis.konvoy.Length}, nav {(nav ? 1 : 0)}");

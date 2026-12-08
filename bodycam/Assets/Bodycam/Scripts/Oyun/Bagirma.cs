@@ -8,11 +8,17 @@ public static class Bagirma
     static float sonOyuncu;
     static readonly string[] SATIR = { "polis_kipirdama", "polis_silahi_birak", "polis_yere_yat", "polis_ellerini_goster", "polis_polis" };
 
+    /// <summary>Hikâye bölümü atarsa oyuncunun bağırma sesi bununla çalar (null: polis sözleri).</summary>
+    public static System.Action<Vector3> OyuncuSesi;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Sifirla() { OyuncuSesi = null; }
+
     public static void Oyuncu(Transform oyuncu)
     {
         if (Time.time - sonOyuncu < 1.1f) return; sonOyuncu = Time.time;
         var kam = Camera.main ? Camera.main.transform : oyuncu;
-        Telsiz.Bagir(kam.position + kam.forward * 0.3f, SATIR[Random.Range(0, SATIR.Length)], 1f, 1f);
+        // hikâye bölümleri kendi sesini verir (Prolog: Deniz'in asker sözleri); yoksa polis sözleri
+        if (OyuncuSesi != null) OyuncuSesi(kam.position + kam.forward * 0.3f);
+        else Telsiz.Bagir(kam.position + kam.forward * 0.3f, SATIR[Random.Range(0, SATIR.Length)], 1f, 1f);
         var k = oyuncu.GetComponent<BodycamKontrol>(); if (k) k.Sars(0.4f);
         Yay(kam.position, kam.forward, oyuncu, 15f, 75f);
     }
