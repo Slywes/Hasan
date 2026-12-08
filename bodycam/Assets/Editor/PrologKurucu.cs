@@ -61,20 +61,35 @@ public static class PrologKurucu
     /// kutu o yöne döndürülmüş alt nesneye konur; kalınlık en az 0,35 m.</summary>
     static void KapiKutusu(MeshFilter mf)
     {
-        // nesnenin kendi uzayında hesap (dünya dönüşümü ölçek/eksen çevirisi içeriyordu: kutu 110 m çıkıyordu)
-        var v = mf.sharedMesh.vertices; if (v.Length < 3) return;
-        var tr = mf.transform; Vector3 ort = Vector3.zero; foreach (var p in v) ort += p; ort /= v.Length;
-        float sxx = 0, szz = 0, sxz = 0; foreach (var p in v) { float dx = p.x - ort.x, dz = p.z - ort.z; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; }
-        float aci = 0.5f * Mathf.Atan2(2f * sxz, sxx - szz) * Mathf.Rad2Deg;
-        var don = Quaternion.Euler(0, -aci, 0); var ters = Quaternion.Inverse(don);
-        Vector3 mn = Vector3.one * 1e9f, mx = -Vector3.one * 1e9f;
-        foreach (var p in v) { var q = ters * (p - ort); mn = Vector3.Min(mn, q); mx = Vector3.Max(mx, q); }
-        float olcek = Mathf.Max(1e-4f, (Mathf.Abs(tr.lossyScale.x) + Mathf.Abs(tr.lossyScale.z)) * 0.5f), enAz = 0.35f / olcek;
-        var boy = mx - mn; boy = new Vector3(Mathf.Max(boy.x, enAz), boy.y, Mathf.Max(boy.z, enAz));
-        var g = new GameObject("KapiKutu"); g.isStatic = true; g.transform.SetParent(tr, false);
-        g.transform.localPosition = ort + don * ((mn + mx) * 0.5f); g.transform.localRotation = don; g.transform.localScale = Vector3.one;
-        var bc = g.AddComponent<BoxCollider>(); bc.size = boy;
-        Physics.SyncTransforms(); var b = bc.bounds; if (b.size.x > 6f || b.size.z > 6f) { Debug.LogWarning($"PROLOG kapikutu büyük {mf.name} {b.size:F1} → mesh çarpıştırıcı"); Object.DestroyImmediate(g); mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh; }   // birçok kanat tek örgüde: kutu olmaz
+        // Bir "_Kapi" örgüsü birden çok kanat içerebilir (Ev0/Ev1_Kapi: köyün her yanına dağılmış kanatlar tek örgüde).
+        // Üçgenler bağlı parçalara ayrılır (aynı konumdaki köşeler birleşik sayılır), her kanada kendi yönünde kutu.
+        var mesh = mf.sharedMesh; var v = mesh.vertices; var t = mesh.triangles; if (v.Length < 3) return;
+        var ana = new int[v.Length]; for (int i = 0; i < ana.Length; i++) ana[i] = i;
+        int Bul(int a) { while (ana[a] != a) { ana[a] = ana[ana[a]]; a = ana[a]; } return a; }
+        void Birles(int a, int b) { a = Bul(a); b = Bul(b); if (a != b) ana[a] = b; }
+        var konum = new System.Collections.Generic.Dictionary<Vector3Int, int>();
+        for (int i = 0; i < v.Length; i++) { var k = Vector3Int.RoundToInt(v[i] * 1000f); if (konum.TryGetValue(k, out var o)) Birles(i, o); else konum[k] = i; }
+        for (int i = 0; i < t.Length; i += 3) { Birles(t[i], t[i + 1]); Birles(t[i], t[i + 2]); }
+        var gruplar = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<Vector3>>();
+        for (int i = 0; i < v.Length; i++) { int r = Bul(i); if (!gruplar.TryGetValue(r, out var l)) gruplar[r] = l = new System.Collections.Generic.List<Vector3>(); l.Add(v[i]); }
+        var tr = mf.transform; float olcek = Mathf.Max(1e-4f, (Mathf.Abs(tr.lossyScale.x) + Mathf.Abs(tr.lossyScale.z)) * 0.5f), enAz = 0.35f / olcek;
+        int adet = 0;
+        foreach (var l in gruplar.Values)
+        {
+            if (l.Count < 4) continue;
+            Vector3 ort = Vector3.zero; foreach (var p in l) ort += p; ort /= l.Count;
+            float sxx = 0, szz = 0, sxz = 0; foreach (var p in l) { float dx = p.x - ort.x, dz = p.z - ort.z; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; }
+            float aci = 0.5f * Mathf.Atan2(2f * sxz, sxx - szz) * Mathf.Rad2Deg;
+            var don = Quaternion.Euler(0, -aci, 0); var ters = Quaternion.Inverse(don);
+            Vector3 mn = Vector3.one * 1e9f, mx = -Vector3.one * 1e9f;
+            foreach (var p in l) { var q = ters * (p - ort); mn = Vector3.Min(mn, q); mx = Vector3.Max(mx, q); }
+            var boy = mx - mn; if (boy.magnitude * olcek < 0.3f) continue;   // kol, menteşe gibi kırıntılar
+            boy = new Vector3(Mathf.Max(boy.x, enAz), boy.y, Mathf.Max(boy.z, enAz));
+            var g = new GameObject("KapiKutu"); g.isStatic = true; g.transform.SetParent(tr, false);
+            g.transform.localPosition = ort + don * ((mn + mx) * 0.5f); g.transform.localRotation = don; g.transform.localScale = Vector3.one;
+            g.AddComponent<BoxCollider>().size = boy; adet++;
+        }
+        Debug.Log($"PROLOG kapikutu {mf.name}: {gruplar.Count} parça → {adet} kutu");
     }
 
     /// <summary>Cami bodrumu: menteşeli ahşap kapılar (yavaş aç / aralık / tekme; Kapi bileşeni) + sıcak fener ışıkları.
