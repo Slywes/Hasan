@@ -208,7 +208,7 @@ public class PrologOto : MonoBehaviour
                     if (!dolas.HasValue || (dolas.Value - o.position).magnitude < 1.2f)
                     {
                         float ac = Random.Range(0f, Mathf.PI * 2f); var aday = h.Value + new Vector3(Mathf.Cos(ac), 0, Mathf.Sin(ac)) * Random.Range(4f, 12f);
-                        dolas = NavMesh.SamplePosition(aday, out var nh, 3f, NavMesh.AllAreas) ? nh.position : (Vector3?)null;
+                        dolas = NavMesh.SamplePosition(aday, out var nh, 3f, NavMesh.AllAreas) && Mathf.Abs(nh.position.y - h.Value.y) < 1.5f ? nh.position : (Vector3?)null;   // aynı katta (bodrumdaki düşman için avlu seçiliyordu)
                         if (dolas.HasValue) Log($"dolaş → {dolas.Value:F1}");
                     }
                     if (dolas.HasValue) h = dolas;
