@@ -172,7 +172,18 @@ public static class PrologSavasKur
         var g = new GameObject(ates ? "YanginDumani" : "TutenDuman"); g.transform.SetParent(eb, true); g.transform.position = p;
         // GEÇİCİ: yerleşik ParticleSystem bu HDRP kurulumunda dokunun alfasını kullanmıyor (siyah kareler) → duman kapalı, yalnız ateş ışığı.
         // Yapılacak: VFX Graph ile duman (görev listesinde).
-        if (DUMAN_KAPALI) { if (ates) AtesIsigi(g, boy); return; }
+        if (DUMAN_KAPALI)
+        {   // VFX Graph (Unity örnekleri: Smoke / Flames — HDRP'de doğru saydamlık ve ışıklandırma; yerleşik parçacık siyah kare çiziyordu)
+            var dumanV = AssetDatabase.LoadAssetAtPath<UnityEngine.VFX.VisualEffectAsset>("Assets/Vanta/VFX/Ornek/VFX/Smoke.vfx");
+            if (dumanV) { var d = new GameObject("DumanVFX"); d.transform.SetParent(g.transform, false); d.transform.localScale = Vector3.one * Mathf.Max(0.6f, boy * (yukseklik > 20f ? 2.2f : 0.9f)); d.AddComponent<UnityEngine.VFX.VisualEffect>().visualEffectAsset = dumanV; }
+            if (ates)
+            {
+                var alevV = AssetDatabase.LoadAssetAtPath<UnityEngine.VFX.VisualEffectAsset>("Assets/Vanta/VFX/Ornek/VFX/Flames.vfx");
+                if (alevV && yukseklik < 20f) { var f = new GameObject("AlevVFX"); f.transform.SetParent(g.transform, false); f.transform.localScale = Vector3.one * Mathf.Max(0.5f, boy * 0.6f); f.AddComponent<UnityEngine.VFX.VisualEffect>().visualEffectAsset = alevV; }
+                AtesIsigi(g, boy);
+            }
+            return;
+        }
         var ps = g.AddComponent<ParticleSystem>(); var ana = ps.main;
         ana.loop = true; ana.prewarm = true; ana.startLifetime = new ParticleSystem.MinMaxCurve(yukseklik / 1.6f, yukseklik / 1.1f);
         ana.startSpeed = new ParticleSystem.MinMaxCurve(1.0f, 1.8f); ana.startSize = new ParticleSystem.MinMaxCurve(boy * 0.8f, boy * 1.4f);
