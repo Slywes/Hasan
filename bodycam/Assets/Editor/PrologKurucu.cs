@@ -88,8 +88,10 @@ public static class PrologKurucu
             var boy = mx - mn; if (boy.magnitude * olcek < 0.3f) continue;   // kol, menteşe gibi kırıntılar
             boy = new Vector3(Mathf.Max(boy.x, enAz), boy.y, Mathf.Max(boy.z, enAz));
             var g = new GameObject("KapiKutu"); g.isStatic = true; g.transform.SetParent(tr, false);
-            g.transform.localPosition = ort + don * ((mn + mx) * 0.5f); g.transform.localRotation = don; g.transform.localScale = Vector3.one;
-            g.AddComponent<BoxCollider>().size = boy; adet++;
+            // kutu 2,5 m yukarı uzatılır: ~2 m'lik kanadın tepesine kapsül itilip oradan çatılara çıkılıyordu (oto oynanışta tek karede +2,5 m sıçrama)
+            float ek = 2.5f / Mathf.Max(1e-4f, Mathf.Abs(tr.lossyScale.y));
+            g.transform.localPosition = ort + don * ((mn + mx) * 0.5f) + Vector3.up * (ek * 0.5f); g.transform.localRotation = don; g.transform.localScale = Vector3.one;
+            g.AddComponent<BoxCollider>().size = boy + Vector3.up * ek; adet++;
         }
         Debug.Log($"PROLOG kapikutu {mf.name}: {gruplar.Count} parça → {adet} kutu");
     }
