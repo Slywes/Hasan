@@ -260,7 +260,7 @@ public static class PrologKurucu
 
         // oyuncu: iniş tepesi (A), köy kapısına (B) bakar
         var oy = A.OyuncuKur(U(76f, -47f, 9f), Mathf.Atan2(40f - 76f, -18f + 47f) * Mathf.Rad2Deg, "Assets/Bodycam/Settings/VantaIcProfil.asset");   // bodycam kamera efektleri
-        foreach (var hd in oy.GetComponentsInChildren<HDAdditionalCameraData>(true)) hd.stopNaNs = true;
+        foreach (var hd in oy.GetComponentsInChildren<HDAdditionalCameraData>(true)) { hd.stopNaNs = true; hd.volumeLayerMask |= 1 << 2; }   // bodrum pozlama hacmi Ignore Raycast katmanında: kamera onu da okusun (yoksa bodrum zifiri kalıyordu)
         // tam donanım (bütün bölümlerde ortak): ACR + Glock 17 + karambit, 3 yedek şarjör, 3 zırh plakası; VantaHUD kendiliğinden kurulur
         OyunKur.Donat(oy, 0, 3, 100f);
         HudDokulari();

@@ -56,7 +56,7 @@ public class PrologTest : MonoBehaviour
         if (parcaModu) { ParcaGosteri(); return; }
         if (bakisModu) plan = new (float, System.Action)[] {
             (6.0f, () => Bak("13_meydan", 40f, -9f, 42f, 15f)), (7.0f, () => Bak("8_pazar_milis", 39f, -4f, 44f, 13.5f)),
-            (8.0f, () => Bak("12_sokak_koylu", 52f, 16f, 58.5f, 22.5f)), (9.0f, () => Bak("14_avlu", 64f, 22f, 78f, 25f)),
+            (8.0f, () => Bak("12_sokak_koylu", 52f, 16f, 58.5f, 22.5f)), (9.0f, () => Bak("14_avlu", 67f, 25.8f, 80f, 23.5f)),
             (10.0f, () => Bak("10_bodrum_ekip", 68.6f, 18.6f, 64.9f, 16.2f, true)), (11.0f, () => Bak("11_konvoy", 30f, 12f, 17.5f, 20.6f)),
             (12.0f, () => Bak("9_marcus", 72f, -40f, 78.6f, -50.5f)),
             (12.5f, () => { var s = yon ? yon.Aktif : null; if (s) s.NisanAyarla(1f); }), (13.5f, () => Cek("15_nisan_cami")), (14.5f, () => Bitir()) };   // nişan alırken holografik cam
