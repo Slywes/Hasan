@@ -105,7 +105,11 @@ public class PrologOto : MonoBehaviour
     {
         if (g == null) return null; Asker en = null; float d = 1e9f;
         foreach (var a in g) if (a && a.gameObject.activeInHierarchy && !a.Olu) { float m = (a.transform.position - o.position).sqrMagnitude; if (m < d) { d = m; en = a; } }
-        return en ? en.transform.position : (Vector3?)null;
+        if (!en) return null;
+        var p = en.transform.position;
+        // çatıdaki düşman: yol çatıya yetişmez → binanın dibindeki zemine git (oradan yukarı nişan alınır)
+        if (p.y - o.position.y > 2f && NavMesh.SamplePosition(new Vector3(p.x, o.position.y, p.z), out var zh, 8f, NavMesh.AllAreas)) p = zh.position;
+        return p;
     }
 
     void Update()
