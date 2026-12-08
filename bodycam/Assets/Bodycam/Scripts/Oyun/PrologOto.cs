@@ -119,7 +119,7 @@ public class PrologOto : MonoBehaviour
         fazT += Time.deltaTime;
         if (akis.Bitti) { Bitir("PROLOG BITTI"); return; }
         if (t > sinir) { Bitir($"SURE DOLDU faz={faz}"); return; }
-        if (fazT > 150f && faz != 11)
+        if (fazT > 70f && faz != 11)
         {
             var hd = Hedef(faz); string yb = yol == null ? "yol yok" : $"yol {yol.Length} köşe, sıradaki {yolI}={yol[Mathf.Min(yolI, yol.Length - 1)]:F1}";
             bool ayak = NavMesh.SamplePosition(o.position, out var an, 3f, NavMesh.AllAreas), hdf = hd.HasValue && NavMesh.SamplePosition(hd.Value, out var bn, 6f, NavMesh.AllAreas);
