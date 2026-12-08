@@ -35,6 +35,10 @@ public class PrologAkisi : MonoBehaviour
     public static PrologAkisi Ornek;
     /// <summary>Otomatik oynanış testi ve kayıt için: o anki aşama ve bölümün bitip bitmediği.</summary>
     public int Faz => faz; public bool Bitti => bitti;
+    /// <summary>Konuşma/telsiz çalıyor mu (müzik kısılır).</summary>
+    public bool Konusuyor => (konus && konus.isPlaying) || (konus2 && konus2.isPlaying) || (telsiz && telsiz.isPlaying);
+    public PrologMuzik muzik;
+    int sonMuzikFaz = -1;
 
     void Awake()
     {
@@ -55,6 +59,7 @@ public class PrologAkisi : MonoBehaviour
         VantaHUD.DefterBaslik = "06:12 · Kal'at Sefid"; VantaHUD.DefterSoz = Dil.D("\"Gireriz, alırız, çıkarız.\"", "\"In, grab, out.\"");
         VantaHUD.BolumIlerleme = 0f;                      // Marcus yürür; milisler pusuda (Bot.pusu) — Marcus'un işaretiyle uyanır
         if (patlama) patlama.bitince.AddListener(() => StartCoroutine(P6P7()));
+        if (muzik) muzik.Iste(PrologMuzik.Durum.Yok);
         KonvoyGoster(false);                   // konvoy köye bodrum sırasında (görüş dışında) gelir
         var kayit = VantaKayit.Yuklenecek;
         if (kayit != null && kayit.sahne == UnityEngine.SceneManagement.SceneManager.GetActiveScene().name) { VantaKayit.Yuklenecek = null; KayittanDevam(kayit); }
@@ -164,6 +169,11 @@ public class PrologAkisi : MonoBehaviour
     {
         if (!oyuncu || bitti) return;
         VantaHUD.BolumIlerleme = Mathf.Clamp01(faz / 15f);
+        if (muzik && faz != sonMuzikFaz)
+        {   // aşamaya göre müzik: köy keşfi (çatışma kendiliğinden), bodrum, konvoy/fırtına
+            sonMuzikFaz = faz;
+            muzik.Iste(faz >= 9 && faz <= 11 ? PrologMuzik.Durum.Bodrum : faz >= 12 ? PrologMuzik.Durum.Konvoy : PrologMuzik.Durum.Kesif);
+        }
         var p = oyuncu.transform.position;
         // erken ateş: Marcus'un işaretinden önce mermi azalırsa
         var s = yon ? yon.Aktif : null; int m = s ? s.mermi : -1;

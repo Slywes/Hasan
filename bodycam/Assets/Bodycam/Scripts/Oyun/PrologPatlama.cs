@@ -45,6 +45,7 @@ public class PrologPatlama : MonoBehaviour
 
     void Patla()
     {
+        if (PrologMuzik.Ornek) PrologMuzik.Ornek.Sustur();   // patlama: müzik anında kesilir, yalnız çınlama
         var s = OyunSes.Ornek;
         var ses = patlamaSesi ? patlamaSesi : (s ? s.patlama : null);
         if (ses) AudioSource.PlayClipAtPoint(ses, transform.position + Vector3.up, 1f);

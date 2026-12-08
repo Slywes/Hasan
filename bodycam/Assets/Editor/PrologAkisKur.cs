@@ -128,6 +128,15 @@ public static class PrologAkisKur
         akis.koylu = koylu; akis.yardimEkibi = ekip.ToArray();
         akis.konvoy = new[] { lider, ikinci }.Where(x => x).ToArray(); akis.konvoyYolu = konvoyYolu;
         akis.patlama = Object.FindFirstObjectByType<PrologPatlama>();
+        // müzik: kullanıcının parçaları (Assets/Vanta/Muzik), bölüm aralıkları (sn) parçaların sakin/yoğun kısımlarına göre
+        var mz = new GameObject("PrologMuzik").AddComponent<PrologMuzik>(); mz.transform.SetParent(kok, true);
+        AudioClip M(string ad) => AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Vanta/Muzik/" + ad);
+        mz.kesif = new PrologMuzik.Bolum { klip = M("OyunIci/Open_World_Shadows.mp3"), bas = 0f, son = 62f };
+        mz.catisma = new PrologMuzik.Bolum { klip = M("OyunIci/Monumental_Rumble.mp3"), bas = 58f, son = 160f };
+        mz.bodrum = new PrologMuzik.Bolum { klip = M("OyunIci/Underground_Blues.mp3"), bas = 0f, son = 70f };
+        mz.konvoy = new PrologMuzik.Bolum { klip = M("OyunIci/Underground_Blues.mp3"), bas = 148f, son = 226f };
+        mz.kapanis = new PrologMuzik.Bolum { klip = M("Shadow_Protocol.mp3"), bas = 0f, son = 175f };
+        akis.muzik = mz;
         akis.kapiNokta = Zemin(40f, -21f); akis.pazarBakis = Zemin(40f, 5f); akis.sokakNokta = Zemin(58f, 22f); akis.avluNokta = Zemin(76f, 23.5f);
         akis.merdivenNokta = Zemin(72f, 24.2f); akis.rehineNokta = Bodrum(66.5f, 16.6f); akis.konvoyNokta = Zemin(16f, 21f); akis.heliNokta = Zemin(-46f, 62f);
         Debug.Log($"PROLOGAKIS kuruldu: milis {pazar.Length + sokak.Length + avlu.Length + bodrum.Length + takviye.Length}, köylü {(koylu ? 1 : 0)}, ekip {ekip.Count}, marcus {(marcus ? 1 : 0)}, replik {akis.replikler.Length}, konvoy {akis.konvoy.Length}, nav {(nav ? 1 : 0)}");
