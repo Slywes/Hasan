@@ -155,7 +155,8 @@ public static class PrologKurucu
         // P-5: tahliye helikopterine son ~50 m'de patlama (konvoy yolunda); sonra sürünme → Marcus'un dönüşü (sinematik, sonra eklenecek)
         var pg = new GameObject("PrologPatlama"); pg.transform.position = U(-36f, 48f); var pp = pg.AddComponent<PrologPatlama>(); pp.yaricap = 4f; pp.sure = 14f;
         PrologCevreKur.Kur(A.kok);                 // ufka kadar kum tepeleri
-        PrologCevreKur.Sinir(A.kok);               // oynanabilir alan: görünmez duvarlar + düşme koruması
+        PrologCevreKur.Sinir(A.kok);
+        PrologCevreKur.Lambalar(A.kok);            // akşam: gaz lambaları ve ateş varilleri               // oynanabilir alan: görünmez duvarlar + düşme koruması
         PrologSavasKur.Kur(A.kok, U(40f, -21f));   // savaş alanı dekoru: NavMesh pişirilmeden önce (kum torbaları engel)
         PrologAkisKur.Kur(oy);   // Marcus, milisler, köylü, yardım ekibi, konvoy, replikler, akış (patlama kurulduktan sonra)
         new GameObject("PrologTest").AddComponent<PrologTest>();   // yalnız oynatma testinde çalışır

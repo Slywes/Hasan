@@ -2,6 +2,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
 
 /// <summary>
 /// Prolog çevresi: köy vadisinin dışında ufka kadar uzanan kum tepeleri (dümdüz ufuk yerine).
@@ -73,5 +74,49 @@ public static class PrologCevreKur
         var os = s.gameObject.AddComponent<OyunSiniri>();
         os.alan = new Bounds(new Vector3((x0 + x1) / 2, 10f, (z0 + z1) / 2), new Vector3(x1 - x0 + 6f, 100f, z1 - z0 + 6f)); os.dusmeY = -20f;
         Debug.Log("PROLOGCEVRE sınır duvarları kuruldu");
+    }
+
+    /// <summary>Akşam ışıkları: ev duvarlarına asılı gaz lambaları (sıcak 2000 K, titrek), meydan/avlu/sokakta ateş varilleri.
+    /// Lamba yerleri: sokak noktalarından 2,3 m yükseklikte yatay ışınla en yakın kerpiç duvar; birbirine 7 m'den yakın olmaz.</summary>
+    public static void Lambalar(Transform kok)
+    {
+        var s = new GameObject("AksamIsiklari").transform; s.SetParent(kok, true);
+        var r = new System.Random(7); float Rf(float a, float b) => a + (float)r.NextDouble() * (b - a);
+        var cam = new Material(Shader.Find("HDRP/Lit")); cam.SetColor("_BaseColor", new Color(1f, 0.75f, 0.4f)); cam.SetColor("_EmissiveColor", new Color(1f, 0.55f, 0.2f) * 60f); cam.EnableKeyword("_EMISSIVE_COLOR_MAP");
+        HDMaterial.ValidateMaterial(cam); AssetDatabase.CreateAsset(cam, "Assets/Vanta/Prolog_LambaCami.mat");
+        var demir = new Material(Shader.Find("HDRP/Lit")); demir.SetColor("_BaseColor", new Color(0.08f, 0.07f, 0.06f)); demir.SetFloat("_Metallic", 0.8f); demir.SetFloat("_Smoothness", 0.35f);
+        HDMaterial.ValidateMaterial(demir); AssetDatabase.CreateAsset(demir, "Assets/Vanta/Prolog_LambaDemir.mat");
+        var konan = new System.Collections.Generic.List<Vector3>(); int n = 0;
+        for (int i = 0; i < 900 && n < 34; i++)
+        {
+            var o = new Vector3(Rf(-15f, 95f), 0f, Rf(-22f, 45f));
+            if (!Physics.Raycast(new Vector3(o.x, 80f, o.z), Vector3.down, out var z, 200f, ~0, QueryTriggerInteraction.Ignore)) continue;
+            float a = Rf(0, Mathf.PI * 2); var yon = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); var bas = z.point + Vector3.up * 2.3f;
+            if (!Physics.Raycast(bas, yon, out var h, 6f, ~0, QueryTriggerInteraction.Ignore) || Mathf.Abs(h.normal.y) > 0.2f || h.collider.attachedRigidbody) continue;
+            if (konan.Any(k => (k - h.point).sqrMagnitude < 49f)) continue;
+            konan.Add(h.point); n++;
+            var l = new GameObject("GazLambasi").transform; l.SetParent(s, true); l.position = h.point + h.normal * 0.18f; l.rotation = Quaternion.LookRotation(-h.normal);
+            var kol = GameObject.CreatePrimitive(PrimitiveType.Cube); Object.DestroyImmediate(kol.GetComponent<Collider>()); kol.transform.SetParent(l, false);
+            kol.transform.localPosition = new Vector3(0, 0.12f, 0.09f); kol.transform.localScale = new Vector3(0.02f, 0.02f, 0.2f); kol.GetComponent<Renderer>().sharedMaterial = demir;
+            var govde = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.DestroyImmediate(govde.GetComponent<Collider>()); govde.transform.SetParent(l, false);
+            govde.transform.localPosition = Vector3.zero; govde.transform.localScale = new Vector3(0.11f, 0.09f, 0.11f); govde.GetComponent<Renderer>().sharedMaterial = cam;
+            var isik = new GameObject("Isik").AddComponent<Light>(); isik.gameObject.AddComponent<HDAdditionalLightData>(); isik.transform.SetParent(l, false); isik.transform.localPosition = new Vector3(0, -0.05f, -0.15f);
+            isik.type = LightType.Point; isik.lightUnit = LightUnit.Lumen; isik.intensity = Rf(550f, 800f); isik.useColorTemperature = true; isik.colorTemperature = Rf(1900f, 2300f); isik.range = 11f;
+            isik.shadows = n % 3 == 0 ? LightShadows.Soft : LightShadows.None;    // her üç lambadan biri gölgeli (maliyet)
+            isik.gameObject.AddComponent<IsikTitreme>();
+        }
+        // ateş varilleri: meydan, sokak, avlu, kapı önü (milislerin ısındığı yerler)
+        foreach (var (x, zz) in new[] { (38f, 4f), (57f, 19f), (74f, 21f), (43f, -14f), (28f, 18f), (64f, 28f) })
+        {
+            if (!Physics.Raycast(new Vector3(x, 80f, zz), Vector3.down, out var z, 200f, ~0, QueryTriggerInteraction.Ignore)) continue;
+            var v = GameObject.CreatePrimitive(PrimitiveType.Cylinder); v.name = "AtesVarili"; v.transform.SetParent(s, true);
+            v.transform.position = z.point + Vector3.up * 0.45f; v.transform.localScale = new Vector3(0.58f, 0.45f, 0.58f); v.GetComponent<Renderer>().sharedMaterial = demir;
+            var ic = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.DestroyImmediate(ic.GetComponent<Collider>()); ic.transform.SetParent(v.transform, false);
+            ic.transform.localPosition = Vector3.up * 0.98f; ic.transform.localScale = new Vector3(0.9f, 0.02f, 0.9f); ic.GetComponent<Renderer>().sharedMaterial = cam;
+            var isik = new GameObject("AtesIsigi").AddComponent<Light>(); isik.gameObject.AddComponent<HDAdditionalLightData>(); isik.transform.SetParent(s, true); isik.transform.position = z.point + Vector3.up * 1.4f;
+            isik.type = LightType.Point; isik.lightUnit = LightUnit.Lumen; isik.intensity = 2600f; isik.useColorTemperature = true; isik.colorTemperature = 1800f; isik.range = 15f; isik.shadows = LightShadows.Soft;
+            isik.gameObject.AddComponent<IsikTitreme>().ates = true;
+        }
+        Debug.Log($"PROLOGCEVRE akşam ışıkları: {n} lamba + ateş varilleri");
     }
 }
