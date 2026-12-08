@@ -134,6 +134,14 @@ public static class PrologKurucu
                 return (o.x > x0 && o.x < x1 && o.z > b.max.z + 0.02f) || (o.x > x0 - 0.45f && o.x < x1 + 0.45f && o.z > b.max.z + 0.16f);
             });
         }
+        // merdiven duvarlarının (0,5 m) üstüne görünmez engel: oyuncu duvar tepesine çıkıp (rüzgâr/atlama) orada takılıyor ya da boşluğa yandan düşüyordu
+        foreach (float xd in new[] { x0 - 0.2f, x1 + 0.2f })
+        {
+            var g = new GameObject("MerdivenDuvarEngel"); g.isStatic = true; g.transform.SetParent(e, false);
+            float zg0 = 20.4f, zg1 = b.max.z + 0.12f;
+            g.transform.position = new Vector3(xd, ust + 1.6f, (zg0 + zg1) * 0.5f);
+            g.AddComponent<BoxCollider>().size = new Vector3(0.42f, 2.6f, zg1 - zg0);
+        }
         Physics.SyncTransforms();
         Debug.Log($"PROLOG merdiven ağzı açıldı: arazi {arazi} üçgen, korkuluk {korkuluk} üçgen silindi (x {x0:F1}..{x1:F1}, z {z0:F1}..{z1:F1}, üst {ust:F2})");
     }
