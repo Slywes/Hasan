@@ -58,4 +58,20 @@ public static class PrologCevreKur
         GameObjectUtility.SetStaticEditorFlags(g, StaticEditorFlags.BatchingStatic);
         Debug.Log($"PROLOGCEVRE ufuk tepeleri: {v.Length} köşe, {tri.Count / 3} üçgen, malzeme {(mat ? mat.name : "YOK")}");
     }
+
+    /// <summary>Oynanabilir alan: x -49..120, z -62..72 (iniş tepesi, köy, konvoy yolu ve tahliye helikopteri içeride).
+    /// Dört görünmez duvar (60 m yüksek, çarpışma var, görüntü yok) + son çare OyunSiniri (dışarı/aşağı düşerse son güvenli noktaya).</summary>
+    public static void Sinir(Transform kok)
+    {
+        const float x0 = -49f, x1 = 120f, z0 = -62f, z1 = 72f, H = 60f, K = 2f;
+        var s = new GameObject("OyunSiniri").transform; s.SetParent(kok, true);
+        void Duvar(string ad, Vector3 merkez, Vector3 boy) { var g = new GameObject(ad); g.transform.SetParent(s, true); g.transform.position = merkez; g.AddComponent<BoxCollider>().size = boy; }
+        Duvar("Sinir_Bati", new Vector3(x0 - K / 2, H / 2 - 10f, (z0 + z1) / 2), new Vector3(K, H, z1 - z0 + 2 * K));
+        Duvar("Sinir_Dogu", new Vector3(x1 + K / 2, H / 2 - 10f, (z0 + z1) / 2), new Vector3(K, H, z1 - z0 + 2 * K));
+        Duvar("Sinir_Guney", new Vector3((x0 + x1) / 2, H / 2 - 10f, z0 - K / 2), new Vector3(x1 - x0 + 2 * K, H, K));
+        Duvar("Sinir_Kuzey", new Vector3((x0 + x1) / 2, H / 2 - 10f, z1 + K / 2), new Vector3(x1 - x0 + 2 * K, H, K));
+        var os = s.gameObject.AddComponent<OyunSiniri>();
+        os.alan = new Bounds(new Vector3((x0 + x1) / 2, 10f, (z0 + z1) / 2), new Vector3(x1 - x0 + 6f, 100f, z1 - z0 + 6f)); os.dusmeY = -20f;
+        Debug.Log("PROLOGCEVRE sınır duvarları kuruldu");
+    }
 }
