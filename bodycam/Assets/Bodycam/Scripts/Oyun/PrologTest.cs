@@ -93,18 +93,18 @@ public class PrologTest : MonoBehaviour
         float Y(float px, float pz, float ust) => Physics.Raycast(new Vector3(px, ust, pz), Vector3.down, out var h, 400f, ~0, QueryTriggerInteraction.Ignore) ? h.point.y : 0f;
         float ust = 90f;
         if (bodrum) { var bz = System.Array.Find(FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None), r => r.name.StartsWith("BodrumZemin")); ust = bz ? bz.bounds.max.y + 1.2f : -2f; }
-        var g = new GameObject("TestKamera"); var k = g.AddComponent<Camera>(); k.fieldOfView = 55; k.nearClipPlane = 0.05f; k.farClipPlane = 1500;
-        g.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
+        // ana kamerayı geçici olarak taşı (ikinci HDRP kamerası lavapipe'ta ayrı geçmiş tamponları istiyor: bellek yetmeyince siyah çiziyordu)
+        var k = Camera.main; if (!k) { Debug.LogError("PROLOGTEST HATA kamera yok"); return; }
+        var t0 = k.transform; var ebeveyn = t0.parent; var yerelP = t0.localPosition; var yerelR = t0.localRotation; float fov = k.fieldOfView;
         var p = new Vector3(x, Y(x, z, ust) + 1.7f, z); var hdf = new Vector3(hx, Y(hx, hz, ust) + 1.1f, hz);
-        g.transform.SetPositionAndRotation(p, Quaternion.LookRotation(hdf - p));
-        var ana = Camera.main; bool anaAcik = false;   // bellek: iki HDRP kamerası aynı anda tampon tutmasın (lavapipe'ta 15 GB'ı aşıyordu)
+        t0.SetParent(null, true); t0.SetPositionAndRotation(p, Quaternion.LookRotation(hdf - p)); k.fieldOfView = 55f;
         int w = 1280, h2 = 720; var rt = RenderTexture.GetTemporary(w, h2, 24, RenderTextureFormat.ARGB32);
-        k.targetTexture = rt; for (int i = 0; i < 16; i++) k.Render(); k.targetTexture = null;   // yeni kamera: otomatik pozlama otursun
-        if (anaAcik) ana.enabled = true;
+        var eski = k.targetTexture; k.targetTexture = rt; for (int i = 0; i < 16; i++) k.Render(); k.targetTexture = eski;   // pozlama ve geçici birikim otursun
         var on = RenderTexture.active; RenderTexture.active = rt;
         var tx = new Texture2D(w, h2, TextureFormat.RGB24, false); tx.ReadPixels(new Rect(0, 0, w, h2), 0, 0); tx.Apply();
         RenderTexture.active = on; RenderTexture.ReleaseTemporary(rt);
-        File.WriteAllBytes(Path.Combine(klasor, ad + ".png"), tx.EncodeToPNG()); Destroy(tx); Destroy(g);
+        t0.SetParent(ebeveyn, false); t0.localPosition = yerelP; t0.localRotation = yerelR; k.fieldOfView = fov;
+        File.WriteAllBytes(Path.Combine(klasor, ad + ".png"), tx.EncodeToPNG()); Destroy(tx);
         Debug.Log("PROLOGTEST bakis " + ad);
     }
 
