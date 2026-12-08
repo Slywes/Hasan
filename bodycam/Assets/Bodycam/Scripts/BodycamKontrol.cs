@@ -166,6 +166,14 @@ public class BodycamKontrol : MonoBehaviour
         if (Ruzgar.sqrMagnitude > 0.01f && yon.sqrMagnitude > 0.01f) hiz *= Mathf.Clamp(1f + Vector3.Dot(yon.normalized, Ruzgar) * 0.06f, 0.6f, 1.15f);
         float ivme = (yon.sqrMagnitude > 0.01f ? 24f : 30f) * ZeminIvme;   // çevik: ~0,2 sn'de tam hız; kumda ağır
         yatayHizV = Vector3.MoveTowards(yatayHizV, yon * hiz, ivme * dt);
+        // iniş: düşüş hızına göre kamera çöker (diz kırılır) ve yayla toparlanır; sert düşüşte sarsıntı + iniş sesi
+        if (cc.isGrounded && !oncekiYerde && dikeyHiz < -3.5f)
+        {
+            float d = Mathf.Clamp01((-dikeyHiz - 3.5f) / 8f);
+            inisDus = Mathf.Max(inisDus, 0.05f + 0.12f * d); travma = Mathf.Max(travma, 0.25f * d);
+            if (OyunSes.Ornek && OyunSes.Ornek.dusme) OyunSes.Ornek.Cal3B(OyunSes.Ornek.dusme, transform.position, 0.25f + 0.5f * d);
+        }
+        oncekiYerde = cc.isGrounded;
         if (cc.isGrounded) dikeyHiz = -1f; else dikeyHiz -= yercekimi * dt;
         var itme = Ruzgar * (Yuzustu ? 0.05f : (comel ? 0.12f : 0.22f));   // rüzgâr gövdeyi iter (çömelince az)
         cc.Move((yatayHizV + itme + Vector3.up * dikeyHiz) * dt);
@@ -173,6 +181,7 @@ public class BodycamKontrol : MonoBehaviour
     }
 
     // ---------- M3: yüzüstü, engel aşma, topallama ----------
+    bool oncekiYerde = true; float inisDus;
     OyuncuCan can; float ccBoy = 1.8f; Vector3 ccMerkez = new Vector3(0, 0.9f, 0);
     public bool Yuzustu { get; private set; }
     public float YuzustuOran { get; private set; }
@@ -283,6 +292,8 @@ public class BodycamKontrol : MonoBehaviour
         // topallama: sakat bacağa basınca kamera düşer ve yana yatar (adım çiftinin biri)
         float topalDus = Topal > 0 ? Mathf.Pow(Mathf.Max(0, Mathf.Sin(adimFazi * 0.5f)), 6f) * 0.06f * Topal * hareket : 0f;
         Vector3 konum = gogusKonumu + bob * (1f - YuzustuOran * 0.6f) + yatmaKonum + new Vector3(0, nefes - comelOran * 0.45f * (1f - YuzustuOran) - YuzustuOran * 1.12f + basamak - topalDus, 0) + sarsinti * 0.02f;
+        inisDus = Mathf.MoveTowards(inisDus, 0f, dt * 0.5f) * Mathf.Exp(-dt * 6f);
+        konum.y -= inisDus;
         kamera.localPosition = konum;
         ruzgarT += dt * (1.5f + RuzgarSarsinti * 4f);
         float darbe = RuzgarSarsinti * (Mathf.PerlinNoise(ruzgarT, 3.3f) - 0.5f) * 2f;   // rüzgâr darbesi: gövde sallanır
