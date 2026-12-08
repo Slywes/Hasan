@@ -13,6 +13,8 @@ public class VantaVideoSinematik : MonoBehaviour
 {
     public string dosya = "Sinematik/brifing_1_1.mp4";   // StreamingAssets altına göre
     public bool Oynuyor { get; private set; }
+    /// <summary>İçerik uyarısında "SAHNEYİ KARART" seçildi: görüntü gizlenir, ses sürer.</summary>
+    public bool karart;
     VideoPlayer vp; RenderTexture rt; Action bitince; float t; bool hazir;
 
     public static bool Var(string dosya) => File.Exists(Path.Combine(Application.streamingAssetsPath, dosya));
@@ -56,6 +58,7 @@ public class VantaVideoSinematik : MonoBehaviour
         if (!Oynuyor) return;
         GUI.depth = -100;
         GUI.color = Color.black; GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = Color.white;
-        if (hazir && rt) GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), rt, ScaleMode.ScaleToFit);
+        if (hazir && rt && !karart) GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), rt, ScaleMode.ScaleToFit);
+        if (karart) VantaEkran.Metin(VantaEkran.R(0, 1080 - 90, 1920, 30), Dil.D("Sahne karartıldı  ·  yalnızca ses", "Scene blacked out  ·  audio only"), VantaEkran.Yazi.Orta, 15, VantaEkran.KOYU, TextAnchor.UpperCenter);
     }
 }

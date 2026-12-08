@@ -1,7 +1,8 @@
 """VANTA açılış demosu (video): masaüstünde simgeye çift tıkla → oyun açılır → Terion intro → kanlı logo + "tuşa bas" →
 oda menüsü (E stili, yazılar animasyonla gelir) → Bölüm Seç → Ayarlar → Emeği Geçenler → ana menü.
 python3 menu_demo.py <cikti.mp4> [hizli=0]
-YENI=1: simge → oyun açılır → intro → logo → ana menü → YENİ OYUN → açılış sinematiği "SORGU" (Prolog'dan önce) → biter."""
+YENI=1: simge → oyun açılır → Terion intro → uyarı 1 · uyarı 2 · kulaklık → ilk açılış sihirbazı (dil, parlaklık, altyazı, zorluk) →
+        logo → ana menü → YENİ OYUN → içerik uyarısı → açılış sinematiği "SORGU" → Prolog yükleme ekranı (B) → biter."""
 import sys, os, math, subprocess, tempfile, wave, glob
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -133,6 +134,7 @@ def ana_menu(im, tg, secili, t_kan=1.0, logo=True):
             d.line([(kol(MCX) - tw / 2 - kol(12) - kol(18) * e2, kol(y + 20)), (kol(MCX) - tw / 2 - kol(12), kol(y + 20))], fill=KIRMIZI + (255,), width=max(1, int(kol(2))))
             d.line([(kol(MCX) + tw / 2 + kol(12), kol(y + 20)), (kol(MCX) + tw / 2 + kol(12) + kol(18) * e2, kol(y + 20))], fill=KIRMIZI + (255,), width=max(1, int(kol(2))))
         y += 60
+    if YENI: return   # kayıt kartı / son kayıt satırı yok (kullanıcı kararı)
     t2 = "BÖLÜM 1  ·  CHAIN OF CUSTODY  ·  %42"; f = F("normal", 15); yazi_gir(d, (kol(MCX) - d.textlength(t2, font=f) / 2, kol(980)), t2, f, (115, 110, 104), (tg - 1.8) / 0.5, kay=0)
 
 def panel(im, e, x0=600, x1=1840):
@@ -318,10 +320,32 @@ def seg_gecis_ve_menu(t0):
 print("masaüstü"); d1 = video_yaz("1.mp4", seg_masaustu())
 d_intro = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", INTRO], capture_output=True, text=True).stdout)
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", INTRO, "-vf", f"scale={W}:{H}", "-an", "-c:v", "libx264", "-crf", "12", "-r", str(FPS), os.path.join(gec, "2.mp4")], check=True)
-print("başlık"); t3 = d1 + d_intro + 0.5
+d_on = 0.0
+if YENI:   # Terion introdan sonra: uyarılar, kulaklık, ilk açılış sihirbazı (acilis_ekran.py)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import acilis_ekran as AE
+    def seg_on():
+        ON = [("u1", 7.0), ("u2", 7.5), ("kul", 3.6), ("s0", 2.4), ("s1", 2.8), ("s2", 3.0), ("s3", 2.6)]
+        t = 0.0
+        for ad, D in ON:
+            n = int(D * FPS)
+            if ad[0] == "s": OLAYLAR.append((t0_on + t + 0.05, "ui"))
+            for j in range(n):
+                tl = j / FPS; a = min(ease(tl / 0.45), ease((D - tl) / 0.45)) if ad[0] != "s" else min(ease(tl / 0.25), ease((D - tl) / 0.25))
+                if ad == "u1": im = AE.uyari1(tl)
+                elif ad == "u2": im = AE.uyari2(tl)
+                elif ad == "kul": im = AE.kulaklik(tl)
+                else: im = AE.sihirbaz(int(ad[1]), tl)
+                if W != 1920: im = im.resize((W, H), Image.LANCZOS)
+                yield np.asarray(AE.solgun(im, a).convert("RGB"))
+            if ad[0] == "s" and ad != "s3": OLAYLAR.append((t0_on + t + D - 0.3, "sec"))
+            t += D
+        OLAYLAR.append((t0_on + t - 0.3, "tus"))
+    t0_on = d1 + d_intro + 0.5
+    print("uyarılar + sihirbaz"); d_on = video_yaz("on.mp4", seg_on())
+print("başlık"); t3 = d1 + d_intro + 0.5 + d_on
 d3 = video_yaz("3.mp4", seg_baslik(t3))
 print("menü"); d4 = video_yaz("4.mp4", seg_gecis_ve_menu(t3 + d3))
-TOPLAM = d1 + d_intro + 0.5 + d3 + d4
+TOPLAM = d1 + d_intro + 0.5 + d_on + d3 + d4
 # ------------------------------------------------------------------ ses
 SR = 48000; n = int(TOPLAM * SR) + SR; ses = np.zeros(n)
 def ekle(x, sn, g=1.0):
@@ -375,13 +399,43 @@ wav = os.path.join(gec, "ses.wav")
 with wave.open(wav, "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.stack([ses_y, ses_y], 1) * 32767).astype(np.int16).tobytes())
 siyah = os.path.join(gec, "siyah.mp4")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=black:s={W}x{H}:r={FPS}:d=0.5", "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", siyah], check=True)
-open(os.path.join(gec, "liste.txt"), "w").write("".join(f"file '{os.path.join(gec, p)}'\n" for p in ("1.mp4", "2.mp4", "siyah.mp4", "3.mp4", "4.mp4")))
+open(os.path.join(gec, "liste.txt"), "w").write("".join(f"file '{os.path.join(gec, p)}'\n" for p in (("1.mp4", "2.mp4", "siyah.mp4", "on.mp4", "3.mp4", "4.mp4") if YENI else ("1.mp4", "2.mp4", "siyah.mp4", "3.mp4", "4.mp4"))))
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", os.path.join(gec, "liste.txt"), "-i", wav, "-c:v", "libx264", "-crf", "14", "-preset", "medium",
                 "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-shortest", CIK], check=True)
 print("tamam", CIK, round(TOPLAM, 1), "sn")
-if YENI:   # menü bölümü + açılış sinematiği (kendi sesiyle) → tek video
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", CIK, "-i", ACILIS, "-filter_complex",
-                    f"[1:v]scale={W}:{H},fps={FPS},format=yuv420p,setsar=1[v1];[0:v]setsar=1[v0];[1:a]aresample=48000,aformat=channel_layouts=stereo[a1];[0:a]aresample=48000,aformat=channel_layouts=stereo[a0];"
-                    "[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]", "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p",
+if YENI:   # menü bölümü + içerik uyarısı + açılış sinematiği (kendi sesiyle) + Prolog yükleme ekranı → tek video
+    def seg_icerik():
+        D = 5.0
+        for j in range(int(D * FPS)):
+            tl = j / FPS; a = min(ease(tl / 0.6), ease((D - tl) / 0.6))
+            im = AE.icerik_uyarisi(tl, 0)
+            if 3.4 < tl < 3.9 and int(tl * 12) % 2: im = AE.icerik_uyarisi(tl, 1)   # yanıp söner: DEVAM ET'e basıldı
+            if W != 1920: im = im.resize((W, H), Image.LANCZOS)
+            yield np.asarray(AE.solgun(im, a).convert("RGB"))
+    def seg_yukleme():
+        D = 6.5
+        for j in range(int(D * FPS)):
+            tl = j / FPS; a = min(ease(tl / 0.8), ease((D - tl) / 0.9)); oran = min(1, ease(tl / 5.2))
+            im = AE.yukleme(tl, oran)
+            if W != 1920: im = im.resize((W, H), Image.LANCZOS)
+            yield np.asarray(AE.solgun(im, a).convert("RGB"))
+    def ses_ekle(video, ad, kaynak, kazanc, tik_sn=None):
+        D = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video], capture_output=True, text=True).stdout)
+        L = int(D * SR); x = np.zeros(L)
+        if kaynak and os.path.exists(kaynak):
+            r = subprocess.run(["ffmpeg", "-v", "error", "-i", kaynak, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True); y = np.frombuffer(r.stdout, np.float32).astype(np.float64)
+            y = np.tile(y, L // max(1, len(y)) + 1)[:L]; env = np.minimum(np.clip(np.arange(L) / (1.0 * SR), 0, 1), np.clip((L - np.arange(L)) / (1.2 * SR), 0, 1)); x += y * env * kazanc
+        if tik_sn is not None and KAYIT.get("sec") is not None:
+            k = KAYIT["sec"] * 0.45; a = int(tik_sn * SR); x[a:a + len(k)] += k[:max(0, L - a)]
+        w2 = os.path.join(gec, ad + ".wav")
+        with wave.open(w2, "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.stack([x, x], 1).clip(-1, 1) * 32767).astype(np.int16).tobytes())
+        cik = os.path.join(gec, ad + "_s.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", video, "-i", w2, "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", cik], check=True); return cik
+    print("içerik uyarısı"); video_yaz("icerik.mp4", seg_icerik()); ic = ses_ekle(os.path.join(gec, "icerik.mp4"), "icerik", None, 0, 3.4)
+    print("yükleme"); video_yaz("yukleme.mp4", seg_yukleme()); yk = ses_ekle(os.path.join(gec, "yukleme.mp4"), "yukleme", KOK + "Assets/Vanta/Ses/Prolog/ruzgar_hafif.ogg", 0.35)
+    parcalar = [CIK, ic, ACILIS, yk]; giris = sum((["-i", p] for p in parcalar), [])
+    fc = "".join(f"[{i}:v]scale={W}:{H},fps={FPS},format=yuv420p,setsar=1[v{i}];[{i}:a]aresample=48000,aformat=channel_layouts=stereo[a{i}];" for i in range(len(parcalar)))
+    fc += "".join(f"[v{i}][a{i}]" for i in range(len(parcalar))) + f"concat=n={len(parcalar)}:v=1:a=1[v][a]"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *giris, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p",
                     "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", SON], check=True)
     os.remove(CIK); print("tamam", SON)

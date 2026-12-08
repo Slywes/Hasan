@@ -43,13 +43,17 @@ public class VantaHUD : MonoBehaviour
     // bölüm başlık kartı: ortada büyük başlık (kum altını), sol altta daktilo satırı
     static string bsBuyuk, bsDaktilo; static float bsT = 99f, bsSure;
     public static void Baslik(string buyuk, string daktilo, float sure = 7f) { bsBuyuk = buyuk; bsDaktilo = daktilo; bsSure = sure; bsT = 0f; }
+    // otomatik kayıt göstergesi: sağ üst (silah kümesi sağ altta, görev bildirimi üst ortada, altyazı alt ortada — çakışmaz)
+    static float kayitT = 99f;
+    /// <summary>"KAYDEDİLİYOR · Kontrol noktası" — VANTA V simgesi alttan dolar; en az 1,5 sn görünür.</summary>
+    public static void KayitGoster() { kayitT = 0f; }
 
     // ---------- kendiliğinden kurulum ----------
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Baslat() { SceneManager.sceneLoaded += (_, __) => Kur(); Kur(); }
     static void Kur()
     {
-        Gizli = false; Karartma = 0f; altT = ipT = bsT = 99f;
+        Gizli = false; Karartma = 0f; altT = ipT = bsT = 99f; kayitT = 99f;
         if (Ornek || !Object.FindFirstObjectByType<BodycamKontrol>()) return;
         new GameObject("VantaHUD").AddComponent<VantaHUD>();
     }
@@ -74,7 +78,7 @@ public class VantaHUD : MonoBehaviour
     // ---------- durum ----------
     BodycamKontrol kontrol; OyuncuCan can; SilahYonetici yon; HazirSilah tekSilah; VantaSinematik[] sinematikler;
     Font barlow, interInce, interOrta, bebas, mono, cinzel;
-    Texture2D parlama, vinyet, egim, damar; readonly Dictionary<string, Texture2D> cizimler = new Dictionary<string, Texture2D>(), ikonlar = new Dictionary<string, Texture2D>();
+    Texture2D parlama, vinyet, egim, damar, vLogo; readonly Dictionary<string, Texture2D> cizimler = new Dictionary<string, Texture2D>(), ikonlar = new Dictionary<string, Texture2D>();
     AudioSource ses; AudioClip sHedef, sPlaka, sDegistir;
 
     float sonOlay = -99f, kumeAlfa, canGor = 100f, izCan = 100f, izBekle, oncekiCan = -1f, oncekiZirh = -1f;
@@ -100,7 +104,7 @@ public class VantaHUD : MonoBehaviour
         cinzel = Resources.Load<Font>("VantaHUD/Yazi/Cinzel");
         foreach (var ad in new[] { "tufek", "ak", "pompali", "tabanca", "bicak" }) { var t = Resources.Load<Texture2D>("VantaHUD/Silahlar/" + ad); if (t) cizimler[ad] = t; }
         foreach (var ad in new[] { "kalp", "plaka", "fisek", "sarjor", "telsiz", "megafon", "egil", "saat" }) { var t = Resources.Load<Texture2D>("VantaHUD/Ikon/" + ad); if (t) ikonlar[ad] = t; }
-        damar = Resources.Load<Texture2D>("VantaHUD/damar_kenar");
+        damar = Resources.Load<Texture2D>("VantaHUD/damar_kenar"); vLogo = Resources.Load<Texture2D>("VantaHUD/Ikon/v_logo");
         sHedef = Resources.Load<AudioClip>("VantaHUD/Ses/hedef"); sPlaka = Resources.Load<AudioClip>("VantaHUD/Ses/plaka"); sDegistir = Resources.Load<AudioClip>("VantaHUD/Ses/degistir");
         ses = gameObject.AddComponent<AudioSource>(); ses.spatialBlend = 0; ses.playOnAwake = false; ses.bypassListenerEffects = true; ses.ignoreListenerPause = true;
         DokulariUret();
@@ -157,7 +161,7 @@ public class VantaHUD : MonoBehaviour
         // nabız: can düştükçe hızlanır (72 → 150 vuruş/dk)
         float k = can ? Mathf.Clamp01(1f - can.can / 100f) : 0f;
         nabizFaz += dt * Mathf.Lerp(72f, 150f, k) / 60f;
-        altT += dt; ipT += dt; bsT += dt;
+        altT += dt; ipT += dt; bsT += dt; kayitT += dt;
         IpucuGuncelle(dt);
         DurakGirdi();
         // görev bildirimi sırası
@@ -207,6 +211,7 @@ public class VantaHUD : MonoBehaviour
         if (Karartma > 0.001f) Kutu(new Rect(-2, -2, W + 4, H + 4), new Color(0, 0, 0, Mathf.Clamp01(Karartma)), 0);
         BaslikKarti(W, H);
         AltyaziCiz(W, H);
+        KayitCiz(W, H);
         if (oyun) IpucuCiz(W, H);
     }
 
@@ -226,6 +231,25 @@ public class VantaHUD : MonoBehaviour
             Yazi(new Rect(70 * u, H - 110 * u, W, 30 * u), ss, ms, new Color(KREM.r, KREM.g, KREM.b, a), TextAnchor.MiddleLeft, 1.5f * u);
         }
     }
+
+    // ---- otomatik kayıt (sağ üst): koyu yumuşak hap + dolan V + "KAYDEDİLİYOR" / "Kontrol noktası"
+    void KayitCiz(float W, float H)
+    {
+        const float SURE = 2.4f; if (kayitT > SURE) return;
+        float a = Mathf.Clamp01(kayitT / 0.2f) * Mathf.Clamp01((SURE - kayitT) / 0.4f);
+        var hap = new Rect(W - 226f * u, 34f * u, 186f * u, 58f * u);
+        Kutu(hap, new Color(0, 0, 0, 0.45f * a), 29f * u);
+        if (vLogo)
+        {
+            var r = new Rect(W - 210f * u, 44f * u, 30f * u, 30f * u);
+            Resim(r, vLogo, new Color(KUM.r, KUM.g, KUM.b, 0.25f * a));
+            float d = Mathf.Clamp01(0.06f + 0.88f * Mathf.Clamp01(kayitT / 1.5f));
+            Resim(new Rect(r.x, r.yMax - r.height * d, r.width, r.height * d), vLogo, new Color(KUM.r, KUM.g, KUM.b, a), new Rect(0, 0, 1, d));
+        }
+        Yazi(new Rect(W - 172f * u, 44f * u, 140f * u, 20f * u), Dil.D("KAYDEDİLİYOR", "SAVING"), sAd, new Color(BEYAZ_.r, BEYAZ_.g, BEYAZ_.b, a), TextAnchor.MiddleLeft, 1.5f * u);
+        Yazi(new Rect(W - 172f * u, 64f * u, 140f * u, 16f * u), Dil.D("Kontrol noktası", "Checkpoint"), sMini, new Color(KREM.r, KREM.g, KREM.b, 0.6f * a), TextAnchor.MiddleLeft, 0.5f * u);
+    }
+    static readonly Color BEYAZ_ = new Color(0.94f, 0.92f, 0.88f);
 
     // ---- 5A altyazı: konuşanın adı kendi renginde, telsiz repliklerinde telsiz simgesi.
     // Ayarlar (OYUN sekmesi): açık/kapalı, boy (küçük/orta/büyük), konuşanın adı, arka plan (yok/yarı saydam/koyu).

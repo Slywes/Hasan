@@ -34,6 +34,8 @@ public class PrologTest : MonoBehaviour
             (7.25f, () => Cek("3_hasar_plaka")),
             (9.0f, () => { if (yon) yon.Sec(1); }),
             (9.7f, () => Cek("4_silah_karti")),
+            (10.4f, () => { VantaKayit.Kaydet("PROLOG", "Test", 1); VantaHUD.Ipucu("F", "Kapıyı yavaşça aç", 3f); VantaHUD.Altyazi("PİLOT", "Kal'at Sefid'e iki dakika. Rüzgâr sertleşiyor.", 3f, true); }),
+            (11.3f, () => Cek("4b_kayit_ipucu_telsiz")),
             (12.0f, () => { if (can) can.can = 22f; }),
             (12.6f, () => Cek("5_dusuk_can")),
             (14.0f, () => { if (can) can.can = 90f; VantaGorev.Tamamla("ekip"); VantaGorev.Ekle("bodrum", "Bodrumu ara", "Avlunun altı"); VantaGorev.Kisi("Dr. Bianchi", VantaGorev.Durum.Kurtarildi); VantaGorev.Kisi("Milis lideri", VantaGorev.Durum.Tutuklandi); }),

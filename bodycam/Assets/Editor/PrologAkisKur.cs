@@ -21,7 +21,13 @@ public static class PrologAkisKur
         Debug.LogWarning($"PROLOGAKIS zemin yok {x},{z}"); return new Vector3(x, 0, z);
     }
     static float avluY;
-    static Vector3 Bodrum(float x, float z) => Zemin(x, z, avluY - 0.9f);
+    /// <summary>Bodrum noktası: ışın bodrum zemininin 1,2 m üstünden (tavanın altından) atılır; avlu kotu merdiven boşluğunda bodruma düşebiliyordu.</summary>
+    static Vector3 Bodrum(float x, float z)
+    {
+        var zemin = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(r => r.name.StartsWith("BodrumZemin"));
+        float ust = zemin ? zemin.bounds.max.y + 1.2f : avluY - 0.9f;
+        return Zemin(x, z, ust);
+    }
 
     public static PrologAkisi Kur(GameObject oy)
     {

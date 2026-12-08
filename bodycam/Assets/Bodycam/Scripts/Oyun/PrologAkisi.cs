@@ -53,13 +53,39 @@ public class PrologAkisi : MonoBehaviour
         VantaHUD.DefterBaslik = "06:12 · Kal'at Sefid"; VantaHUD.DefterSoz = Dil.D("\"Gireriz, alırız, çıkarız.\"", "\"In, grab, out.\"");
         VantaHUD.BolumIlerleme = 0f;                      // Marcus yürür; milisler pusuda (Bot.pusu) — Marcus'un işaretiyle uyanır
         if (patlama) patlama.bitince.AddListener(() => StartCoroutine(P6P7()));
-        if (PrologTest.Calisiyor || PlayerPrefs.GetInt("prolog_atla_giris", 0) == 1) { faz = 1; GirisBitti(); }
+        var kayit = VantaKayit.Yuklenecek;
+        if (kayit != null && kayit.sahne == UnityEngine.SceneManagement.SceneManager.GetActiveScene().name) { VantaKayit.Yuklenecek = null; KayittanDevam(kayit); }
+        else if (PrologTest.Calisiyor || PlayerPrefs.GetInt("prolog_atla_giris", 0) == 1) { faz = 1; GirisBitti(); }
         else if (acilisVideo && !acilisOynadi && VantaVideoSinematik.Var(acilisVideo.dosya))
-        {
+        {   // Yeni Oyun: içerik uyarısı (sorgu sahnesi) → açılış sinematiği → P-1
+            VantaKayit.YeniOyun();
             acilisOynadi = true; VantaHUD.Karartma = 1f; VantaHUD.Gizli = true; if (oyuncu) oyuncu.enabled = false;
-            acilisVideo.Oynat(() => { BodycamKontrol.Duraklatildi = false; StartCoroutine(P1()); });
+            VantaIcerikUyari.Goster(karart => { acilisVideo.karart = karart; acilisVideo.Oynat(() => { BodycamKontrol.Duraklatildi = false; StartCoroutine(P1()); }); });
         }
         else StartCoroutine(P1());
+    }
+
+    /// <summary>Otomatik kayıt (kontrol noktası): sağ üstte V simgesi.</summary>
+    void Kontrol(string yer) => VantaKayit.Kaydet("PROLOG", yer, faz);
+
+    /// <summary>Kayıttan devam: oyuncu/silah/hedefler geri gelir; geçilmiş aşamaların düşmanları ve kişileri sahneden kalkar.</summary>
+    void KayittanDevam(VantaKayit.Veri v)
+    {
+        acilisOynadi = true;
+        VantaKayit.Uygula(v, oyuncu);
+        faz = v.faz; t0 = Time.time; isaret = faz >= 3;
+        VantaHUD.Gizli = false; VantaHUD.Karartma = 0f; if (oyuncu) oyuncu.enabled = true;
+        void Kapat(Asker[] g) { if (g != null) foreach (var a in g) if (a) a.gameObject.SetActive(false); }
+        if (faz >= 5) Kapat(milisPazar);
+        if (faz >= 8) { Kapat(milisSokak); if (koylu) koylu.gameObject.SetActive(false); }
+        if (faz >= 12) { Kapat(milisAvlu); Kapat(milisBodrum); rehineGizle = true; }
+        if (marcus && oyuncu)
+        {
+            var hedef = oyuncu.transform.position + oyuncu.transform.right * 1.6f;
+            var ag = marcus.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            if (ag && ag.enabled && UnityEngine.AI.NavMesh.SamplePosition(hedef, out var nh, 3f, UnityEngine.AI.NavMesh.AllAreas)) ag.Warp(nh.position); else marcus.position = hedef;
+        }
+        Debug.Log($"PROLOG kayıttan devam: faz {faz} · {v.yer}");
     }
 
     AudioSource Kaynak(bool radyo)
@@ -107,6 +133,7 @@ public class PrologAkisi : MonoBehaviour
         VantaHUD.Gizli = false; VantaHUD.Karartma = 0f; if (oyuncu) oyuncu.enabled = true;
         faz = 1; t0 = Time.time;
         VantaGorev.Ekle("kapi", Dil.D("Köye gir", "Enter the village"), Dil.D("Sur kapısı · Marcus'un solunda kal", "Village gate · stay on Marcus's left"));
+        Kontrol(Dil.D("Köy girişi", "Village gate"));
     }
 
     // ------------------------------------------------------------------ akış
@@ -180,7 +207,7 @@ public class PrologAkisi : MonoBehaviour
         yield return new WaitForSecondsRealtime(1.2f);
         yield return Soyle("p2_06");
         VantaGorev.Ekle("sokak", Dil.D("Ara sokaklardan camiye ilerle", "Move through the alleys to the mosque"), Dil.D("Herkes düşman değil", "Not everybody's the enemy"));
-        faz = 5;
+        faz = 5; Kontrol(Dil.D("Pazar yeri", "Market square"));
     }
 
     // ------------------------------------------------------------------ P-3
@@ -209,7 +236,7 @@ public class PrologAkisi : MonoBehaviour
         while (konus.isPlaying) yield return null;
         VantaGorev.Tamamla("sokak");
         yield return Soyle("p3_04");
-        faz = 8;
+        faz = 8; Kontrol(Dil.D("Sokak", "Street"));
     }
 
     // ------------------------------------------------------------------ P-4
@@ -220,7 +247,7 @@ public class PrologAkisi : MonoBehaviour
         VantaGorev.Ekle("tahliye", Dil.D("Yardım ekibiyle konvoya ulaş", "Get the aid workers to the convoy"), Dil.D("Köyün batısı · fırtına yaklaşıyor", "West of the village · storm incoming"));
         // yardım ekibi Marcus'la çıkar (oyuncu bodrumdan uzaklaşınca görüş dışında konvoya biner)
         rehineGizle = true;
-        faz = 12;
+        faz = 12; Kontrol(Dil.D("Bodrum · tahliye", "Basement · evacuation"));
     }
 
     // ------------------------------------------------------------------ P-5
@@ -291,7 +318,11 @@ public class PrologAkisi : MonoBehaviour
         yield return new WaitForSecondsRealtime(5.5f);
         bitti = true;
         Debug.Log("PROLOG bitti" + (sivilOldu ? " (sivil kaybı)" : ""));
-        if (!string.IsNullOrEmpty(sonrakiSahne) && Application.CanStreamedLevelBeLoaded(sonrakiSahne)) UnityEngine.SceneManagement.SceneManager.LoadScene(sonrakiSahne);
+        if (!string.IsNullOrEmpty(sonrakiSahne) && Application.CanStreamedLevelBeLoaded(sonrakiSahne))
+        {   // bölüm sonu kaydı (sonraki bölümün başı) + yükleme ekranı
+            VantaKayit.Kaydet(Dil.D("BÖLÜM 1", "CHAPTER 1"), "Pier 9", 0, sonrakiSahne);
+            VantaYukleme.Yukle(sonrakiSahne);
+        }
     }
 
     /// <summary>Test / hata ayıklama: belirli faza atla.</summary>
