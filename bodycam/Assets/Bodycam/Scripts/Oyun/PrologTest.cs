@@ -122,11 +122,21 @@ public class PrologTest : MonoBehaviour
             foreach (var a in FindObjectsByType<Asker>(FindObjectsSortMode.None)) if (a.takim != 0 && !a.Olu) { gAsker = a; break; }
             if (!gAsker) { Debug.LogError("PROLOGTEST HATA gösteri için milis yok"); Bitir(); return; }
             var b = gAsker.GetComponent<Bot>(); if (b) b.enabled = false; var ag = gAsker.GetComponent<UnityEngine.AI.NavMeshAgent>(); if (ag) ag.enabled = false;
-            var oyuncu = FindFirstObjectByType<BodycamKontrol>(); if (oyuncu) oyuncu.enabled = false;
+            // oyuncuyu açık alana koy, milisi 2,5 m önüne (FPS bakışı, oyundaki gibi); yanına güçlü ışık
+            var oyuncu = FindFirstObjectByType<BodycamKontrol>();
             var merkez = new Vector3(36f, 0f, 0f); if (Physics.Raycast(merkez + Vector3.up * 50f, Vector3.down, out var h, 100f)) merkez = h.point;
-            gAsker.transform.SetPositionAndRotation(merkez, Quaternion.Euler(0, 180f, 0));
-            var kp = merkez + new Vector3(0.6f, 1.55f, -3.6f); var t0 = k.transform; t0.SetParent(null, true);
-            t0.SetPositionAndRotation(kp, Quaternion.LookRotation(merkez + Vector3.up * 1.05f - kp)); k.fieldOfView = 55f;
+            if (oyuncu)
+            {
+                var cc = oyuncu.GetComponent<CharacterController>(); if (cc) cc.enabled = false;
+                oyuncu.transform.SetPositionAndRotation(merkez, Quaternion.identity);
+                oyuncu.enabled = false;
+            }
+            var ileri = Vector3.forward; var hedefP = merkez + ileri * 2.5f; if (Physics.Raycast(hedefP + Vector3.up * 50f, Vector3.down, out var h2y, 100f)) hedefP = h2y.point;
+            gAsker.transform.SetPositionAndRotation(hedefP, Quaternion.LookRotation(-ileri));
+            k.transform.rotation = Quaternion.LookRotation((hedefP + Vector3.up * 1.0f) - k.transform.position);
+            var isik = new GameObject("GosteriIsigi").AddComponent<Light>(); isik.gameObject.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>();
+            isik.type = LightType.Point; isik.lightUnit = UnityEngine.Rendering.LightUnit.Lumen; isik.intensity = 9000f; isik.range = 12f; isik.color = new Color(1f, 0.92f, 0.82f);
+            isik.transform.position = hedefP + new Vector3(-1.2f, 2.2f, -1.6f);
             Debug.Log("PROLOGTEST parca basladi " + gAsker.name);
         }
         gT += Time.deltaTime;
@@ -142,7 +152,7 @@ public class PrologTest : MonoBehaviour
         if (gT >= 3.0f && gT - Time.deltaTime < 3.0f) Vur(HumanBodyBones.RightUpperLeg, "sag_bacak");
         if (gT >= 4.5f && gT - Time.deltaTime < 4.5f) Vur(HumanBodyBones.Head, "kafa");
         // kare kaydı (oyuncu kamerası, HUD yok)
-        int w = 960, h2 = 540; var rt = RenderTexture.GetTemporary(w, h2, 24, RenderTextureFormat.ARGB32);
+        int w = 640, h2 = 360; var rt = RenderTexture.GetTemporary(w, h2, 24, RenderTextureFormat.ARGB32);
         var eski = k.targetTexture; k.targetTexture = rt; k.Render(); k.targetTexture = eski;
         var on = RenderTexture.active; RenderTexture.active = rt;
         var tx = new Texture2D(w, h2, TextureFormat.RGB24, false); tx.ReadPixels(new Rect(0, 0, w, h2), 0, 0); tx.Apply();

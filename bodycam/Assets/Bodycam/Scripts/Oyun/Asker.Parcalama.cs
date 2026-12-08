@@ -18,6 +18,7 @@ public partial class Asker
         if (kemik == boyun) kemik = kafaK;
         if (kemik == kalca || kemik == omurga || kemik == gogus || kemik == transform) return;   // gövde kopmaz
         kopanlar.Add(kemik);
+        Debug.Log($"PARCA kopuyor {name}: {kemik.name}");
 
         // alt kemik kümesi
         var kume = new HashSet<Transform>(kemik.GetComponentsInChildren<Transform>(true));
@@ -53,6 +54,7 @@ public partial class Asker
             rb.linearVelocity = (yon.normalized * Random.Range(4f, 7f) + Vector3.up * Random.Range(1.5f, 3f)); rb.angularVelocity = Random.insideUnitSphere * 9f;
             var oy = OyuncuHedef.Ornek ? OyuncuHedef.Ornek.GetComponent<CharacterController>() : null; if (oy) Physics.IgnoreCollision(bc, oy, true);
             Destroy(g, 40f);
+            Debug.Log($"PARCA parça {g.name} üçgen={toplam / 3} boyut={yeni.bounds.size}");
         }
         // gövdede: kemik çöker (deri eklemde toplanır), kemiğe bağlı fizik parçaları da etkisiz
         foreach (var rb in kemik.GetComponentsInChildren<Rigidbody>()) { rb.isKinematic = true; var c = rb.GetComponent<Collider>(); if (c) c.enabled = false; }
