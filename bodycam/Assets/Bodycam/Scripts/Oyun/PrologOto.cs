@@ -123,7 +123,12 @@ public class PrologOto : MonoBehaviour
         if (faz != sonFaz) { Log($"faz {sonFaz} → {faz} konum={o.position:F1}"); sonFaz = faz; fazT = 0; yol = null; takilmaSay = 0; }
         fazT += Time.deltaTime;
         if (sonKareKonum.HasValue && (o.position - sonKareKonum.Value).magnitude > 1.5f)   // tek karede >1,5 m: ışınlanma/fırlatılma (çatıya çıkma nedeni?)
-            Log($"SICRAMA {sonKareKonum.Value:F1} → {o.position:F1} faz={faz} cc={(o.GetComponent<CharacterController>()?.enabled ?? false)} ebeveyn={(o.parent ? o.parent.name : "-")}");
+        {
+            var ccS = o.GetComponent<CharacterController>(); var sb3 = new System.Text.StringBuilder();
+            if (ccS) foreach (var c in Physics.OverlapCapsule(sonKareKonum.Value + Vector3.up * ccS.radius, sonKareKonum.Value + Vector3.up * (ccS.height - ccS.radius), ccS.radius + 0.05f, ~0, QueryTriggerInteraction.Ignore))
+                if (c != ccS && !c.transform.IsChildOf(o)) sb3.Append(Yol(c.transform)).Append(' ');
+            Log($"SICRAMA {sonKareKonum.Value:F1} → {o.position:F1} faz={faz} cc={(ccS ? ccS.enabled : false)} içinde={sb3}");
+        }
         sonKareKonum = o.position;
         if ((yT -= Time.deltaTime) <= 0f) { if (Mathf.Abs(o.position.y - yOnce) > 1.0f) Log($"YUKSEKLIK {yOnce:F1} → {o.position.y:F1} konum={o.position:F1} faz={faz}"); yOnce = o.position.y; yT = 1f; }
         if (akis.Bitti) { Bitir("PROLOG BITTI"); return; }

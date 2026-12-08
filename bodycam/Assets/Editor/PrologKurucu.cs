@@ -42,7 +42,7 @@ public static class PrologKurucu
             if (!mf.sharedMesh) continue; mf.gameObject.isStatic = true;
             string ad = mf.gameObject.name;
             string ak = ad.ToLowerInvariant();
-            bool carpismasiz = new[] { "cali", "kilim", "tente", "_mal", "kuruot", "surot", "shrub", "grass", "rooibos", "camasir", "ip", "tel", "yaprak", "kiris", "oluk" }.Any(k => ak.StartsWith(k) || ak.Contains("_" + k) || ak.Contains(k + "_"));   // bitki/kumaş/tel içinden geçilir; duvardan taşan çatı kirişleri (vigas, ~1,9 m) ve oluklar başa takılıyordu
+            bool carpismasiz = new[] { "cali", "kilim", "tente", "_mal", "kuruot", "surot", "shrub", "grass", "rooibos", "camasir", "ip", "tel", "yaprak", "kiris", "oluk" }.Any(k => ak.StartsWith(k) || ak.Contains(k.StartsWith("_") ? k : "_" + k) || ak.Contains(k + "_"));   // "_mal" için "__mal" aranıyordu: tezgâh malları çarpışmalı kalıyordu   // bitki/kumaş/tel içinden geçilir; duvardan taşan çatı kirişleri (vigas, ~1,9 m) ve oluklar başa takılıyordu
             if (!carpismasiz && mf.sharedMesh.bounds.size.magnitude > 0.25f && !mf.GetComponent<Collider>()) mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
             // ince levhalar (kapı kanatları 7 cm, yarı açık olanlar sokağa taşıyor): NavMesh vokselleri bunları kaçırıyordu → oyuncu takılıyor, yol haritası geçilebilir sanıyordu.
             // Kaplama kutusu: mesh sınırlarının tamamı, en ince ekseni en az 0,35 m (yol haritası görsün, ajanlar dolaşsın)
