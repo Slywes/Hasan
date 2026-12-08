@@ -146,6 +146,19 @@ public static class NpcKurucu
         return c;
     }
 
+    static readonly Dictionary<Sivil.Rol, string[]> MIXAMO_EK = new Dictionary<Sivil.Rol, string[]> {
+        { Sivil.Rol.Sin, new[] { "Terrified", "Scared", "Scared (1)" } }, { Sivil.Rol.Saklan, new[] { "Cover Idle" } }, { Sivil.Rol.DizCok, new[] { "Kneeling Idle" } },
+        { Sivil.Rol.Yalvar, new[] { "Praying" } }, { Sivil.Rol.Aglama, new[] { "Crying" } }, { Sivil.Rol.Yarali, new[] { "Injured Walk", "Injured Run" } },
+        { Sivil.Rol.Kos, new[] { "Running", "Running Tired" } }, { Sivil.Rol.EtrafaBak, new[] { "Looking Around" } }, { Sivil.Rol.Konus, new[] { "Talking" } },
+        { Sivil.Rol.Oturma, new[] { "Sitting Idle" } }, { Sivil.Rol.Yuru, new[] { "Walking" } } };
+    static AnimationClip MixamoKlip(string ad)
+    {
+        if (klipOnbellek.TryGetValue("mx_" + ad, out var c) && c) return c;
+        c = AssetDatabase.LoadAllAssetsAtPath($"Assets/Vanta/Animasyon/Mixamo/{ad}.fbx").OfType<AnimationClip>().FirstOrDefault(x => !x.name.StartsWith("__preview"));
+        if (c) klipOnbellek["mx_" + ad] = c;
+        return c;
+    }
+
     // ======================= animasyon setleri =======================
     static readonly (Sivil.Rol rol, string[] adlar)[] ROLLER =
     {
@@ -180,6 +193,8 @@ public static class NpcKurucu
             var bulunan = new List<AnimationClip>();
             foreach (var a in adlar) { var c = Klip((kadin ? "f_" : "m_") + a); if (c) bulunan.Add(c); }
             if (bulunan.Count == 0) foreach (var a in adlar) { var c = Klip((kadin ? "m_" : "f_") + a); if (c) bulunan.Add(c); }
+            // Mixamo ekleri (motion-capture, daha canlı): korku, büzülme, ağlama, dua, yaralı yürüyüş, diz çökme, konuşma
+            if (MIXAMO_EK.TryGetValue(rol, out var ek)) foreach (var m in ek) { var c = MixamoKlip(m); if (c) bulunan.Add(c); }
             if (bulunan.Count == 0) continue;
             var secili = bulunan.OrderBy(_ => r.Next()).Take(rol == Sivil.Rol.Sin || rol == Sivil.Rol.Yalvar || rol == Sivil.Rol.Ofke ? 4 : 3).ToArray();
             liste.Add(new Sivil.RolKlip { rol = rol, klipler = secili });
