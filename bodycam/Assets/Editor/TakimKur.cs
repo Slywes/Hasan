@@ -190,13 +190,13 @@ public static class TakimKur
     }
 
     /// <summary>Sahnenin yol ağını pişirir (oyuncu kapsülü hariç), haritaya özel dosyaya yazar, NavMeshYukle ile sahneye bağlar.</summary>
-    public static UnityEngine.AI.NavMeshData NavMeshPisir(GameObject oyuncu, Bounds sinir)
+    public static UnityEngine.AI.NavMeshData NavMeshPisir(GameObject oyuncu, Bounds sinir, float yaricap = 0.32f)
     {
         // NavMesh (oyuncu kapsülü hariç)
         var cc = oyuncu.GetComponent<CharacterController>(); cc.enabled = false;
         var kaynak = new System.Collections.Generic.List<UnityEngine.AI.NavMeshBuildSource>();
         UnityEngine.AI.NavMeshBuilder.CollectSources(sinir, ~0, UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders, 0, new System.Collections.Generic.List<UnityEngine.AI.NavMeshBuildMarkup>(), kaynak);
-        var ayar = UnityEngine.AI.NavMesh.GetSettingsByID(0); ayar.agentRadius = 0.32f; ayar.agentHeight = 1.8f; ayar.agentClimb = 0.4f; ayar.agentSlope = 45;
+        var ayar = UnityEngine.AI.NavMesh.GetSettingsByID(0); ayar.agentRadius = yaricap; ayar.agentHeight = 1.8f; ayar.agentClimb = 0.4f; ayar.agentSlope = 45;
         var veri = UnityEngine.AI.NavMeshBuilder.BuildNavMeshData(ayar, kaynak, sinir, Vector3.zero, Quaternion.identity);
         cc.enabled = true;
         Directory.CreateDirectory("Assets/Bodycam/Navigasyon");
