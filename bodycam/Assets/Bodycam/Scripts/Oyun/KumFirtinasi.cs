@@ -95,8 +95,9 @@ public class KumFirtinasi : MonoBehaviour
         // görüş: sis
         if (sis != null)
         {
-            sis.meanFreePath.Override(Mathf.Lerp(140f, 7f, Mathf.Pow(s, 0.7f)));
-            sis.albedo.Override(Color.Lerp(new Color(0.85f, 0.68f, 0.5f), new Color(0.62f, 0.45f, 0.3f), s));
+            // sakin: açık, az turuncu pus (gerçekçi sabah); fırtına yaklaştıkça koyu kum rengi duvar
+            sis.meanFreePath.Override(Mathf.Lerp(260f, 7f, Mathf.Pow(s, 0.6f)));
+            sis.albedo.Override(Color.Lerp(new Color(0.8f, 0.72f, 0.62f), new Color(0.62f, 0.45f, 0.3f), Mathf.Pow(s, 0.8f)));
             sis.baseHeight.Override(0f); sis.maximumHeight.Override(Mathf.Lerp(30f, 120f, s));
             sis.anisotropy.Override(0.6f);
         }
