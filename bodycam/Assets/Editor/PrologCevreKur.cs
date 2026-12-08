@@ -106,8 +106,8 @@ public static class PrologCevreKur
             isik.gameObject.AddComponent<IsikTitreme>();
             { var hd = isik.GetComponent<HDAdditionalLightData>(); hd.fadeDistance = 45f; hd.volumetricDimmer = 0.25f; }   // FPS: 45 m'den sonra söner, sise az katkı
         }
-        // ateş varilleri: meydan, sokak, avlu, kapı önü (milislerin ısındığı yerler)
-        foreach (var (x, zz) in new[] { (38f, 4f), (57f, 19f), (74f, 21f), (43f, -14f), (28f, 18f), (64f, 28f) })
+        // ateş varilleri: meydan, sokak, avlu, köy dışı (milislerin ısındığı yerler). Kapı ağzına konmaz: (43,-14) köy girişini tıkıyordu
+        foreach (var (x, zz) in new[] { (38f, 4f), (57f, 19f), (74f, 21f), (35f, -21f), (28f, 18f), (64f, 28f) })
         {
             if (!Physics.Raycast(new Vector3(x, 80f, zz), Vector3.down, out var z, 200f, ~0, QueryTriggerInteraction.Ignore)) continue;
             var v = GameObject.CreatePrimitive(PrimitiveType.Cylinder); v.name = "AtesVarili"; v.transform.SetParent(s, true);

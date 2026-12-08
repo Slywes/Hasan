@@ -17,6 +17,28 @@ public static class PrologAkisKur
 
     const string REPLIK = "Assets/Vanta/Ses/Prolog/Replik/", SES = "Assets/Vanta/Ses/Prolog/";
 
+    /// <summary>Kurulumda yol ağı denetimi: oyuncunun izleyeceği noktalar arası yol tam mı (30 dk'lık oto oynanışı beklemeden kopuk geçidi gör).
+    /// Ayrıca kapı kanadı kutularının konum/boyutlarını yazar.</summary>
+    static void YolDenetimi(Vector3 bas, PrologAkisi akis, UnityEngine.AI.NavMeshData nav)
+    {
+        var ek = UnityEngine.AI.NavMesh.AddNavMeshData(nav);   // düzenleyicide sorgu için geçici bağla
+        var noktalar = new (string, Vector3)[] { ("baslangic", bas), ("kapi", akis.kapiNokta), ("pazar", akis.pazarBakis), ("sokak", akis.sokakNokta), ("avlu", akis.avluNokta),
+                                                  ("merdiven", akis.merdivenNokta), ("rehine", akis.rehineNokta), ("konvoy", akis.konvoyNokta), ("heli", akis.heliNokta) };
+        for (int i = 0; i + 1 < noktalar.Length; i++)
+        {
+            var (a, pa) = noktalar[i]; var (b, pb) = noktalar[i + 1];
+            bool sa = UnityEngine.AI.NavMesh.SamplePosition(pa, out var ha, 6f, ~0), sb = UnityEngine.AI.NavMesh.SamplePosition(pb, out var hb, 6f, ~0);
+            if (!sa || !sb) { Debug.Log($"PROLOGYOL {a}→{b} nokta yolda değil ({sa},{sb})"); continue; }
+            var yol = new UnityEngine.AI.NavMeshPath(); UnityEngine.AI.NavMesh.CalculatePath(ha.position, hb.position, ~0, yol);
+            float uz = 0; for (int k = 1; k < yol.corners.Length; k++) uz += Vector3.Distance(yol.corners[k - 1], yol.corners[k]);
+            var son = yol.corners.Length > 0 ? yol.corners[yol.corners.Length - 1] : Vector3.zero;
+            Debug.Log($"PROLOGYOL {a}→{b} {yol.status} uzunluk={uz:F0} m düz={Vector3.Distance(ha.position, hb.position):F0} m köşe={yol.corners.Length} son={son:F1}");
+        }
+        foreach (var bc in Object.FindObjectsByType<BoxCollider>(FindObjectsSortMode.None))
+            if (bc.name == "KapiKutu") { var b = bc.bounds; Debug.Log($"PROLOGKAPI {bc.transform.parent.name} merkez={b.center:F1} boyut={b.size:F1}"); }
+        UnityEngine.AI.NavMesh.RemoveNavMeshData(ek);
+    }
+
     static Vector3 Zemin(float x, float z, float ust = 90f)
     {
         Physics.SyncTransforms();
@@ -162,6 +184,7 @@ public static class PrologAkisKur
         Debug.Log($"PROLOGSOZ {sz.sozler?.Length ?? 0} ses, bodrum yankı {(bz ? 1 : 0)}");
         akis.kapiNokta = Zemin(40f, -21f); akis.pazarBakis = Zemin(40f, 5f); akis.sokakNokta = Zemin(58f, 22f); akis.avluNokta = Zemin(76f, 23.5f);
         akis.merdivenNokta = Zemin(72f, 24.2f); akis.rehineNokta = Bodrum(66.5f, 16.6f); akis.konvoyNokta = Zemin(16f, 21f); akis.heliNokta = Zemin(-46f, 62f);
+        YolDenetimi(oy ? oy.transform.position : new Vector3(76f, 9f, -47f), akis, nav);
         Debug.Log($"PROLOGAKIS kuruldu: milis {pazar.Length + sokak.Length + avlu.Length + bodrum.Length + takviye.Length}, köylü {(koylu ? 1 : 0)}, ekip {ekip.Count}, marcus {(marcus ? 1 : 0)}, replik {akis.replikler.Length}, konvoy {akis.konvoy.Length}, nav {(nav ? 1 : 0)}");
         return akis;
     }
