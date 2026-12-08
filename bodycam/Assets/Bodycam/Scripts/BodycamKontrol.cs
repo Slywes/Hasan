@@ -157,7 +157,7 @@ public class BodycamKontrol : MonoBehaviour
         float hiz = comel ? comelme : (kos ? kosu : (NisanAliyor ? yuruyus * 0.62f : yuruyus));
         if (Mathf.Abs(Yatma) > 0.3f) hiz = Mathf.Min(hiz, yuruyus * 0.75f);
         if (Yuzustu) hiz = NisanAliyor ? 0.35f : 0.75f;                                 // sürünme
-        Topal = can ? Mathf.Clamp01((55f - can.can) / 40f) : 0f;                         // can 55'in altında topallar
+        Topal = can ? Mathf.Max(Mathf.Clamp01((55f - can.can) / 40f), can.BacakYarasi > 0f ? 0.8f : 0f) : 0f;   // can 55'in altında ya da bacaktan vurulunca topallar
         if (Topal > 0) { hiz *= Mathf.Lerp(1f, 0.62f, Topal); if (kos) hiz = Mathf.Min(hiz, kosu * Mathf.Lerp(1f, 0.6f, Topal)); }
         Vector3 yon = (transform.right * g.x + transform.forward * g.y);
         if (yon.sqrMagnitude > 1) yon.Normalize();

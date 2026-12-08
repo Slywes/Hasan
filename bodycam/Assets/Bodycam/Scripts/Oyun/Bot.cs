@@ -608,7 +608,7 @@ public class Bot : MonoBehaviour
             var v = h.collider.GetComponentInParent<IVurulabilir>();
             if (v != null)
             {
-                Istatistik.Atan = a.ad; v.Vur(hasar, h.point, yon, a.takim);
+                Istatistik.Atan = a.ad; v.Vur(Balistik.DusmanHasari(hasar, h.distance, v is OyuncuHedef), h.point, yon, a.takim);   // mesafe düşüşü + zorluk
                 if (v.Takim != a.takim && (v is Asker ka && ka.Olu || v is OyuncuHedef ko && ko.Olu)) Telsiz.Konus(a, "indirdim");
             }
             else { Yuzey.Isabet(h, yon, 9f, false); break; }   // yüzey sesi/parçacık/delik, itme, kırılabilir eşya

@@ -182,11 +182,11 @@ public class PrologOto : MonoBehaviour
                 // hedef düşmansa ve 10 sn'dir görünmüyorsa: etrafından dolaşacak bir NavMesh noktası seç (siper arkasını gör)
                 gorunmezT = dusman ? 0f : gorunmezT + Time.deltaTime;
                 bool dusmanHedef = faz == 3 || faz == 8 || faz == 10 || faz >= 13;
-                if (dusmanHedef && h.HasValue && gorunmezT > 10f && (h.Value - o.position).magnitude < 14f)
+                if (dusmanHedef && h.HasValue && gorunmezT > 10f && (h.Value - o.position).magnitude < 32f)   // çatıdaki milis: yol yetişmez, etrafında görüş noktası ara
                 {
                     if (!dolas.HasValue || (dolas.Value - o.position).magnitude < 1.2f)
                     {
-                        float ac = Random.Range(0f, Mathf.PI * 2f); var aday = h.Value + new Vector3(Mathf.Cos(ac), 0, Mathf.Sin(ac)) * Random.Range(3f, 6f);
+                        float ac = Random.Range(0f, Mathf.PI * 2f); var aday = h.Value + new Vector3(Mathf.Cos(ac), 0, Mathf.Sin(ac)) * Random.Range(4f, 12f);
                         dolas = NavMesh.SamplePosition(aday, out var nh, 3f, NavMesh.AllAreas) ? nh.position : (Vector3?)null;
                         if (dolas.HasValue) Log($"dolaş → {dolas.Value:F1}");
                     }

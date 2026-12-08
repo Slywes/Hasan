@@ -23,6 +23,13 @@ public class OyuncuCan : MonoBehaviour
     }
 
     float koruma, sonHasar = -99f, sonCinlama = -99f;
+    // ---- yaralar: kanama (bandajla durur), bacak yarası (topallama)
+    public float BacakYarasi;                 // sn: bacaktan vurulunca topallar, koşamaz
+    public float Kanama { get; private set; } // saniyede can kaybı (0: yok)
+    public int Bandaj = 3; float bandajT; const float BANDAJ_SURE = 3f;
+    public bool BandajSariyor => bandajT > 0f;
+    /// <summary>Ağır gövde isabeti kanatır: hasar 18+ → ~0,5-1,2 can/sn (üst üste binerse artar, en çok 2,5).</summary>
+    public void KanamaBaslat(float hasar) { if (PlayerPrefs.GetInt("zorluk", 1) == 0) return; Kanama = Mathf.Min(2.5f, Kanama + Mathf.Lerp(0.5f, 1.2f, Mathf.InverseLerp(18f, 50f, hasar))); }
     public Vector3 SonHasarYonu { get; private set; }
     public float SonHasarZamani => sonHasar;
     public static bool CanYenilenir = true;   // raunt kiplerinde can dolmaz
@@ -74,7 +81,21 @@ public class OyuncuCan : MonoBehaviour
     void Update()
     {
         koruma -= Time.deltaTime;
-        if (CanYenilenir && !olu && can < 100f && Time.time - sonHasar > 5f) can = Mathf.Min(100f, can + 12f * Time.deltaTime);   // 5 sn hasarsız: can yavaşça dolar
+        float sinir = Kanama > 0f ? 0f : Balistik.CanDolmaSiniri;                                 // kanarken dolmaz; Gerçekçi'de %60'a kadar
+        if (CanYenilenir && !olu && can < sinir && Time.time - sonHasar > 5f) can = Mathf.Min(sinir, can + 12f * Time.deltaTime);   // 5 sn hasarsız: can yavaşça dolar
+        if (!olu)
+        {
+            BacakYarasi = Mathf.Max(0f, BacakYarasi - Time.deltaTime);
+            if (Kanama > 0f)
+            {
+                can -= Kanama * Time.deltaTime; Kanama = Mathf.Max(0.35f, Kanama - 0.02f * Time.deltaTime);   // yavaşlar ama durmaz
+                if (can <= 0f) { can = 0f; Ol(); }
+            }
+            // B basılı tut: bandaj (3 sn, ateş edilemez); kanama durur, can +15
+            var kb = Keyboard.current; bool basili = kb != null && kb.bKey.isPressed && Bandaj > 0 && (Kanama > 0f || can < Balistik.CanDolmaSiniri);
+            if (basili) { bandajT += Time.deltaTime; if (bandajT >= BANDAJ_SURE) { bandajT = 0f; Bandaj--; Kanama = 0f; can = Mathf.Min(100f, can + 15f); if (VantaHUD.Ornek) VantaHUD.Ipucu("", Dil.D("Bandaj sarıldı", "Bandaged") + $" · {Bandaj}", 2f); } }
+            else bandajT = 0f;
+        }
         kirmizi = Mathf.MoveTowards(kirmizi, olu ? 0.9f : (can < 40 ? 0.25f : 0f), Time.deltaTime * (olu ? 0.5f : 0.6f));
         if (vig != null)
         {
@@ -82,6 +103,21 @@ public class OyuncuCan : MonoBehaviour
             vig.intensity.value = Mathf.Lerp(vigYog, 0.55f, kirmizi);
         }
         if (olu && !TakimMaci.Ornek && !VantaOlum.Acik && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    void OnGUI()
+    {
+        if (olu || (Kanama <= 0f && bandajT <= 0f)) return;
+        // sol altta: kanama damlası + "B BANDAJ" (bandaj sarılırken dolan çubuk)
+        float u = Screen.height / 1080f, a = 0.65f + 0.35f * Mathf.Sin(Time.time * 4f);
+        var r = new Rect(40 * u, Screen.height - 150 * u, 360 * u, 30 * u);
+        var o = GUI.color; GUI.color = new Color(0.8f, 0.05f, 0.08f, Kanama > 0f ? a : 0.8f);
+        GUI.DrawTexture(new Rect(r.x, r.y + 4 * u, 14 * u, 20 * u), Texture2D.whiteTexture);
+        GUI.color = new Color(0.92f, 0.9f, 0.86f, 0.9f);
+        var st = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(18 * u) };
+        GUI.Label(new Rect(r.x + 26 * u, r.y, r.width, r.height), bandajT > 0f ? Dil.D("BANDAJ SARILIYOR", "BANDAGING") : (Bandaj > 0 ? Dil.D($"KANAMA  ·  B basılı tut: bandaj ({Bandaj})", $"BLEEDING  ·  hold B: bandage ({Bandaj})") : Dil.D("KANAMA  ·  bandaj yok", "BLEEDING  ·  no bandages")), st);
+        if (bandajT > 0f) { GUI.color = new Color(0.79f, 0.63f, 0.36f, 0.9f); GUI.DrawTexture(new Rect(r.x + 26 * u, r.y + 28 * u, 200 * u * (bandajT / BANDAJ_SURE), 3 * u), Texture2D.whiteTexture); }
+        GUI.color = o;
     }
 
     void OnDestroy() { if (vig != null) { vig.color.value = vigRenk; vig.intensity.value = vigYog; } }

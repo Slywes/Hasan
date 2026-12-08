@@ -351,7 +351,7 @@ public class HazirSilah : MonoBehaviour
             {
                 // ROE, vuruştan önceki hale göre (bu kurşunla yaralanan, "yaralıya ateş" sayılmasın)
                 var hk = hedef as Asker; var uy = hk ? hk.GetComponent<Uyum>() : null; var halOnce = uy ? uy.hal : Uyum.Hal.Serbest; bool oluOnce = hk && hk.Olu && !hk.Yarali;
-                Istatistik.Atan = Istatistik.OyuncuAdi; hedef.Vur(hasar * carpan, hit.point, atisYon, takim);
+                Istatistik.Atan = Istatistik.OyuncuAdi; hedef.Vur(Balistik.OyuncuHasari(this, hasar, hit.distance) * carpan, hit.point, atisYon, takim);   // mermi tipine göre mesafe düşüşü
                 if (hedef.Takim != takim && !oluOnce) { olay?.Invoke("isabet"); IsabetGostergesi.Isabet(hedef, hit.point); }
                 if (uy && !oluOnce) GorevKarne.Isabet(uy, hk.Olu && !hk.Yarali, halOnce);
                 else if (hedef.Takim == takim && hedef is Asker) GorevKarne.Olay(GorevKarne.Tur.DostAtes, null);
