@@ -117,6 +117,7 @@ public static class PrologCevreKur
             isik.type = LightType.Point; isik.lightUnit = LightUnit.Lumen; isik.intensity = 2600f; isik.useColorTemperature = true; isik.colorTemperature = 1800f; isik.range = 15f; isik.shadows = LightShadows.Soft;
             isik.gameObject.AddComponent<IsikTitreme>().ates = true;
         }
+        new GameObject("UzakCatisma").AddComponent<UzakCatisma>().transform.SetParent(s, true);   // ufukta süren savaş: parıltı + gecikmeli uzak patlama
         Debug.Log($"PROLOGCEVRE akşam ışıkları: {n} lamba + ateş varilleri");
     }
 }
