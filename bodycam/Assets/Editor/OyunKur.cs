@@ -258,7 +258,7 @@ public static class OyunKur
         BoyutKucult(sahneler);
         string yol = Path.GetFullPath("Build/VANTA/VANTA.app"); Directory.CreateDirectory(Path.GetDirectoryName(yol));
         EditorUserBuildSettings.overrideMaxTextureSize = 0;
-        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = sahneler, locationPathName = yol, target = BuildTarget.StandaloneOSX, options = BuildOptions.None });
+        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = sahneler, locationPathName = yol, target = BuildTarget.StandaloneOSX, options = BuildOptions.CompressWithLz4HC });   // sıkıştırılmış veri: disk kotası ve indirme boyutu
         var s = r.summary;
         Debug.Log($"DERLEME {s.result} boyut={s.totalSize / 1048576} MB sure={s.totalTime} hata={s.totalErrors}");
         foreach (var st in r.steps) foreach (var m in st.messages) if (m.type == LogType.Error || m.type == LogType.Exception) Debug.Log("DERLEME HATA " + m.content);
@@ -307,7 +307,7 @@ public static class OyunKur
         Directory.CreateDirectory(Path.GetDirectoryName(yol));
         EditorUserBuildSettings.overrideMaxTextureSize = 0;
         EditorBuildSettings.scenes = Sahneler().Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
-        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = Sahneler(), locationPathName = yol, target = BuildTarget.StandaloneOSX, options = BuildOptions.None });
+        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = Sahneler(), locationPathName = yol, target = BuildTarget.StandaloneOSX, options = BuildOptions.CompressWithLz4HC });   // sıkıştırılmış veri: disk kotası ve indirme boyutu
         var s = r.summary;
         Debug.Log($"DERLEME {s.result} boyut={s.totalSize / 1048576} MB sure={s.totalTime} hata={s.totalErrors} uyari={s.totalWarnings}");
         foreach (var st in r.steps) foreach (var m in st.messages) if (m.type == LogType.Error || m.type == LogType.Exception) Debug.Log("DERLEME HATA " + m.content);
