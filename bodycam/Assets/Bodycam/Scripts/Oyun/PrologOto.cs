@@ -187,7 +187,9 @@ public class PrologOto : MonoBehaviour
                 var h = Hedef(faz);
                 // hedef düşmansa ve 10 sn'dir görünmüyorsa: etrafından dolaşacak bir NavMesh noktası seç (siper arkasını gör)
                 gorunmezT = dusman ? 0f : gorunmezT + Time.deltaTime;
-                bool dusmanHedef = faz == 3 || faz == 8 || faz == 10 || faz >= 13;
+                var grup = faz == 3 ? akis.milisPazar : faz == 8 ? akis.milisAvlu : faz == 10 ? akis.milisBodrum : faz >= 13 ? akis.milisTakviye : null;
+                bool dusmanHedef = grup != null && EnYakin(grup).HasValue;   // hedef gerçekten canlı bir düşmansa dolaş (hepsi ölünce eski dolaşma noktasında takılıyordu)
+                if (!dusmanHedef) dolas = null;
                 if (dusmanHedef && h.HasValue && gorunmezT > 10f && (h.Value - o.position).magnitude < 32f)   // çatıdaki milis: yol yetişmez, etrafında görüş noktası ara
                 {
                     if (!dolas.HasValue || (dolas.Value - o.position).magnitude < 1.2f)
