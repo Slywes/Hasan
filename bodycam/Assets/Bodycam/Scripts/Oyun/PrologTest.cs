@@ -23,11 +23,12 @@ public class PrologTest : MonoBehaviour
 
     void Update()
     {
-        t += Time.unscaledDeltaTime;
+        t += Time.deltaTime;   // oyun zamanı (sabit adım): HUD süreleriyle aynı saat
         (float zaman, System.Action is_)[] plan =
         {
             (2.0f, () => VantaGorev.Ekle("ekip", "Yardım ekibini bul", "Cami avlusu · Dr. Bianchi")),
             (3.0f, () => Cek("1_yeni_hedef")),
+            (3.2f, () => SilahTani()),
             (5.0f, () => { var s = yon ? yon.Aktif : null; if (s) s.mermi = Mathf.Max(0, s.mermi - 4); }),
             (5.4f, () => Cek("2_mermi")),
             (7.0f, () => { if (can) { can.Hasar(50f, can.transform.position + can.transform.forward * 10f); can.Hasar(50f, can.transform.position + can.transform.forward * 10f); } }),
@@ -51,6 +52,19 @@ public class PrologTest : MonoBehaviour
             (21.6f, () => Bitir()),
         };
         while (adim < plan.Length && t >= plan[adim].zaman) { var p = plan[adim]; adim++; try { p.is_(); } catch (System.Exception e) { Debug.LogError("PROLOGTEST HATA " + e); } }
+    }
+
+    /// <summary>Görünüm modeli teşhisi: aktif silah kameraya göre nerede, hangi katmanda, çizicileri açık mı, kamera görüyor mu.</summary>
+    void SilahTani()
+    {
+        var k = Camera.main; var s = yon ? yon.Aktif : FindFirstObjectByType<HazirSilah>();
+        if (!k || !s) { Debug.Log($"PROLOGTEST silah tanı: kamera={(k ? k.name : "yok")} silah={(s ? s.name : "yok")}"); return; }
+        var yerel = k.transform.InverseTransformPoint(s.transform.position);
+        var rs = s.GetComponentsInChildren<Renderer>(true);
+        int acik = 0; foreach (var r in rs) if (r.enabled && r.gameObject.activeInHierarchy) acik++;
+        var b = rs.Length > 0 ? rs[0].bounds : new Bounds(); foreach (var r in rs) b.Encapsulate(r.bounds);
+        var vp = k.WorldToViewportPoint(b.center);
+        Debug.Log($"PROLOGTEST silah tanı: {s.name} aktif={s.gameObject.activeInHierarchy} yerel={yerel:F3} katman={s.gameObject.layer} kameraMaske={k.cullingMask} gorus={vp:F2} sinir={b.size:F2} cizici={acik}/{rs.Length} nisan={s.nisan:F2} yakin={k.nearClipPlane} ust={s.transform.parent?.name}");
     }
 
     void Cek(string ad)
@@ -78,7 +92,7 @@ public class PrologTest : MonoBehaviour
         var p = new Vector3(x, Y(x, z, ust) + 1.7f, z); var hdf = new Vector3(hx, Y(hx, hz, ust) + 1.1f, hz);
         g.transform.SetPositionAndRotation(p, Quaternion.LookRotation(hdf - p));
         int w = 1280, h2 = 720; var rt = RenderTexture.GetTemporary(w, h2, 24, RenderTextureFormat.ARGB32);
-        k.targetTexture = rt; for (int i = 0; i < 3; i++) k.Render(); k.targetTexture = null;
+        k.targetTexture = rt; for (int i = 0; i < 12; i++) k.Render(); k.targetTexture = null;   // yeni kamera: otomatik pozlama otursun
         var on = RenderTexture.active; RenderTexture.active = rt;
         var tx = new Texture2D(w, h2, TextureFormat.RGB24, false); tx.ReadPixels(new Rect(0, 0, w, h2), 0, 0); tx.Apply();
         RenderTexture.active = on; RenderTexture.ReleaseTemporary(rt);

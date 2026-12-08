@@ -220,12 +220,12 @@ public static class PrologSavasKur
     static Material DumanMalzeme()
     {
         if (dumanM) return dumanM;
-        string yol = D + "M_Duman.mat"; dumanM = AssetDatabase.LoadAssetAtPath<Material>(yol);
-        if (!dumanM) { dumanM = new Material(Shader.Find("HDRP/Unlit")); AssetDatabase.CreateAsset(dumanM, yol); }
-        // HDRP/Unlit parçacık rengini kullanmaz: renk + saydamlık malzemede (yumuşak kenar dokunun alfasından)
-        dumanM.SetTexture("_UnlitColorMap", Doku("duman.png")); dumanM.SetColor("_UnlitColor", new Color(0.19f, 0.18f, 0.17f, 0.42f));
-        dumanM.SetFloat("_SurfaceType", 1f); dumanM.SetFloat("_BlendMode", 0f); dumanM.SetFloat("_AlphaCutoffEnable", 0f);
-        dumanM.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); dumanM.renderQueue = (int)RenderQueue.Transparent;
+        // HDRP yerleşik parçacıkta saydam karışım güvenilir değil (siyah kareler): alfa kesmeli Lit — güneşi alan, kenarı dokudan kesilen bulut
+        string yol = D + "M_Duman2.mat"; dumanM = AssetDatabase.LoadAssetAtPath<Material>(yol);
+        if (!dumanM) { dumanM = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(dumanM, yol); }
+        dumanM.SetTexture("_BaseColorMap", Doku("duman.png")); dumanM.SetColor("_BaseColor", new Color(0.3f, 0.28f, 0.26f, 1f));
+        dumanM.SetFloat("_AlphaCutoffEnable", 1f); dumanM.SetFloat("_AlphaCutoff", 0.38f); dumanM.SetFloat("_Smoothness", 0f); dumanM.SetFloat("_Metallic", 0f);
+        dumanM.SetFloat("_DoubleSidedEnable", 1f); dumanM.EnableKeyword("_ALPHATEST_ON");
         HDMaterial.ValidateMaterial(dumanM); EditorUtility.SetDirty(dumanM); return dumanM;
     }
 }
