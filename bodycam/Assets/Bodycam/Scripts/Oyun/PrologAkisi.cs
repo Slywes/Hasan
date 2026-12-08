@@ -45,7 +45,7 @@ public class PrologAkisi : MonoBehaviour
     void Start()
     {
         oyuncu = FindFirstObjectByType<BodycamKontrol>(); can = oyuncu ? oyuncu.GetComponent<OyuncuCan>() : null; yon = oyuncu ? oyuncu.GetComponent<SilahYonetici>() : null;
-        konus = Kaynak(false); telsiz = Kaynak(true); ortam = Kaynak(false); ortam.loop = true;
+        konus = Kaynak(false); konus2 = Kaynak(false); telsiz = Kaynak(true); ortam = Kaynak(false); ortam.loop = true;
         VantaGorev.Temizle();
         Bot.Baskin = false;
         Bot.Aktif = true;
@@ -93,6 +93,14 @@ public class PrologAkisi : MonoBehaviour
         Debug.Log($"PROLOG kayıttan devam: faz {faz} · {v.yer}");
     }
 
+    AudioSource konus2;
+    IEnumerator Sondur(AudioSource a, float sure)
+    {
+        float v0 = a.volume;
+        for (float t = 0; t < sure && a.isPlaying; t += Time.unscaledDeltaTime) { a.volume = v0 * (1f - t / sure); yield return null; }
+        a.Stop(); a.volume = v0;
+    }
+
     AudioSource Kaynak(bool radyo)
     {
         var g = new GameObject(radyo ? "Telsiz" : "Konusma"); g.transform.SetParent(transform, false);
@@ -110,10 +118,19 @@ public class PrologAkisi : MonoBehaviour
         bool radyo = r.kim == "PILOT";
         if (radyo && telsizTik) telsiz.PlayOneShot(telsizTik, 0.6f);
         var kaynak = radyo ? telsiz : konus;
-        if (r.ses) { kaynak.clip = r.ses; kaynak.Play(); }
+        if (r.ses)
+        {   // doğal geçiş: önceki replik hâlâ çalıyorsa kesilmez, ikinci kaynakta sönerek biter
+            if (kaynak.isPlaying)
+            {
+                if (!radyo) { var eski = konus; konus = konus2; konus2 = eski; kaynak = konus; StartCoroutine(Sondur(konus2, 0.25f)); }
+                else StartCoroutine(Sondur(telsiz, 0.12f));
+            }
+            kaynak.volume = 1f; kaynak.clip = r.ses; kaynak.Play();
+        }
         float sure = r.ses ? r.ses.length : Mathf.Max(1.5f, r.sure);
-        VantaHUD.Altyazi(Ad(r.kim), Dil.D(r.tr, r.en), sure + 0.3f, radyo);
-        yield return new WaitForSecondsRealtime(sure + ara);
+        VantaHUD.Altyazi(Ad(r.kim), Dil.D(r.tr, r.en), sure, radyo);
+        // kayıtlarda ~0,3 sn nefes payı + ~0,45 sn kuyruk var: sıradaki replik kuyruk sönerken gelir (doğal konuşma boşluğu)
+        yield return new WaitForSecondsRealtime(Mathf.Max(0.6f, sure - 0.3f) + ara);
     }
 
     // ------------------------------------------------------------------ P-1
@@ -199,7 +216,7 @@ public class PrologAkisi : MonoBehaviour
             if (R.TryGetValue("p2_04", out var r) && r.ses) { konus.clip = r.ses; konus.Play(); VantaHUD.Altyazi("MARCUS", Dil.D(r.tr, r.en), r.ses.length + 0.3f); }
             float sure = R.TryGetValue("p2_04", out var r2) && r2.ses ? r2.ses.length : 3.5f;
             for (float t = 0; t < sure && !isaret; t += Time.unscaledDeltaTime) yield return null;
-            if (erkenAtes) { konus.Stop(); yield return new WaitForSecondsRealtime(0.6f); yield return Soyle("p2_05"); }
+            if (erkenAtes) { StartCoroutine(Sondur(konus, 0.15f)); yield return new WaitForSecondsRealtime(0.6f); yield return Soyle("p2_05"); }
             isaret = true; Uyandir(milisPazar);
         }
         else if (erkenAtes) { yield return new WaitForSecondsRealtime(0.8f); yield return Soyle("p2_05"); }
@@ -232,7 +249,7 @@ public class PrologAkisi : MonoBehaviour
     IEnumerator SivilVuruldu()
     {
         yield return new WaitForSecondsRealtime(0.5f);
-        konus.Stop(); yield return Soyle("p3_03");
+        StartCoroutine(Sondur(konus, 0.12f)); yield return new WaitForSecondsRealtime(0.15f); yield return Soyle("p3_03");
         VantaGorev.Kisi(Dil.D("Genç köylü", "Young villager"), VantaGorev.Durum.Kaybedildi);
     }
 

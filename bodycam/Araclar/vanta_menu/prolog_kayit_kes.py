@@ -78,12 +78,13 @@ for kim in ("marcus", "deniz", "pilot", "bianchi"):
         grup = w[i + 1:son]
         # okunan karakter açıklaması değil: grup boşsa atla
         if not grup: continue
-        bas = max(0.0, grup[0]["start"] - 0.12)
-        bit = grup[-1]["end"] + 0.28
-        if son < len(w): bit = min(bit, w[son]["start"] - 0.06)
+        # doğal başlangıç/bitiş: önde nefes payı (önceki numara okumasına taşmadan), sonda kuyruk payı
+        bas = max(w[i]["end"] + 0.08, grup[0]["start"] - 0.28, 0.0)
+        bit = grup[-1]["end"] + 0.45
+        if son < len(w): bit = min(bit, w[son]["start"] - 0.08)
         cik = os.path.join(HEDEF, rid + ".ogg"); ham = os.path.join(K, rid + "_ham.wav")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{bas:.3f}", "-to", f"{bit:.3f}", "-i", os.path.join(K, kim + ".mp3"),
-                        "-af", "afade=t=in:d=0.02,areverse,afade=t=in:d=0.06,areverse,highpass=f=70", "-ac", "1", "-ar", str(SR), ham], check=True)
+                        "-af", "afade=t=in:d=0.12:curve=qsin,areverse,afade=t=in:d=0.35:curve=exp,areverse,highpass=f=70", "-ac", "1", "-ar", str(SR), ham], check=True)
         o = ORTAM.get(rid[:2])
         if o and rid not in TELSIZ:
             mekan, karisim, suz = o; kuru, islak = karisim.split(":")
