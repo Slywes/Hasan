@@ -107,13 +107,14 @@ public class PrologTest : MonoBehaviour
         var k = Camera.main; if (!k) { Debug.LogError("PROLOGTEST HATA kamera yok"); return; }
         var t0 = k.transform; var ebeveyn = t0.parent; var yerelP = t0.localPosition; var yerelR = t0.localRotation; float fov = k.fieldOfView;
         var p = new Vector3(x, YerY(x, z, ust) + 1.7f, z); var hdf = new Vector3(hx, Y(hx, hz, ust) + 1.1f, hz);
+        var elde = System.Array.FindAll(t0.GetComponentsInChildren<Renderer>(), r => r.enabled); foreach (var r in elde) r.enabled = false;   // bakış karesinde eldeki silah görünmesin
         t0.SetParent(null, true); t0.SetPositionAndRotation(p, Quaternion.LookRotation(hdf - p)); k.fieldOfView = 55f;
         int w = 1280, h2 = 720; var rt = RenderTexture.GetTemporary(w, h2, 24, RenderTextureFormat.ARGB32);
         var eski = k.targetTexture; k.targetTexture = rt; for (int i = 0; i < 16; i++) k.Render(); k.targetTexture = eski;   // pozlama ve geçici birikim otursun
         var on = RenderTexture.active; RenderTexture.active = rt;
         var tx = new Texture2D(w, h2, TextureFormat.RGB24, false); tx.ReadPixels(new Rect(0, 0, w, h2), 0, 0); tx.Apply();
         RenderTexture.active = on; RenderTexture.ReleaseTemporary(rt);
-        t0.SetParent(ebeveyn, false); t0.localPosition = yerelP; t0.localRotation = yerelR; k.fieldOfView = fov;
+        t0.SetParent(ebeveyn, false); t0.localPosition = yerelP; t0.localRotation = yerelR; k.fieldOfView = fov; foreach (var r in elde) if (r) r.enabled = true;
         File.WriteAllBytes(Path.Combine(klasor, ad + ".png"), tx.EncodeToPNG()); Destroy(tx);
         Debug.Log("PROLOGTEST bakis " + ad);
     }
