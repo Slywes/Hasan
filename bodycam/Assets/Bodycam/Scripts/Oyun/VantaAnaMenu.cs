@@ -23,7 +23,7 @@ public class VantaAnaMenu : MonoBehaviour
 
     // bölümler: (numara, ad, Türkçe ad, yer, renk, sahne; null = gizli)
     static readonly (string no, string ad, string tr, string yer, Color renk, string sahne)[] BOLUM = {
-        ("PROLOG", "STOPPED CLOCK", "Duran Saat", "Sınır köyü · şafak, kum fırtınası", new Color32(201, 161, 91, 255), "Prolog"),
+        ("PROLOG", "STOPPED CLOCK", "Duran Saat", "Sınır köyü · gün batımı, kum fırtınası", new Color32(201, 161, 91, 255), "Prolog"),
         ("I", "CHAIN OF CUSTODY", "Delil Zinciri", "Sedir Sokak · gece 03:40", new Color32(224, 102, 43, 255), "SedirSokak"),
         ("II", "DEAD WEIGHT", "Ölü Ağırlık", "Konteyner limanı · gece, sis", new Color32(154, 74, 42, 255), null),
         ("III", "BLOOD DEBT", "Kan Borcu", "Eski şehir · sağanak", new Color32(232, 176, 74, 255), null),

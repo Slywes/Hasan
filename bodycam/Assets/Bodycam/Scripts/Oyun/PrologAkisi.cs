@@ -56,7 +56,7 @@ public class PrologAkisi : MonoBehaviour
         Etkilesim.BagirmaAcik = true;          // sivile "F Bağır" (ipucu yalnız bakınca)
         VantaHUD.BolumNo = "PROLOG"; VantaHUD.BolumAd = "STOPPED CLOCK"; VantaHUD.BolumAlt = Dil.D("Duran Saat · Kal'at Sefid", "Stopped Clock · Kal'at Sefid");
         VantaHUD.BolumRenk = new Color(201f / 255f, 161f / 255f, 91f / 255f);
-        VantaHUD.DefterBaslik = "06:12 · Kal'at Sefid"; VantaHUD.DefterSoz = Dil.D("\"Gireriz, alırız, çıkarız.\"", "\"In, grab, out.\"");
+        VantaHUD.DefterBaslik = "18:12 · Kal'at Sefid"; VantaHUD.DefterSoz = Dil.D("\"Gireriz, alırız, çıkarız.\"", "\"In, grab, out.\"");
         VantaHUD.BolumIlerleme = 0f;                      // Marcus yürür; milisler pusuda (Bot.pusu) — Marcus'un işaretiyle uyanır
         if (patlama) patlama.bitince.AddListener(() => StartCoroutine(P6P7()));
         if (muzik) muzik.Iste(PrologMuzik.Durum.Yok);
@@ -149,7 +149,7 @@ public class PrologAkisi : MonoBehaviour
         if (kapiAcilis) konus.PlayOneShot(kapiAcilis, 0.9f);
         for (float t = 0; t < 1.6f; t += Time.unscaledDeltaTime) { VantaHUD.Karartma = 1f - t / 1.6f; ortam.volume = Mathf.Lerp(0.55f, 0.25f, t / 1.6f); yield return null; }
         VantaHUD.Karartma = 0f;
-        VantaHUD.Baslik("STOPPED CLOCK", Dil.D("KAL'AT SEFİD · 06:12 · 6 YIL ÖNCE", "KAL'AT SEFID · 06:12 · SIX YEARS AGO"), 8f, Dil.D("PROLOG", "PROLOGUE"), Dil.En ? null : "Duran Saat");
+        VantaHUD.Baslik("STOPPED CLOCK", Dil.D("KAL'AT SEFİD · 18:12 · 6 YIL ÖNCE", "KAL'AT SEFID · 18:12 · SIX YEARS AGO"), 8f, Dil.D("PROLOG", "PROLOGUE"), Dil.En ? null : "Duran Saat");
         for (float t = 0; t < 6f; t += Time.unscaledDeltaTime) { ortam.volume = Mathf.Lerp(0.25f, 0f, t / 6f); yield return null; }
         ortam.Stop();
         GirisBitti();

@@ -15,8 +15,8 @@ public class VantaYukleme : MonoBehaviour
     {
         switch (sahne)
         {
-            case "Prolog": return new Bolum { no = "PROLOG", ad = "Stopped Clock", not = Dil.D("“O sabah durmayan tek şey kum fırtınasıydı.”", "“The only thing that didn't stop that morning was the sandstorm.”"), yer = Dil.D("Kal'at Sefid  ·  06:12  ·  6 yıl önce", "Kal'at Sefid  ·  06:12  ·  six years ago"), gorsel = "prolog" };
-            case "Pier9_Dis": case "Pier9_Ic": return new Bolum { no = Dil.D("BÖLÜM 1", "CHAPTER 1"), ad = "Chain of Custody", not = Dil.D("“Altı yıl geçti. Saat hâlâ altıyı on iki geçiyor.”", "“Six years on. The clock still reads 06:12.”"), yer = Dil.D("Pier 9  ·  akşam", "Pier 9  ·  evening"), gorsel = "pier9" };
+            case "Prolog": return new Bolum { no = "PROLOG", ad = "Stopped Clock", not = Dil.D("“O akşam durmayan tek şey kum fırtınasıydı.”", "“The only thing that didn't stop that evening was the sandstorm.”"), yer = Dil.D("Kal'at Sefid  ·  18:12  ·  6 yıl önce", "Kal'at Sefid  ·  18:12  ·  six years ago"), gorsel = "prolog" };
+            case "Pier9_Dis": case "Pier9_Ic": return new Bolum { no = Dil.D("BÖLÜM 1", "CHAPTER 1"), ad = "Chain of Custody", not = Dil.D("“Altı yıl geçti. Saat hâlâ altıyı on iki geçiyor.”", "“Six years on. The clock still reads 6:12.”"), yer = Dil.D("Pier 9  ·  akşam", "Pier 9  ·  evening"), gorsel = "pier9" };
             default: return new Bolum { no = "VANTA", ad = sahne, not = "", yer = "", gorsel = null };
         }
     }
