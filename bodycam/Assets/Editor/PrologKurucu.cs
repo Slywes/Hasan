@@ -128,7 +128,10 @@ public static class PrologKurucu
             if (mf.name == "Arazi") arazi += Kes(mf, (a, c, d) => (Ic(a) || Ic(c) || Ic(d) || Ic((a + c + d) / 3f)) && Mathf.Max(a.y, c.y, d.y) > ust - 1.5f);
             else if (mf.name.StartsWith("Sur")) korkuluk += Kes(mf, (a, c, d) =>
             {   // korkuluk: merdivenin kuzey ucunda, avlu kotundan 0,9 m'ye kadar
-                var o = (a + c + d) / 3f; return o.x > x0 - 0.45f && o.x < x1 + 0.45f && o.z > b.max.z + 0.02f && o.z < b.max.z + 0.6f && o.y > ust - 0.4f && o.y < ust + 1.5f;
+                var o = (a + c + d) / 3f; if (o.y < ust - 0.4f || o.y > ust + 1.5f || o.z > b.max.z + 0.6f) return false;
+                // merdiven genişliğinde korkuluğun tamamı; iki yandaki merdiven duvarlarının üstünde yalnız korkuluğun kuzey kısmı
+                // (duvar uç yüzleri z≈24,9'da kalır: silinince duvar içi boş kalıyor, oyuncu içine sıkışıyordu)
+                return (o.x > x0 && o.x < x1 && o.z > b.max.z + 0.02f) || (o.x > x0 - 0.45f && o.x < x1 + 0.45f && o.z > b.max.z + 0.16f);
             });
         }
         Physics.SyncTransforms();
