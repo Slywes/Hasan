@@ -121,7 +121,8 @@ public class VantaHUD : MonoBehaviour
 
     void Update()
     {
-        float dt = Time.unscaledDeltaTime;
+        // sabit adımlı kayıtta (Time.captureFramerate) HUD süreleri oyun zamanıyla aksın; normalde duraklatmadan bağımsız gerçek zaman
+        float dt = Time.captureFramerate > 0 ? Time.deltaTime : Time.unscaledDeltaTime;
         // can: yumuşak gösterim + geride kalan iz (kayıp bir an durur, sonra erir)
         if (can)
         {
