@@ -352,6 +352,7 @@ public partial class Asker : MonoBehaviour, IVurulabilir
         if (OyunSes.Ornek && !yaralidan) OyunSes.Ornek.Cal3B(OyunSes.Ornek.dusme, transform.position, 0.9f);
         if (!yaralidan) Invoke(nameof(KanGolu), 1.4f);
         if (!sayildi) oldu?.Invoke(this, vuranTakim);
+        if (takim != 0 && !GetComponent<CesetMermi>()) gameObject.AddComponent<CesetMermi>();   // üstü aranabilir: mermi
     }
 
     Vector3 olumNokta, olumYon;
