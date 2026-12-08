@@ -21,7 +21,7 @@ public static class PrologCevreKur
         sirt = sirt * sirt * (3f - 2f * sirt);
         float genis = Mathf.PerlinNoise(x * 0.0011f + 71.3f, z * 0.0011f + 9.2f);
         float ince = Mathf.PerlinNoise(x * 0.012f + 3.3f, z * 0.012f + 8.8f) - 0.5f;
-        return sirt * Mathf.Lerp(14f, 55f, genis) + genis * 30f + ince * 4f;
+        return sirt * Mathf.Lerp(10f, 38f, genis) + genis * 18f + ince * 4f;
     }
 
     public static void Kur(Transform kok)
@@ -54,7 +54,7 @@ public static class PrologCevreKur
         m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
         AssetDatabase.CreateAsset(m, "Assets/Vanta/Prolog_UfukTepeleri.asset");
         var g = new GameObject("UfukTepeleri"); g.transform.SetParent(kok, true);
-        g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.On;
+        g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off;   // alçak akşam güneşini kapatıp köyü gölgede bırakıyordu
         GameObjectUtility.SetStaticEditorFlags(g, StaticEditorFlags.BatchingStatic);
         Debug.Log($"PROLOGCEVRE ufuk tepeleri: {v.Length} köşe, {tri.Count / 3} üçgen, malzeme {(mat ? mat.name : "YOK")}");
     }
