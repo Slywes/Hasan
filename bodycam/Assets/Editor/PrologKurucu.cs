@@ -83,7 +83,19 @@ public static class PrologKurucu
         foreach (var (p, lm) in new[] { (new Vector3(72f, zb + 1.1f, 15.5f), 380f), (new Vector3(66.5f, zb + 2.2f, 17f), 260f), (new Vector3(77f, zb + 2.2f, 17f), 220f) })
         {
             var l = new GameObject("BodrumFener").AddComponent<Light>(); l.gameObject.AddComponent<HDAdditionalLightData>(); l.transform.SetParent(A.isiklar, true); l.transform.position = p;
-            l.type = LightType.Point; l.lightUnit = LightUnit.Lumen; l.intensity = lm; l.useColorTemperature = true; l.colorTemperature = 2100; l.range = 7f; l.shadows = LightShadows.Soft;
+            l.type = LightType.Point; l.lightUnit = LightUnit.Lumen; l.intensity = lm * 1.8f; l.useColorTemperature = true; l.colorTemperature = 2100; l.range = 8f; l.shadows = LightShadows.Soft;
+            l.gameObject.AddComponent<IsikTitreme>();
+        }
+        // bodrum yerel pozlama hacmi: dış akşam pozlaması (alt sınır EV 9,6) fener ışığındaki odayı zifiri gösteriyordu; içeride göz alışır
+        {
+            string bp = "Assets/Bodycam/Settings/PrologBodrumProfil.asset"; AssetDatabase.DeleteAsset(bp);
+            var bprof = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(bprof, bp);
+            var bpoz = bprof.Add<Exposure>(true); bpoz.mode.Override(ExposureMode.AutomaticHistogram); bpoz.limitMin.Override(4.5f); bpoz.limitMax.Override(9f); bpoz.compensation.Override(0.3f);
+            AssetDatabase.AddObjectToAsset(bpoz, bprof); AssetDatabase.SaveAssets();
+            var bv = new GameObject("BodrumPozlama"); bv.transform.SetParent(kok, false); bv.transform.position = new Vector3(72f, zb + 1.6f, 16f);
+            bv.layer = 2; var bc = bv.AddComponent<BoxCollider>();   // Ignore Raycast: mermi/bakış ışınları takılmasın
+            bc.isTrigger = true; bc.size = new Vector3(18f, 3.6f, 9f);
+            var vol = bv.AddComponent<Volume>(); vol.isGlobal = false; vol.priority = 20; vol.blendDistance = 1.5f; vol.sharedProfile = bprof;
         }
         Debug.Log($"PROLOG bodrum kot {zb:0.00}, 2 kapı, 3 fener");
     }

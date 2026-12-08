@@ -199,7 +199,7 @@ public static class TakimKur
         // NavMesh (oyuncu kapsülü hariç)
         var cc = oyuncu.GetComponent<CharacterController>(); cc.enabled = false;
         var kaynak = new System.Collections.Generic.List<UnityEngine.AI.NavMeshBuildSource>();
-        UnityEngine.AI.NavMeshBuilder.CollectSources(sinir, ~0, UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders, 0, new System.Collections.Generic.List<UnityEngine.AI.NavMeshBuildMarkup>(), kaynak);
+        UnityEngine.AI.NavMeshBuilder.CollectSources(sinir, ~(1 << 2), UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders, 0, new System.Collections.Generic.List<UnityEngine.AI.NavMeshBuildMarkup>(), kaynak);
         var ayar = UnityEngine.AI.NavMesh.GetSettingsByID(0); ayar.agentRadius = yaricap; ayar.agentHeight = boy; ayar.agentClimb = 0.4f; ayar.agentSlope = 45;
         var veri = UnityEngine.AI.NavMeshBuilder.BuildNavMeshData(ayar, kaynak, sinir, Vector3.zero, Quaternion.identity);
         cc.enabled = true;
