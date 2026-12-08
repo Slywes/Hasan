@@ -320,7 +320,7 @@ public class PrologAkisi : MonoBehaviour
             k.rotation = Quaternion.RotateTowards(k.rotation, yonu, 35f * Time.deltaTime);
             // önünde oyuncu varsa dur (araç oyuncunun içinden geçip onu kapsülünde sıkıştırıyor / yukarı fırlatıyordu); arkadakiler de bekler
             var oyY = oyuncu.transform.position - k.position; oyY.y = 0;
-            if (oyY.magnitude < 3.5f && Vector3.Dot(oyY, k.forward) > 0f) break;
+            if (oyY.magnitude < 5.5f && Vector3.Dot(oyY.normalized, k.forward) > 0.3f) break;   // araç merkezinden 5,5 m (tampon ~2,5 m önde)
             var yeni = k.position + k.forward * Mathf.Min(d.magnitude, 3.2f * Time.deltaTime);
             // yalnız araziye otur: ışın aracın kendi tavanına/üstündeki oyuncuya çarpıyor, araç her karede yükselip oyuncuyu 10+ m fırlatıyordu
             foreach (var hit in Physics.RaycastAll(yeni + Vector3.up * 30f, Vector3.down, 60f, ~0, QueryTriggerInteraction.Ignore))
