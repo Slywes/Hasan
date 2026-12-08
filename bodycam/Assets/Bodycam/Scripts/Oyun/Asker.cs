@@ -53,7 +53,7 @@ public partial class Asker : MonoBehaviour, IVurulabilir
     System.Collections.IEnumerator Start()
     {
         yield return null;   // OyuncuHedef.Ornek hazır olsun
-        if (OyuncuHedef.Ornek && takim == OyuncuHedef.Ornek.takim) OyuncuyuEngelleme(transform);
+        OyuncuyuEngelleme(transform);   // her asker (dost/düşman): yol ajanı fiziği yok sayıp kapsüle giriyor, oyuncu tepesine itiliyordu; mermi ışınları etkilenmez
     }
 
     void GrafKur()

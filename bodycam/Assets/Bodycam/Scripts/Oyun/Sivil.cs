@@ -71,6 +71,9 @@ public class Sivil : MonoBehaviour, IVurulabilir
     void Start()
     {
         // tip ve kişilik Awake'ten sonra atanmış olabilir: tipe bağlı her şey burada
+        // sivilin yol ajanı fiziği yok sayıp oyuncu kapsülüne giriyordu: kapsül her karede sivilin tepesine itiliyor (2–3 m sıçrama, çatıya çıkma)
+        var oyCC = OyuncuHedef.Ornek ? OyuncuHedef.Ornek.GetComponent<CharacterController>() : FindFirstObjectByType<BodycamKontrol>()?.GetComponent<CharacterController>();
+        if (oyCC) foreach (var c in GetComponentsInChildren<Collider>(true)) if (c) Physics.IgnoreCollision(c, oyCC, true);
         if (uyum) uyum.moral = tip == Tip.Uyumsuz ? 0.75f + R(0.2f) : (tip == Tip.Rehine ? 0.15f : 0.25f + R(0.35f) + (kis ? kis.cesaret * 0.15f : 0f));
         if (ajan && !ajan.enabled) { ajan.enabled = true; if (NavMesh.SamplePosition(transform.position, out var h, 2f, ~0)) ajan.Warp(h.position); }
         if (ajan && ajan.isOnNavMesh) { ajan.isStopped = true; ajan.speed = 1.3f; }
