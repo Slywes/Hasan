@@ -104,6 +104,7 @@ public static class PrologCevreKur
             isik.type = LightType.Point; isik.lightUnit = LightUnit.Lumen; isik.intensity = Rf(550f, 800f); isik.useColorTemperature = true; isik.colorTemperature = Rf(1900f, 2300f); isik.range = 11f;
             isik.shadows = LightShadows.None;    // gölgesiz: 34 noktasal gölge (küp harita) bellek ve kare hızını yiyordu; gölgeyi ateş varilleri verir
             isik.gameObject.AddComponent<IsikTitreme>();
+            { var hd = isik.GetComponent<HDAdditionalLightData>(); hd.fadeDistance = 45f; hd.volumetricDimmer = 0.25f; }   // FPS: 45 m'den sonra söner, sise az katkı
         }
         // ateş varilleri: meydan, sokak, avlu, kapı önü (milislerin ısındığı yerler)
         foreach (var (x, zz) in new[] { (38f, 4f), (57f, 19f), (74f, 21f), (43f, -14f), (28f, 18f), (64f, 28f) })
@@ -116,6 +117,7 @@ public static class PrologCevreKur
             var isik = new GameObject("AtesIsigi").AddComponent<Light>(); isik.gameObject.AddComponent<HDAdditionalLightData>(); isik.transform.SetParent(s, true); isik.transform.position = z.point + Vector3.up * 1.4f;
             isik.type = LightType.Point; isik.lightUnit = LightUnit.Lumen; isik.intensity = 2600f; isik.useColorTemperature = true; isik.colorTemperature = 1800f; isik.range = 15f; isik.shadows = LightShadows.Soft;
             isik.gameObject.AddComponent<IsikTitreme>().ates = true;
+            { var hd = isik.GetComponent<HDAdditionalLightData>(); hd.fadeDistance = 80f; hd.shadowFadeDistance = 35f; hd.volumetricDimmer = 0.6f; }
         }
         new GameObject("UzakCatisma").AddComponent<UzakCatisma>().transform.SetParent(s, true);   // ufukta süren savaş: parıltı + gecikmeli uzak patlama
         Debug.Log($"PROLOGCEVRE akşam ışıkları: {n} lamba + ateş varilleri");

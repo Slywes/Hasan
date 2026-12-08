@@ -17,7 +17,7 @@ public class UzakCatisma : MonoBehaviour
     void Start()
     {
         var g = new GameObject("UzakParilti"); g.transform.SetParent(transform, false);
-        isik = g.AddComponent<Light>(); g.AddComponent<HDAdditionalLightData>();
+        isik = g.AddComponent<Light>(); var hdu = g.AddComponent<HDAdditionalLightData>(); hdu.volumetricDimmer = 0f; hdu.fadeDistance = 2000f;   // sis hacmine katkı yok (pahalı ve uzakta görünmez)
         isik.type = LightType.Point; isik.lightUnit = LightUnit.Lumen; isik.useColorTemperature = true; isik.colorTemperature = 1900f;
         isik.range = 400f; isik.shadows = LightShadows.None; isik.intensity = 0f; isik.enabled = false;
         sonraki = Time.time + Random.Range(3f, 8f);
