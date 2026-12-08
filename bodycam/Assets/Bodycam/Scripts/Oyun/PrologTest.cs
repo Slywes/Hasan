@@ -9,7 +9,8 @@ public class PrologTest : MonoBehaviour
 {
     public static bool Calisiyor;
     float t; int adim; string klasor = "Logs/prologtest";
-    bool bakisModu = System.Environment.GetEnvironmentVariable("PROLOG_BAKIS") == "1";   // yalnız köy bakışları, sahne açılır açılmaz (lavapipe belleği zamanla şişiyor)
+    bool bakisModu = System.Environment.GetEnvironmentVariable("PROLOG_BAKIS") == "1";
+    bool parcaModu = System.Environment.GetEnvironmentVariable("PROLOG_PARCA") == "1";   // parçalanma gösterisi: kol, bacak, kafa (pompalı yakın) → Logs/parcala/*.png   // yalnız köy bakışları, sahne açılır açılmaz (lavapipe belleği zamanla şişiyor)
     OyuncuCan can; SilahYonetici yon;
 
     void Awake()
@@ -52,6 +53,7 @@ public class PrologTest : MonoBehaviour
             (21.0f, () => Bak("12_sokak_koylu", 52f, 16f, 58.5f, 22.5f)),
             (21.6f, () => Bitir()),
         };
+        if (parcaModu) { ParcaGosteri(); return; }
         if (bakisModu) plan = new (float, System.Action)[] {
             (6.0f, () => Bak("13_meydan", 40f, -9f, 42f, 15f)), (7.0f, () => Bak("8_pazar_milis", 39f, -4f, 44f, 13.5f)),
             (8.0f, () => Bak("12_sokak_koylu", 52f, 16f, 58.5f, 22.5f)), (9.0f, () => Bak("14_avlu", 64f, 22f, 78f, 25f)),
@@ -106,6 +108,47 @@ public class PrologTest : MonoBehaviour
         t0.SetParent(ebeveyn, false); t0.localPosition = yerelP; t0.localRotation = yerelR; k.fieldOfView = fov;
         File.WriteAllBytes(Path.Combine(klasor, ad + ".png"), tx.EncodeToPNG()); Destroy(tx);
         Debug.Log("PROLOGTEST bakis " + ad);
+    }
+
+    // ---- parçalanma gösterisi: açık alanda bir milis, oyuncu kamerası 3,5 m önünde; 1,5 sn'de sol kol, 3 sn'de sağ bacak, 4,5 sn'de kafa (pompalı, 2 m)
+    Asker gAsker; int gKare; float gT; bool gHazir;
+    void ParcaGosteri()
+    {
+        var k = Camera.main; if (!k) return;
+        if (!gHazir)
+        {
+            if (t < 5f) return;   // sahne ve gölgelendiriciler otursun
+            gHazir = true; Directory.CreateDirectory("Logs/parcala");
+            foreach (var a in FindObjectsByType<Asker>(FindObjectsSortMode.None)) if (a.takim != 0 && !a.Olu) { gAsker = a; break; }
+            if (!gAsker) { Debug.LogError("PROLOGTEST HATA gösteri için milis yok"); Bitir(); return; }
+            var b = gAsker.GetComponent<Bot>(); if (b) b.enabled = false; var ag = gAsker.GetComponent<UnityEngine.AI.NavMeshAgent>(); if (ag) ag.enabled = false;
+            var oyuncu = FindFirstObjectByType<BodycamKontrol>(); if (oyuncu) oyuncu.enabled = false;
+            var merkez = new Vector3(36f, 0f, 0f); if (Physics.Raycast(merkez + Vector3.up * 50f, Vector3.down, out var h, 100f)) merkez = h.point;
+            gAsker.transform.SetPositionAndRotation(merkez, Quaternion.Euler(0, 180f, 0));
+            var kp = merkez + new Vector3(0.6f, 1.55f, -3.6f); var t0 = k.transform; t0.SetParent(null, true);
+            t0.SetPositionAndRotation(kp, Quaternion.LookRotation(merkez + Vector3.up * 1.05f - kp)); k.fieldOfView = 55f;
+            Debug.Log("PROLOGTEST parca basladi " + gAsker.name);
+        }
+        gT += Time.deltaTime;
+        var an = gAsker.GetComponentInChildren<Animator>();
+        Vector3 yon = (gAsker.transform.position - k.transform.position).normalized;
+        void Vur(HumanBodyBones kb, string ad)
+        {
+            var kemik = an ? an.GetBoneTransform(kb) : null; if (!kemik) { Debug.Log("PROLOGTEST parca kemik yok " + ad); return; }
+            Balistik.SonTip = Balistik.Tip.Pompali; Balistik.SonMesafe = 2f;
+            gAsker.Vur(40f, kemik.position, yon, 0); Debug.Log("PROLOGTEST parca vurus " + ad + " olu=" + gAsker.Olu);
+        }
+        if (gT >= 1.5f && gT - Time.deltaTime < 1.5f) Vur(HumanBodyBones.LeftLowerArm, "sol_kol");
+        if (gT >= 3.0f && gT - Time.deltaTime < 3.0f) Vur(HumanBodyBones.RightUpperLeg, "sag_bacak");
+        if (gT >= 4.5f && gT - Time.deltaTime < 4.5f) Vur(HumanBodyBones.Head, "kafa");
+        // kare kaydı (oyuncu kamerası, HUD yok)
+        int w = 960, h2 = 540; var rt = RenderTexture.GetTemporary(w, h2, 24, RenderTextureFormat.ARGB32);
+        var eski = k.targetTexture; k.targetTexture = rt; k.Render(); k.targetTexture = eski;
+        var on = RenderTexture.active; RenderTexture.active = rt;
+        var tx = new Texture2D(w, h2, TextureFormat.RGB24, false); tx.ReadPixels(new Rect(0, 0, w, h2), 0, 0); tx.Apply();
+        RenderTexture.active = on; RenderTexture.ReleaseTemporary(rt);
+        File.WriteAllBytes($"Logs/parcala/k{gKare++:0000}.png", tx.EncodeToPNG()); Destroy(tx);
+        if (gT > 7.5f) { Debug.Log("PROLOGTEST parca bitti kare=" + gKare); Bitir(); }
     }
 
     void Bitir()
