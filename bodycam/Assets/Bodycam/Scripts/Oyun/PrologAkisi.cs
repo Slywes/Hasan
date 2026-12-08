@@ -333,10 +333,22 @@ public class PrologAkisi : MonoBehaviour
         // Marcus kumun içinden çıkar: oyuncunun önüne
         if (marcus)
         {
+            // Marcus fırtınanın içinden yürüyerek gelir (14 m önden), oyuncunun yanına diz çöker
             var b = marcus.GetComponent<Bot>(); if (b) b.enabled = false;
             var ag = marcus.GetComponent<UnityEngine.AI.NavMeshAgent>(); if (ag) ag.enabled = false;
-            var kam = Camera.main.transform; var f = kam.forward; f.y = 0; f.Normalize();
-            marcus.position = oyuncu.transform.position + f * 3.2f; marcus.rotation = Quaternion.LookRotation(-f);
+            var ma = marcus.GetComponent<Asker>();
+            var kam = Camera.main.transform; var f = kam.forward; f.y = 0; if (f.sqrMagnitude < 0.01f) f = oyuncu.transform.forward; f.Normalize();
+            Vector3 Yer(Vector3 p) => Physics.Raycast(p + Vector3.up * 20f, Vector3.down, out var h, 60f, ~0, QueryTriggerInteraction.Ignore) ? h.point : p;
+            var bas = Yer(oyuncu.transform.position + f * 14f); var son = Yer(oyuncu.transform.position + f * 1.8f);
+            marcus.position = bas; marcus.rotation = Quaternion.LookRotation(-f);
+            if (ma) ma.Durum("A_Walk_With_Rifle", 0.2f, true);
+            for (float t = 0; t < 1f; t += Time.unscaledDeltaTime / 6.5f)   // ~6,5 sn: bulanık, kumun içinden beliren siluet
+            {
+                var p = Vector3.Lerp(bas, son, Mathf.SmoothStep(0f, 1f, t)); marcus.position = Yer(p);
+                yield return null;
+            }
+            if (ma) ma.Durum("Kneeling Idle", 0.4f);   // yanına diz çöker (Mixamo; yoksa bekleme)
+            yield return new WaitForSecondsRealtime(0.8f);
         }
         yield return Soyle("p6_01"); yield return Soyle("p6_02"); yield return Soyle("p6_03"); yield return Soyle("p6_04", 0.8f);
         for (float t = 0; t < 1.2f; t += Time.unscaledDeltaTime) { VantaHUD.Karartma = t / 1.2f * 0.85f; yield return null; }
