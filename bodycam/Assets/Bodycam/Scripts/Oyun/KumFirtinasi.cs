@@ -22,6 +22,8 @@ public class KumFirtinasi : MonoBehaviour
     public float hedef = 0.1f, degisimHizi = 0.05f;          // saniyede şiddet değişimi
     public Vector3 ruzgarYonu = new Vector3(-1, 0, 0.35f);    // dünya uzayında (fırtına batıdan doğuya değil: doğudan esiyor)
     public AudioClip[] kumAdim; public AudioClip firtinaDongu, hafifRuzgar, kumCarpma;
+    public UnityEngine.VFX.VisualEffectAsset kumVFX;   // savrulan kum ve toz perdesi (VFX Graph: Smoke örneği kum rengine boyanır)
+    UnityEngine.VFX.VisualEffect kumV;
     public Volume hacim; public Transform oyuncu;
     public Vector3[] bolgeMerkez = new Vector3[0]; public float[] bolgeSiddet = new float[0];   // doluysa hedef = oyuncuya göre bölgeler arası yumuşak geçiş
 
@@ -77,6 +79,24 @@ public class KumFirtinasi : MonoBehaviour
 
     const bool PARCACIK_KAPALI = true;
 
+    void KumVFX(float s)
+    {
+        if (!kumVFX || !oyuncu) return;
+        if (!kumV)
+        {
+            var g = new GameObject("KumPerdesiVFX"); kumV = g.AddComponent<UnityEngine.VFX.VisualEffect>(); kumV.visualEffectAsset = kumVFX;
+            var gr = new Gradient(); var r = new Color(0.72f, 0.56f, 0.38f);
+            gr.SetKeys(new[] { new GradientColorKey(r, 0), new GradientColorKey(r * 0.9f, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(0.55f, 0.25f), new GradientAlphaKey(0.4f, 0.7f), new GradientAlphaKey(0, 1) });
+            if (kumV.HasGradient("Color Over Life")) kumV.SetGradient("Color Over Life", gr);
+            g.transform.localScale = Vector3.one * 6f;
+        }
+        var w = BodycamKontrol.Ruzgar;
+        kumV.transform.position = oyuncu.position - w.normalized * 10f + Vector3.up * 1.5f;
+        if (kumV.HasFloat("Spawn Rate")) kumV.SetFloat("Spawn Rate", Mathf.Lerp(0f, 160f, s * s));
+        if (kumV.HasVector3("Global Force")) kumV.SetVector3("Global Force", w * 0.6f);
+        if (kumV.HasVector3("Initial Velocity")) kumV.SetVector3("Initial Velocity", w * 0.5f);
+    }
+
     void Update()
     {
         float dt = Time.deltaTime; t += dt;
@@ -87,6 +107,7 @@ public class KumFirtinasi : MonoBehaviour
             hedef = top / ag;
         }
         siddet = Mathf.MoveTowards(siddet, hedef, degisimHizi * dt);
+        KumVFX(siddet);
         float s = siddet, s2 = s * s;
         // rüzgâr: taban + darbeler (Perlin), fırtınada güçlü
         darbe = Mathf.PerlinNoise(t * (0.25f + s * 0.6f), 0.37f);

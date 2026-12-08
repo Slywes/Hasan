@@ -152,7 +152,7 @@ public static class PrologKurucu
         OyunKur.Donat(oy, 0, 3, 100f);
         HudDokulari();
         // kum fırtınası: bölge bazlı şiddet (A sakin → B → C → batı sokakları → konvoy yolu tam fırtına)
-        var fg = new GameObject("KumFirtinasi"); var kf = fg.AddComponent<KumFirtinasi>(); kf.hacim = vol; kf.oyuncu = oy.transform;
+        var fg = new GameObject("KumFirtinasi"); var kf = fg.AddComponent<KumFirtinasi>(); kf.hacim = vol; kf.oyuncu = oy.transform; kf.kumVFX = AssetDatabase.LoadAssetAtPath<UnityEngine.VFX.VisualEffectAsset>("Assets/Vanta/VFX/Ornek/VFX/Smoke.vfx");
         string S = "Assets/Vanta/Ses/Prolog/";
         kf.kumAdim = Enumerable.Range(0, 4).Select(i => AssetDatabase.LoadAssetAtPath<AudioClip>($"{S}adim_kum_{i}.ogg")).Where(c => c).ToArray();
         kf.firtinaDongu = AssetDatabase.LoadAssetAtPath<AudioClip>(S + "firtina_dongu.ogg"); kf.hafifRuzgar = AssetDatabase.LoadAssetAtPath<AudioClip>(S + "ruzgar_hafif.ogg");
