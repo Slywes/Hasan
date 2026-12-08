@@ -96,6 +96,45 @@ public static class PrologKurucu
 
     /// <summary>Cami bodrumu: menteşeli ahşap kapılar (yavaş aç / aralık / tekme; Kapi bileşeni) + sıcak fener ışıkları.
     /// Kot, Blender'daki "BodrumZemin" nesnesinin üst yüzünden okunur.</summary>
+    /// <summary>Bodrum merdiveni ağzını aç: (1) arazi ızgarası Blender'daki boşluğa tam oturmamış, üst basamakların üstünü örtüyordu;
+    /// (2) korkuluk (sur örgüsüne birleşmiş) girişin önündeydi. İkisinin de merdiven dikdörtgenindeki üçgenleri silinir
+    /// (güney/düşme kenarını zaten cami avlu duvarı kapatıyor).</summary>
+    static void MerdivenAc(Transform e)
+    {
+        var basamaklar = e.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("BodrumBasamak")).ToArray();
+        if (basamaklar.Length == 0) { Debug.LogWarning("PROLOG merdiven basamağı yok"); return; }
+        var b = basamaklar[0].bounds; foreach (var r in basamaklar) b.Encapsulate(r.bounds);
+        float x0 = b.min.x, x1 = b.max.x, z0 = b.min.z - 0.4f, z1 = b.max.z + 0.05f, ust = b.max.y;   // ağız: basamak genişliği × (alt basamak önü .. üst basamak)
+        bool Ic(Vector3 p) => p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1;
+        int Kes(MeshFilter mf, System.Func<Vector3, Vector3, Vector3, bool> sil)
+        {
+            var m = Object.Instantiate(mf.sharedMesh); m.name = mf.sharedMesh.name + "_merdiven"; var v = m.vertices; var tr = mf.transform; int adet = 0;
+            var w = new Vector3[v.Length]; for (int i = 0; i < v.Length; i++) w[i] = tr.TransformPoint(v[i]);
+            for (int s = 0; s < m.subMeshCount; s++)
+            {
+                var t = m.GetTriangles(s); var kal = new System.Collections.Generic.List<int>(t.Length);
+                for (int i = 0; i < t.Length; i += 3) { if (sil(w[t[i]], w[t[i + 1]], w[t[i + 2]])) { adet++; continue; } kal.Add(t[i]); kal.Add(t[i + 1]); kal.Add(t[i + 2]); }
+                m.SetTriangles(kal, s);
+            }
+            if (adet == 0) { Object.DestroyImmediate(m); return 0; }
+            var yol = "Assets/Bodycam/Navigasyon/" + m.name + ".asset"; AssetDatabase.DeleteAsset(yol); AssetDatabase.CreateAsset(m, yol);
+            mf.sharedMesh = m; var mc = mf.GetComponent<MeshCollider>(); if (mc) { mc.sharedMesh = null; mc.sharedMesh = m; }
+            return adet;
+        }
+        int arazi = 0, korkuluk = 0;
+        foreach (var mf in e.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (!mf.sharedMesh) continue;
+            if (mf.name == "Arazi") arazi += Kes(mf, (a, c, d) => (Ic(a) || Ic(c) || Ic(d) || Ic((a + c + d) / 3f)) && Mathf.Max(a.y, c.y, d.y) > ust - 1.5f);
+            else if (mf.name.StartsWith("Sur")) korkuluk += Kes(mf, (a, c, d) =>
+            {   // korkuluk: merdivenin kuzey ucunda, avlu kotundan 0,9 m'ye kadar
+                var o = (a + c + d) / 3f; return o.x > x0 - 0.45f && o.x < x1 + 0.45f && o.z > b.max.z + 0.02f && o.z < b.max.z + 0.6f && o.y > ust - 0.4f && o.y < ust + 1.5f;
+            });
+        }
+        Physics.SyncTransforms();
+        Debug.Log($"PROLOG merdiven ağzı açıldı: arazi {arazi} üçgen, korkuluk {korkuluk} üçgen silindi (x {x0:F1}..{x1:F1}, z {z0:F1}..{z1:F1}, üst {ust:F2})");
+    }
+
     static void Bodrum(Transform e)
     {
         var zemin = e.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name.StartsWith("BodrumZemin"));
@@ -104,6 +143,7 @@ public static class PrologKurucu
         // bodrum parçaları birleştirmenin dışında kalır; çarpışmaları yoksa ekle (oyuncu basabilsin, yerleşim ışınları zemini görsün)
         foreach (var t in e.GetComponentsInChildren<MeshFilter>(true))
             if (t.name.StartsWith("Bodrum") && !t.GetComponent<Collider>()) t.gameObject.AddComponent<MeshCollider>();
+        MerdivenAc(e);
         var kok = new GameObject("BodrumKapilar").transform; kok.SetParent(e, false);
         var ahsap = Malzemeler.Al("dark_wooden_planks", 1f, false, new Color(0.5f, 0.42f, 0.34f));
         var kasa = new Material(Shader.Find("HDRP/Lit")); kasa.SetColor("_BaseColor", new Color(0.12f, 0.09f, 0.06f)); kasa.SetFloat("_Smoothness", 0.2f);

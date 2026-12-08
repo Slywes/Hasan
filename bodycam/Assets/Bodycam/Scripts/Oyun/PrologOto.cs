@@ -135,6 +135,7 @@ public class PrologOto : MonoBehaviour
                     var hs = Physics.CapsuleCastAll(alt, ust, cc.radius * 0.95f, ileri.normalized, 1.5f, ~0, QueryTriggerInteraction.Ignore); var sb2 = new System.Text.StringBuilder();
                     foreach (var h in hs) if (h.collider != cc && !h.collider.transform.IsChildOf(o)) sb2.Append($"{Yol(h.collider.transform)}@{h.distance:F2}(n.y={h.normal.y:F2}) ");
                     if (sb2.Length > 0) engel = sb2.ToString(); } }
+            TakilmaKaresi($"takildi_{(int)t:000}_faz{faz}");
             Log($"TAKILDI faz={faz} {fazT:F0} sn konum={o.position:F1} hedef={hd} {yb} navAyak={ayak} navHedef={hdf} yolDurum={st} dusman={(dusman ? dusman.name : "-")} engel={engel}"); fazT = 0;
         }
 
@@ -221,6 +222,20 @@ public class PrologOto : MonoBehaviour
     }
 
     /// <summary>Hedefe NavMesh yolunun sıradaki köşesi (yol 2 sn'de bir ya da hedef değişince yenilenir).</summary>
+    int kareSayi;
+    /// <summary>Takılınca ana kameranın gördüğünü kaydet (Logs/prologoto/*.png; en fazla 8): neye takıldığını görmek için.</summary>
+    void TakilmaKaresi(string ad)
+    {
+        var k = Camera.main; if (!k || kareSayi >= 8) return; kareSayi++;
+        int w = 960, h = 540; var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32); var eski = k.targetTexture;
+        k.targetTexture = rt; for (int i = 0; i < 6; i++) k.Render(); k.targetTexture = eski;
+        var on = RenderTexture.active; RenderTexture.active = rt; var tx = new Texture2D(w, h, TextureFormat.RGB24, false); tx.ReadPixels(new Rect(0, 0, w, h), 0, 0); tx.Apply();
+        RenderTexture.active = on; RenderTexture.ReleaseTemporary(rt);
+        var kl = System.IO.Path.Combine(Application.dataPath, "../Logs/prologoto"); System.IO.Directory.CreateDirectory(kl);
+        System.IO.File.WriteAllBytes(System.IO.Path.Combine(kl, ad + ".png"), tx.EncodeToPNG()); Destroy(tx);
+        Log($"kare {ad}.png");
+    }
+
     Vector3 YolNoktasi(Vector3 hedef)
     {
         yolT -= Time.deltaTime;
