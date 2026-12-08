@@ -168,7 +168,7 @@ public class PrologOto : MonoBehaviour
         {
             atesSure = 0;
             // köylü: yüzüne bak, bağır
-            if ((faz == 5 || faz == 6) && akis.koylu && akis.koylu.isActiveAndEnabled && (akis.koylu.transform.position - o.position).magnitude < 12f)
+            if ((faz == 6 || (faz == 5 && (akis.koylu ? (akis.koylu.transform.position - o.position).magnitude : 99f) < 8f)) && akis.koylu && akis.koylu.isActiveAndEnabled && (akis.koylu.transform.position - o.position).magnitude < 12f)   // faz 5: önce 10 m'ye yaklaş (sahne tetiklensin)
             {
                 var yon = akis.koylu.transform.position + Vector3.up * 1.4f - kt.position;
                 hedefYaw = Mathf.Atan2(yon.x, yon.z) * Mathf.Rad2Deg; hedefEgim = -Mathf.Atan2(yon.y, new Vector2(yon.x, yon.z).magnitude) * Mathf.Rad2Deg;
