@@ -50,6 +50,7 @@ public class HazirSilah : MonoBehaviour
     public Vector3 kalcaEk = new Vector3(0.05f, -0.035f, -0.03f);    // 0: alçak tutuş (namlu aşağı, sağ alt), 1: nişan (kollar uzanır, silah ortaya)
     float nisanYumusak = 0.3f;
     public void NisanAyarla(float v) { nisan = nisanYumusak = v; }
+    public float NisanOran => nisanYumusak;
     [Range(0, 1)] public float indirme;          // 1: silah aşağıda (değiştirme sırasında), 0: elde
     // duruşlar (üst nesne uzayında): alçak tutuş ↔ nişan; tabanca için varsayılanlar, tüfekler SilahKur'da ayarlanır
     public Vector3 alcakKonum = new Vector3(0.035f, -0.075f, -0.01f), nisanKonum = new Vector3(-0.022f, -0.01f, 0.085f);

@@ -42,6 +42,7 @@ public class BodycamKontrol : MonoBehaviour
         if (cc) { ccBoy = cc.height; ccMerkez = cc.center; }
         can = GetComponent<OyuncuCan>();
         if (kamera == null) kamera = GetComponentInChildren<Camera>().transform;
+        if (Application.isPlaying && !GetComponent<KameraFov>()) gameObject.AddComponent<KameraFov>();
         Cursor.lockState = CursorLockMode.Locked;
     }
 
