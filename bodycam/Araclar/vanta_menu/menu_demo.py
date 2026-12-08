@@ -1,6 +1,7 @@
 """VANTA açılış demosu (video): masaüstünde simgeye çift tıkla → oyun açılır → Terion intro → kanlı logo + "tuşa bas" →
 oda menüsü (E stili, yazılar animasyonla gelir) → Bölüm Seç → Ayarlar → Emeği Geçenler → ana menü.
-python3 menu_demo.py <cikti.mp4> [hizli=0]"""
+python3 menu_demo.py <cikti.mp4> [hizli=0]
+YENI=1: simge → oyun açılır → intro → logo → ana menü → YENİ OYUN → açılış sinematiği "SORGU" (Prolog'dan önce) → biter."""
 import sys, os, math, subprocess, tempfile, wave, glob
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -10,6 +11,8 @@ KOK = "/home/user/Hasan/bodycam/"; CIK = sys.argv[1]; HIZLI = len(sys.argv) > 2 
 SC = os.path.dirname(os.path.abspath(CIK))
 W, H = (960, 540) if HIZLI else (1920, 1080); K = W / 1920; FPS = 24
 INTRO = KOK + "Assets/StreamingAssets/Sinematik/terion_intro.mp4"
+YENI = os.environ.get("YENI") == "1"; ACILIS = KOK + "Assets/StreamingAssets/Sinematik/acilis_sorgu.mp4"
+SON = CIK; CIK = (os.path.splitext(CIK)[0] + "_menu.mp4") if YENI else CIK
 KIRMIZI = (200, 16, 46); BEYAZ = (240, 234, 224); SOLUK = (140, 134, 126)
 FT = {"cinzel": "/root/.fonts/Cinzel.ttf", "ince": "/usr/share/fonts/opentype/inter/Inter-Light.otf", "normal": "/usr/share/fonts/opentype/inter/Inter-Regular.otf",
       "orta": "/usr/share/fonts/opentype/inter/Inter-Medium.otf", "mono": "/usr/share/fonts/truetype/freefont/FreeMono.ttf"}
@@ -282,10 +285,11 @@ def seg_baslik(t0):
 def seg_gecis_ve_menu(t0):
     """tuşa basınca: bulanık oda netleşir, logo ortadan menü yerine süzülür, yazılar gelir; sonra sayfalar arası gezinti"""
     SAH = [("gecis", 1.6), ("ana0", 2.6), ("ana1", 0.9), ("ana2", 0.9), ("bolum", 4.2), ("ana3", 1.1), ("ayar", 4.0), ("ana4", 1.1), ("kredi", 5.5), ("anason", 2.5)]
+    if YENI: SAH = [("gecis", 1.6), ("ana0", 2.6), ("ana1", 1.3), ("yeni", 2.2)]   # YENİ OYUN'a basılır → ekran kararır
     t = 0.0; i = 0
     for ad, D in SAH:
         n = int(D * FPS)
-        if ad != "gecis": OLAYLAR.append((t0 + t, "sec" if ad in ("bolum", "ayar", "kredi") else "ui"))
+        if ad != "gecis": OLAYLAR.append((t0 + t, "sec" if ad in ("bolum", "ayar", "kredi", "yeni") else "ui"))
         for j in range(n):
             tl = j / FPS; tg = t + tl
             if ad == "gecis":
@@ -302,6 +306,10 @@ def seg_gecis_ve_menu(t0):
                     logo_ciz(im, MCX, 140, 440, 1.0); bolum_sec(im, tl, 1 if tl < 2.0 else 0)
                 elif ad == "ayar":
                     logo_ciz(im, MCX, 140, 440, 1.0); ayarlar(im, tl, 0 if tl < 2.6 else 1, min(3, int(max(0, tl - 1.0) / 0.5)))
+                elif ad == "yeni":   # basıldı: seçili madde iki kez yanıp söner, sonra her şey siyaha iner
+                    logo_ciz(im, MCX, 140, 440, 1.0); ana_menu(im, 9, 1 if (tl > 0.45 or int(tl * 10) % 2 == 0) else 0, logo=False)
+                    k = ease((tl - 0.7) / 1.3)
+                    if k > 0: im.alpha_composite(Image.new("RGBA", im.size, (0, 0, 0, int(255 * k))))
                 elif ad == "kredi":
                     logo_ciz(im, MCX, 140, 440, 1.0); krediler(im, tl)
             yield bitir(im, i); i += 1
@@ -371,3 +379,9 @@ open(os.path.join(gec, "liste.txt"), "w").write("".join(f"file '{os.path.join(ge
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", os.path.join(gec, "liste.txt"), "-i", wav, "-c:v", "libx264", "-crf", "14", "-preset", "medium",
                 "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-shortest", CIK], check=True)
 print("tamam", CIK, round(TOPLAM, 1), "sn")
+if YENI:   # menü bölümü + açılış sinematiği (kendi sesiyle) → tek video
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", CIK, "-i", ACILIS, "-filter_complex",
+                    f"[1:v]scale={W}:{H},fps={FPS},format=yuv420p,setsar=1[v1];[0:v]setsar=1[v0];[1:a]aresample=48000,aformat=channel_layouts=stereo[a1];[0:a]aresample=48000,aformat=channel_layouts=stereo[a0];"
+                    "[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]", "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", SON], check=True)
+    os.remove(CIK); print("tamam", SON)
