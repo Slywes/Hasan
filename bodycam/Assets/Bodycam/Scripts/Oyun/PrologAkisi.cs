@@ -378,6 +378,12 @@ public class PrologAkisi : MonoBehaviour
             VantaKayit.Kaydet(Dil.D("BÖLÜM 1", "CHAPTER 1"), "Pier 9", 0, sonrakiSahne);
             VantaYukleme.Yukle(sonrakiSahne);
         }
+        else
+        {   // sonraki bölüm bu derlemede yok (oyun testi paketi): "devam edecek" ve ana menü
+            VantaHUD.Baslik(Dil.D("DEVAM EDECEK", "TO BE CONTINUED"), "", 5f);
+            yield return new WaitForSecondsRealtime(6f);
+            Time.timeScale = 1f; UnityEngine.SceneManagement.SceneManager.LoadScene(0);
+        }
     }
 
     /// <summary>Test / hata ayıklama: belirli faza atla.</summary>

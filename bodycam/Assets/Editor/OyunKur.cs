@@ -203,10 +203,11 @@ public static class OyunKur
 
     /// <summary>İndirme boyutu: sıkıştırılmamış dokuları sıkıştır, HDRI ve büyük dokuları sınırla.</summary>
     /// <summary>Derlemeye giren dokular: renk 2K, normal/maske 1K; renk ve maskeler "crunch" sıkıştırmalı (zip 500 MB sınırı, keskinlik renkten gelir).</summary>
-    static void BoyutKucult()
+    static void BoyutKucult() => BoyutKucult(Sahneler());
+    static void BoyutKucult(string[] sahneler)
     {
         int n = 0;
-        foreach (var yol in AssetDatabase.GetDependencies(Sahneler(), true))
+        foreach (var yol in AssetDatabase.GetDependencies(sahneler, true))
         {
             if (!(AssetImporter.GetAtPath(yol) is TextureImporter ti)) continue;
             string k = Path.GetFileNameWithoutExtension(yol).ToLower();
@@ -241,6 +242,25 @@ public static class OyunKur
     }
 
     public static void DerleMac() => Derle(BuildTarget.StandaloneOSX, Path.GetFullPath("Build/Mac/SahaKaydi.app"));
+
+    /// <summary>VANTA oyun testi paketi (Mac, evrensel): Ana Menü + Prolog. Sahneler önceden kurulmuş olmalı (PrologKurucu.KurCik, AnaMenuKurucu).</summary>
+    public static void DerleVantaMac()
+    {
+        var sahneler = new[] { "Assets/Vanta/Scenes/AnaMenu.unity", "Assets/Vanta/Scenes/Prolog.unity" };
+        foreach (var sh in sahneler) if (!File.Exists(sh)) { Debug.LogError("DERLEME HATA sahne yok " + sh); if (Application.isBatchMode) EditorApplication.Exit(1); return; }
+        Ayarlar(BuildTarget.StandaloneOSX);
+        PlayerSettings.productName = "VANTA"; PlayerSettings.bundleVersion = "0.11-prolog";
+        PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.hasan.vanta");
+        BoyutKucult(sahneler);
+        string yol = Path.GetFullPath("Build/VANTA/VANTA.app"); Directory.CreateDirectory(Path.GetDirectoryName(yol));
+        EditorUserBuildSettings.overrideMaxTextureSize = 0;
+        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = sahneler, locationPathName = yol, target = BuildTarget.StandaloneOSX, options = BuildOptions.None });
+        var s = r.summary;
+        Debug.Log($"DERLEME {s.result} boyut={s.totalSize / 1048576} MB sure={s.totalTime} hata={s.totalErrors}");
+        foreach (var st in r.steps) foreach (var m in st.messages) if (m.type == LogType.Error || m.type == LogType.Exception) Debug.Log("DERLEME HATA " + m.content);
+        if (s.result == BuildResult.Succeeded) Debug.Log("TAMAM derleme " + yol);
+        if (Application.isBatchMode) EditorApplication.Exit(s.result == BuildResult.Succeeded ? 0 : 1);
+    }
 
     /// <summary>1. süreç: sahneyi kur + dolaylı ışığı (APV) pişir. 2. süreç: DerleMacHazir (bellek: pişirme ve derleme ayrı).</summary>
     public static void KurVePisir()
