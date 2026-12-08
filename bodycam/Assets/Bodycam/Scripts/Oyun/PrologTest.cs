@@ -91,8 +91,10 @@ public class PrologTest : MonoBehaviour
         g.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
         var p = new Vector3(x, Y(x, z, ust) + 1.7f, z); var hdf = new Vector3(hx, Y(hx, hz, ust) + 1.1f, hz);
         g.transform.SetPositionAndRotation(p, Quaternion.LookRotation(hdf - p));
+        var ana = Camera.main; bool anaAcik = ana && ana != k && ana.enabled; if (anaAcik) ana.enabled = false;   // bellek: iki HDRP kamerası aynı anda tampon tutmasın (lavapipe'ta 15 GB'ı aşıyordu)
         int w = 1280, h2 = 720; var rt = RenderTexture.GetTemporary(w, h2, 24, RenderTextureFormat.ARGB32);
-        k.targetTexture = rt; for (int i = 0; i < 12; i++) k.Render(); k.targetTexture = null;   // yeni kamera: otomatik pozlama otursun
+        k.targetTexture = rt; for (int i = 0; i < 8; i++) k.Render(); k.targetTexture = null;   // yeni kamera: otomatik pozlama otursun
+        if (anaAcik) ana.enabled = true;
         var on = RenderTexture.active; RenderTexture.active = rt;
         var tx = new Texture2D(w, h2, TextureFormat.RGB24, false); tx.ReadPixels(new Rect(0, 0, w, h2), 0, 0); tx.Apply();
         RenderTexture.active = on; RenderTexture.ReleaseTemporary(rt);
