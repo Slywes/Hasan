@@ -142,7 +142,11 @@ public static class TakimKur
         return g;
     }
 
-    public static AnimationClip[] AskerKlipleri() { AnimHazirla(); return KLIPLER.Select(Klip).Where(c => c).ToArray(); }
+    public static AnimationClip[] AskerKlipleri() { AnimHazirla(); return KLIPLER.Select(Klip).Where(c => c).Concat(MixamoKlipleri()).ToArray(); }
+    /// <summary>Mixamo animasyonları (Assets/Vanta/Animasyon/Mixamo, Humanoid): Asker eski adları bunlara eşler (Asker.MIXAMO), yönlü ölümler ve yaralı/teslim halleri bunları kullanır.</summary>
+    public static AnimationClip[] MixamoKlipleri() => AssetDatabase.FindAssets("t:AnimationClip", new[] { "Assets/Vanta/Animasyon/Mixamo" })
+        .Select(AssetDatabase.GUIDToAssetPath).Distinct().SelectMany(p => AssetDatabase.LoadAllAssetsAtPath(p).OfType<AnimationClip>())
+        .Where(c => c && !c.name.StartsWith("__preview__")).GroupBy(c => c.name).Select(g => g.First()).ToArray();
     static readonly string[] KLIPLER = { "A_Rifle_Idle", "A_Walk_With_Rifle", "A_Rifle_Run_1", "A_Rifle_Aiming_Idle", "B_standing_firing", "B_walking_firing", "B_crouch_firing",
                                          "B_throwing_nade", "A_Kicking", "B_death_from_front_headshot", "B_dying", "B_crouch_death" };
 

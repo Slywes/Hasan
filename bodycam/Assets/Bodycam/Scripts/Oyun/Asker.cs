@@ -61,7 +61,17 @@ public partial class Asker : MonoBehaviour, IVurulabilir
         Durum(klipler[0].name, 0.01f);
     }
 
-    int Indeks(string a) { for (int i = 0; i < klipler.Length; i++) if (klipler[i] && klipler[i].name == a) return i; return -1; }
+    int Indeks(string a)
+    {
+        // Mixamo karşılığı varsa onu kullan (daha akıcı, motion-capture); yoksa eski klip
+        if (MIXAMO.TryGetValue(a, out var m)) { int j = IndeksHam(m); if (j >= 0) return j; }
+        return IndeksHam(a);
+    }
+    int IndeksHam(string a) { for (int i = 0; i < klipler.Length; i++) if (klipler[i] && klipler[i].name == a) return i; return -1; }
+    static readonly System.Collections.Generic.Dictionary<string, string> MIXAMO = new System.Collections.Generic.Dictionary<string, string> {
+        { "A_Rifle_Idle", "Rifle Idle" }, { "A_Walk_With_Rifle", "Rifle Walk" }, { "A_Rifle_Run_1", "Rifle Run" }, { "A_Rifle_Aiming_Idle", "Rifle Aiming Idle" },
+        { "B_standing_firing", "Firing Rifle" }, { "B_crouch_firing", "Idle Crouching Aiming" }, { "B_throwing_nade", "Toss Grenade" }, { "A_Kicking", "Kicking" },
+        { "B_death_from_front_headshot", "Death From Front Headshot" }, { "B_dying", "Dying" } };
 
     public void Durum(string a, float gecis = 0.25f, bool bastan = false)
     {
@@ -314,14 +324,18 @@ public partial class Asker : MonoBehaviour, IVurulabilir
         // ölüm animasyonu seçimi: önden vurulduysa ve klip varsa kısa animasyon, sonra ragdoll
         bool onden = Vector3.Dot(Duz(yon), transform.forward) < 0.2f;
         string klip = null;
-        if (SonUzuv == Uzuv.Kafa) klip = onden && Random.value < 0.5f ? "B_death_from_front_headshot" : null;
+        float yan = Vector3.Dot(Duz(yon), transform.right);
+        if (SonUzuv == Uzuv.Kafa) klip = onden ? (Random.value < 0.7f ? "B_death_from_front_headshot" : null) : (IndeksHam("Death From Back Headshot") >= 0 ? "Death From Back Headshot" : null);
+        else if (!onden && IndeksHam("Death From The Back") >= 0 && Random.value < 0.7f) klip = Random.value < 0.5f ? "Death From The Back" : "Falling Forward Death";   // arkadan: öne kapaklanır
+        else if (Mathf.Abs(yan) > 0.6f && IndeksHam("Death From Right") >= 0 && Random.value < 0.6f) klip = "Death From Right";
+        else if (onden && SonUzuv == Uzuv.Govde && IndeksHam("Falling Back Death") >= 0 && Random.value < 0.4f) klip = "Falling Back Death";
         else if (Durumu == "B_crouch_firing") klip = "B_crouch_death";
         else if (SonUzuv == Uzuv.Bacak) klip = "B_dying";
         else klip = Random.value < 0.6f ? (onden ? "B_dying" : null) : null;
         if (yaralidan) klip = null;   // zaten yerde: doğrudan gevşer
         if (klip != null && grafVar && Indeks(klip) >= 0)
         {
-            olumAnim = true; olumT = SonUzuv == Uzuv.Kafa ? 0.35f : Random.Range(0.55f, 0.85f);
+            olumAnim = true; olumT = SonUzuv == Uzuv.Kafa ? 0.35f : Random.Range(0.55f, 0.85f); if (!klip.StartsWith("B_")) olumT = Random.Range(1.0f, 1.5f);   // Mixamo yönlü ölüm: düşüşün çoğu animasyonla, sonra ragdoll
             int k = Indeks(klip); for (int i = 0; i < hedefAg.Length; i++) hedefAg[i] = i == k ? 1 : 0;
             gecisHiz = 1f / 0.1f; oyn[k].SetTime(0); oyn[k].SetSpeed(1f); Durumu = klip;
             olumNokta = nokta; olumYon = yon * 0.5f;
