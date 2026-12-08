@@ -177,6 +177,12 @@ public class BodycamKontrol : MonoBehaviour
         oncekiYerde = cc.isGrounded;
         if (cc.isGrounded) dikeyHiz = -1f; else dikeyHiz -= yercekimi * dt;
         var itme = Ruzgar * (Yuzustu ? 0.05f : (comel ? 0.12f : 0.22f));   // rüzgâr gövdeyi iter (çömelince az)
+        itme = Vector3.ClampMagnitude(itme, 1.1f);                                 // fırtına darbesi en çok ~1,1 m/s iter
+        if (yatayHizV.sqrMagnitude > 0.04f)
+        {   // yürürken rüzgâr yavaşlatır ama geri sürüklemez: karşı bileşen yürüyüş hızının en çok %55'i (oyuncu fırtınada ilerleyemiyordu)
+            var ileri = yatayHizV.normalized; float karsi = -Vector3.Dot(itme, ileri), sinir = yatayHizV.magnitude * 0.55f;
+            if (karsi > sinir) itme += ileri * (karsi - sinir);
+        }
         cc.Move((yatayHizV + itme + Vector3.up * dikeyHiz) * dt);
         KameraGuncelle(dt, new Vector3(cc.velocity.x, 0, cc.velocity.z).magnitude, comel);
     }
