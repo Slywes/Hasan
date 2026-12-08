@@ -49,6 +49,13 @@ public partial class Asker : MonoBehaviour, IVurulabilir
         GrafKur();
     }
 
+    /// <summary>Takım arkadaşı (Marcus, ekip) oyuncunun kapsülünü durdurmasın: dar sokakta önüne geçip yolu kesiyordu. Mermiler yine çarpar.</summary>
+    System.Collections.IEnumerator Start()
+    {
+        yield return null;   // OyuncuHedef.Ornek hazır olsun
+        if (OyuncuHedef.Ornek && takim == OyuncuHedef.Ornek.takim) OyuncuyuEngelleme(transform);
+    }
+
     void GrafKur()
     {
         if (grafVar || klipler == null || klipler.Length == 0 || an == null) return;
