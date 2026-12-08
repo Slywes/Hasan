@@ -242,6 +242,7 @@ public partial class Asker : MonoBehaviour, IVurulabilir
 
     /// <summary>Ses/söz sistemleri için: asker vuruldu (ölmeden) / öldü.</summary>
     public static System.Action<Asker> VurulduOlay, OlduOlay;
+    public int SonVuranTakim { get; private set; } = -1; public Vector3 SonOlumNokta { get; private set; }
 
     public void Vur(float hasar, Vector3 nokta, Vector3 yon, int vuranTakim)
     {
@@ -326,6 +327,7 @@ public partial class Asker : MonoBehaviour, IVurulabilir
         // yaralıyken ölüm: istatistik ve olay yaralanınca yazıldıysa ikinci kez yazılmaz
         bool sayildi = Yarali && yaraliSayildi; bool yaralidan = Yarali; Yarali = false;
         Olu = true; nisanAgirlik = 0; if (!sayildi) Istatistik.Olum(ad, takim);
+        SonVuranTakim = vuranTakim; SonOlumNokta = nokta;
         OlduOlay?.Invoke(this);
         var ag = GetComponent<UnityEngine.AI.NavMeshAgent>(); if (ag) ag.enabled = false;
         // ölüm animasyonu seçimi: önden vurulduysa ve klip varsa kısa animasyon, sonra ragdoll

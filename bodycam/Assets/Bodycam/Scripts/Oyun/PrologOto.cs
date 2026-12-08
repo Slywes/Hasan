@@ -30,6 +30,7 @@ public class PrologOto : MonoBehaviour
         video = PlayerPrefs.GetInt("prologoto_video", 0) == 1;
         sinir = PlayerPrefs.GetFloat("prologoto_sure", video ? 240f : 1200f);
         PlayerPrefs.DeleteKey("prologoto"); PlayerPrefs.DeleteKey("prologoto_video"); PlayerPrefs.DeleteKey("prologoto_sure"); PlayerPrefs.Save();
+        Asker.OlduOlay += a => Log($"oldu {a.name} takım={a.takim} vuran={a.SonVuranTakim} konum={a.transform.position:F1}");   // kim, kimin elinden
         Calisiyor = true;
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
         InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
