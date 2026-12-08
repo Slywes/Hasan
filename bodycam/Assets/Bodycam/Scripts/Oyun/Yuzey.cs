@@ -14,6 +14,11 @@ public static class Yuzey
         if (c.GetComponentInParent<IVurulabilir>() != null) return Malzeme.Et;
         string ad = " " + c.name.ToLowerInvariant(); var r = c.GetComponent<Renderer>();
         if (r && r.sharedMaterial) ad += " " + r.sharedMaterial.name.ToLowerInvariant();
+        // Prolog köyü: kerpiç/sıva/arazi/kum torbası → toz (toprak); taş duvar → beton; paslı demir, araç → metal; eski ahşap → ahşap
+        if (Icerir(ad, "pasli", "demir", "arac", "suv", "bearcat", "konvoy", "enkaz", "rim", "jant", "tank", "varil")) return Malzeme.Metal;
+        if (Icerir(ad, "eskiahsap", "ahsap", "kapi", "kiris", "lento", "tezgah", "sandik", "crate")) return Malzeme.Ahsap;
+        if (Icerir(ad, "kerpic", "siva", "arazi", "patika", "kumtorbasi", "cuval", "kubbe", "tepe", "clay", "plaster", "adobe")) return Malzeme.Toprak;
+        if (Icerir(ad, "tasduvar", "taş", "stone", "rock", "boulder")) return Malzeme.Beton;
         if (Icerir(ad, "camur", "mud", "dirt", "toprak", "sand", "grass", "cimen")) return Malzeme.Toprak;
         if (Icerir(ad, "glass", "window", "pencere", " cam", "_cam", "cam_", "bottle", "sise", "şişe", "mirror", "ayna", "vitrin")) return Malzeme.Cam;
         if (Icerir(ad, "plastic", "plastik", "bucket", "kova", "trash", "cop_", "bidon", "cone", "koni")) return Malzeme.Plastik;
