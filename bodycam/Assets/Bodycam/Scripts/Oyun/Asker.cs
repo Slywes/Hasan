@@ -231,7 +231,7 @@ public partial class Asker : MonoBehaviour, IVurulabilir
         if (vuranTakim == takim) return;
         if (!Olu && !Yarali) VurulduOlay?.Invoke(this);
         if (Yarali) { YaraliVur(hasar, nokta, yon, vuranTakim); return; }
-        if (Olu) { CesetVur(nokta, yon); return; }
+        if (Olu) { var (cu, ck) = UzuvBul(nokta); if (cu != Uzuv.Govde && ck && Balistik.Parcalar(hasar)) Parcala(ck, nokta, yon); CesetVur(nokta, yon); return; }   // cesette de kopar
         var (uzuv, kemik) = UzuvBul(nokta); SonUzuv = uzuv;
         float onceki = can;
         switch (uzuv)
@@ -249,6 +249,7 @@ public partial class Asker : MonoBehaviour, IVurulabilir
         if (BodycamEfekt.Ornek) { BodycamEfekt.Ornek.Kan(nokta, yon); if (uzuv == Uzuv.Kafa) BodycamEfekt.Ornek.Kan(nokta + yon * 0.1f, yon); }
         EtSesi(nokta, uzuv == Uzuv.Kafa);
         irkilme = 0; irkilmeYon = yon; irkilmeKemik = kemik; irkilmeGuc = uzuv == Uzuv.Kafa ? 1.6f : 1f;
+        if (uzuv != Uzuv.Govde && kemik && Balistik.Parcalar(hasar)) { Parcala(kemik, nokta, yon); if (uzuv != Uzuv.Kafa) can -= 35f; }   // pompalı yakın / keskin: uzuv kopar (kan kaybı)
         if (YaralanmaliMi(uzuv, onceki)) { Yaralan(nokta, yon, vuranTakim); return; }
         if (can <= 0) Ol(nokta, yon * (uzuv == Uzuv.Kafa ? 1.3f : 1f), vuranTakim);
         else { var bot = GetComponent<Bot>(); if (bot) bot.Vuruldu(yon); var uy = GetComponent<Uyum>(); if (uy) uy.MoralDus(uzuv == Uzuv.Kafa ? 0.5f : 0.3f, 0.3f); }
