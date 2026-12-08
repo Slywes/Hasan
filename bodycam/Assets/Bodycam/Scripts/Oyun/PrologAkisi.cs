@@ -55,6 +55,7 @@ public class PrologAkisi : MonoBehaviour
         VantaHUD.DefterBaslik = "06:12 · Kal'at Sefid"; VantaHUD.DefterSoz = Dil.D("\"Gireriz, alırız, çıkarız.\"", "\"In, grab, out.\"");
         VantaHUD.BolumIlerleme = 0f;                      // Marcus yürür; milisler pusuda (Bot.pusu) — Marcus'un işaretiyle uyanır
         if (patlama) patlama.bitince.AddListener(() => StartCoroutine(P6P7()));
+        KonvoyGoster(false);                   // konvoy köye bodrum sırasında (görüş dışında) gelir
         var kayit = VantaKayit.Yuklenecek;
         if (kayit != null && kayit.sahne == UnityEngine.SceneManagement.SceneManager.GetActiveScene().name) { VantaKayit.Yuklenecek = null; KayittanDevam(kayit); }
         else if (PrologTest.Calisiyor || PrologOto.Calisiyor || PlayerPrefs.GetInt("prolog_atla_giris", 0) == 1) { faz = 1; GirisBitti(); }
@@ -66,6 +67,8 @@ public class PrologAkisi : MonoBehaviour
         }
         else StartCoroutine(P1());
     }
+
+    void KonvoyGoster(bool v) { if (konvoy != null) foreach (var k in konvoy) if (k) k.gameObject.SetActive(v); }
 
     /// <summary>Otomatik kayıt (kontrol noktası): sağ üstte V simgesi.</summary>
     void Kontrol(string yer) => VantaKayit.Kaydet("PROLOG", yer, faz);
@@ -80,7 +83,7 @@ public class PrologAkisi : MonoBehaviour
         void Kapat(Asker[] g) { if (g != null) foreach (var a in g) if (a) a.gameObject.SetActive(false); }
         if (faz >= 5) Kapat(milisPazar);
         if (faz >= 8) { Kapat(milisSokak); if (koylu) koylu.gameObject.SetActive(false); }
-        if (faz >= 12) { Kapat(milisAvlu); Kapat(milisBodrum); rehineGizle = true; }
+        if (faz >= 12) { Kapat(milisAvlu); Kapat(milisBodrum); rehineGizle = true; KonvoyGoster(true); }
         if (marcus && oyuncu)
         {
             var hedef = oyuncu.transform.position + oyuncu.transform.right * 1.6f;
@@ -249,6 +252,7 @@ public class PrologAkisi : MonoBehaviour
         VantaGorev.Ekle("tahliye", Dil.D("Yardım ekibiyle konvoya ulaş", "Get the aid workers to the convoy"), Dil.D("Köyün batısı · fırtına yaklaşıyor", "West of the village · storm incoming"));
         // yardım ekibi Marcus'la çıkar (oyuncu bodrumdan uzaklaşınca görüş dışında konvoya biner)
         rehineGizle = true;
+        KonvoyGoster(true);
         faz = 12; Kontrol(Dil.D("Bodrum · tahliye", "Basement · evacuation"));
     }
 

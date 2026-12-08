@@ -60,7 +60,7 @@ public static class PrologAkisKur
         }
 
         // ---- P-2 pazar yeri: terk edilmiş araç + arkasında iki silahlı (sur kapısına bakar)
-        var arac = Arac("Assets/Fab/Vanta/arac/koruma_suv/koruma_suv.glb", "TerkEdilmisArac", new Vector3(44f, 0, 12.5f), 78f, kok, new Color(0.62f, 0.55f, 0.46f));
+        var arac = Arac("Assets/Fab/Vanta/arac/koruma_suv/koruma_suv.glb", "TerkEdilmisArac", new Vector3(44f, 0, 12.5f), 78f, kok, new Color(0.2f, 0.18f, 0.16f));   // yanmış, tozlu sivil araç (beyaz parlamasın)
         var pazar = new[] { Milis("Milis_Pazar0", 43.2f, 14.9f, 40f, -16f), Milis("Milis_Pazar1", 46.1f, 14.4f, 41f, -16f) };
         // ---- P-3 ara sokak: köylü (silahsız) + camiye bakan iki milis
         var sokak = new[] { Milis("Milis_Sokak0", 63.5f, 29.5f, 52f, 18f), Milis("Milis_Sokak1", 66.5f, 31.2f, 55f, 20f) };
@@ -111,7 +111,7 @@ public static class PrologAkisKur
         // ---- P-5 konvoy (köyün batısı) + yol boyu milis takviyesi (P-5'te açılır)
         var konvoyYolu = new[] { (16f, 21f), (4f, 24f), (-8f, 29f), (-20f, 36f), (-30f, 43f), (-38f, 50f), (-44f, 58f) }.Select(q => Zemin(q.Item1, q.Item2)).ToArray();
         var lider = Arac("Assets/Fab/Baskin/arac/bearcat_g3/bearcat_g3.glb", "Konvoy_Zirhli", new Vector3(17.5f, 0, 20.6f), -76f, kok, null);
-        var ikinci = Arac("Assets/Fab/Vanta/arac/koruma_suv/koruma_suv.glb", "Konvoy_SUV", new Vector3(27f, 0, 18.5f), -76f, kok, new Color(0.75f, 0.72f, 0.66f));
+        var ikinci = Arac("Assets/Fab/Vanta/arac/koruma_suv/koruma_suv.glb", "Konvoy_SUV", new Vector3(27f, 0, 18.5f), -76f, kok, new Color(0.26f, 0.26f, 0.25f));   // koyu gri yardım konvoyu
         var takviye = new[] { Milis("Milis_Takviye0", 2f, 33f, 6f, 24f, false, false), Milis("Milis_Takviye1", -11f, 40f, -6f, 30f, false, false),
                               Milis("Milis_Takviye2", -19f, 45f, -16f, 37f, false, false), Milis("Milis_Takviye3", -27f, 53f, -26f, 44f, false, false), Milis("Milis_Takviye4", -13f, 26f, -8f, 30f, false, false) };
 
