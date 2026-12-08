@@ -26,8 +26,18 @@ public class BodycamKontrol : MonoBehaviour
     float gurultuT;
     float oncekiHiz, egimYay, egimYayHiz, oncekiYaw, donusYatma, oncekiY; bool ilkKare = true;
 
+    /// <summary>FPS profili (VANTA): kamera göz hizasında ve ortada, göğüs eğimi yok; sallantı sakin; serbest nişan kapalı
+    /// (mermi her zaman nişangâhın ortasına). Kapalıysa eski bodycam göğüs kamerası.</summary>
+    public static bool FPSProfil = true;
+
     void Awake()
     {
+        if (FPSProfil)
+        {
+            gogusKonumu = new Vector3(0f, 1.66f, 0.04f); gogusEgimi = 0f;
+            dikeySallanti = 0.0085f; yanSallanti = 0.0055f; yuvarlanma = 0.32f;
+            nisanAlaniYatay = 0f; nisanAlaniDikey = 0f;
+        }
         cc = GetComponent<CharacterController>();
         if (cc) { ccBoy = cc.height; ccMerkez = cc.center; }
         can = GetComponent<OyuncuCan>();
@@ -277,8 +287,9 @@ public class BodycamKontrol : MonoBehaviour
         ruzgarT += dt * (1.5f + RuzgarSarsinti * 4f);
         float darbe = RuzgarSarsinti * (Mathf.PerlinNoise(ruzgarT, 3.3f) - 0.5f) * 2f;   // rüzgâr darbesi: gövde sallanır
         float roll = c * yuvarlanma * (hareket + KosuOran * 1.8f) * (1f + AdimAgirlik * 0.6f) + nx * 1.2f + sarsinti.x * 5f - donusYatma + yanYatma + topalDus * 45f + darbe * 2.2f;
-        float pitch = egim + gogusEgimi + s2 * 0.8f * hareket + ny * 1.0f - sarsinti.y * 4f + egimYay + basamak * 60f - kamTepme.x
-                      + KosuOran * 3.5f - nefesDalga * Mathf.Lerp(0.25f, 0.9f, yorgun) * (1f - hareket * 0.5f);   // koşuda öne eğilir; nefeste göğüs kalkar
+        float fp = FPSProfil ? 0.45f : 1f;   // FPS: adım eğimi, koşu eğilmesi ve gürültü daha sakin
+        float pitch = egim + gogusEgimi + s2 * 0.8f * fp * hareket + ny * 1.0f * fp - sarsinti.y * 4f + egimYay + basamak * 60f - kamTepme.x
+                      + KosuOran * 3.5f * fp - nefesDalga * Mathf.Lerp(0.25f, 0.9f, yorgun) * (1f - hareket * 0.5f);   // koşuda öne eğilir; nefeste göğüs kalkar
         float yaw = nx * 0.8f + sarsinti.z * 3f + bakisYaw + kamTepme.y + darbe * 0.9f;
         kamera.localRotation = Quaternion.Euler(pitch + BasKayma.y, yaw + BasKayma.x, roll - Yatma * yatmaAci);
     }

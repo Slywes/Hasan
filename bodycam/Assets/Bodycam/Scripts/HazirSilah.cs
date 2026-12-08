@@ -40,7 +40,10 @@ public class HazirSilah : MonoBehaviour
     Quaternion sonDon = Quaternion.identity;
     /// <summary>Namlunun dünya yönü (serbest nişan, tepme ve duruş dahil).</summary>
     public Vector3 NamluYonu { get { var kam = transform.parent; return kam ? kam.rotation * (sonDon * Quaternion.Inverse(temelDonus) * Vector3.forward) : transform.forward; } }
-    [Range(0, 1)] public float nisan = 0.3f;    // 0: alçak tutuş (namlu aşağı, sağ alt), 1: nişan (kollar uzanır, silah ortaya)
+    [Range(0, 1)] public float nisan = 0.3f;
+    /// <summary>FPS kalça pozisyonu: alçak tutuş ile nişan arasındaki oran (silah ekranda, namlu ileri) + ek kaydırma.</summary>
+    public const float KALCA = 0.5f;
+    public Vector3 kalcaEk = new Vector3(0.05f, -0.035f, -0.03f);    // 0: alçak tutuş (namlu aşağı, sağ alt), 1: nişan (kollar uzanır, silah ortaya)
     float nisanYumusak = 0.3f;
     public void NisanAyarla(float v) { nisan = nisanYumusak = v; }
     [Range(0, 1)] public float indirme;          // 1: silah aşağıda (değiştirme sırasında), 0: elde
@@ -133,7 +136,9 @@ public class HazirSilah : MonoBehaviour
         var m = Mouse.current; var k = Keyboard.current;
         // oyun: sağ tık nişan; yürürken alçak tutuş
         // Bodycam tarzı: boşta alçak tutuş (silah sağ altta, görüş açık), sağ tık tam nişan; koşarken daha da aşağı
-        nisan = Tuslar.Nisan ? 1f : (govdeKontrol && govdeKontrol.Kosuyor ? 0f : (govdeKontrol && govdeKontrol.Hareket > 0.3f ? 0.05f : 0.12f));
+        // FPS: boşta kalça pozisyonu (silah sağ altta görünür, namlu ileri); koşarken alçak; sağ tık tam nişan
+        float kalca = BodycamKontrol.FPSProfil ? KALCA : 0.12f;
+        nisan = Tuslar.Nisan ? 1f : (govdeKontrol && govdeKontrol.Kosuyor ? 0f : (govdeKontrol && govdeKontrol.Hareket > 0.3f ? kalca * 0.85f : kalca));
         bool atesBas = !AtesYasak && !Tasima.Tasiyor && !Tasima.FMesgul && (otomatik ? Tuslar.Ates : Tuslar.AtesBasildi);
         if (atesBas && mermi <= 0 && Tuslar.AtesBasildi && OyunSes.Ornek) OyunSes.Ornek.Bos();
         // T: susturucu tak / çıkar (kısa süre ateş edilemez)
@@ -253,6 +258,7 @@ public class HazirSilah : MonoBehaviour
         bob += new Vector3(-0.03f, -0.045f, -0.03f) * kp; bobAci += new Vector3(14f, -24f, 16f) * kp;
         // alçak tutuş ↔ nişan
         Vector3 durusKonum = Vector3.Lerp(alcakKonum, nisanKonum, n);
+        if (BodycamKontrol.FPSProfil) durusKonum += kalcaEk * Mathf.Clamp01(1f - Mathf.Abs(n - KALCA) / KALCA);   // kalçada silah sağa-aşağı açılır (nişanda ortaya gelir)
         Vector3 durusAci = Vector3.Lerp(alcakAci, nisanAci, n);
         Vector3 ataletKonum = new Vector3(atalet.y * 0.0016f, -atalet.x * 0.0012f, 0);
         // serbest nişan (silah ekranda dolaşır) + serbest bakışın tersi (baş dönerken silah gövdeyle kalır) + yorgunluk sallantısı
