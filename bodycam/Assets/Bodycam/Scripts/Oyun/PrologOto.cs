@@ -214,7 +214,7 @@ public class PrologOto : MonoBehaviour
                 {
                     var nokta = YolNoktasi(h.Value);
                     var fark = nokta - o.position; fark.y = 0;
-                    if (fark.magnitude > 0.6f)
+                    if (fark.magnitude > 0.3f)   // köşe atlama eşiği (0,5) bundan büyük olmalı: yoksa 0,5–0,6 m'de ne yürür ne köşe değiştirir
                     {
                         hedefYaw = Mathf.Atan2(fark.x, fark.z) * Mathf.Rad2Deg;
                         if (Mathf.Abs(Mathf.DeltaAngle(o.eulerAngles.y, hedefYaw)) < 45f) { tuslar.Add(Key.W); if (faz >= 12) tuslar.Add(Key.LeftShift); }
