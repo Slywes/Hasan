@@ -229,7 +229,8 @@ public class PrologOto : MonoBehaviour
     /// <summary>Takılınca ana kameranın gördüğünü kaydet (Logs/prologoto/*.png; en fazla 8): neye takıldığını görmek için.</summary>
     void TakilmaKaresi(string ad)
     {
-        var k = Camera.main; if (!k || kareSayi >= 8) return; kareSayi++;
+        var bk = FindFirstObjectByType<BodycamKontrol>(); var k = bk && bk.kamera ? bk.kamera.GetComponent<Camera>() : Camera.main;   // oyuncunun kamerası (Camera.main sinematik olabilir)
+        if (!k || kareSayi >= 8) return; kareSayi++;
         int w = 960, h = 540; var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32); var eski = k.targetTexture;
         k.targetTexture = rt; for (int i = 0; i < 6; i++) k.Render(); k.targetTexture = eski;
         var on = RenderTexture.active; RenderTexture.active = rt; var tx = new Texture2D(w, h, TextureFormat.RGB24, false); tx.ReadPixels(new Rect(0, 0, w, h), 0, 0); tx.Apply();
