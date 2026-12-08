@@ -17,7 +17,8 @@ public class OyuncuCan : MonoBehaviour
 
     void Start()
     {
-        if (!GetComponent<DusukCanSes>()) gameObject.AddComponent<DusukCanSes>();   // düşük canda kalp atışı + boğuk dünya
+        if (!GetComponent<DusukCanSes>()) gameObject.AddComponent<DusukCanSes>();
+        if (!GetComponent<Bastirma>()) gameObject.AddComponent<Bastirma>();   // yakından geçen mermi   // düşük canda kalp atışı + boğuk dünya
         var v = System.Array.Find(FindObjectsByType<Volume>(FindObjectsSortMode.None), x => x.isGlobal);   // yeraltı yerel hacmi değil, genel hacim
         if (v && v.profile.TryGet(out vig)) { vigRenk = vig.color.value; vigYog = vig.intensity.value; vig.color.overrideState = true; vig.intensity.overrideState = true; }
     }

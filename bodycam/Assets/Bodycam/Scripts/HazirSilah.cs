@@ -334,7 +334,7 @@ public class HazirSilah : MonoBehaviour
         }
         var c = Camera.main.transform;
         var anaYon = Application.isPlaying ? NamluYonu : c.forward;
-        float sp = sapma * (nisanYumusak > 0.8f ? 0.35f : 1f) * (govdeKontrol ? 1f + govdeKontrol.Hareket * 0.8f : 1f) * (1f + Mathf.Min(Seri - 1, 8) * 0.07f);
+        float sp = sapma * (nisanYumusak > 0.8f ? 0.35f : 1f) * (govdeKontrol ? 1f + govdeKontrol.Hareket * 0.8f : 1f) * (1f + Mathf.Min(Seri - 1, 8) * 0.07f) * Bastirma.SapmaCarpani;   // bastırma altında nişan dağılır
         for (int sc = 0; sc < Mathf.Max(1, sacma); sc++)
         {
         var atisYon = Quaternion.AngleAxis(Random.Range(0f, sp), Quaternion.LookRotation(anaYon) * Quaternion.Euler(0, 0, Random.Range(0, 360f)) * Vector3.up) * anaYon;

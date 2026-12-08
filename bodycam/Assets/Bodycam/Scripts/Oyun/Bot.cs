@@ -601,6 +601,7 @@ public class Bot : MonoBehaviour
         var vurulanlar = Physics.RaycastAll(uc, yon, 120f, ~0, QueryTriggerInteraction.Ignore);
         System.Array.Sort(vurulanlar, (x, y) => x.distance.CompareTo(y.distance));
         float menzil = 120f;
+        { float ilk = 120f; foreach (var h0 in vurulanlar) if (!h0.collider.transform.IsChildOf(transform)) { ilk = h0.distance; break; } Bastirma.MermiGecti(uc, yon, ilk); }   // yakından geçen mermi: bastırma (ilk engele kadar)
         foreach (var h in vurulanlar)
         {
             if (h.collider.transform.IsChildOf(transform)) continue;
