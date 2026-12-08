@@ -119,7 +119,13 @@ public class PrologOto : MonoBehaviour
         fazT += Time.deltaTime;
         if (akis.Bitti) { Bitir("PROLOG BITTI"); return; }
         if (t > sinir) { Bitir($"SURE DOLDU faz={faz}"); return; }
-        if (fazT > 150f && faz != 11) { Log($"TAKILDI faz={faz} {fazT:F0} sn konum={o.position:F1} hedef={Hedef(faz)}"); fazT = 0; }
+        if (fazT > 150f && faz != 11)
+        {
+            var hd = Hedef(faz); string yb = yol == null ? "yol yok" : $"yol {yol.Length} köşe, sıradaki {yolI}={yol[Mathf.Min(yolI, yol.Length - 1)]:F1}";
+            bool ayak = NavMesh.SamplePosition(o.position, out var an, 3f, NavMesh.AllAreas), hdf = hd.HasValue && NavMesh.SamplePosition(hd.Value, out var bn, 6f, NavMesh.AllAreas);
+            var pth = new NavMeshPath(); string st = ayak && hdf ? (NavMesh.CalculatePath(an.position, NavMesh.SamplePosition(hd.Value, out var cn, 6f, NavMesh.AllAreas) ? cn.position : hd.Value, NavMesh.AllAreas, pth) ? pth.status.ToString() : "hesaplanamadı") : "örnek yok";
+            Log($"TAKILDI faz={faz} {fazT:F0} sn konum={o.position:F1} hedef={hd} {yb} navAyak={ayak} navHedef={hdf} yolDurum={st}"); fazT = 0;
+        }
 
         durumT += Time.deltaTime;
         if (durumT > 30f) { durumT = 0; Durum(faz); }
@@ -168,7 +174,8 @@ public class PrologOto : MonoBehaviour
                 var h = Hedef(faz);
                 // hedef düşmansa ve 10 sn'dir görünmüyorsa: etrafından dolaşacak bir NavMesh noktası seç (siper arkasını gör)
                 gorunmezT = dusman ? 0f : gorunmezT + Time.deltaTime;
-                if (h.HasValue && gorunmezT > 10f && (h.Value - o.position).magnitude < 14f)
+                bool dusmanHedef = faz == 3 || faz == 8 || faz == 10 || faz >= 13;
+                if (dusmanHedef && h.HasValue && gorunmezT > 10f && (h.Value - o.position).magnitude < 14f)
                 {
                     if (!dolas.HasValue || (dolas.Value - o.position).magnitude < 1.2f)
                     {
