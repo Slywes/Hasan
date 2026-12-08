@@ -265,7 +265,7 @@ public class PrologOto : MonoBehaviour
             }
         }
         if (yol == null) return hedef;
-        while (yolI < yol.Length - 1 && Vector3.Distance(new Vector3(yol[yolI].x, 0, yol[yolI].z), new Vector3(o.position.x, 0, o.position.z)) < 0.9f) yolI++;
+        while (yolI < yol.Length - 1 && Vector3.Distance(new Vector3(yol[yolI].x, 0, yol[yolI].z), new Vector3(o.position.x, 0, o.position.z)) < 0.5f) yolI++;   // 0,9 m'de köşe atlanıyordu: dar merdiven ağzında duvar ucunu kesip takılıyordu
         return yol[Mathf.Min(yolI, yol.Length - 1)];
     }
 
