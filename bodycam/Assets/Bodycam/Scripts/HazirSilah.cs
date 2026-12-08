@@ -15,7 +15,10 @@ public class HazirSilah : MonoBehaviour
     public GameObject kovanOrnegi;
     public Material alevMalzeme, mermiIziMalzeme;
     public int sarjorKapasite = 15, mermi = 15;
-    public int yedek = -1;                        // yedek mermi (-1: sınırsız). Şarjör değişimi her zaman tam doldurur, yedekten düşer (yarım şarjör hesabı yok)
+    public int yedek = -1;                        // yedek mermi (-1: sınırsız). Sınırlıysa şarjörler ayrı ayrı sayılır (sarjorlar): yarım şarjör değiştirilirse içindeki mermi kaybolmaz, çantaya döner
+    [System.NonSerialized] public System.Collections.Generic.List<int> sarjorlar;
+    /// <summary>Yerden/cesetten mermi: yeni şarjörler olarak eklenir.</summary>
+    public void MermiEkle(int adet) { if (yedek < 0 || adet <= 0) return; if (sarjorlar == null) { sarjorlar = new System.Collections.Generic.List<int>(); int y = yedek; while (y > 0) { int m = Mathf.Min(sarjorKapasite, y); sarjorlar.Add(m); y -= m; } } while (adet > 0) { int m = Mathf.Min(sarjorKapasite, adet); sarjorlar.Add(m); adet -= m; } yedek = 0; foreach (var m in sarjorlar) yedek += m; }
     public float atisAraligi = 0.16f;
     [Header("Silah tanımı (animasyon adlarında aranan parçalar)")]
     public string ad = "Tabanca";
@@ -174,7 +177,16 @@ public class HazirSilah : MonoBehaviour
             else
             {
                 degistiriyor = false; int hedef = sarjorKapasite + (mermi > 0 ? 1 : 0);
-                if (yedek < 0) mermi = hedef; else { int al = Mathf.Min(hedef - mermi, yedek); mermi += al; yedek -= al; }
+                if (yedek < 0) mermi = hedef;
+                else
+                {   // gerçekçi şarjör: çıkan şarjör (içindeki mermiyle) çantaya döner, en dolu şarjör takılır; namludaki fişek kalır
+                    if (sarjorlar == null) { sarjorlar = new System.Collections.Generic.List<int>(); int ky = yedek; while (ky > 0) { int km = Mathf.Min(sarjorKapasite, ky); sarjorlar.Add(km); ky -= km; } }
+                    int namlu = mermi > 0 ? 1 : 0, cikan = mermi - namlu;
+                    if (cikan > 0) sarjorlar.Add(cikan);
+                    int enDolu = -1; for (int si = 0; si < sarjorlar.Count; si++) if (enDolu < 0 || sarjorlar[si] > sarjorlar[enDolu]) enDolu = si;
+                    if (enDolu >= 0) { mermi = namlu + sarjorlar[enDolu]; sarjorlar.RemoveAt(enDolu); } else mermi = namlu;
+                    yedek = 0; foreach (var sm in sarjorlar) yedek += sm;
+                }
             }
         }
         if (!degistiriyor)
