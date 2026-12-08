@@ -67,6 +67,7 @@ public class OyuncuCan : MonoBehaviour
         foreach (var s in GetComponentsInChildren<HazirSilah>()) s.enabled = false;
         var y = GetComponent<SilahYonetici>(); if (y) y.enabled = false;
         if (TakimMaci.Ornek) { TakimMaci.Ornek.OyuncuOldu(); if (OyunArayuz.Ornek) OyunArayuz.Ornek.Mesaj("VURULDUN", 2.5f); }
+        else if (FindFirstObjectByType<VantaHUD>()) VantaOlum.Goster();                                  // hikâye bölümü: VANTA ölüm ekranı
         else if (OyunArayuz.Ornek) OyunArayuz.Ornek.Mesaj("VURULDUN\nYeniden başlamak için R", 999f);
     }
 
@@ -80,7 +81,7 @@ public class OyuncuCan : MonoBehaviour
             vig.color.value = Color.Lerp(vigRenk, new Color(0.55f, 0f, 0f), Mathf.Clamp01(kirmizi * 1.5f));
             vig.intensity.value = Mathf.Lerp(vigYog, 0.55f, kirmizi);
         }
-        if (olu && !TakimMaci.Ornek && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        if (olu && !TakimMaci.Ornek && !VantaOlum.Acik && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     void OnDestroy() { if (vig != null) { vig.color.value = vigRenk; vig.intensity.value = vigYog; } }
