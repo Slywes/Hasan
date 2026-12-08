@@ -2,28 +2,28 @@
  {
   "id": "p1_01",
   "kim": "MARCUS",
-  "sure": 3.26,
+  "sure": 3.31,
   "en": "Winding a watch. Last time I saw somebody do that, it was my abuelo.",
   "tr": "Saat kurmak... Bunu en son dedemin yaptığını görmüştüm."
  },
  {
   "id": "p1_02",
   "kim": "DENIZ",
-  "sure": 3.58,
+  "sure": 3.6,
   "en": "Was my father's. No battery. Needs nobody.",
   "tr": "Babamındı. Pil istemiyor. Kimseye de muhtaç değil."
  },
  {
   "id": "p1_03",
   "kim": "MARCUS",
-  "sure": 3.58,
+  "sure": 3.62,
   "en": "Like you. Says so in your file: \"Not a team player.\"",
   "tr": "Senin gibi. Dosyanda öyle yazıyor: \"Takım oyuncusu değil.\""
  },
  {
   "id": "p1_04",
   "kim": "DENIZ",
-  "sure": 1.58,
+  "sure": 1.63,
   "en": "What else it says?",
   "tr": "Dosyada başka ne yazıyor?"
  },
@@ -44,119 +44,119 @@
  {
   "id": "p1_07",
   "kim": "MARCUS",
-  "sure": 9.2,
+  "sure": 9.3,
   "en": "Listen up. Four aid workers, basement of the mosque. Militia holds the village till morning. We go in, we grab them, we get out. Nobody's a hero today.",
   "tr": "Dinleyin. Yardım kuruluşundan dört kişi, caminin bodrumunda. Milis köyü sabaha kadar tutuyor. Gireriz, alırız, çıkarız. Kimse kahraman olmuyor bugün."
  },
  {
   "id": "p1_08",
   "kim": "MARCUS",
-  "sure": 3.76,
+  "sure": 3.81,
   "en": "You're on my left. What I see, you see.",
   "tr": "Sen benim solumdasın. Ben ne görürsem, sen de onu görüyorsun."
  },
  {
   "id": "p2_01",
   "kim": "MARCUS",
-  "sure": 3.68,
+  "sure": 3.78,
   "en": "Stay low, kid. Behind the wall. Lean left. Take a look.",
   "tr": "Alçak dur. Duvarın arkası. Sol köşeye eğil... bak."
  },
  {
   "id": "p2_02",
   "kim": "MARCUS",
-  "sure": 1.92,
+  "sure": 1.97,
   "en": "Good. Now tell me what you see.",
   "tr": "İyi. Şimdi gördüğünü söyle."
  },
  {
   "id": "p2_03",
   "kim": "DENIZ",
-  "sure": 3.32,
+  "sure": 3.36,
   "en": "Market square. Two armed. Behind the car.",
   "tr": "Pazar yerinde iki silahlı. Arabanın arkasında."
  },
  {
   "id": "p2_04",
   "kim": "MARCUS",
-  "sure": 3.88,
+  "sure": 4.0,
   "en": "On my mark. Three... two... one. Now!",
   "tr": "Benim işaretimle. Üç... iki... bir... Şimdi!"
  },
  {
   "id": "p2_05",
   "kim": "MARCUS",
-  "sure": 3.78,
+  "sure": 3.88,
   "en": "I said on my mark! Dios... nice shot, though.",
   "tr": "İşaret dedim! Dios... iyi atıştı ama."
  },
  {
   "id": "p2_06",
   "kim": "MARCUS",
-  "sure": 3.52,
+  "sure": 3.55,
   "en": "Clear. Move up. Alleys, west side. Stay on my left.",
   "tr": "Temiz. İlerle. Batıdaki ara sokaklar. Solumda kal."
  },
  {
   "id": "p3_01",
   "kim": "DENIZ",
-  "sure": 2.98,
+  "sure": 3.02,
   "en": "Get down! Hands! Show me your hands!",
   "tr": "Yere yat! Ellerini göster! Ellerini göster!"
  },
  {
   "id": "p3_02",
   "kim": "MARCUS",
-  "sure": 4.1,
+  "sure": 4.2,
   "en": "Not everybody's the enemy. Remember that. That's the hardest part of this job.",
   "tr": "Herkes düşman değil. Unutma bunu. Bu işte en zor kısım bu."
  },
  {
   "id": "p3_03",
   "kim": "MARCUS",
-  "sure": 3.3,
+  "sure": 3.38,
   "en": "What did you do?! He was a kid! ¿Qué hiciste?!",
   "tr": "Sen ne yaptın?! O bir çocuktu! ¿Qué hiciste?!"
  },
  {
   "id": "p3_04",
   "kim": "MARCUS",
-  "sure": 3.32,
+  "sure": 3.36,
   "en": "Mosque is ahead. Courtyard first, then the basement stairs.",
   "tr": "Cami ileride. Önce avlu, sonra bodrum merdiveni."
  },
  {
   "id": "p4_01",
   "kim": "MARCUS",
-  "sure": 3.2,
+  "sure": 3.26,
   "en": "Basement. Slow. Doors first, then the room.",
   "tr": "Bodrum. Yavaş. Önce kapı, sonra oda."
  },
  {
   "id": "p4_02",
   "kim": "BIANCHI",
-  "sure": 3.8,
+  "sure": 3.85,
   "en": "Madonna... who... who sent you?",
   "tr": "Madonna... Sizi... sizi kim gönderdi?"
  },
  {
   "id": "p4_03",
   "kim": "MARCUS",
-  "sure": 3.84,
+  "sure": 4.0,
   "en": "We're the only phone call you got, doc. Can you walk?",
   "tr": "Size gelen tek telefondan biz çıktık, doktor. Yürüyebiliyor musunuz?"
  },
  {
   "id": "p4_04",
   "kim": "BIANCHI",
-  "sure": 3.6,
+  "sure": 3.64,
   "en": "Grazie... grazie. I can walk.",
   "tr": "Grazie... grazie... Yürüyebilirim."
  },
  {
   "id": "p5_01",
   "kim": "MARCUS",
-  "sure": 4.5,
+  "sure": 4.6,
   "en": "Convoy's moving! Stay with the doc! Helo's three hundred meters out!",
   "tr": "Konvoy hareket ediyor! Doktorun yanında kal! Helikopter üç yüz metre ileride!"
  },
@@ -177,7 +177,7 @@
  {
   "id": "p6_02",
   "kim": "MARCUS",
-  "sure": 1.2,
+  "sure": 1.27,
   "en": "Give me a minute.",
   "tr": "Bir dakika ver bana."
  },
@@ -191,42 +191,42 @@
  {
   "id": "p6_04",
   "kim": "MARCUS",
-  "sure": 2.92,
+  "sure": 2.99,
   "en": "Then half a minute. ¡Ándale!",
   "tr": "O zaman yarım dakika. ¡Ándale!"
  },
  {
   "id": "p6_05",
   "kim": "MARCUS",
-  "sure": 6.5,
+  "sure": 6.7,
   "en": "File said \"not a team player.\" Well, now you got a team. Like it or not, hermano.",
   "tr": "Dosyanda takım oyuncusu değil yazıyordu. Şimdi bir takımın var. İster misin, istemez misin... hermano."
  },
  {
   "id": "p7_01",
   "kim": "MARCUS",
-  "sure": 2.42,
+  "sure": 2.51,
   "en": "Your watch stopped. You didn't.",
   "tr": "Saatin durdu. Sen durmadın."
  },
  {
   "id": "p7_02",
   "kim": "DENIZ",
-  "sure": 3.06,
+  "sure": 3.11,
   "en": "Why you came back? There was an order.",
   "tr": "Neden geri döndün? Emir vardı."
  },
  {
   "id": "p7_03",
   "kim": "MARCUS",
-  "sure": 5.6,
+  "sure": 5.7,
   "en": "Orders are for people. People aren't for orders. [pause] From now on, I got your back.",
   "tr": "Emirler insanlar için. İnsanlar emirler için değil. Bundan sonra arkanı ben kollarım."
  },
  {
   "id": "p7_04",
   "kim": "DENIZ",
-  "sure": 1.67,
+  "sure": 1.77,
   "en": "Allah kahretsin.",
   "tr": "Allah kahretsin."
  },
@@ -240,7 +240,7 @@
  {
   "id": "p7_06",
   "kim": "MARCUS",
-  "sure": 2.99,
+  "sure": 3.13,
   "en": "Don't forget that kid. I never forgot any of 'em.",
   "tr": "O çocuğu unutma. Ben hiçbirini unutmadım."
  }

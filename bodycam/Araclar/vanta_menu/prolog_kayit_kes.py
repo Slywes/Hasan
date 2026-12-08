@@ -30,6 +30,38 @@ TR = {
     "p7_05": "Şuna bak. Seni o kumun içinden ben çıkardım. Bundan sonra adın bu: Dusty. İtiraz eden olursa bana gelsin.",
     "p7_06": "O çocuğu unutma. Ben hiçbirini unutmadım.",
 }
+# ---- mekân akustiği: her repliğin geçtiği yer (konvolüsyon yankısı + ton)
+import numpy as np, wave
+SR = 48000
+def ir_yaz(ad, sure, cozulme, erken, renk_lp, tohum):
+    """sentetik oda tepkisi: erken yansımalar (ms, kazanç) + üstel sönen gürültü kuyruğu, alçak geçirgen"""
+    r = np.random.default_rng(tohum); n = int(sure * SR); t = np.arange(n) / SR
+    x = r.standard_normal(n) * np.exp(-t / cozulme) * 0.35
+    a = np.exp(-2 * np.pi * renk_lp / SR); y = np.zeros(n); onceki = 0.0
+    for i in range(n): onceki = (1 - a) * x[i] + a * onceki; y[i] = onceki
+    y[:int(0.004 * SR)] *= np.linspace(0, 1, int(0.004 * SR))
+    for ms, g in erken:
+        k = int(ms / 1000 * SR)
+        if k < n: y[k] += g
+    y[0] = 1.0; y /= np.abs(y).max()
+    yol = os.path.join(K, ad + ".wav")
+    with wave.open(yol, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((y * 32767).astype(np.int16).tobytes())
+    return yol
+IR = {
+    "kabin":  ir_yaz("ir_kabin", 0.35, 0.06, [(3.5, 0.5), (7, 0.35), (11, 0.25)], 5200, 1),             # dar metal kabin: çok kısa, yoğun
+    "acik":   ir_yaz("ir_acik", 0.6, 0.09, [(18, 0.18), (41, 0.12), (77, 0.06)], 7000, 2),               # açık köy: kerpiç duvardan seyrek yansıma
+    "bodrum": ir_yaz("ir_bodrum", 1.3, 0.32, [(9, 0.5), (17, 0.42), (26, 0.3), (38, 0.25)], 4200, 3),     # taş bodrum: yoğun, uzun, boğuk
+    "firtina": ir_yaz("ir_firtina", 0.5, 0.12, [(25, 0.1)], 3000, 4),                                       # rüzgârın yuttuğu açık alan
+}
+# (mekân, kuru:ıslak, ek süzgeç) — p6 Marcus: patlama sonrası sersemlik (boğuk, uzak)
+ORTAM = {"p1": ("kabin", "1:0.45", "highpass=f=140,equalizer=f=2200:t=q:w=1:g=3"),
+         "p7": ("kabin", "1:0.4", "highpass=f=120,equalizer=f=2000:t=q:w=1:g=2"),
+         "p2": ("acik", "1:0.22", "highpass=f=80"), "p3": ("acik", "1:0.22", "highpass=f=80"),
+         "p4": ("bodrum", "1:0.7", "lowpass=f=7500"),
+         "p5": ("firtina", "1:0.5", "highpass=f=180,lowpass=f=5200"),
+         "p6": ("acik", "1:0.6", "lowpass=f=1400,highpass=f=90")}
+TELSIZ = {"p1_06", "p5_02", "p6_01", "p6_03"}   # pilot: oyun telsiz süzgeci ekler → temiz
+
 NO = re.compile(r"^P(\d)_?(\d\d)\W*$", re.I)        # "P1_01:" / "P1_01." / "P101"
 BASLIK = re.compile(r"^P\d\W*$", re.I)               # "P2" (bölüm başlığı)
 
@@ -49,13 +81,24 @@ for kim in ("marcus", "deniz", "pilot", "bianchi"):
         bas = max(0.0, grup[0]["start"] - 0.12)
         bit = grup[-1]["end"] + 0.28
         if son < len(w): bit = min(bit, w[son]["start"] - 0.06)
-        cik = os.path.join(HEDEF, rid + ".ogg")
+        cik = os.path.join(HEDEF, rid + ".ogg"); ham = os.path.join(K, rid + "_ham.wav")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{bas:.3f}", "-to", f"{bit:.3f}", "-i", os.path.join(K, kim + ".mp3"),
-                        "-af", "afade=t=in:d=0.02,areverse,afade=t=in:d=0.06,areverse,highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=11",
-                        "-ac", "1", "-ar", "48000", "-c:a", "libvorbis", "-q:a", "6", cik], check=True)
+                        "-af", "afade=t=in:d=0.02,areverse,afade=t=in:d=0.06,areverse,highpass=f=70", "-ac", "1", "-ar", str(SR), ham], check=True)
+        o = ORTAM.get(rid[:2])
+        if o and rid not in TELSIZ:
+            mekan, karisim, suz = o; kuru, islak = karisim.split(":")
+            # kuyruk kesilmesin diye sona sessizlik ekle; kuru + konvolüsyon yankısı; mekân tonu; ses seviyesi
+            fc = (f"[0:a]apad=pad_dur=0.8[k];[k]asplit=2[a][b];[b][1:a]afir=dry=0:wet=1[y];[a][y]amix=inputs=2:weights={kuru} {islak}:normalize=0,"
+                  f"{suz},areverse,silenceremove=start_periods=1:start_threshold=-58dB:start_silence=0.3,areverse,loudnorm=I=-16:TP=-1.5:LRA=11[c]")
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", ham, "-i", IR[mekan], "-filter_complex", fc, "-map", "[c]",
+                            "-ac", "1", "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "6", cik], check=True)
+        else:
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", ham, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ac", "1", "-ar", str(SR),
+                            "-c:a", "libvorbis", "-q:a", "6", cik], check=True)
+        os.remove(ham)
         sure = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", cik], capture_output=True, text=True).stdout)
         bulunan[rid] = round(sure, 2)
-        print(f"{rid} {kim:8s} {bas:6.2f}-{bit:6.2f} {sure:5.2f} sn | {' '.join(x['text'] for x in grup)}")
+        print(f"{rid} {kim:8s} [{(ORTAM.get(rid[:2]) or ('-',))[0] if rid not in TELSIZ else 'telsiz'}] {bas:6.2f}-{bit:6.2f} {sure:5.2f} sn | {' '.join(x['text'] for x in grup)}")
 
 js = os.path.join(HEDEF, "prolog_replik.json"); L = json.load(open(js, encoding="utf-8"))
 for r in L:
