@@ -118,7 +118,22 @@ public static class PrologKurucu
         sis.anisotropy.Override(0.65f); sis.depthExtent.Override(140f); sis.globalLightProbeDimmer.Override(0.8f);
         var blm = IsikGercekci.Bilesen<Bloom>(prof); blm.intensity.Override(0.16f); blm.scatter.Override(0.65f); blm.threshold.Override(1.1f);
         var rk = IsikGercekci.Bilesen<ColorAdjustments>(prof); rk.contrast.Override(16f); rk.saturation.Override(0f); rk.colorFilter.Override(new Color(1f, 0.985f, 0.96f));   // sepya filtre kaldırıldı
-        var vig = IsikGercekci.Bilesen<Vignette>(prof); vig.intensity.Override(0.22f); vig.smoothness.Override(0.45f);
+        var vig = IsikGercekci.Bilesen<Vignette>(prof); vig.intensity.Override(0.18f); vig.smoothness.Override(0.5f);
+        // ---- görüntü kalitesi: gölgelendirme, derinlik, renk (gerçekçi çöl sabahı)
+        // mikro gölgeler: normal haritalardaki girintiler kendi gölgesini düşürür (kerpiç, taş, kum dokusu derinleşir)
+        var mg = IsikGercekci.Bilesen<MicroShadowing>(prof); mg.enable.Override(true); mg.opacity.Override(0.85f);
+        // ortam kapatma: duvar dipleri, kapı içleri, sokak köşeleri; temas gölgeleri biraz uzun
+        ao.intensity.Override(1.8f); ao.radius.Override(2.2f); ao.directLightingStrength.Override(0.4f);
+        temas.length.Override(0.6f);
+        // renk derecelendirme: gölgeler hafif soğuk/mavimsi (gök yansıması), parlak alanlar sıcak altın; beyaz dengesi doğal
+        var smh = IsikGercekci.Bilesen<ShadowsMidtonesHighlights>(prof);
+        smh.shadows.Override(new Vector4(0.94f, 0.98f, 1.06f, -0.02f)); smh.midtones.Override(new Vector4(1.0f, 1.0f, 0.99f, 0f)); smh.highlights.Override(new Vector4(1.05f, 1.01f, 0.95f, 0f));
+        var wb = IsikGercekci.Bilesen<WhiteBalance>(prof); wb.temperature.Override(-4f); wb.tint.Override(0f);
+        var lgg = IsikGercekci.Bilesen<LiftGammaGain>(prof); lgg.lift.Override(new Vector4(1f, 1f, 1.02f, -0.015f)); lgg.gamma.Override(new Vector4(1f, 1f, 1f, 0.01f));
+        rk.saturation.Override(6f); rk.contrast.Override(14f);
+        // derinlik: hacimsel pus ışığı huzme olarak taşır, uzaklar soluklaşır (atmosferik perspektif)
+        sis.anisotropy.Override(0.72f); sis.depthExtent.Override(220f);
+        var gren = IsikGercekci.Bilesen<FilmGrain>(prof); gren.type.Override(FilmGrainLookup.Thin1); gren.intensity.Override(0.12f); gren.response.Override(0.85f);
         EditorUtility.SetDirty(prof); AssetDatabase.SaveAssets(); vol.sharedProfile = prof;
 
         // oyuncu: iniş tepesi (A), köy kapısına (B) bakar
