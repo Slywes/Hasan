@@ -53,10 +53,10 @@ public class PrologTest : MonoBehaviour
             (21.6f, () => Bitir()),
         };
         if (bakisModu) plan = new (float, System.Action)[] {
-            (1.0f, () => Bak("13_meydan", 40f, -9f, 42f, 15f)), (1.6f, () => Bak("8_pazar_milis", 39f, -4f, 44f, 13.5f)),
-            (2.2f, () => Bak("12_sokak_koylu", 52f, 16f, 58.5f, 22.5f)), (2.8f, () => Bak("14_avlu", 64f, 22f, 78f, 25f)),
-            (3.4f, () => Bak("10_bodrum_ekip", 68.6f, 18.6f, 64.9f, 16.2f, true)), (4.0f, () => Bak("11_konvoy", 30f, 12f, 17.5f, 20.6f)),
-            (4.6f, () => Bak("9_marcus", 72f, -40f, 78.6f, -50.5f)), (5.2f, () => Bitir()) };
+            (6.0f, () => Bak("13_meydan", 40f, -9f, 42f, 15f)), (7.0f, () => Bak("8_pazar_milis", 39f, -4f, 44f, 13.5f)),
+            (8.0f, () => Bak("12_sokak_koylu", 52f, 16f, 58.5f, 22.5f)), (9.0f, () => Bak("14_avlu", 64f, 22f, 78f, 25f)),
+            (10.0f, () => Bak("10_bodrum_ekip", 68.6f, 18.6f, 64.9f, 16.2f, true)), (11.0f, () => Bak("11_konvoy", 30f, 12f, 17.5f, 20.6f)),
+            (12.0f, () => Bak("9_marcus", 72f, -40f, 78.6f, -50.5f)), (13.0f, () => Bitir()) };
         while (adim < plan.Length && t >= plan[adim].zaman) { var p = plan[adim]; adim++; try { p.is_(); } catch (System.Exception e) { Debug.LogError("PROLOGTEST HATA " + e); } }
     }
 
@@ -97,9 +97,9 @@ public class PrologTest : MonoBehaviour
         g.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
         var p = new Vector3(x, Y(x, z, ust) + 1.7f, z); var hdf = new Vector3(hx, Y(hx, hz, ust) + 1.1f, hz);
         g.transform.SetPositionAndRotation(p, Quaternion.LookRotation(hdf - p));
-        var ana = Camera.main; bool anaAcik = ana && ana != k && ana.enabled; if (anaAcik) ana.enabled = false;   // bellek: iki HDRP kamerası aynı anda tampon tutmasın (lavapipe'ta 15 GB'ı aşıyordu)
+        var ana = Camera.main; bool anaAcik = false;   // bellek: iki HDRP kamerası aynı anda tampon tutmasın (lavapipe'ta 15 GB'ı aşıyordu)
         int w = 1280, h2 = 720; var rt = RenderTexture.GetTemporary(w, h2, 24, RenderTextureFormat.ARGB32);
-        k.targetTexture = rt; for (int i = 0; i < 8; i++) k.Render(); k.targetTexture = null;   // yeni kamera: otomatik pozlama otursun
+        k.targetTexture = rt; for (int i = 0; i < 16; i++) k.Render(); k.targetTexture = null;   // yeni kamera: otomatik pozlama otursun
         if (anaAcik) ana.enabled = true;
         var on = RenderTexture.active; RenderTexture.active = rt;
         var tx = new Texture2D(w, h2, TextureFormat.RGB24, false); tx.ReadPixels(new Rect(0, 0, w, h2), 0, 0); tx.Apply();
