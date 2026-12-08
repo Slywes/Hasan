@@ -25,12 +25,18 @@ public class Etkilesim : MonoBehaviour
     public static Etkilesim Ornek;
     public static float Ilerleme { get; private set; }
     public static bool Basili { get; private set; }
+    /// <summary>Hikâye bölümleri bağırmayı açar (maçta GorevKarne açar).</summary>
+    public static bool BagirmaAcik;
+    /// <summary>Ekranda ipucu verilecek nesne (tutulan ya da bakılan); VantaHUD çizer.</summary>
+    public IEtkilesim Gosterilen => tutulan ?? hedef;
+    /// <summary>Etkileşilecek bir şey yokken bakılan yönde bağırılabilecek serbest biri var mı ("Bağır" ipucu).</summary>
+    public bool BagirHedefi { get; private set; }
 
     IEtkilesim hedef, tutulan; float t;
     BodycamKontrol kontrol; OyuncuHedef oh; Camera kam;
     GUIStyle stil, kucuk;
 
-    void Awake() { Ornek = this; kontrol = GetComponent<BodycamKontrol>(); oh = GetComponent<OyuncuHedef>(); }
+    void Awake() { Ornek = this; BagirmaAcik = false; kontrol = GetComponent<BodycamKontrol>(); oh = GetComponent<OyuncuHedef>(); }
 
     IEtkilesim Bul()
     {
@@ -67,12 +73,29 @@ public class Etkilesim : MonoBehaviour
             return;
         }
         if (Tuslar.Basildi("tekme") && Time.time - tekmeT > 0.8f && !HazirSilah.AtesYasak) Tekmele();
-        if (yeni && hedef == null && GorevKarne.Aktif) { Bagirma.Oyuncu(transform); return; }
+        bool bagir = GorevKarne.Aktif || BagirmaAcik;
+        BagirHedefi = bagir && hedef == null && BagirilacakVar();
+        if (yeni && hedef == null && bagir) { Bagirma.Oyuncu(transform); return; }
         if (yeni && hedef != null)
         {
             if (hedef.Sure <= 0f) hedef.Tamam(transform);
             else { tutulan = hedef; t = 0; Basili = true; if (kontrol) kontrol.YurumeAktif = false; HazirSilah.AtesYasak = true; }
         }
+    }
+
+    bool BagirilacakVar()
+    {
+        if (!kam) return false;
+        var goz = kam.transform.position; var ileri = kam.transform.forward;
+        foreach (var u in Uyum.Hepsi)
+        {
+            if (!u || u.hal != Uyum.Hal.Serbest || !u.isActiveAndEnabled) continue;
+            var f = u.Konum - goz; float m = f.magnitude;
+            if (m > 14f || Vector3.Angle(ileri, f) > Mathf.Lerp(18f, 8f, m / 14f)) continue;
+            if (Physics.Linecast(goz, u.Konum, out var h, ~0, QueryTriggerInteraction.Ignore) && !h.collider.transform.IsChildOf(u.transform)) continue;
+            return true;
+        }
+        return false;
     }
 
     float tekmeT;
@@ -121,6 +144,7 @@ public class Etkilesim : MonoBehaviour
 
     void OnGUI()
     {
+        if (VantaHUD.Ornek) return;   // ipucunu VantaHUD çizer (B: yuvarlak kabarcık + basılı tutma halkası)
         var e = tutulan ?? hedef; if (e == null || OyunMenu.Acik) return;
         float w = Screen.width, h = Screen.height;
         if (stil == null)

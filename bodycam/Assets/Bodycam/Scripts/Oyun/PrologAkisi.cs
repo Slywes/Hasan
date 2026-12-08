@@ -26,6 +26,8 @@ public class PrologAkisi : MonoBehaviour
     public PrologPatlama patlama;
     public Vector3 kapiNokta, pazarBakis, sokakNokta, avluNokta, merdivenNokta, rehineNokta, konvoyNokta, heliNokta;
     public string sonrakiSahne = "";
+    public VantaVideoSinematik acilisVideo;                // Yeni Oyun → açılış sinematiği "SORGU" → P-1 (oturum başına bir kez)
+    static bool acilisOynadi;
 
     BodycamKontrol oyuncu; OyuncuCan can; SilahYonetici yon; AudioSource konus, telsiz, ortam;
     readonly Dictionary<string, Replik> R = new Dictionary<string, Replik>();
@@ -44,9 +46,19 @@ public class PrologAkisi : MonoBehaviour
         konus = Kaynak(false); telsiz = Kaynak(true); ortam = Kaynak(false); ortam.loop = true;
         VantaGorev.Temizle();
         Bot.Baskin = false;
-        Bot.Aktif = true;                      // Marcus yürür; milisler pusuda (Bot.pusu) — Marcus'un işaretiyle uyanır
+        Bot.Aktif = true;
+        Etkilesim.BagirmaAcik = true;          // sivile "F Bağır" (ipucu yalnız bakınca)
+        VantaHUD.BolumNo = "PROLOG"; VantaHUD.BolumAd = "STOPPED CLOCK"; VantaHUD.BolumAlt = Dil.D("Duran Saat · Kal'at Sefid", "Stopped Clock · Kal'at Sefid");
+        VantaHUD.BolumRenk = new Color(201f / 255f, 161f / 255f, 91f / 255f);
+        VantaHUD.DefterBaslik = "06:12 · Kal'at Sefid"; VantaHUD.DefterSoz = Dil.D("\"Gireriz, alırız, çıkarız.\"", "\"In, grab, out.\"");
+        VantaHUD.BolumIlerleme = 0f;                      // Marcus yürür; milisler pusuda (Bot.pusu) — Marcus'un işaretiyle uyanır
         if (patlama) patlama.bitince.AddListener(() => StartCoroutine(P6P7()));
         if (PrologTest.Calisiyor || PlayerPrefs.GetInt("prolog_atla_giris", 0) == 1) { faz = 1; GirisBitti(); }
+        else if (acilisVideo && !acilisOynadi && VantaVideoSinematik.Var(acilisVideo.dosya))
+        {
+            acilisOynadi = true; VantaHUD.Karartma = 1f; VantaHUD.Gizli = true; if (oyuncu) oyuncu.enabled = false;
+            acilisVideo.Oynat(() => { BodycamKontrol.Duraklatildi = false; StartCoroutine(P1()); });
+        }
         else StartCoroutine(P1());
     }
 
@@ -69,7 +81,7 @@ public class PrologAkisi : MonoBehaviour
         var kaynak = radyo ? telsiz : konus;
         if (r.ses) { kaynak.clip = r.ses; kaynak.Play(); }
         float sure = r.ses ? r.ses.length : Mathf.Max(1.5f, r.sure);
-        VantaHUD.Altyazi(Ad(r.kim), Dil.D(r.tr, r.en), sure + 0.3f);
+        VantaHUD.Altyazi(Ad(r.kim), Dil.D(r.tr, r.en), sure + 0.3f, radyo);
         yield return new WaitForSecondsRealtime(sure + ara);
     }
 
@@ -102,6 +114,7 @@ public class PrologAkisi : MonoBehaviour
     void Update()
     {
         if (!oyuncu || bitti) return;
+        VantaHUD.BolumIlerleme = Mathf.Clamp01(faz / 15f);
         var p = oyuncu.transform.position;
         // erken ateş: Marcus'un işaretinden önce mermi azalırsa
         var s = yon ? yon.Aktif : null; int m = s ? s.mermi : -1;
@@ -143,7 +156,6 @@ public class PrologAkisi : MonoBehaviour
         VantaGorev.Tamamla("kapi");
         yield return Soyle("p2_01");
         VantaGorev.Ekle("gozetle", Dil.D("Duvarın arkasından meydanı gözetle", "Scout the square from cover"), Dil.D("Q / E ile eğil", "Lean with Q / E"));
-        VantaHUD.Ipucu("Q / E", Dil.D("Eğil", "Lean"), 6f);
         float bekle = 0f;
         while (bekle < 12f && Mathf.Abs(oyuncu.Yatma) < 0.5f && !isaret) { bekle += Time.unscaledDeltaTime; yield return null; }
         if (!isaret) { yield return Soyle("p2_02"); yield return Soyle("p2_03"); }
@@ -174,7 +186,6 @@ public class PrologAkisi : MonoBehaviour
     // ------------------------------------------------------------------ P-3
     IEnumerator P3()
     {
-        VantaHUD.Ipucu("F", Dil.D("Bağır", "Shout"), 6f);
         var uy = koylu ? koylu.GetComponent<Uyum>() : null;
         float t = 0;
         while (t < 14f && koylu && !koylu.Olu && !(uy && uy.hal != Uyum.Hal.Serbest)) { t += Time.unscaledDeltaTime; yield return null; }

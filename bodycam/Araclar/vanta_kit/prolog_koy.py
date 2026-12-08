@@ -520,14 +520,28 @@ def birlestir():
         if o.name.startswith(("Bodrum", "Pus", "Arazi")): continue   # Unity bunları adıyla arar / tek kalmalı
         c = o.matrix_world.translation; grup[(o.data.materials[0].name, int((c.x + 60) // 40), int((c.y + 90) // 40))].append(o)
     n0 = sum(len(v) for v in grup.values()); n1 = 0
-    for key, objs in grup.items():
+    import resource, gc
+    def bellek(): return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
+    def katil(objs):
+        with bpy.context.temp_override(active_object=objs[0], selected_editable_objects=objs, selected_objects=objs, object=objs[0]):
+            bpy.ops.object.join()
+        return objs[0]
+    for gi, (key, objs) in enumerate(grup.items()):
         n1 += 1
         if len(objs) < 2: continue
         for o in objs:
             if o.data.users > 1: o.data = o.data.copy()
-        with bpy.context.temp_override(active_object=objs[0], selected_editable_objects=objs, selected_objects=objs, object=objs[0]):
-            bpy.ops.object.join()
+        # küçük parçalar halinde birleştir (tek seferde binlerce nesne belleği patlatıyordu)
+        while len(objs) > 1:
+            yeni = []
+            for k in range(0, len(objs), 24):
+                parca = objs[k:k + 24]
+                yeni.append(katil(parca) if len(parca) > 1 else parca[0])
+            objs = yeni
+        if gi % 40 == 0:
+            for me in [m for m in bpy.data.meshes if m.users == 0]: bpy.data.meshes.remove(me)
+            gc.collect(); print(f"@@BIRLESTIR_ILERLEME {gi}/{len(grup)} tepe_bellek={bellek()}MB", flush=True)
     print(f"@@BIRLESTIR {n0} → {n1} nesne")
-if os.environ.get("DISA"): birlestir()
+if os.environ.get("DISA"): print("@@SAHNE_HAZIR", flush=True); birlestir()
 exec(open(KOK + "Araclar/vanta_kit/disa_aktar.py").read())
 sc.render.filepath = CIKTI; bpy.ops.render.render(write_still=True); print("@@BITTI", CIKTI)

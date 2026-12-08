@@ -1,17 +1,19 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// VANTA oyun içi arayüzü — bütün bölümlerde ortak; sahnede bodycam oyuncusu varsa kendiliğinden kurulur.
-/// Seçilen tipler (kullanıcı): 1B can · 2C zırh plakaları · 3A mermi · 4A silah kartı (kartsız, parlamalı çizim) · 6B görev · 7A düşük can.
-///  • Sağ alt küme (TLOU tarzı): silah çizimi + "27 / 90" + ad · atış kipi; altında 3 bölmeli kum renkli plaka katmanı ve
-///    nabızlı ince can çizgisi. Olay olunca (hasar, ateş, şarjör, silah) belirir, 4 sn sonra söner; can düşükse hep görünür.
-///  • Silah değişince: büyük tatlı çizim sağdan kayarak gelir (arkasında yumuşak parlama), ad, tür, slot noktaları.
-///  • Yeni hedef: üst ortada süslü çizgiler arasında "YENİ HEDEF" + başlık (harf aralığı açılarak belirir).
-///  • Düşük can: kırmızı kenarlar kalp atışıyla nabız gibi atar (renk solması OyuncuYara'da).
-///  • ESC (duraklatma): sağda görevler + kurtarılan / tutuklanan / kaybedilen kişiler.
-/// Gerçekçi mermi sistemi yok: şarjör sayacı görünür, şarjör değişimi her zaman tam doldurur.
+/// VANTA oyun içi arayüzü — bütün bölümlerde ortak; sahnede bodycam oyuncusu varsa kendiliğinden kurulur. GL ile çizilir (OnGUI ya da RenderTexture).
+/// Onaylanan son tasarım (gerçek boyut):
+///  • Sağ alt küme: 3A mermi (silah çizimi + fişek + büyük sayı + yedek şarjör simgeleri, altında ad · kip) · 2B zırh (plaka + "2/3" + kum renkli 3 bölme)
+///    · 1A can (kalp + çubuk, kayıp kırmızı iz olarak erir; EKG yok). Olay olunca belirir, 4 sn boşta kalınca söner; can düşükse hep görünür.
+///  • B2 düşük can: saydam kırmızı damar dokusu (~%32) + kenar kararması + hafif nabız; renk solması OyuncuYara'da. Sağ altta kalp yok.
+///  • 5A altyazı: konuşan kendi renginde, telsiz repliklerinde telsiz simgesi; ayarlar: açık/kapalı, boy, ad, arka plan.
+///  • B tuş ipucu: yuvarlak kabarcık + basılı tutma halkası; yalnız etkileşilebilir şeye bakarken (sivile "Bağır").
+///  • 6B yeni hedef bildirimi (üst orta) · 4A silah değişim kartı · CoD tarzı dinamik nişangâh (6 stil, 5 renk).
+///  • ESC (hikâye): solda ana menü tarzı liste + bölüm adı, sağda Deniz'in defteri (hedefler + İNSANLAR).
+/// Gerçekçi mermi sistemi yok: şarjör değişimi her zaman tam doldurur.
 /// </summary>
 public class VantaHUD : MonoBehaviour
 {
@@ -32,9 +34,9 @@ public class VantaHUD : MonoBehaviour
     float acilma;   // piksel: anlık nişangâh açıklığı (hareket + ateş)
 
     // altyazı: konuşan + metin (Türkçe arayüzde Türkçe), alt orta
-    static string altKim, altMetin; static float altT = 99f, altSure;
+    static string altKim, altMetin; static float altT = 99f, altSure; static bool altTelsiz;
     /// <summary>Alt ortada altyazı; kim: konuşanın adı (boş olabilir).</summary>
-    public static void Altyazi(string kim, string metin, float sure) { altKim = kim; altMetin = metin; altSure = Mathf.Max(1.2f, sure); altT = 0f; }
+    public static void Altyazi(string kim, string metin, float sure, bool telsiz = false) { altKim = kim; altMetin = metin; altSure = Mathf.Max(1.2f, sure); altT = 0f; altTelsiz = telsiz; }
     // tuş ipucu: "[F] Bağır"
     static string ipTus, ipMetin; static float ipT = 99f, ipSure;
     public static void Ipucu(string tus, string metin, float sure = 4f) { ipTus = tus; ipMetin = metin; ipSure = sure; ipT = 0f; }
@@ -71,8 +73,8 @@ public class VantaHUD : MonoBehaviour
 
     // ---------- durum ----------
     BodycamKontrol kontrol; OyuncuCan can; SilahYonetici yon; HazirSilah tekSilah; VantaSinematik[] sinematikler;
-    Font barlow, interInce, interOrta, bebas, mono;
-    Texture2D parlama, vinyet, ekg; readonly Dictionary<string, Texture2D> cizimler = new Dictionary<string, Texture2D>();
+    Font barlow, interInce, interOrta, bebas, mono, cinzel;
+    Texture2D parlama, vinyet, egim, damar; readonly Dictionary<string, Texture2D> cizimler = new Dictionary<string, Texture2D>(), ikonlar = new Dictionary<string, Texture2D>();
     AudioSource ses; AudioClip sHedef, sPlaka, sDegistir;
 
     float sonOlay = -99f, kumeAlfa, canGor = 100f, izCan = 100f, izBekle, oncekiCan = -1f, oncekiZirh = -1f;
@@ -95,7 +97,10 @@ public class VantaHUD : MonoBehaviour
         interInce = Resources.Load<Font>("VantaHUD/Yazi/InterDisplay-Light");
         interOrta = Resources.Load<Font>("VantaHUD/Yazi/Inter-Medium");
         bebas = Resources.Load<Font>("VantaHUD/Yazi/BebasNeue-Regular"); mono = Resources.Load<Font>("VantaHUD/Yazi/JetBrainsMono-Regular");
+        cinzel = Resources.Load<Font>("VantaHUD/Yazi/Cinzel");
         foreach (var ad in new[] { "tufek", "ak", "pompali", "tabanca", "bicak" }) { var t = Resources.Load<Texture2D>("VantaHUD/Silahlar/" + ad); if (t) cizimler[ad] = t; }
+        foreach (var ad in new[] { "kalp", "plaka", "fisek", "sarjor", "telsiz", "megafon", "egil", "saat" }) { var t = Resources.Load<Texture2D>("VantaHUD/Ikon/" + ad); if (t) ikonlar[ad] = t; }
+        damar = Resources.Load<Texture2D>("VantaHUD/damar_kenar");
         sHedef = Resources.Load<AudioClip>("VantaHUD/Ses/hedef"); sPlaka = Resources.Load<AudioClip>("VantaHUD/Ses/plaka"); sDegistir = Resources.Load<AudioClip>("VantaHUD/Ses/degistir");
         ses = gameObject.AddComponent<AudioSource>(); ses.spatialBlend = 0; ses.playOnAwake = false; ses.bypassListenerEffects = true; ses.ignoreListenerPause = true;
         DokulariUret();
@@ -153,6 +158,8 @@ public class VantaHUD : MonoBehaviour
         float k = can ? Mathf.Clamp01(1f - can.can / 100f) : 0f;
         nabizFaz += dt * Mathf.Lerp(72f, 150f, k) / 60f;
         altT += dt; ipT += dt; bsT += dt;
+        IpucuGuncelle(dt);
+        DurakGirdi();
         // görev bildirimi sırası
         toastT += dt;
         if (toastT > 6.2f && toastSira.Count > 0) { var (h, b) = toastSira.Dequeue(); toastHedef = h; toastBitti = b; toastT = 0f; Cal(sHedef, b ? 0.5f : 0.8f); }
@@ -220,32 +227,126 @@ public class VantaHUD : MonoBehaviour
         }
     }
 
-    // ---- altyazı
+    // ---- 5A altyazı: konuşanın adı kendi renginde, telsiz repliklerinde telsiz simgesi.
+    // Ayarlar (OYUN sekmesi): açık/kapalı, boy (küçük/orta/büyük), konuşanın adı, arka plan (yok/yarı saydam/koyu).
+    public static bool AltyaziAcik { get => PlayerPrefs.GetInt("altyazi_acik", 1) == 1; set => PlayerPrefs.SetInt("altyazi_acik", value ? 1 : 0); }
+    public static int AltyaziBoy { get => Mathf.Clamp(PlayerPrefs.GetInt("altyazi_boy", 1), 0, 2); set => PlayerPrefs.SetInt("altyazi_boy", value); }
+    public static bool AltyaziAd { get => PlayerPrefs.GetInt("altyazi_ad", 1) == 1; set => PlayerPrefs.SetInt("altyazi_ad", value ? 1 : 0); }
+    public static int AltyaziArka { get => Mathf.Clamp(PlayerPrefs.GetInt("altyazi_arka", 1), 0, 2); set => PlayerPrefs.SetInt("altyazi_arka", value); }
+    public static readonly string[] ALTYAZI_BOY_AD = { "KÜÇÜK", "ORTA", "BÜYÜK" }, ALTYAZI_ARKA_AD = { "YOK", "YARI SAYDAM", "KOYU" };
+    static readonly Dictionary<string, Color> KONUSAN_RENK = new Dictionary<string, Color>
+    {
+        { "MARCUS", new Color(0.85f, 0.70f, 0.45f) }, { "DENİZ", new Color(0.62f, 0.78f, 0.93f) }, { "DENIZ", new Color(0.62f, 0.78f, 0.93f) },
+        { "PİLOT", new Color(0.62f, 0.86f, 0.56f) }, { "PILOT", new Color(0.62f, 0.86f, 0.56f) }, { "DR. BIANCHI", new Color(0.92f, 0.64f, 0.58f) },
+        { "KENAN", new Color(0.80f, 0.74f, 0.95f) }, { "SORGUCU", new Color(0.78f, 0.78f, 0.76f) }, { "INTERROGATOR", new Color(0.78f, 0.78f, 0.76f) },
+    };
+    static Color KonusanRenk(string kim) => kim != null && KONUSAN_RENK.TryGetValue(kim.ToUpperInvariant(), out var c) ? c : KUM;
+    Stil sAltMetin, sAltAd; int altBoyStil = -1;
+    readonly List<string> altSatir = new List<string>(4);
+
     void AltyaziCiz(float W, float H)
     {
-        if (altT > altSure || string.IsNullOrEmpty(altMetin)) return;
+        if (!AltyaziAcik || altT > altSure || string.IsNullOrEmpty(altMetin)) return;
+        int boy = AltyaziBoy;
+        if (altBoyStil != boy || sAltMetin == null)
+        {
+            float c = boy == 0 ? 0.85f : boy == 2 ? 1.25f : 1f;
+            sAltMetin = new Stil { f = interOrta ? interOrta : barlow, boy = Mathf.Max(8, Mathf.RoundToInt(21f * c * u)) };
+            sAltAd = new Stil { f = barlow, boy = Mathf.Max(8, Mathf.RoundToInt(16f * c * u)) };
+            altBoyStil = boy;
+        }
         float a = Mathf.Clamp01(altT / 0.15f) * Mathf.Clamp01((altSure - altT) / 0.3f);
-        float y = H - 150f * u;
-        float tw = YaziGenislik(altMetin, sListe, 0f), kw = string.IsNullOrEmpty(altKim) ? 0f : YaziGenislik(altKim, sAd, 3f * u) + 14f * u;
-        float bw = Mathf.Min(W * 0.8f, tw + kw + 48f * u);
-        Kutu(new Rect(W * 0.5f - bw * 0.5f, y - 6 * u, bw, 38 * u), new Color(0, 0, 0, 0.42f * a), 8f * u);
-        float x = W * 0.5f - (tw + kw) * 0.5f;
-        if (kw > 0f) Yazi(new Rect(x, y - 6 * u, kw, 38 * u), altKim, sAd, new Color(KUM.r, KUM.g, KUM.b, a), TextAnchor.MiddleLeft, 3f * u, false);
-        Yazi(new Rect(x + kw, y - 6 * u, tw + 4, 38 * u), altMetin, sListe, new Color(KREM.r, KREM.g, KREM.b, a), TextAnchor.MiddleLeft, 0f, false);
+        float olc = sAltMetin.boy / (21f * u);
+        bool ad = AltyaziAd && !string.IsNullOrEmpty(altKim);
+        Texture ti = altTelsiz && ikonlar.TryGetValue("telsiz", out var tt) ? tt : null;
+        float ih = 18f * u * olc, iw = ti ? ih * ti.width / ti.height + 10f * u : 0f;
+        float kw = ad ? YaziGenislik(altKim, sAltAd, 3f * u) + 14f * u : 0f;
+        // satırlara böl (en geniş satır ekranın ~%60'ı)
+        float maxW = W * 0.6f - iw - kw;
+        altSatir.Clear();
+        var kelimeler = altMetin.Split(' '); string sat = "";
+        foreach (var k in kelimeler)
+        {
+            string dene = sat.Length == 0 ? k : sat + " " + k;
+            if (sat.Length > 0 && YaziGenislik(dene, sAltMetin, 0f) > maxW) { altSatir.Add(sat); sat = k; } else sat = dene;
+        }
+        if (sat.Length > 0) altSatir.Add(sat);
+        float tw = 0f; foreach (var s in altSatir) tw = Mathf.Max(tw, YaziGenislik(s, sAltMetin, 0f));
+        float lh = sAltMetin.boy * 1.45f, pad = 18f * u, bh = lh * altSatir.Count + 12f * u;
+        float bw = iw + kw + tw + pad * 2f;
+        float yAlt = H - 112f * u, y0 = yAlt - bh;
+        int arka = AltyaziArka;
+        if (arka > 0) Kutu(new Rect(W * 0.5f - bw * 0.5f, y0, bw, bh), new Color(0, 0, 0, (arka == 1 ? 0.42f : 0.78f) * a), 8f * u);
+        float x = W * 0.5f - bw * 0.5f + pad, ilk = y0 + 6f * u;
+        if (ti) Resim(new Rect(x, ilk + lh * 0.5f - ih * 0.5f, iw - 10f * u, ih), ti, new Color(1, 1, 1, a));
+        if (ad) Yazi(new Rect(x + iw, ilk, kw, lh), altKim.ToUpperInvariant(), sAltAd, new Color(KonusanRenk(altKim).r, KonusanRenk(altKim).g, KonusanRenk(altKim).b, a), TextAnchor.MiddleLeft, 3f * u, arka == 0);
+        for (int i = 0; i < altSatir.Count; i++)
+            Yazi(new Rect(x + iw + kw, ilk + i * lh, tw + 4, lh), altSatir[i], sAltMetin, new Color(KREM.r, KREM.g, KREM.b, a), TextAnchor.MiddleLeft, 0f, arka == 0);
     }
 
-    // ---- tuş ipucu
+    // ---- B tuş ipucu: yuvarlak kabarcık (tuş daire içinde, çevresinde basılı tutma halkası) + yanında koyu hap: simge + eylem (+ "BASILI TUT").
+    // Yalnız etkileşilebilir bir şeye bakarken görünür (kapı, rehine, eşya; serbest sivil → "Bağır"); Ipucu() ile verilen ipucu da aynı çizimi kullanır.
+    float ipAlfa, ipGOran; string ipGTus, ipGMetin, ipGIkon; bool ipGTut;
+
+    void IpucuGuncelle(float dt)
+    {
+        bool goster = false;
+        var et = Etkilesim.Ornek;
+        string tus = Tuslar.TusAdi("etkiles").ToUpperInvariant();
+        if (et && et.isActiveAndEnabled && et.Gosterilen != null)
+        {
+            var e = et.Gosterilen; ipGTus = tus; ipGMetin = e.Ipucu; ipGTut = e.Sure > 0f; ipGOran = Etkilesim.Ilerleme; ipGIkon = null; goster = true;
+        }
+        else if (et && et.isActiveAndEnabled && et.BagirHedefi) { ipGTus = tus; ipGMetin = Dil.D("Bağır", "Shout"); ipGIkon = "megafon"; ipGTut = false; ipGOran = 0f; goster = true; }
+        else if (ipT < ipSure && !string.IsNullOrEmpty(ipMetin)) { ipGTus = ipTus; ipGMetin = ipMetin; ipGIkon = null; ipGTut = false; ipGOran = 0f; goster = true; }
+        ipAlfa = Mathf.MoveTowards(ipAlfa, goster ? 1f : 0f, dt * (goster ? 7f : 4f));
+    }
+
     void IpucuCiz(float W, float H)
     {
-        if (ipT > ipSure || string.IsNullOrEmpty(ipMetin)) return;
-        float a = Mathf.Clamp01(ipT / 0.25f) * Mathf.Clamp01((ipSure - ipT) / 0.4f);
-        float y = H - 225f * u, kh = 30f * u;
-        float tw = YaziGenislik(ipMetin, sListe, 0f), kw = Mathf.Max(kh, YaziGenislik(ipTus, sAd, 0f) + 16f * u);
-        float x = W * 0.5f - (kw + 12f * u + tw) * 0.5f;
-        Kutu(new Rect(x - 1.5f * u, y - 1.5f * u, kw + 3f * u, kh + 3f * u), new Color(KREM.r, KREM.g, KREM.b, 0.85f * a), 6f * u);
-        Kutu(new Rect(x, y, kw, kh), new Color(0.08f, 0.07f, 0.06f, 0.9f * a), 5f * u);
-        Yazi(new Rect(x, y, kw, kh), ipTus, sAd, new Color(KREM.r, KREM.g, KREM.b, a), TextAnchor.MiddleCenter, 0f, false);
-        Yazi(new Rect(x + kw + 12f * u, y, tw + 4, kh), ipMetin, sListe, new Color(KREM.r, KREM.g, KREM.b, a), TextAnchor.MiddleLeft);
+        if (ipAlfa < 0.01f || string.IsNullOrEmpty(ipGMetin)) return;
+        float a = ipAlfa, cy = H * 0.6f;
+        float tusW = YaziGenislik(ipGTus, sIpTus, 0f);
+        float r = Mathf.Max(17f * u, tusW * 0.5f + 8f * u);
+        Texture ik = ipGIkon != null && ikonlar.TryGetValue(ipGIkon, out var t) ? t : null;
+        float ikH = 18f * u, ikW = ik ? ikH * ik.width / ik.height : 0f;
+        float tw = YaziGenislik(ipGMetin, sIpucu, 0f);
+        string tutYazi = Dil.D("BASILI TUT", "HOLD");
+        float bw2 = ipGTut ? YaziGenislik(tutYazi, sMini, 2.5f * u) + 12f * u : 0f;
+        float hapW = 16f * u + (ik ? ikW + 8f * u : 0f) + tw + bw2 + 16f * u, hapH = 30f * u;
+        float top = 2f * r + 10f * u + hapW, x0 = W * 0.5f - top * 0.5f, cx = x0 + r;
+        // daire: koyu dolgu, soluk iz halkası, kum rengi (basılı tutarken dolan) halka
+        Kutu(new Rect(cx - r, cy - r, 2f * r, 2f * r), new Color(0.07f, 0.06f, 0.05f, 0.8f * a), r);
+        Halka(cx, cy, r, 2.4f * u, new Color(KREM.r, KREM.g, KREM.b, 0.22f * a), 1f);
+        Halka(cx, cy, r, 2.4f * u, new Color(KUM.r, KUM.g, KUM.b, a), ipGTut ? ipGOran : 1f);
+        Yazi(new Rect(cx - r, cy - r, 2f * r, 2f * r), ipGTus, sIpTus, new Color(KREM.r, KREM.g, KREM.b, a), TextAnchor.MiddleCenter, 0f, false);
+        // hap
+        float hx = cx + r + 10f * u;
+        Kutu(new Rect(hx, cy - hapH * 0.5f, hapW, hapH), new Color(0.07f, 0.06f, 0.05f, 0.72f * a), hapH * 0.5f);
+        float x = hx + 16f * u;
+        if (ik) { Resim(new Rect(x, cy - ikH * 0.5f, ikW, ikH), ik, new Color(1, 1, 1, a)); x += ikW + 8f * u; }
+        Yazi(new Rect(x, cy - hapH * 0.5f, tw + 4, hapH), ipGMetin, sIpucu, new Color(KREM.r, KREM.g, KREM.b, a), TextAnchor.MiddleLeft, 0f, false);
+        x += tw + 12f * u;
+        if (ipGTut) Yazi(new Rect(x, cy - hapH * 0.5f, bw2, hapH), tutYazi, sMini, new Color(KUM.r, KUM.g, KUM.b, 0.85f * a), TextAnchor.MiddleLeft, 2.5f * u, false);
+    }
+
+    /// <summary>İnce halka; oran: saat 12'den saat yönünde dolan kısım (0..1).</summary>
+    void Halka(float cx, float cy, float r, float kal, Color c, float oran)
+    {
+        if (oran <= 0.001f || c.a <= 0.001f) return;
+        RenkMat().SetPass(0);
+        int n = Mathf.Max(6, Mathf.CeilToInt(64 * oran));
+        float r0 = r - kal * 0.5f, r1 = r + kal * 0.5f;
+        GL.Begin(GL.TRIANGLES); GL.Color(c);
+        for (int i = 0; i < n; i++)
+        {
+            float a0 = (-90f + 360f * oran * i / n) * Mathf.Deg2Rad, a1 = (-90f + 360f * oran * (i + 1) / n) * Mathf.Deg2Rad;
+            var p0 = new Vector2(cx + Mathf.Cos(a0) * r0, cy + Mathf.Sin(a0) * r0); var p1 = new Vector2(cx + Mathf.Cos(a0) * r1, cy + Mathf.Sin(a0) * r1);
+            var q0 = new Vector2(cx + Mathf.Cos(a1) * r0, cy + Mathf.Sin(a1) * r0); var q1 = new Vector2(cx + Mathf.Cos(a1) * r1, cy + Mathf.Sin(a1) * r1);
+            GL.Vertex3(p0.x, p0.y, 0); GL.Vertex3(p1.x, p1.y, 0); GL.Vertex3(q1.x, q1.y, 0);
+            GL.Vertex3(p0.x, p0.y, 0); GL.Vertex3(q1.x, q1.y, 0); GL.Vertex3(q0.x, q0.y, 0);
+        }
+        GL.End();
     }
 
     // ---- nişangâh: kalçadan atışta görünür, nişan alınca (ADS) söner; hareket ve seri ateşle açılır
@@ -287,74 +388,96 @@ public class VantaHUD : MonoBehaviour
         }
     }
 
-    // ---- 7A: düşük can — kırmızı kenarlar kalp atışıyla atar
+    // ---- B2 düşük can: saydam kırmızı damar dokusu (~%32) + kenar kararması + hafif kalp atışı nabzı (renk solması OyuncuYara'da)
     void DusukCan(float W, float H)
     {
         if (!can) return;
         float k = Mathf.Clamp01((35f - can.can) / 28f); if (k <= 0f) return;
         float f = nabizFaz % 1f, vurus = Mathf.Exp(-f * 9f) + 0.55f * Mathf.Exp(-Mathf.Max(0f, f - 0.18f) * 11f) * (f > 0.18f ? 1f : 0f);
-        Resim(new Rect(0, 0, W, H), vinyet, new Color(0.55f, 0.02f, 0.0f, Mathf.Clamp01(k * (0.42f + 0.33f * vurus))));
+        var tam = new Rect(0, 0, W, H);
+        Resim(tam, vinyet, new Color(0.30f, 0.0f, 0.0f, Mathf.Clamp01(k * (0.40f + 0.12f * vurus))));
+        if (damar) Resim(tam, damar, new Color(1f, 1f, 1f, Mathf.Clamp01(k * 0.32f * (0.85f + 0.15f * vurus))));
     }
 
-    // ---- sağ alt küme: 3A mermi + 2C zırh + 1B can
+    // ---- sağ alt küme: 3A mermi (çizim + fişek + sayı + şarjör simgeleri) · 2B zırh (plaka + "2/3" + 3 bölme) · 1A can (kalp + çubuk; kayıp kırmızı iz olarak erir)
     void Kume(float W, float H)
     {
         float a = kumeAlfa; if (a < 0.01f) return;
-        float R = W - 54f * u, alt = H - 46f * u;
-        // 1B can çizgisi + nabız
-        float barW = 250f * u, barH = 5f * u, barY = alt - barH;
-        float barX = R - barW;
+        float R = W - 48f * u, alt = H - 38f * u;
+        float sayiW = 30f * u, barW = 200f * u, barH = 5f * u;
+        float barR = R - sayiW - 8f * u, barX = barR - barW, hx = barX - 25f * u;
+        // 1A can
+        float cyCan = alt - 12f * u;
         float oran = can ? Mathf.Clamp01(canGor / 100f) : 1f, iz = can ? Mathf.Clamp01(izCan / 100f) : 1f;
         bool dusuk = can && can.can < 30f;
         float vur = Mathf.Exp(-(nabizFaz % 1f) * 8f);
-        Color dolgu = dusuk ? Color.Lerp(KREM, KIRMIZI, 0.55f + 0.45f * vur) : KREM;
-        Kutu(new Rect(barX, barY, barW, barH), new Color(KREM.r, KREM.g, KREM.b, 0.22f * a), barH * 0.5f);
-        Kutu(new Rect(barX, barY, barW * iz, barH), new Color(1f, 0.93f, 0.85f, 0.45f * a), barH * 0.5f);
-        Resim(new Rect(barX - 8 * u, barY - 8 * u, barW * oran + 16 * u, barH + 16 * u), parlama, new Color(dolgu.r, dolgu.g, dolgu.b, 0.35f * a));
-        Kutu(new Rect(barX, barY, barW * oran, barH), new Color(dolgu.r, dolgu.g, dolgu.b, a), barH * 0.5f);
-        // nabız (EKG): kalp atışıyla kayar
-        float eW = 62f * u, eH = 24f * u; var er = new Rect(barX - eW - 12f * u, barY + barH * 0.5f - eH * 0.5f, eW, eH);
-        Resim(er, ekg, new Color(dolgu.r, dolgu.g, dolgu.b, a * (0.75f + 0.25f * vur)), new Rect(-(nabizFaz % 1f), 0, 1, 1));
-        // 2C zırh: can çizgisinin üstünde 3 bölmeli katman
+        Color dolgu = dusuk ? Color.Lerp(KREM, KIRMIZI, 0.45f + 0.35f * vur) : KREM;
+        if (ikonlar.TryGetValue("kalp", out var kalp))
+        {
+            float kh = 22f * u * (1f + (dusuk ? 0.12f : 0.04f) * vur), kw = kh * kalp.width / kalp.height;
+            Resim(new Rect(hx - kw * 0.5f, cyCan - kh * 0.5f, kw, kh), kalp, new Color(1, 1, 1, a));
+        }
+        float by = cyCan - barH * 0.5f;
+        Kutu(new Rect(barX, by, barW, barH), new Color(KREM.r, KREM.g, KREM.b, 0.18f * a), barH * 0.5f);
+        if (iz > oran + 0.002f) Kutu(new Rect(barX + barW * oran - barH, by, barW * (iz - oran) + barH, barH), new Color(KIRMIZI.r, KIRMIZI.g, KIRMIZI.b, 0.85f * a), barH * 0.5f);
+        if (oran > 0.002f) Kutu(new Rect(barX, by, barW * oran, barH), new Color(dolgu.r, dolgu.g, dolgu.b, a), barH * 0.5f);
+        if (can) Yazi(new Rect(barR + 8f * u, cyCan - 10f * u, sayiW, 20f * u), Mathf.CeilToInt(Mathf.Max(0f, can.can)).ToString(), sAd, new Color(KREM.r, KREM.g, KREM.b, 0.85f * a), TextAnchor.MiddleLeft, 1.5f * u);
+        // 2B zırh
         if (can)
         {
-            float pY = barY - 9f * u, pH = 3.2f * u, ara = 4f * u, pW = (barW - ara * 2) / 3f;
+            float cyZ = alt - 38f * u;
+            int plaka = Mathf.Clamp(Mathf.CeilToInt(can.zirh / 33.34f - 0.001f), 0, 3);
+            if (ikonlar.TryGetValue("plaka", out var pt)) { float ph = 17f * u, pw = ph * pt.width / pt.height; Resim(new Rect(hx - pw * 0.5f, cyZ - ph * 0.5f, pw, ph), pt, new Color(1, 1, 1, a)); }
+            Yazi(new Rect(hx + 13f * u, cyZ - 9f * u, 40f * u, 18f * u), $"{plaka}/3", sAd, new Color(KUM.r, KUM.g, KUM.b, a), TextAnchor.MiddleLeft, 2f * u);
+            float sx = barX + 30f * u, top = R - sx, ara = 5f * u, pH = 3.5f * u, pW = (top - ara * 2f) / 3f;
             for (int i = 0; i < 3; i++)
             {
                 float dol = Mathf.Clamp01((can.zirh - i * 33.34f) / 33.34f);
-                var pr = new Rect(barX + i * (pW + ara), pY, pW, pH);
+                var pr = new Rect(sx + i * (pW + ara), cyZ - pH * 0.5f, pW, pH);
                 float fl = plakaFlas[i]; if (fl > 0f) pr.x += Mathf.Sin(Time.unscaledTime * 90f) * 2.5f * u * fl;
                 Kutu(pr, new Color(KUM.r, KUM.g, KUM.b, 0.2f * a), pH * 0.5f);
                 if (dol > 0f) Kutu(new Rect(pr.x, pr.y, pr.width * dol, pr.height), new Color(KUM.r, KUM.g, KUM.b, a), pH * 0.5f);
                 if (fl > 0f) Kutu(new Rect(pr.x - 2 * u, pr.y - 2 * u, pr.width + 4 * u, pr.height + 4 * u), Color.Lerp(KIRMIZI, Color.white, fl * 0.6f) * new Color(1, 1, 1, fl * a), pH);
             }
         }
-        // 3A mermi: çizim + "27 / 90" + ad · kip
+        // 3A mermi
         var s = Aktif; if (!s) return;
         var b = Bilgi(s);
-        float ustY = barY - 28f * u;   // etiket satırının altı
-        string kip = s.yakin ? "YAKIN DÖVÜŞ" : s.otomatik ? "OTOMATİK" : s.sacma > 1 ? "POMPA" : "TEK ATIŞ";
-        Yazi(new Rect(R - 400 * u, ustY - 20 * u, 400 * u, 20 * u), $"{b.ad}  ·  {kip}", sAd, new Color(KREM.r, KREM.g, KREM.b, 0.62f * a), TextAnchor.LowerRight, 3f * u);
-        float sayiAlt = ustY - 22f * u, sagX = R;
+        float etY = alt - 62f * u;
+        string kip = s.yakin ? Dil.D("YAKIN DÖVÜŞ", "MELEE") : s.otomatik ? Dil.D("OTOMATİK", "AUTO") : s.sacma > 1 ? Dil.D("POMPA", "PUMP") : Dil.D("TEK ATIŞ", "SEMI");
+        Yazi(new Rect(R - 400f * u, etY - 8f * u, 400f * u, 16f * u), $"{b.ad}  ·  {kip}", sMini, new Color(KREM.r, KREM.g, KREM.b, 0.6f * a), TextAnchor.MiddleRight, 3f * u);
+        float sayiAlt = etY - 12f * u, x = R;
         if (!s.yakin)
         {
-            string yed = s.yedek >= 0 ? $"/ {s.yedek}" : "";
-            var ys = YaziGenislik(yed, sKucuk, 0f);
-            if (yed.Length > 0) Yazi(new Rect(sagX - ys, sayiAlt - 30 * u, ys, 30 * u), yed, sKucuk, new Color(KREM.r, KREM.g, KREM.b, 0.62f * a), TextAnchor.LowerRight);
-            sagX -= ys + (yed.Length > 0 ? 8f * u : 0f);
+            // yedek: şarjör simgeleri (yedek ÷ kapasite, yukarı yuvarlanır), en çok 4 + "+n"
+            if (s.yedek >= 0)
+            {
+                int kap = Mathf.Max(1, s.sarjorKapasite), sj = Mathf.CeilToInt(s.yedek / (float)kap), g = Mathf.Min(sj, 4);
+                if (sj > 4) { string ek = "+" + (sj - 4); float ew = YaziGenislik(ek, sAd, 0f); Yazi(new Rect(x - ew, sayiAlt - 24f * u, ew, 20f * u), ek, sAd, new Color(KREM.r, KREM.g, KREM.b, 0.6f * a), TextAnchor.LowerRight); x -= ew + 4f * u; }
+                ikonlar.TryGetValue("sarjor", out var mt);
+                float mh = 20f * u, mw = mt ? mh * mt.width / mt.height : 7f * u;
+                for (int i = 0; i < Mathf.Max(g, 1); i++)
+                {
+                    x -= mw; var mr = new Rect(x, sayiAlt - mh - 6f * u, mw, mh);
+                    float ma = g == 0 ? 0.22f : 1f;   // yedek bitti: soluk boş şarjör
+                    if (mt) Resim(mr, mt, new Color(1, 1, 1, ma * a)); else Kutu(mr, new Color(0.62f, 0.7f, 0.82f, ma * a), 2f * u);
+                    x -= 3f * u;
+                }
+                x -= 8f * u;
+            }
             float bos = s.mermi <= Mathf.Max(2, s.sarjorKapasite / 5) ? 1f : 0f;
             var mc = Color.Lerp(KREM, KIRMIZI, bos * 0.8f);
             string m = s.mermi.ToString();
-            var ms = YaziGenislik(m, sBuyuk, 0f);
-            float sic = atisVurgu * 3f * u;
-            Yazi(new Rect(sagX - ms, sayiAlt - 66 * u - sic, ms, 66 * u), m, sBuyuk, new Color(mc.r, mc.g, mc.b, a), TextAnchor.LowerRight);
-            sagX -= ms + 18f * u;
+            float ms = YaziGenislik(m, sBuyuk, 0f), sic = atisVurgu * 3f * u;
+            Yazi(new Rect(x - ms, sayiAlt - 60f * u - sic, ms, 60f * u), m, sBuyuk, new Color(mc.r, mc.g, mc.b, a), TextAnchor.LowerRight);
+            x -= ms + 8f * u;
+            if (ikonlar.TryGetValue("fisek", out var ft)) { float fh = 30f * u, fw = fh * ft.width / ft.height; Resim(new Rect(x - fw, sayiAlt - fh - 8f * u, fw, fh), ft, new Color(1, 1, 1, a)); x -= fw + 12f * u; }
         }
-        // küçük çizim (kart açıkken gizli)
+        // silah çizimi (değişim kartı açıkken gizli)
         if (b.cizim != null && cizimler.TryGetValue(b.cizim, out var tx) && kartT > 2.3f)
         {
-            float ch = 50f * u, cw = ch * tx.width / tx.height; if (cw > 190f * u) { cw = 190f * u; ch = cw * tx.height / tx.width; }
-            Resim(new Rect(sagX - cw, sayiAlt - ch - 4 * u, cw, ch), tx, new Color(1, 1, 1, a));
+            float ch = 44f * u, cw = ch * tx.width / tx.height; if (cw > 170f * u) { cw = 170f * u; ch = cw * tx.height / tx.width; }
+            Resim(new Rect(x - cw, sayiAlt - ch - 6f * u, cw, ch), tx, new Color(1, 1, 1, a));
         }
     }
 
@@ -411,41 +534,155 @@ public class VantaHUD : MonoBehaviour
             Yazi(new Rect(cx - 600 * u, y + 76 * u, 1200 * u, 24 * u), toastHedef.alt, sAlt, new Color(KREM.r, KREM.g, KREM.b, 0.65f * a * acil), TextAnchor.MiddleCenter);
     }
 
-    // ---- ESC: görevler + kişiler
+    // ---- ESC (hikâye kipi): solda ana menü tarzı liste (Cinzel, koyu geçiş, VANTA, kırmızı noktalı ayraç, bölüm no + adı bölüm renginde),
+    //      sağda Deniz'in defteri (kareli sayfa, bant, durmuş saat; kutucuklu hedefler + İNSANLAR fotoğraf kartları). Fare ve klavye ile seçilir.
+    //      Diğer kiplerde (maç) sol tarafı OyunMenu çizer; burada yalnız defter.
+    public static string BolumNo = "PROLOG", BolumAd = "STOPPED CLOCK", BolumAlt = "Duran Saat · Kal'at Sefid";
+    public static string DefterBaslik = "06:12 · Kal'at Sefid", DefterSoz = "\"Gireriz, alırız, çıkarız.\"";
+    public static Color BolumRenk = new Color(201f / 255f, 161f / 255f, 91f / 255f);
+    /// <summary>Bölüm ilerlemesi 0..1 (ESC'nin altında yüzde); eksiyse gösterilmez.</summary>
+    public static float BolumIlerleme = -1f;
+    static readonly Color MUREKKEP = new Color(0.16f, 0.15f, 0.14f), MAVI = new Color(0.20f, 0.36f, 0.66f);
+    int durakSec; bool durakOnce; Vector2 fareOnce; readonly Rect[] durakKutu = new Rect[5];
+    string[] DurakSecenek => Dil.En ? new[] { "CONTINUE", "SETTINGS", "CONTROLS", "RESTART CHAPTER", "MAIN MENU" } : new[] { "DEVAM ET", "AYARLAR", "KONTROLLER", "BÖLÜMÜ YENİDEN BAŞLAT", "ANA MENÜ" };
+    static bool HikayeDurak => OyunMenu.DurakAcik && OyunMenu.Ornek && OyunMenu.Ornek.hikaye;
+
+    void DurakGirdi()
+    {
+        bool acik = HikayeDurak;
+        if (acik && !durakOnce) durakSec = 0;
+        durakOnce = acik; if (!acik) return;
+        var kb = Keyboard.current; var ms = Mouse.current; int once = durakSec;
+        if (kb != null)
+        {
+            if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) durakSec = (durakSec + 1) % 5;
+            if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) durakSec = (durakSec + 4) % 5;
+            if (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) { DurakSec(durakSec); return; }
+        }
+        if (ms != null)
+        {
+            var p = ms.position.ReadValue(); bool oynadi = (p - fareOnce).sqrMagnitude > 1f; fareOnce = p; p.y = Screen.height - p.y;
+            for (int i = 0; i < 5; i++)
+                if (durakKutu[i].Contains(p))
+                {
+                    if (oynadi) durakSec = i;
+                    if (ms.leftButton.wasPressedThisFrame) { DurakSec(i); return; }
+                }
+        }
+        if (durakSec != once) Cal(sDegistir, 0.18f);
+    }
+
+    void DurakSec(int i)
+    {
+        var m = OyunMenu.Ornek; if (!m) return;
+        Cal(sDegistir, 0.4f);
+        switch (i) { case 0: m.Devam(); break; case 1: m.AyarAc(); break; case 2: m.KontrolAc(); break; case 3: m.BolumuYenidenBaslat(); break; case 4: m.AnaMenuyeDon(); break; }
+    }
+
     void DurakPaneli(float W, float H)
     {
-        float x = W * 0.6f, y = H * 0.16f, w = W * 0.32f;
-        int satir = Mathf.Max(1, VantaGorev.Hedefler.Count) + (VantaGorev.Kisiler.Count > 0 ? VantaGorev.Kisiler.Count + 2 : 0);
-        float h = 90f * u + satir * 44f * u;
-        Kutu(new Rect(x - 28 * u, y - 24 * u, w + 56 * u, h + 48 * u), new Color(0.05f, 0.04f, 0.035f, 0.55f), 14f * u);
-        Yazi(new Rect(x, y, w, 30 * u), "GÖREVLER", sBaslik, KREM, TextAnchor.UpperLeft, 3f * u);
-        Kutu(new Rect(x, y + 42 * u, 60 * u, 2 * u), KUM, 1f * u);
-        y += 62f * u;
-        if (VantaGorev.Hedefler.Count == 0) { Yazi(new Rect(x, y, w, 26 * u), "—", sListe, new Color(1, 1, 1, 0.5f), TextAnchor.UpperLeft); y += 44f * u; }
-        foreach (var g in VantaGorev.Hedefler)
+        if (!(OyunMenu.Ornek && OyunMenu.Ornek.hikaye)) { Defter(W, H); return; }
+        Kutu(new Rect(-2, -2, W + 4, H + 4), new Color(0, 0, 0, 0.38f), 0);
+        Resim(new Rect(0, 0, W * 0.5f, H), egim, new Color(0.025f, 0.02f, 0.018f, 0.96f));
+        float x = 110f * u, y = H * 0.19f;
+        Yazi(new Rect(x, y, 700f * u, 90f * u), "VANTA", sCinzelBuyuk, KREM, TextAnchor.UpperLeft, 16f * u);
+        y += 104f * u;
+        Kutu(new Rect(x, y, 64f * u, 1.2f * u), new Color(KREM.r, KREM.g, KREM.b, 0.35f), 0);
+        Kutu(new Rect(x + 74f * u, y - 2.4f * u, 6f * u, 6f * u), KIRMIZI, 3f * u);
+        Kutu(new Rect(x + 90f * u, y, 64f * u, 1.2f * u), new Color(KREM.r, KREM.g, KREM.b, 0.35f), 0);
+        y += 26f * u;
+        Yazi(new Rect(x, y, 900f * u, 30f * u), $"{BolumNo}  ·  {BolumAd}", sCinzelOrta, BolumRenk, TextAnchor.UpperLeft, 4f * u);
+        y += 36f * u;
+        Yazi(new Rect(x, y, 900f * u, 22f * u), BolumAlt, sAlt, new Color(KREM.r, KREM.g, KREM.b, 0.6f), TextAnchor.UpperLeft, 1f * u);
+        y += 84f * u;
+        var sec = DurakSecenek;
+        float tire = YaziGenislik("—  ", sCinzelMenu, 3f * u);
+        for (int i = 0; i < 5; i++)
         {
-            var c = g.bitti ? new Color(KREM.r, KREM.g, KREM.b, 0.45f) : KREM;
-            Yazi(new Rect(x, y, 30 * u, 26 * u), g.bitti ? "✓" : "•", sListe, g.bitti ? KUM : KREM, TextAnchor.UpperLeft);
-            Yazi(new Rect(x + 28 * u, y, w - 28 * u, 26 * u), g.baslik, sListe, c, TextAnchor.UpperLeft);
-            if (!string.IsNullOrEmpty(g.alt)) Yazi(new Rect(x + 28 * u, y + 22 * u, w - 28 * u, 20 * u), g.alt, sAlt, new Color(KREM.r, KREM.g, KREM.b, 0.5f), TextAnchor.UpperLeft);
-            y += 44f * u;
+            var r = new Rect(x - 24f * u, y, 560f * u, 44f * u); durakKutu[i] = r;
+            bool s = i == durakSec;
+            if (s) Yazi(new Rect(x - tire, y, 900f * u, 44f * u), $"—  {sec[i]}  —", sCinzelMenu, KIRMIZI, TextAnchor.MiddleLeft, 3f * u);
+            else Yazi(new Rect(x, y, 900f * u, 44f * u), sec[i], sCinzelMenu, new Color(KREM.r, KREM.g, KREM.b, 0.78f), TextAnchor.MiddleLeft, 3f * u);
+            y += 54f * u;
         }
-        if (VantaGorev.Kisiler.Count == 0) return;
-        y += 16f * u;
-        Yazi(new Rect(x, y, w, 24 * u), "KİŞİLER", sAd, new Color(KUM.r, KUM.g, KUM.b, 1f), TextAnchor.UpperLeft, 4f * u);
-        y += 30f * u;
-        foreach (var k in VantaGorev.Kisiler)
+        if (BolumIlerleme >= 0f)
         {
-            var (etiket, renk) = k.durum == VantaGorev.Durum.Kurtarildi ? ("KURTARILDI", new Color(0.55f, 0.78f, 0.55f)) : k.durum == VantaGorev.Durum.Tutuklandi ? ("TUTUKLANDI", KUM) : ("KAYBEDİLDİ", KIRMIZI);
-            Kutu(new Rect(x + 4 * u, y + 9 * u, 8 * u, 8 * u), renk, 4f * u);
-            Yazi(new Rect(x + 28 * u, y, w * 0.6f, 26 * u), k.ad, sListe, KREM, TextAnchor.UpperLeft);
-            Yazi(new Rect(x, y + 3 * u, w, 26 * u), etiket, sAd, renk, TextAnchor.UpperRight, 3f * u);
-            y += 34f * u;
+            float py = H - 110f * u;
+            Yazi(new Rect(x, py, 500f * u, 18f * u), Dil.D("BÖLÜM İLERLEMESİ", "CHAPTER PROGRESS") + $"   %{Mathf.RoundToInt(Mathf.Clamp01(BolumIlerleme) * 100f)}", sMini, new Color(KREM.r, KREM.g, KREM.b, 0.55f), TextAnchor.MiddleLeft, 3f * u);
+            Kutu(new Rect(x, py + 26f * u, 260f * u, 2f * u), new Color(KREM.r, KREM.g, KREM.b, 0.18f), 1f * u);
+            Kutu(new Rect(x, py + 26f * u, 260f * u * Mathf.Clamp01(BolumIlerleme), 2f * u), BolumRenk, 1f * u);
+        }
+        Defter(W, H);
+    }
+
+    // Deniz'in defteri: kareli sayfa, kırmızı kenar çizgisi, bant, spiral delikleri; durmuş saat + başlık + söz; kutucuklu hedefler; İNSANLAR kartları
+    void Defter(float W, float H)
+    {
+        var hedefler = VantaGorev.Hedefler; var kisiler = VantaGorev.Kisiler;
+        float pw = 470f * u, kartW = 122f * u, kartH = 136f * u, kartAra = 14f * u;
+        int sira = kisiler.Count > 0 ? Mathf.CeilToInt(kisiler.Count / 3f) : 0;
+        float ph = 26f * u + 80f * u + Mathf.Max(1, hedefler.Count) * 32f * u + (sira > 0 ? 18f * u + 28f * u + sira * (kartH + kartAra) : 0f) + 34f * u;
+        ph = Mathf.Max(ph, 420f * u);
+        float px = W - 96f * u - pw, py = Mathf.Max(60f * u, H * 0.5f - ph * 0.5f);
+        Kutu(new Rect(px + 7f * u, py + 9f * u, pw, ph), new Color(0, 0, 0, 0.38f), 6f * u);
+        Kutu(new Rect(px, py, pw, ph), new Color(0.945f, 0.918f, 0.85f, 1f), 4f * u);
+        var kare = new Color(0.45f, 0.58f, 0.78f, 0.16f); float g = 22f * u;
+        for (float gx = px + g; gx < px + pw - 1f; gx += g) Kutu(new Rect(gx, py, 1f * u, ph), kare, 0);
+        for (float gy = py + g; gy < py + ph - 1f; gy += g) Kutu(new Rect(px, gy, pw, 1f * u), kare, 0);
+        Kutu(new Rect(px + 36f * u, py, 1.4f * u, ph), new Color(0.86f, 0.36f, 0.30f, 0.55f), 0);
+        for (int i = 0; i < 3; i++) Kutu(new Rect(px - 18f * u, py + ph * (0.2f + 0.3f * i) - 6f * u, 12f * u, 12f * u), new Color(0.06f, 0.05f, 0.05f, 0.95f), 6f * u);
+        Kutu(new Rect(px + pw - 150f * u, py - 12f * u, 104f * u, 24f * u), new Color(0.87f, 0.75f, 0.52f, 0.78f), 2f * u);
+        // başlık
+        float x = px + 54f * u, y = py + 26f * u;
+        float sx = x;
+        if (ikonlar.TryGetValue("saat", out var st)) { float sh = 40f * u, sw = sh * st.width / st.height; Resim(new Rect(x, y, sw, sh), st, new Color(1, 1, 1, 1)); sx = x + sw + 12f * u; }
+        Yazi(new Rect(sx, y - 2f * u, pw, 30f * u), DefterBaslik, sDefterBaslik, MUREKKEP, TextAnchor.UpperLeft, 1.5f * u, false);
+        Yazi(new Rect(sx, y + 30f * u, pw, 20f * u), DefterSoz, sAlt, new Color(MUREKKEP.r, MUREKKEP.g, MUREKKEP.b, 0.6f), TextAnchor.UpperLeft, 0f, false);
+        y += 80f * u;
+        if (hedefler.Count == 0) { Yazi(new Rect(x, y, pw, 26f * u), "—", sDefterYazi, new Color(MUREKKEP.r, MUREKKEP.g, MUREKKEP.b, 0.5f), TextAnchor.UpperLeft, 0f, false); y += 32f * u; }
+        foreach (var h in hedefler)
+        {
+            float kb = 17f * u; var kr = new Rect(x, y + 3f * u, kb, kb);
+            Kutu(kr, MUREKKEP, 2f * u); Kutu(new Rect(kr.x + 1.6f * u, kr.y + 1.6f * u, kb - 3.2f * u, kb - 3.2f * u), new Color(0.945f, 0.918f, 0.85f, 1f), 1.2f * u);
+            if (h.bitti) Yazi(new Rect(kr.x - 1f * u, kr.y - 4f * u, kb + 4f * u, kb + 4f * u), "✓", sDefterYazi, MAVI, TextAnchor.MiddleCenter, 0f, false);
+            Yazi(new Rect(x + 28f * u, y, pw - 90f * u, 24f * u), h.baslik, sDefterYazi, h.bitti ? new Color(MUREKKEP.r, MUREKKEP.g, MUREKKEP.b, 0.5f) : MUREKKEP, TextAnchor.UpperLeft, 0f, false);
+            y += 32f * u;
+        }
+        if (sira == 0) return;
+        y += 18f * u;
+        Yazi(new Rect(x, y, pw, 18f * u), Dil.D("İNSANLAR", "PEOPLE"), sMini, new Color(MUREKKEP.r, MUREKKEP.g, MUREKKEP.b, 0.6f), TextAnchor.UpperLeft, 4f * u, false);
+        y += 28f * u;
+        for (int i = 0; i < kisiler.Count; i++)
+        {
+            var k = kisiler[i];
+            var r = new Rect(x + (i % 3) * (kartW + kartAra), y + (i / 3) * (kartH + kartAra), kartW, kartH);
+            Kutu(new Rect(r.x + 3f * u, r.y + 4f * u, r.width, r.height), new Color(0, 0, 0, 0.18f), 3f * u);
+            Kutu(r, new Color(0.985f, 0.975f, 0.95f, 1f), 3f * u);
+            var fr = new Rect(r.x + 8f * u, r.y + 8f * u, r.width - 16f * u, r.height - 52f * u);
+            Kutu(fr, new Color(0.86f, 0.83f, 0.77f, 1f), 1f * u);
+            var sil = new Color(0.73f, 0.69f, 0.63f, 1f);
+            float bas = fr.width * 0.26f;
+            Kutu(new Rect(fr.center.x - bas * 0.5f, fr.y + fr.height * 0.18f, bas, bas), sil, bas * 0.5f);
+            Kutu(new Rect(fr.center.x - fr.width * 0.34f, fr.y + fr.height * 0.18f + bas * 0.92f, fr.width * 0.68f, fr.yMax - (fr.y + fr.height * 0.18f + bas * 0.92f)), sil, fr.width * 0.3f);
+            var (etiket, renk) = k.durum == VantaGorev.Durum.Kurtarildi ? (Dil.D("KURTARILDI", "RESCUED"), new Color(0.24f, 0.52f, 0.28f))
+                               : k.durum == VantaGorev.Durum.Tutuklandi ? (Dil.D("TUTUKLANDI", "ARRESTED"), new Color(0.66f, 0.48f, 0.16f)) : (Dil.D("KAYBEDİLDİ", "LOST"), new Color(0.72f, 0.2f, 0.16f));
+            Yazi(new Rect(r.x + 9f * u, fr.yMax + 6f * u, r.width - 12f * u, 20f * u), k.ad, sKart, MUREKKEP, TextAnchor.UpperLeft, 0f, false);
+            Yazi(new Rect(r.x + 9f * u, fr.yMax + 26f * u, r.width - 12f * u, 14f * u), etiket, sMini, renk, TextAnchor.UpperLeft, 2f * u, false);
         }
     }
 
     // ---------------------------------------------------------------- yardımcılar (GL: ekran ya da RenderTexture)
     Material renkMat;
+    Material RenkMat()
+    {
+        if (!renkMat)
+        {
+            renkMat = new Material(Shader.Find("Hidden/Internal-Colored")) { hideFlags = HideFlags.HideAndDontSave };
+            renkMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha); renkMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            renkMat.SetInt("_Cull", 0); renkMat.SetInt("_ZWrite", 0); renkMat.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
+        }
+        return renkMat;
+    }
     void Resim(Rect r, Texture t, Color c, Rect? uv = null)
     {
         if (!t) return;
@@ -457,12 +694,6 @@ public class VantaHUD : MonoBehaviour
     void Kutu(Rect r, Color c, float yaricap)
     {
         if (r.width <= 0f || r.height <= 0f || c.a <= 0.001f) return;
-        if (!renkMat)
-        {
-            renkMat = new Material(Shader.Find("Hidden/Internal-Colored")) { hideFlags = HideFlags.HideAndDontSave };
-            renkMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha); renkMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            renkMat.SetInt("_Cull", 0); renkMat.SetInt("_ZWrite", 0); renkMat.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
-        }
         float y = Mathf.Clamp(yaricap, 0f, Mathf.Min(r.width, r.height) * 0.5f);
         kenar.Clear();
         int n = y > 0.5f ? Mathf.Clamp(Mathf.CeilToInt(y * 0.8f), 3, 12) : 1;
@@ -471,7 +702,7 @@ public class VantaHUD : MonoBehaviour
         for (int k = 0; k < 4; k++)
             for (int i = 0; i <= n; i++) { float aci = (bas[k] + 90f * i / n) * Mathf.Deg2Rad; kenar.Add(mer[k] + new Vector2(Mathf.Cos(aci), Mathf.Sin(aci)) * y); }
         var m = r.center; var c0 = new Color(c.r, c.g, c.b, 0f);
-        renkMat.SetPass(0);
+        RenkMat().SetPass(0);
         GL.Begin(GL.TRIANGLES);
         for (int i = 0; i < kenar.Count; i++)
         {
@@ -495,7 +726,7 @@ public class VantaHUD : MonoBehaviour
 
     // ---- yazı: yazı tipi atlasından glifler (IMGUI gerektirmez)
     class Stil { public Font f; public int boy; }
-    Stil sBuyuk, sKucuk, sAd, sBaslik, sAlt, sListe;
+    Stil sBuyuk, sKucuk, sAd, sBaslik, sAlt, sListe, sMini, sIpucu, sIpTus, sCinzelBuyuk, sCinzelOrta, sCinzelMenu, sDefterBaslik, sDefterYazi, sKart;
 
     float YaziGenislik(string s, Stil st, float aralik)
     {
@@ -542,7 +773,11 @@ public class VantaHUD : MonoBehaviour
     {
         stilH = H; float uu = H / 1080f;
         Stil S(Font f, float boy) => new Stil { f = f, boy = Mathf.Max(8, Mathf.RoundToInt(boy * uu)) };
-        sBuyuk = S(interInce, 64); sKucuk = S(interInce, 24); sAd = S(barlow, 16); sBaslik = S(barlow, 40); sAlt = S(interOrta, 16); sListe = S(interOrta, 20);
+        sBuyuk = S(interInce, 56); sKucuk = S(interInce, 24); sAd = S(barlow, 15); sBaslik = S(barlow, 40); sAlt = S(interOrta, 16); sListe = S(interOrta, 20);
+        sMini = S(barlow, 12); sIpucu = S(interOrta, 19); sIpTus = S(barlow, 20);
+        var cz = cinzel ? cinzel : barlow; sCinzelBuyuk = S(cz, 78); sCinzelOrta = S(cz, 22); sCinzelMenu = S(cz, 26);
+        sDefterBaslik = S(barlow, 30); sDefterYazi = S(interOrta, 18); sKart = S(interOrta, 14);
+        altBoyStil = -1;
     }
 
     void DokulariUret()
@@ -563,33 +798,9 @@ public class VantaHUD : MonoBehaviour
             vinyet.SetPixel(x, y, new Color(1, 1, 1, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((r - 0.55f) / 0.6f))));
         }
         vinyet.Apply();
-        // EKG dalgası (yatayda tekrar eder)
-        int ew = 256, eh = 64; ekg = new Texture2D(ew, eh, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
-        var px = new Color[ew * eh]; for (int i = 0; i < px.Length; i++) px[i] = new Color(1, 1, 1, 0);
-        float Dalga(float t)
-        {   // P · QRS · T
-            float v = 0f;
-            v += 0.10f * Mathf.Exp(-Mathf.Pow((t - 0.30f) / 0.025f, 2));
-            v -= 0.12f * Mathf.Exp(-Mathf.Pow((t - 0.40f) / 0.008f, 2));
-            v += 0.80f * Mathf.Exp(-Mathf.Pow((t - 0.43f) / 0.010f, 2));
-            v -= 0.25f * Mathf.Exp(-Mathf.Pow((t - 0.46f) / 0.010f, 2));
-            v += 0.18f * Mathf.Exp(-Mathf.Pow((t - 0.62f) / 0.040f, 2));
-            return v;
-        }
-        float onceki = Dalga(0f);
-        for (int x = 0; x < ew; x++)
-        {
-            float t = x / (float)ew, v = Dalga(t);
-            float y0 = eh * 0.38f + onceki * eh * 0.55f, y1 = eh * 0.38f + v * eh * 0.55f;
-            float lo = Mathf.Min(y0, y1) - 2.2f, hi = Mathf.Max(y0, y1) + 2.2f;
-            for (int y = Mathf.Max(0, (int)lo); y < Mathf.Min(eh, (int)hi + 1); y++)
-            {
-                float d = y < Mathf.Min(y0, y1) ? Mathf.Min(y0, y1) - y : y > Mathf.Max(y0, y1) ? y - Mathf.Max(y0, y1) : 0f;
-                float al = Mathf.Clamp01(2.2f - d) / 2.2f; al = Mathf.Clamp01(al * 1.6f);
-                var p = px[y * ew + x]; p.a = Mathf.Max(p.a, al); px[y * ew + x] = p;
-            }
-            onceki = v;
-        }
-        ekg.SetPixels(px); ekg.Apply();
+        // ESC sol geçişi: solda koyu, sağa doğru saydam
+        egim = new Texture2D(256, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        for (int x = 0; x < 256; x++) { float t = x / 255f; egim.SetPixel(x, 0, new Color(1, 1, 1, t < 0.55f ? 1f : Mathf.Pow(1f - (t - 0.55f) / 0.45f, 1.6f))); }
+        egim.Apply();
     }
 }

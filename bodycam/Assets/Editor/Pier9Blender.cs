@@ -386,8 +386,7 @@ public static class Pier9Blender
             K("giris", 5.5f, 2.2f, 0f, "VANTA", "İstihbarat · Müdahale · Gözetim", true),
         };
         s.sonrakiSahne = Path.GetFileNameWithoutExtension(SAHNE_IC);
-        // en başta: açılış sinematiği "SORGU" (Blender CGI + jenerik + tema müziği, StreamingAssets/Sinematik/acilis_sorgu.mp4; yoksa atlanır)
-        var ag = new GameObject("Sinematik_Acilis_Sorgu"); var av = ag.AddComponent<VantaVideoSinematik>(); av.dosya = "Sinematik/acilis_sorgu.mp4"; s.oncekiVideo = av;
+        // açılış sinematiği "SORGU" artık Prolog'un başında oynar (PrologAkisKur → PrologAkisi.acilisVideo)
     }
     /// <summary>İç varış sinematiği (~40 sn, motor içi): gece, iki zırhlı araç rıhtım yolundan gelir, garaj kepengi açılır, araçlar girer;
     /// ekip iner, koridordan lobiye yürür → operasyon merkezi çekimleri → 1-1 brifing videosu → kontrol oyuncuda.</summary>

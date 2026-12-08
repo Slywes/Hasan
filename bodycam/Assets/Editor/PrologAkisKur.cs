@@ -112,6 +112,9 @@ public static class PrologAkisKur
         // ---- akış yöneticisi
         var akis = new GameObject("PrologAkisi").AddComponent<PrologAkisi>(); akis.transform.SetParent(kok, true);
         akis.replikler = Replikler();
+        var av = new GameObject("Sinematik_Acilis_Sorgu").AddComponent<VantaVideoSinematik>(); av.transform.SetParent(kok, true);
+        av.dosya = "Sinematik/acilis_sorgu.mp4"; akis.acilisVideo = av;   // Yeni Oyun → açılış → Prolog
+        akis.sonrakiSahne = System.IO.Path.GetFileNameWithoutExtension(Pier9Blender.SAHNE_DIS);   // Prolog → "6 YIL SONRA" → Pier 9
         akis.rotor = AssetDatabase.LoadAssetAtPath<AudioClip>(SES + "heli_rotor_dongu.ogg");
         akis.telsizTik = AssetDatabase.LoadAssetAtPath<AudioClip>(SES + "telsiz_tik.ogg");
         akis.kapiAcilis = AssetDatabase.LoadAssetAtPath<AudioClip>(SES + "heli_kapi_acilis.ogg");

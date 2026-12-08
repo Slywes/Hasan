@@ -142,10 +142,13 @@ public static class PrologKurucu
         var liste = EditorBuildSettings.scenes.ToList(); if (!liste.Any(s => s.path == SAHNE)) { liste.Add(new EditorBuildSettingsScene(SAHNE, true)); EditorBuildSettings.scenes = liste.ToArray(); }
         Debug.Log("PROLOG sahne kuruldu");
     }
-    /// <summary>HUD silah çizimleri: saydam kenar temiz, mip yok, sıkıştırmasız (proje geneli yeniden içe aktarmayı tetiklememek için postprocessor değil).</summary>
+    /// <summary>HUD silah çizimleri, simgeler ve damar dokusu: saydam kenar temiz, mip yok, sıkıştırmasız (proje geneli yeniden içe aktarmayı tetiklememek için postprocessor değil).</summary>
     public static void HudDokulari()
     {
-        foreach (var y in Directory.GetFiles("Assets/Vanta/Arayuz/Resources/VantaHUD/Silahlar", "*.png"))
+        AssetDatabase.Refresh();
+        var dosyalar = Directory.GetFiles("Assets/Vanta/Arayuz/Resources/VantaHUD/Silahlar", "*.png")
+            .Concat(Directory.GetFiles("Assets/Vanta/Arayuz/Resources/VantaHUD/Ikon", "*.png")).Append("Assets/Vanta/Arayuz/Resources/VantaHUD/damar_kenar.png");
+        foreach (var y in dosyalar)
         {
             var t = AssetImporter.GetAtPath(y.Replace("\\", "/")) as TextureImporter; if (t == null || (t.alphaIsTransparency && !t.mipmapEnabled)) continue;
             t.alphaIsTransparency = true; t.mipmapEnabled = false; t.npotScale = TextureImporterNPOTScale.None; t.textureCompression = TextureImporterCompression.Uncompressed; t.wrapMode = TextureWrapMode.Clamp; t.SaveAndReimport();

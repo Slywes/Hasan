@@ -31,6 +31,7 @@ public class OyunMenu : MonoBehaviour
     AudioSource menuMuzik; Text[] tusYazilari; int bekleyenTus = -1; Text profilYazi, kayit, tarafYazi, zorlukYazi, hedefYazi, sureYazi, modYazi, hedefEtiket, sureEtiket; GameObject sureSatir; Image[] haritaKart; Text baslikAlt;
     // ayarlar sekmeleri
     GameObject[] sekmeler; Image[] sekmeDugme; int sekme;
+    Text altAcikYazi, altBoyYazi, altAdYazi, altArkaYazi;
     Text nisStilYazi, nisRenkYazi, onAyarYazi, cozYazi, kipYazi, vsyncYazi, fpsYazi, gostergeYazi, isabetYazi, kamHazirYazi, kamDamgaYazi, nvgFosforYazi, nvgTupYazi; Slider olcekKaydirici, kamLens, kamGren, kamKeskin; int cozI = -1; bool kamYukleniyor;
     void KamKaydiricilar() { kamYukleniyor = true; if (kamLens) kamLens.value = KameraAyar.Lens; if (kamGren) kamGren.value = KameraAyar.Gren; if (kamKeskin) kamKeskin.value = KameraAyar.Keskin; kamYukleniyor = false; }
     bool oyunBasladi; int taraf; float kayitT;
@@ -132,12 +133,12 @@ public class OyunMenu : MonoBehaviour
         // ayarlar: sekmeler (OYUN · GÖRÜNTÜ)
         ayarPanel = Kutu(karartma.transform, "Ayarlar", new Vector2(0.37f, 0.12f), new Vector2(0.97f, 0.88f), Panel0);
         Yazi(ayarPanel.transform, "AYARLAR", 36, new Vector2(0.04f, 0.88f), new Vector2(0.5f, 0.97f), Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
-        string[] sekmeAd = { "OYUN", "GÖRÜNTÜ", "KAMERA" };
+        string[] sekmeAd = { "OYUN", "GÖRÜNTÜ", "KAMERA", "ARAYÜZ" };
         sekmeler = new GameObject[sekmeAd.Length]; sekmeDugme = new Image[sekmeAd.Length];
         for (int i = 0; i < sekmeAd.Length; i++)
         {
-            int ii = i; float x0 = 0.04f + i * 0.2f;
-            var d = Kutu(ayarPanel.transform, "Sekme_" + sekmeAd[i], new Vector2(x0, 0.80f), new Vector2(x0 + 0.19f, 0.86f), new Color(1, 1, 1, 0.05f));
+            int ii = i; float x0 = 0.04f + i * 0.23f;
+            var d = Kutu(ayarPanel.transform, "Sekme_" + sekmeAd[i], new Vector2(x0, 0.80f), new Vector2(x0 + 0.21f, 0.86f), new Color(1, 1, 1, 0.05f));
             d.AddComponent<Button>().onClick.AddListener(() => SekmeSec(ii));
             sekmeDugme[i] = d.GetComponent<Image>();
             Yazi(d.transform, sekmeAd[i], 22, Vector2.zero, Vector2.one, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
@@ -155,6 +156,12 @@ public class OyunMenu : MonoBehaviour
         isabetYazi = SecenekIki(oy, "İSABET GÖSTERGESİ", 0.29f, y => { IsabetGostergesi.Acik = !IsabetGostergesi.Acik; Yaz(); });
         nisStilYazi = SecenekIki(oy, Dil.D("NİŞANGÂH", "CROSSHAIR"), 0.10f, y => { int n = VantaHUD.NISANGAH_AD.Length; VantaHUD.NisangahStil = (VantaHUD.NisangahStil + y + n) % n; Yaz(); });
         nisRenkYazi = SecenekIki(oy, Dil.D("NİŞANGÂH RENGİ", "CROSSHAIR COLOR"), 0.02f, y => { int n = VantaHUD.NISANGAH_RENK_AD.Length; VantaHUD.NisangahRenk = (VantaHUD.NisangahRenk + y + n) % n; Yaz(); });
+        // ARAYÜZ: altyazı seçenekleri (VantaHUD 5A)
+        var ay = sekmeler[3].transform;
+        altAcikYazi = SecenekIki(ay, Dil.D("ALTYAZI", "SUBTITLES"), 0.69f, y => { VantaHUD.AltyaziAcik = !VantaHUD.AltyaziAcik; Yaz(); });
+        altBoyYazi = SecenekIki(ay, Dil.D("ALTYAZI BOYUTU", "SUBTITLE SIZE"), 0.60f, y => { VantaHUD.AltyaziBoy = (VantaHUD.AltyaziBoy + y + 3) % 3; Yaz(); });
+        altAdYazi = SecenekIki(ay, Dil.D("KONUŞANIN ADI", "SPEAKER NAME"), 0.51f, y => { VantaHUD.AltyaziAd = !VantaHUD.AltyaziAd; Yaz(); });
+        altArkaYazi = SecenekIki(ay, Dil.D("ALTYAZI ARKA PLANI", "SUBTITLE BACKGROUND"), 0.42f, y => { VantaHUD.AltyaziArka = (VantaHUD.AltyaziArka + y + 3) % 3; Yaz(); });
         // KAMERA: vücut kamerası efektleri (varsayılan kapalı)
         var km = sekmeler[2].transform;
         kamHazirYazi = SecenekIki(km, "VÜCUT KAMERASI", 0.71f, y => { KameraAyar.Hazir = (KameraAyar.Hazir + y + 4) % 4; KameraAyar.Uygula(); KamKaydiricilar(); Yaz(); });
@@ -331,6 +338,7 @@ public class OyunMenu : MonoBehaviour
         notlar.SetActive(panel == anaPanel && !oyunBasladi);
         karartma.SetActive(panel != null);
         Acik = panel != null; BodycamKontrol.Duraklatildi = Acik;
+        if (tuval) tuval.enabled = !(hikaye && panel == durakPanel);   // hikâye ESC'sini VantaHUD çizer (sol menü + Deniz'in defteri)
         if (silah) silah.enabled = !Acik;
         Time.timeScale = Acik ? 0f : 1f;
         Cursor.lockState = Acik ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = Acik;
@@ -358,7 +366,12 @@ public class OyunMenu : MonoBehaviour
         if (BaskinGorevi.Ornek && BaskinGorevi.Ornek.SuFaz == BaskinGorevi.Faz.Brifing) BaskinGorevi.Ornek.Brifing();   // baskın: önce brifing ekranı
     }
 
-    void Devam() => Goster(null);
+    public void Devam() => Goster(null);
+    public void AyarAc() => Goster(ayarPanel);
+    public void KontrolAc() => Goster(kontrolPanel);
+    /// <summary>Hikâye: bölümü baştan yükler (açılış sinematiği oturumda bir kez oynar).</summary>
+    public void BolumuYenidenBaslat() { Time.timeScale = 1; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
+    public void AnaMenuyeDon() { Time.timeScale = 1; MacSuruyor = false; SceneManager.LoadScene(0); }
 
     /// <summary>Görsel test (Vitrin): 0 ana menü, 1 maç kur, 2 ayarlar/görüntü, 3 ayarlar/kamera, -1 kapat.</summary>
     void VitrinPanel(int i)
@@ -387,6 +400,10 @@ public class OyunMenu : MonoBehaviour
         if (isabetYazi) isabetYazi.text = IsabetGostergesi.Acik ? "AÇIK" : "KAPALI";
         if (nisStilYazi) nisStilYazi.text = VantaHUD.NISANGAH_AD[VantaHUD.NisangahStil];
         if (nisRenkYazi) nisRenkYazi.text = VantaHUD.NISANGAH_RENK_AD[VantaHUD.NisangahRenk];
+        if (altAcikYazi) altAcikYazi.text = VantaHUD.AltyaziAcik ? "AÇIK" : "KAPALI";
+        if (altBoyYazi) altBoyYazi.text = VantaHUD.ALTYAZI_BOY_AD[VantaHUD.AltyaziBoy];
+        if (altAdYazi) altAdYazi.text = VantaHUD.AltyaziAd ? "AÇIK" : "KAPALI";
+        if (altArkaYazi) altArkaYazi.text = VantaHUD.ALTYAZI_ARKA_AD[VantaHUD.AltyaziArka];
         if (kamHazirYazi) kamHazirYazi.text = KameraAyar.HAZIR[KameraAyar.Hazir];
         if (kamDamgaYazi) kamDamgaYazi.text = KameraAyar.Damga ? "AÇIK" : "KAPALI";
         if (nvgFosforYazi) nvgFosforYazi.text = GeceGorus.FOSFOR_AD[GeceGorus.Fosfor];

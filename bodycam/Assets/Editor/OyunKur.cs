@@ -122,6 +122,7 @@ public static class OyunKur
         var (h, yon) = SilahlariKur(oyuncu);
         var can = oyuncu.AddComponent<OyuncuCan>(); can.zirh = zirh;
         oyuncu.AddComponent<OyuncuYara>();
+        if (!oyuncu.GetComponent<Etkilesim>()) oyuncu.AddComponent<Etkilesim>();   // kapı / rehine / eşya + sivile bağırma (ipucu VantaHUD'da)
         SesKur(oyuncu, h, yon);
         ArayuzKur(oyuncu, kam, yon);
         Object.FindFirstObjectByType<OyunMenu>().hikaye = true;
