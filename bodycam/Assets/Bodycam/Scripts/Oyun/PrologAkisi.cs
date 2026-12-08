@@ -143,16 +143,20 @@ public class PrologAkisi : MonoBehaviour
     {
         VantaHUD.Karartma = 1f; VantaHUD.Gizli = true; if (oyuncu) oyuncu.enabled = false;
         if (rotor) { ortam.clip = rotor; ortam.volume = 0.55f; ortam.Play(); }
-        yield return new WaitForSecondsRealtime(2.5f);
+        // kural: açılış sinematiği biter → helikopterde, siyah ekranda ortada tek başına büyük PROLOG
+        yield return new WaitForSecondsRealtime(1.2f);
+        VantaHUD.Baslik(Dil.D("PROLOG", "PROLOGUE"), "", 5.5f);
+        yield return new WaitForSecondsRealtime(6.2f);
         foreach (var id in new[] { "p1_01", "p1_02", "p1_03", "p1_04", "p1_05", "p1_06", "p1_07", "p1_08" }) yield return Soyle(id, id == "p1_05" ? 0.9f : 0.45f);
         // kapı açılır: kum ve ışık içeri dolar
         if (kapiAcilis) konus.PlayOneShot(kapiAcilis, 0.9f);
         for (float t = 0; t < 1.6f; t += Time.unscaledDeltaTime) { VantaHUD.Karartma = 1f - t / 1.6f; ortam.volume = Mathf.Lerp(0.55f, 0.25f, t / 1.6f); yield return null; }
         VantaHUD.Karartma = 0f;
-        VantaHUD.Baslik("STOPPED CLOCK", Dil.D("KAL'AT SEFİD · 18:12 · 6 YIL ÖNCE", "KAL'AT SEFID · 18:12 · SIX YEARS AGO"), 8f, Dil.D("PROLOG", "PROLOGUE"), Dil.En ? null : "Duran Saat");
+        // kural: kontrol oyuncuya geçtiği an STOPPED CLOCK (adı + yer/saat daktilosu)
+        GirisBitti();
+        VantaHUD.Baslik("STOPPED CLOCK", Dil.D("KAL'AT SEFİD · 18:12 · 6 YIL ÖNCE", "KAL'AT SEFID · 18:12 · SIX YEARS AGO"), 8f, null, Dil.En ? null : "Duran Saat");
         for (float t = 0; t < 6f; t += Time.unscaledDeltaTime) { ortam.volume = Mathf.Lerp(0.25f, 0f, t / 6f); yield return null; }
         ortam.Stop();
-        GirisBitti();
     }
 
     void GirisBitti()
