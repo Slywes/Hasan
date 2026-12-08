@@ -71,8 +71,8 @@ public class PrologTest : MonoBehaviour
     void Bak(string ad, float x, float z, float hx, float hz, bool bodrum = false)
     {
         float Y(float px, float pz, float ust) => Physics.Raycast(new Vector3(px, ust, pz), Vector3.down, out var h, 400f, ~0, QueryTriggerInteraction.Ignore) ? h.point.y : 0f;
-        float avlu = Y(72f, 22f, 90f);
-        float ust = bodrum ? avlu - 0.9f : 90f;
+        float ust = 90f;
+        if (bodrum) { var bz = System.Array.Find(FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None), r => r.name.StartsWith("BodrumZemin")); ust = bz ? bz.bounds.max.y + 1.2f : -2f; }
         var g = new GameObject("TestKamera"); var k = g.AddComponent<Camera>(); k.fieldOfView = 55; k.nearClipPlane = 0.05f; k.farClipPlane = 1500;
         g.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
         var p = new Vector3(x, Y(x, z, ust) + 1.7f, z); var hdf = new Vector3(hx, Y(hx, hz, ust) + 1.1f, hz);

@@ -33,6 +33,8 @@ public class PrologAkisi : MonoBehaviour
     readonly Dictionary<string, Replik> R = new Dictionary<string, Replik>();
     int faz; bool isaret, erkenAtes, sivilOldu, konvoyBasladi, bitti; float t0;
     public static PrologAkisi Ornek;
+    /// <summary>Otomatik oynanış testi ve kayıt için: o anki aşama ve bölümün bitip bitmediği.</summary>
+    public int Faz => faz; public bool Bitti => bitti;
 
     void Awake()
     {
@@ -55,7 +57,7 @@ public class PrologAkisi : MonoBehaviour
         if (patlama) patlama.bitince.AddListener(() => StartCoroutine(P6P7()));
         var kayit = VantaKayit.Yuklenecek;
         if (kayit != null && kayit.sahne == UnityEngine.SceneManagement.SceneManager.GetActiveScene().name) { VantaKayit.Yuklenecek = null; KayittanDevam(kayit); }
-        else if (PrologTest.Calisiyor || PlayerPrefs.GetInt("prolog_atla_giris", 0) == 1) { faz = 1; GirisBitti(); }
+        else if (PrologTest.Calisiyor || PrologOto.Calisiyor || PlayerPrefs.GetInt("prolog_atla_giris", 0) == 1) { faz = 1; GirisBitti(); }
         else if (acilisVideo && !acilisOynadi && VantaVideoSinematik.Var(acilisVideo.dosya))
         {   // Yeni Oyun: içerik uyarısı (sorgu sahnesi) → açılış sinematiği → P-1
             VantaKayit.YeniOyun();

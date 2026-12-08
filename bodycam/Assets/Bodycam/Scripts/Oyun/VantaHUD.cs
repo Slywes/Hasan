@@ -546,6 +546,7 @@ public class VantaHUD : MonoBehaviour
         float acil = 1f - Mathf.Pow(1f - Mathf.Clamp01(toastT / 1.1f), 3f);
         float y = 56f * u, cx = W * 0.5f;
         string ust = toastBitti ? "HEDEF TAMAMLANDI" : "YENİ HEDEF";
+        if (parlama) Resim(new Rect(cx - 520f * u, y - 40f * u, 1040f * u, 190f * u), parlama, new Color(0, 0, 0, 0.42f * a));   // parlak zeminde okunurluk: yumuşak koyu bant
         float uw = YaziGenislik(ust, sAd, 4f * u);
         float cizgi = 80f * u * acil;
         Kutu(new Rect(cx - uw * 0.5f - 14 * u - cizgi, y + 9 * u, cizgi, 1.2f * u), new Color(KREM.r, KREM.g, KREM.b, 0.6f * a), 0);

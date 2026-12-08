@@ -1,0 +1,202 @@
+using System.Collections;
+using System.Globalization;
+using System.IO;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+/// <summary>
+/// Prolog otomatik oynanış (yalnız editör testi, PlayerPrefs "prologoto"=1).
+/// Sanal klavye/fare oyunun kendi kontrollerini sürer: aşamaya göre hedefe NavMesh yoluyla yürür, görünen düşmana nişan alıp ateş eder,
+/// köylüye bakıp bağırır (F), bodrumda rehinelere ulaşır, konvoya ve helikoptere gider. Oyuncu ölmez.
+/// Mantık kipi: kamera kapalı, hızlı; her aşama değişimi + takılma "PROLOGOTO" satırı olarak loglanır, sonunda özet.
+/// Video kipi (PlayerPrefs "prologoto_video"=1): oyun zamanı 24 fps sabit adım, her kare (HUD dahil) Logs/prologvideo/kare_*.jpg.
+/// </summary>
+public class PrologOto : MonoBehaviour
+{
+    public static bool Calisiyor;
+    const int FPS = 24, W = 1280, H = 720;
+    bool video; float sinir, t; string klasor = "Logs/prologvideo";
+    Keyboard kb; Mouse ms; RenderTexture rt; Texture2D tex; int kare;
+    PrologAkisi akis; Transform o; Camera kam;
+    int sonFaz = -1; float fazT, takilT; Vector3 sonKonum; int yolI; Vector3[] yol; Vector3 yolHedef; float yolT;
+    Asker dusman; float taramaT, atesSure; bool fBasildi;
+    readonly System.Text.StringBuilder ozet = new System.Text.StringBuilder();
+
+    void Awake()
+    {
+        if (PlayerPrefs.GetInt("prologoto", 0) != 1) { enabled = false; return; }
+        video = PlayerPrefs.GetInt("prologoto_video", 0) == 1;
+        sinir = PlayerPrefs.GetFloat("prologoto_sure", video ? 240f : 1200f);
+        PlayerPrefs.DeleteKey("prologoto"); PlayerPrefs.DeleteKey("prologoto_video"); PlayerPrefs.DeleteKey("prologoto_sure"); PlayerPrefs.Save();
+        Calisiyor = true;
+        InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+        InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        kb = InputSystem.AddDevice<Keyboard>("OtoKlavye"); ms = InputSystem.AddDevice<Mouse>("OtoFare"); kb.MakeCurrent(); ms.MakeCurrent();
+        Time.captureFramerate = video ? FPS : 15;      // oyun zamanı sabit adımla ilerler (yazılımsal GPU yavaş olsa da)
+        if (video)
+        {
+            if (Directory.Exists(klasor)) Directory.Delete(klasor, true); Directory.CreateDirectory(klasor);
+            rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32); tex = new Texture2D(W, H, TextureFormat.RGB24, false);
+        }
+        Debug.Log($"PROLOGOTO basladi video={video} sinir={sinir}");
+    }
+
+    IEnumerator Start()
+    {
+        yield return null;
+        akis = PrologAkisi.Ornek; var k = FindFirstObjectByType<BodycamKontrol>(); o = k ? k.transform : null; kam = Camera.main;
+        var can = FindFirstObjectByType<OyuncuCan>(); if (can) can.YenidenDog(9999f);
+        if (!video && kam) kam.enabled = false;           // mantık kipi: çizim yok, hızlı
+        sonKonum = o ? o.position : Vector3.zero;
+    }
+
+    void LateUpdate()
+    {
+        if (!video || !o) return;
+        var k = Camera.main; if (!k) return;
+        var eski = k.targetTexture; k.targetTexture = rt; k.Render(); k.targetTexture = eski;
+        var on = RenderTexture.active; RenderTexture.active = rt;
+        if (VantaHUD.Ornek) { GL.PushMatrix(); GL.LoadPixelMatrix(0, W, H, 0); VantaHUD.Ornek.Ciz(W, H); GL.PopMatrix(); }
+        tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply(); RenderTexture.active = on;
+        File.WriteAllBytes(Path.Combine(klasor, $"kare_{kare:00000}.jpg"), tex.EncodeToJPG(90)); kare++;
+        if (kare % 96 == 0) Debug.Log($"PROLOGOTO kare={kare} t={t:F1} faz={(akis ? akis.Faz : -1)}");
+    }
+
+    void Log(string m) { var s = $"PROLOGOTO t={t:F1} {m}"; Debug.Log(s); ozet.AppendLine(s); }
+
+    /// <summary>Aşamaya göre gidilecek nokta (null: yerinde kal, etrafı tara).</summary>
+    Vector3? Hedef(int faz)
+    {
+        switch (faz)
+        {
+            case 1: return akis.kapiNokta;
+            case 2: return akis.kapiNokta;                                 // Marcus'un işaretini bekle
+            case 3: return EnYakin(akis.milisPazar) ?? akis.pazarBakis;
+            case 4: return akis.pazarBakis;
+            case 5: return akis.koylu && akis.koylu.isActiveAndEnabled ? akis.koylu.transform.position : akis.sokakNokta;
+            case 6: case 7: return akis.koylu && akis.koylu.isActiveAndEnabled && (akis.koylu.transform.position - o.position).magnitude > 6f ? akis.koylu.transform.position : (Vector3?)null;
+            case 8: return EnYakin(akis.milisAvlu) ?? akis.avluNokta;
+            case 9: return akis.merdivenNokta;
+            case 10: return EnYakin(akis.milisBodrum) ?? akis.rehineNokta;
+            case 11: return null;
+            case 12: return akis.konvoyNokta;
+            default: return EnYakin(akis.milisTakviye) ?? akis.heliNokta;
+        }
+    }
+
+    Vector3? EnYakin(Asker[] g)
+    {
+        if (g == null) return null; Asker en = null; float d = 1e9f;
+        foreach (var a in g) if (a && a.gameObject.activeInHierarchy && !a.Olu) { float m = (a.transform.position - o.position).sqrMagnitude; if (m < d) { d = m; en = a; } }
+        return en ? en.transform.position : (Vector3?)null;
+    }
+
+    void Update()
+    {
+        t += Time.deltaTime;
+        if (!o || !akis) return;
+        if (!kam) kam = Camera.main;
+        var kt = kam ? kam.transform : o;
+        int faz = akis.Faz;
+        if (faz != sonFaz) { Log($"faz {sonFaz} → {faz} konum={o.position:F1}"); sonFaz = faz; fazT = 0; yol = null; }
+        fazT += Time.deltaTime;
+        if (akis.Bitti) { Bitir("PROLOG BITTI"); return; }
+        if (t > sinir) { Bitir($"SURE DOLDU faz={faz}"); return; }
+        if (fazT > 150f && faz != 11) { Log($"TAKILDI faz={faz} {fazT:F0} sn konum={o.position:F1} hedef={Hedef(faz)}"); fazT = 0; }
+
+        // düşman taraması
+        taramaT -= Time.deltaTime;
+        if (taramaT <= 0)
+        {
+            taramaT = 0.25f; dusman = null; float enIyi = 1e9f;
+            foreach (var a in Bot.Hepsi)
+            {
+                if (!a || !a.Asker || a.Asker.Olu || a.Asker.takim == 0 || !a.gameObject.activeInHierarchy || a.pusu) continue;
+                var hp = (a.Asker.Gogus ? a.Asker.Gogus.position : a.transform.position + Vector3.up * 1.3f); var yon = hp - kt.position; float m = yon.magnitude;
+                if (m > 35f) continue;
+                if (Physics.Raycast(kt.position, yon / m, out var h, m, ~0, QueryTriggerInteraction.Ignore) && !h.collider.transform.IsChildOf(a.transform)) continue;
+                if (m < enIyi) { enIyi = m; dusman = a.Asker; }
+            }
+        }
+
+        var tuslar = new System.Collections.Generic.List<Key>(); bool sag = false, sol = false;
+        float hedefYaw = o.eulerAngles.y, hedefEgim = 4f;
+        if (dusman)   // pusudaki milisler taramaya girmez: erken ateş yok
+        {
+            var hp = dusman.Gogus ? dusman.Gogus.position : dusman.transform.position + Vector3.up * 1.25f; var yon = hp - kt.position;
+            hedefYaw = Mathf.Atan2(yon.x, yon.z) * Mathf.Rad2Deg; hedefEgim = -Mathf.Atan2(yon.y, new Vector2(yon.x, yon.z).magnitude) * Mathf.Rad2Deg;
+            sag = true;
+            float hata = Mathf.Abs(Mathf.DeltaAngle(kt.eulerAngles.y, hedefYaw)) + Mathf.Abs(Mathf.DeltaAngle(kt.eulerAngles.x, hedefEgim));
+            atesSure = hata < 3f ? atesSure + Time.deltaTime : 0f;
+            if (atesSure > 0.2f) sol = (Time.frameCount / 3) % 4 != 3;
+            var s = FindFirstObjectByType<SilahYonetici>(); if (s && s.Aktif && s.Aktif.mermi == 0) tuslar.Add(Key.R);
+        }
+        else
+        {
+            atesSure = 0;
+            // köylü: yüzüne bak, bağır
+            if ((faz == 5 || faz == 6) && akis.koylu && akis.koylu.isActiveAndEnabled && (akis.koylu.transform.position - o.position).magnitude < 12f)
+            {
+                var yon = akis.koylu.transform.position + Vector3.up * 1.4f - kt.position;
+                hedefYaw = Mathf.Atan2(yon.x, yon.z) * Mathf.Rad2Deg; hedefEgim = -Mathf.Atan2(yon.y, new Vector2(yon.x, yon.z).magnitude) * Mathf.Rad2Deg;
+                bool bak = Mathf.Abs(Mathf.DeltaAngle(kt.eulerAngles.y, hedefYaw)) < 4f;
+                if (bak && Etkilesim.Ornek && Etkilesim.Ornek.BagirHedefi && !fBasildi) { tuslar.Add(Key.F); fBasildi = true; Log("bagir (F)"); }
+                else if (fBasildi && Time.frameCount % 40 == 0) fBasildi = false;
+            }
+            else
+            {
+                var h = Hedef(faz);
+                if (h.HasValue)
+                {
+                    var nokta = YolNoktasi(h.Value);
+                    var fark = nokta - o.position; fark.y = 0;
+                    if (fark.magnitude > 0.6f)
+                    {
+                        hedefYaw = Mathf.Atan2(fark.x, fark.z) * Mathf.Rad2Deg;
+                        if (Mathf.Abs(Mathf.DeltaAngle(o.eulerAngles.y, hedefYaw)) < 45f) { tuslar.Add(Key.W); if (faz >= 12) tuslar.Add(Key.LeftShift); }
+                    }
+                }
+                else hedefYaw = o.eulerAngles.y + 25f * Mathf.Sin(t * 0.5f);
+                // takılma: 6 sn neredeyse hiç ilerlemediyse yeni yol + yana adım
+                takilT += Time.deltaTime;
+                if (takilT > 6f) { if ((o.position - sonKonum).magnitude < 0.8f && h.HasValue) { yol = null; tuslar.Add((int)t % 2 == 0 ? Key.A : Key.D); tuslar.Add(Key.Space); } takilT = 0; sonKonum = o.position; }
+            }
+        }
+        float hy = Mathf.DeltaAngle(kt.eulerAngles.y, hedefYaw), he = Mathf.DeltaAngle(kt.eulerAngles.x, hedefEgim);
+        float kazanc = dusman ? 0.35f : 0.22f;
+        var fare = new Vector2(Mathf.Clamp(hy * 11f * kazanc, -90f, 90f), Mathf.Clamp(-he * 11f * kazanc, -60f, 60f));
+        InputSystem.QueueStateEvent(kb, new KeyboardState(tuslar.ToArray()));
+        InputSystem.QueueStateEvent(ms, new MouseState { delta = fare }.WithButton(MouseButton.Right, sag).WithButton(MouseButton.Left, sol));
+    }
+
+    /// <summary>Hedefe NavMesh yolunun sıradaki köşesi (yol 2 sn'de bir ya da hedef değişince yenilenir).</summary>
+    Vector3 YolNoktasi(Vector3 hedef)
+    {
+        yolT -= Time.deltaTime;
+        if (yol == null || yolT <= 0 || (hedef - yolHedef).sqrMagnitude > 4f)
+        {
+            yolT = 2f; yolHedef = hedef; yol = null; yolI = 1;
+            if (NavMesh.SamplePosition(o.position, out var a, 3f, NavMesh.AllAreas) && NavMesh.SamplePosition(hedef, out var b, 6f, NavMesh.AllAreas))
+            {
+                var p = new NavMeshPath();
+                if (NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, p) && p.corners.Length > 1) yol = p.corners;
+            }
+        }
+        if (yol == null) return hedef;
+        while (yolI < yol.Length - 1 && Vector3.Distance(new Vector3(yol[yolI].x, 0, yol[yolI].z), new Vector3(o.position.x, 0, o.position.z)) < 0.9f) yolI++;
+        return yol[Mathf.Min(yolI, yol.Length - 1)];
+    }
+
+    bool bitti;
+    void Bitir(string neden)
+    {
+        if (bitti) return; bitti = true;
+        Log($"BITIS: {neden} kare={kare}");
+        Directory.CreateDirectory("Logs"); File.WriteAllText("Logs/prologoto_ozet.txt", ozet.ToString());
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.Exit(0);
+#endif
+    }
+}

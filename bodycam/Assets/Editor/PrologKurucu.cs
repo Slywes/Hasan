@@ -106,7 +106,7 @@ public static class PrologKurucu
         var prof = AssetDatabase.LoadAssetAtPath<VolumeProfile>(py);
         var sis = IsikGercekci.Bilesen<Fog>(prof);
         sis.enabled.Override(true); sis.enableVolumetricFog.Override(true); sis.meanFreePath.Override(140f); sis.albedo.Override(new Color(0.85f, 0.68f, 0.5f)); sis.baseHeight.Override(0f); sis.maximumHeight.Override(30f);
-        var poz = IsikGercekci.Bilesen<Exposure>(prof); poz.mode.Override(ExposureMode.AutomaticHistogram); poz.limitMin.Override(5f); poz.limitMax.Override(14f); poz.compensation.Override(0.3f);
+        var poz = IsikGercekci.Bilesen<Exposure>(prof); poz.mode.Override(ExposureMode.AutomaticHistogram); poz.limitMin.Override(5f); poz.limitMax.Override(16.5f); poz.compensation.Override(-0.2f);   // parlak çöl sabahı EV 15+: üst sınır 14 görüntüyü patlatıyordu
         var il = IsikGercekci.Bilesen<IndirectLightingController>(prof); il.indirectDiffuseLightingMultiplier.Override(1.6f);
         var ton = IsikGercekci.Bilesen<Tonemapping>(prof); ton.mode.Override(TonemappingMode.ACES);
         if (prof.TryGet<VolumetricClouds>(out var vc)) vc.active = false;   // toz pusu var, bulut gerekmez
@@ -161,6 +161,18 @@ public static class PrologKurucu
     public static void KurCik() { Kur(); if (Application.isBatchMode) EditorApplication.Exit(0); }
 
     /// <summary>Oynatma testi: HUD olaylarını tetikleyip Logs/prologtest/*.png kaydeder (KALSIN=1 ile çalıştır).</summary>
+    /// <summary>Otomatik oynanış: mantık kipi (kamera kapalı, hızlı; Logs/prologoto_ozet.txt). PROLOG_VIDEO=1 → kareler Logs/prologvideo; PROLOG_SURE: oyun saniyesi sınırı.</summary>
+    public static void OynaOto()
+    {
+        EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single);
+        new GameObject("PrologOto").AddComponent<PrologOto>();   // sahneye kaydedilmez; yalnız bu oyun oturumu
+        bool vid = System.Environment.GetEnvironmentVariable("PROLOG_VIDEO") == "1";
+        PlayerPrefs.SetInt("prologoto", 1); PlayerPrefs.SetInt("prologoto_video", vid ? 1 : 0);
+        var sure = System.Environment.GetEnvironmentVariable("PROLOG_SURE"); if (!string.IsNullOrEmpty(sure)) PlayerPrefs.SetFloat("prologoto_sure", float.Parse(sure, System.Globalization.CultureInfo.InvariantCulture));
+        PlayerPrefs.Save();
+        EditorApplication.isPlaying = true;
+    }
+
     public static void OynaTest()
     {
         EditorSceneManager.OpenScene(SAHNE, OpenSceneMode.Single);
