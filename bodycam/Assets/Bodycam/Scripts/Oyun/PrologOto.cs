@@ -246,6 +246,14 @@ public class PrologOto : MonoBehaviour
     }
 
     /// <summary>Hedefe NavMesh yolunun sıradaki köşesi (yol 2 sn'de bir ya da hedef değişince yenilenir).</summary>
+    /// <summary>Hedefin yol ağı izdüşümü: önce dar yarıçap, aynı kat (bodrumdaki düşman için 6 m'lik arama üstteki avluyu buluyordu).</summary>
+    static bool AyniKat(Vector3 hedef, out NavMeshHit h)
+    {
+        foreach (float r in new[] { 1f, 2.5f, 6f })
+            if (NavMesh.SamplePosition(hedef, out h, r, NavMesh.AllAreas) && Mathf.Abs(h.position.y - hedef.y) < 1.6f) return true;
+        return NavMesh.SamplePosition(hedef, out h, 6f, NavMesh.AllAreas);
+    }
+
     int kareSayi;
     /// <summary>Takılınca ana kameranın gördüğünü kaydet (Logs/prologoto/*.png; en fazla 8): neye takıldığını görmek için.</summary>
     void TakilmaKaresi(string ad)
@@ -267,7 +275,7 @@ public class PrologOto : MonoBehaviour
         if (yol == null || yolT <= 0 || (hedef - yolHedef).sqrMagnitude > 4f)
         {
             yolT = 2f; yolHedef = hedef; yol = null; yolI = 1;
-            if (NavMesh.SamplePosition(o.position, out var a, 3f, NavMesh.AllAreas) && NavMesh.SamplePosition(hedef, out var b, 6f, NavMesh.AllAreas))
+            if (NavMesh.SamplePosition(o.position, out var a, 3f, NavMesh.AllAreas) && AyniKat(hedef, out var b))
             {
                 var p = new NavMeshPath();
                 if (NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, p) && p.corners.Length > 1) yol = p.corners;
