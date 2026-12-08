@@ -147,6 +147,10 @@ public static class PrologAkisKur
         b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
         g.transform.localPosition -= new Vector3(b.center.x, b.min.y, b.center.z);
         var p = Zemin(xz.x, xz.z); kok.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
+        // araçlar NavMesh pişirildikten sonra kuruluyor: yol hesabı (oyuncu botu, milisler, Marcus) araçları görsün diye oyulan engel
+        { var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds);
+          var en = kok.gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>(); en.carving = true; en.carveOnlyStationary = false;
+          en.shape = UnityEngine.AI.NavMeshObstacleShape.Box; en.center = kok.InverseTransformPoint(bb.center); en.size = Quaternion.Inverse(kok.rotation) * bb.size; en.size = new Vector3(Mathf.Abs(en.size.x), Mathf.Abs(en.size.y), Mathf.Abs(en.size.z)) * 0.95f; }
         foreach (var r in rs)
         {
             r.shadowCastingMode = ShadowCastingMode.On;
