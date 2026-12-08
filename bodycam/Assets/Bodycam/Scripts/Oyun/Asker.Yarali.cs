@@ -12,6 +12,8 @@ public partial class Asker
     bool yaraliSayildi, stabil;
     float kanamaT, inlemeT, surunT, surunSure, surunMesafe, yaraliZaman, sesPerde = 1f, kivranmaFaz;
     string yaraliKlip; Vector3 surunYon;
+    // yaralı davranışı (yalnız Uyum'suz düşmanda, yani savaşta): 0 sürünür · 1 silahını bırakmadan yerden ateş eder · 2 oyuncu yaklaşınca el sallayıp yalvarır
+    int yaraliTur; float yerAtesT;
 
     /// <summary>Kalan kanama süresi (sn; kelepçeliyse durur).</summary>
     public float KanamaKalan => kanamaT;
@@ -38,7 +40,9 @@ public partial class Asker
         surunYon = Duz(yon); if (surunYon.sqrMagnitude < 0.01f) surunYon = -transform.forward;
         surunT = Random.Range(2.5f, 4f); inlemeT = Random.Range(0.25f, 0.7f);
         var ag = GetComponent<UnityEngine.AI.NavMeshAgent>(); if (ag) ag.enabled = false;
-        SilahDusur(yon);
+        float zar = Random.value; yaraliTur = GetComponent<Uyum>() || Silahsiz ? (zar < 0.5f ? 0 : 2) : (zar < 0.4f ? 0 : zar < 0.7f ? 1 : 2);
+        yerAtesT = Random.Range(2.5f, 4f);
+        if (yaraliTur != 1) SilahDusur(yon);
         var uy = GetComponent<Uyum>();
         if (uy) { uy.Yaralandi(); kanamaT = 90f; }
         else { kanamaT = Random.Range(16f, 22f); yaraliSayildi = true; Istatistik.Olum(ad, takim); }
@@ -78,10 +82,11 @@ public partial class Asker
             var c = VurusSes.Rastgele("inleme"); var p = kafa ? kafa.position : transform.position + Vector3.up * 0.3f;
             if (c && OyunSes.Ornek) OyunSes.Ornek.Cal3B(c, p, Mathf.Lerp(0.3f, 0.85f, guc), sesPerde * Random.Range(0.95f, 1.05f), 1.5f, 22f);
         }
+        if (!stabil && Time.time - yaraliZaman > 2f) YaraliDavran(dt);
         // sürünme: yere düştükten sonra ara sıra darbe yönünden uzağa (en çok ~3 m), önü kapalıysa durur
-        if (stabil || !grafVar || Time.time - yaraliZaman < 2.5f || surunMesafe > 3f) { surunSure = 0; return; }
+        if (yaraliTur != 0 || stabil || !grafVar || Time.time - yaraliZaman < 2.5f || surunMesafe > 3f) { surunSure = 0; return; }
         surunT -= dt;
-        if (surunT <= 0f) { surunT = Random.Range(3.5f, 7f); surunSure = Random.Range(1.2f, 2.4f); }
+        if (surunT <= 0f) { surunT = Random.Range(3.5f, 7f); surunSure = Random.Range(1.2f, 2.4f); if (IndeksHam("Crawling") >= 0) YaraliKlip("Crawling", 1f); }   // Mixamo sürünme
         if (surunSure <= 0f) return;
         surunSure -= dt;
         var bas = transform.position + Vector3.up * 0.3f;
@@ -117,6 +122,29 @@ public partial class Asker
             if (bacak) bacak.rotation = Quaternion.AngleAxis(-b, transform.right) * bacak.rotation;
             if (diz) diz.rotation = Quaternion.AngleAxis(b * 1.4f, transform.right) * diz.rotation;
         }
+    }
+
+    void YaraliKlip(string ad, float hiz)
+    {
+        if (!grafVar) return; int k = Indeks(ad); if (k < 0) return;
+        for (int i = 0; i < hedefAg.Length; i++) hedefAg[i] = i == k ? 1 : 0;
+        gecisHiz = 1f / 0.35f; if (Durumu != ad || oyn[k].GetTime() >= klipler[k].length * 0.95f) oyn[k].SetTime(0); oyn[k].SetSpeed(hiz); Durumu = ad; yaraliKlip = ad;
+    }
+
+    /// <summary>Yerden ateş (silahı elinde kaldıysa, oyuncu görüşte ve 25 m içindeyse 2-4 sn'de bir, düşük isabet) ya da yalvarma (oyuncu 9 m içinde: el sallar, "yardım" ister).</summary>
+    void YaraliDavran(float dt)
+    {
+        var o = OyuncuHedef.Ornek; if (!o || o.Olu) return;
+        var bas = (kafa ? kafa.position : transform.position + Vector3.up * 0.4f); var hedef = o.NisanNoktasi.position; var fark = hedef - bas; float m = fark.magnitude;
+        if (yaraliTur == 1 && silah && m < 25f)
+        {
+            yerAtesT -= dt; if (yerAtesT > 0f) return; yerAtesT = Random.Range(2f, 4f);
+            if (Physics.Raycast(bas, fark / m, out var h, m, ~0, QueryTriggerInteraction.Ignore) && !h.collider.transform.IsChildOf(o.transform) && !h.collider.transform.IsChildOf(transform)) return;   // görmüyor
+            var b = GetComponent<Bot>(); var ses = b && b.atisSesleri != null && b.atisSesleri.Length > 0 ? b.atisSesleri[Random.Range(0, b.atisSesleri.Length)] : (OyunSes.Ornek && OyunSes.Ornek.atis != null && OyunSes.Ornek.atis.Length > 0 ? OyunSes.Ornek.atis[0] : null);
+            if (ses && OyunSes.Ornek) OyunSes.Ornek.Cal3B(ses, silah.position, 0.9f);
+            for (int i = 0; i < 3; i++) if (Random.value < Mathf.Lerp(0.35f, 0.08f, m / 25f)) o.Vur(Balistik.DusmanHasari(16f, m, true), hedef + Random.insideUnitSphere * 0.3f, fark / m, takim);   // yerden, titrek: kısa seri, az isabet
+        }
+        else if (yaraliTur == 2 && m < 9f && IndeksHam("Injured Wave Idle") >= 0 && Durumu != "Injured Wave Idle") YaraliKlip("Injured Wave Idle", 1f);
     }
 
     /// <summary>Yaralıya isabet: kafa ya da gövde çoğunlukla öldürür; kanama hızlanır.</summary>
