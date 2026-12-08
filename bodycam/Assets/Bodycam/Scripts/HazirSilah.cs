@@ -46,6 +46,7 @@ public class HazirSilah : MonoBehaviour
     [Range(0, 1)] public float nisan = 0.3f;
     /// <summary>FPS kalça pozisyonu: alçak tutuş ile nişan arasındaki oran (silah ekranda, namlu ileri) + ek kaydırma.</summary>
     public const float KALCA = 0.5f;
+    float duvarK;   // 0..1: önündeki duvara yakınlık (namlu kalkar)
     public Vector3 kalcaEk = new Vector3(0.05f, -0.035f, -0.03f);    // 0: alçak tutuş (namlu aşağı, sağ alt), 1: nişan (kollar uzanır, silah ortaya)
     float nisanYumusak = 0.3f;
     public void NisanAyarla(float v) { nisan = nisanYumusak = v; }
@@ -191,7 +192,7 @@ public class HazirSilah : MonoBehaviour
         }
         if (!degistiriyor)
         {
-            if (atesBas && ates <= 0 && mermi > 0) Ates();
+            if (atesBas && ates <= 0 && mermi > 0 && duvarK < 0.6f) Ates();   // namlu duvara dayalıyken ateş yok
             if (sarjorBas && mermi <= sarjorKapasite && yedek != 0) SarjorDegistir();
         }
         float hiz = govdeKontrol ? govdeKontrol.Hareket : 0;
@@ -268,6 +269,15 @@ public class HazirSilah : MonoBehaviour
         // koşu pozu: namlu aşağı ve içe, silah göğse çekilir (nişan alınırsa iptal)
         float kp = kosu * (1f - n);
         bob += new Vector3(-0.03f, -0.045f, -0.03f) * kp; bobAci += new Vector3(14f, -24f, 16f) * kp;
+        // duvara yaklaşınca namlu kalkar ve silah göğse çekilir (namlu duvarın içine girmez); çok yakında ateş edilmez
+        if (Application.isPlaying && Camera.main)
+        {
+            var ck = Camera.main.transform; float boy = yakin ? 0.4f : (sarjorKapasite <= 17 ? 0.5f : 0.8f);
+            float hd = boy;
+            if (Physics.SphereCast(ck.position, 0.07f, ck.forward, out var dh, boy, ~0, QueryTriggerInteraction.Ignore) && !dh.collider.transform.IsChildOf(transform.root)) hd = dh.distance;
+            duvarK = Mathf.MoveTowards(duvarK, Mathf.Clamp01(1f - hd / boy), Time.deltaTime * 4f);
+        }
+        bob += new Vector3(0.01f, 0.025f, -0.12f) * duvarK; bobAci += new Vector3(-42f, 14f, 6f) * duvarK;
         // alçak tutuş ↔ nişan
         Vector3 durusKonum = Vector3.Lerp(alcakKonum, nisanKonum, n);
         if (BodycamKontrol.FPSProfil) durusKonum += kalcaEk * Mathf.Clamp01(1f - Mathf.Abs(n - KALCA) / KALCA);   // kalçada silah sağa-aşağı açılır (nişanda ortaya gelir)
