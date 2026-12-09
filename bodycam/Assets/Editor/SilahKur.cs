@@ -300,7 +300,7 @@ public static class SilahKur
                 var o = (v[tri[i]] + v[tri[i + 1]] + v[tri[i + 2]]) / 3f; bool icinde = true;
                 for (int k = 0; k < 3; k++)
                     if (Mathf.Abs(o[k] - cb.center[k]) > (k == eks ? 0.12f : cb.extents[k] * 1.7f + 0.008f)) icinde = false;
-                if (icinde) govde.Add(i);
+                govde.Add(i);   // nişangâh alt ağının camdan başka her şeyi (kutu yetmiyordu: başlık/gövde daha geniş) — tam nişanda gizlenir
             }
             Debug.Log($"NISANGAH gövde üçgeni={govde.Count}");
         }
