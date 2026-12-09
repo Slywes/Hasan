@@ -90,8 +90,19 @@ public class BodycamKontrol : MonoBehaviour
 
     void Start() { fareCarpani = PlayerPrefs.GetFloat("fare", 1f); }
 
+    // Unity: bir collider kapatılıp açılınca IgnoreCollision sıfırlanır → tırmanma/ışınlama sonrası askerler, cesetler ve siviller
+    // oyuncuyu yeniden iterek tepelerine çıkarıyordu ("havaya uçma"). Denetleyici her açıldığında yok sayma yeniden uygulanır.
+    bool ccAcikti;
+    void CarpismaYenile()
+    {
+        if (!cc) return;
+        foreach (var a in Object.FindObjectsByType<Asker>(FindObjectsSortMode.None)) foreach (var c in a.GetComponentsInChildren<Collider>(true)) if (c && c != cc) Physics.IgnoreCollision(c, cc, true);
+        foreach (var sv in Object.FindObjectsByType<Sivil>(FindObjectsSortMode.None)) foreach (var c in sv.GetComponentsInChildren<Collider>(true)) if (c && c != cc) Physics.IgnoreCollision(c, cc, true);
+    }
+
     void Update()
     {
+        if (cc) { if (cc.enabled && !ccAcikti) CarpismaYenile(); ccAcikti = cc.enabled; }
         var k = Keyboard.current; var m = Mouse.current;
         float dt = Time.deltaTime;
         if (m == null && !fareUyarisi) { fareUyarisi = true; Debug.LogWarning("GIRDI fare bulunamadı (Mouse.current boş)"); }
