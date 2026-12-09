@@ -105,6 +105,24 @@ public static class PrologAkisKur
                 g.transform.SetPositionAndRotation(Zemin(58.5f, 22.5f), Quaternion.Euler(0, 230f, 0)); koylu = g.GetComponent<Sivil>();
             }
         }
+        // ---- köy hayatı: pazar ve sokaklarda köylüler (çatışma başlayınca donar, kaçar ya da saklanır)
+        int sivilSay = 0;
+        if (avatarlar.Length > 1)
+        {
+            var koyYerler = new (float x, float z, float yaw, Sivil.Tip tip)[] {
+                (44f, 2f, 200f, Sivil.Tip.Kacar), (36f, 8f, 120f, Sivil.Tip.Saklanir), (47f, 9f, 250f, Sivil.Tip.Donar), (33f, -6f, 80f, Sivil.Tip.Kacar),
+                (52f, 18f, 300f, Sivil.Tip.Saklanir), (62f, 27f, 180f, Sivil.Tip.Kacar), (45f, -12f, 30f, Sivil.Tip.Donar), (30f, 14f, 140f, Sivil.Tip.KorurAnne) };
+            for (int ki = 0; ki < koyYerler.Length; ki++)
+            {
+                var (kx, kz, kyaw, ktip) = koyYerler[ki]; var kp = Zemin(kx, kz);
+                if (kp.y > 1.2f || kp.y < -1.2f) continue;   // çatı/dam üstü değil, sokak
+                var avSec = avatarlar[(ki * 7 + 3) % avatarlar.Length];
+                var ksab = NpcKurucu.SivilSablonu(avSec, ktip, 40 + ki); if (!ksab) continue;
+                var kg = (GameObject)PrefabUtility.InstantiatePrefab(ksab); kg.name = "Koylu_" + ki; kg.transform.SetParent(kok, true);
+                kg.transform.SetPositionAndRotation(kp, Quaternion.Euler(0, kyaw, 0)); sivilSay++;
+            }
+        }
+        Debug.Log($"PROLOGAKIS köylü {sivilSay}");
         // ---- P-4 cami avlusu + bodrum
         var avlu = new[] { Milis("Milis_Avlu0", 84.5f, 26f, 70f, 22f), Milis("Milis_Avlu1", 79f, 27.2f, 66f, 24f), Milis("Milis_Avlu2", 83f, 24f, 68f, 23f), Milis("Milis_Avlu3", 80.6f, 22.6f, 67f, 23f) };
         var bodrum = new[] { Milis("Milis_Bodrum0", 72.2f, 16.4f, 72f, 22f, true), Milis("Milis_Bodrum1", 77.8f, 17.2f, 72f, 16.5f, true), Milis("Milis_Bodrum2", 78.6f, 15.0f, 72f, 16f, true) };
