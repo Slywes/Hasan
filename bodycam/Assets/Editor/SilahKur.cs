@@ -284,9 +284,10 @@ public static class SilahKur
                     if (k == eks) { if (Mathf.Abs(o[k] - cb.center[k]) > 0.09f) icinde = false; }
                     else
                     {
-                        float yari = Mathf.Max(cb.extents[k] * 0.92f, 0.004f);
-                        // üçgenin üç köşesi de kesitin içinde olmalı (çerçeveyi kesmeyelim)
-                        if (Mathf.Abs(a[k] - cb.center[k]) > yari || Mathf.Abs(b[k] - cb.center[k]) > yari || Mathf.Abs(c[k] - cb.center[k]) > yari) icinde = false;
+                        // ağırlık merkezi camın kesitindeyse kes (arka kapak/plaka büyük üçgenlerle kaplıysa köşeleri taşar);
+                        // kenar yüzeyleri (normali namluya dik olmayan) kalır → nişangâh gövdesi çerçeve olarak görünür
+                        float yari = Mathf.Max(cb.extents[k] * 1.05f, 0.004f);
+                        if (Mathf.Abs(o[k] - cb.center[k]) > yari) icinde = false;
                     }
                 }
                 if (icinde) { cam.Add(i); ek++; }
