@@ -90,9 +90,9 @@ public static class PrologAkisKur
 
         // ---- P-2 pazar yeri: terk edilmiş araç + arkasında iki silahlı (sur kapısına bakar)
         var arac = Arac("Assets/Fab/Vanta/arac/koruma_suv/koruma_suv.glb", "TerkEdilmisArac", new Vector3(44f, 0, 12.5f), 78f, kok, new Color(0.2f, 0.18f, 0.16f));   // yanmış, tozlu sivil araç (beyaz parlamasın)
-        var pazar = new[] { Milis("Milis_Pazar0", 43.2f, 14.9f, 40f, -16f), Milis("Milis_Pazar1", 46.1f, 14.4f, 41f, -16f) };
+        var pazar = new[] { Milis("Milis_Pazar0", 43.2f, 14.9f, 40f, -16f), Milis("Milis_Pazar1", 46.1f, 14.4f, 41f, -16f), Milis("Milis_Pazar2", 40.6f, 16.6f, 40f, -16f), Milis("Milis_Pazar3", 48.6f, 16.2f, 42f, -16f) };   // oyun testi: çatışmalar boştu (2 → 4)
         // ---- P-3 ara sokak: köylü (silahsız) + camiye bakan iki milis
-        var sokak = new[] { Milis("Milis_Sokak0", 63.5f, 29.5f, 52f, 18f), Milis("Milis_Sokak1", 66.5f, 31.2f, 55f, 20f) };
+        var sokak = new[] { Milis("Milis_Sokak0", 63.5f, 29.5f, 52f, 18f), Milis("Milis_Sokak1", 66.5f, 31.2f, 55f, 20f), Milis("Milis_Sokak2", 64.6f, 27.6f, 53f, 19f) };
         Sivil koylu = null;
         var avatarlar = NpcKurucu.Avatarlar();
         if (avatarlar.Length > 0)
@@ -106,7 +106,7 @@ public static class PrologAkisKur
             }
         }
         // ---- P-4 cami avlusu + bodrum
-        var avlu = new[] { Milis("Milis_Avlu0", 84.5f, 26f, 70f, 22f), Milis("Milis_Avlu1", 79f, 27.2f, 66f, 24f) };
+        var avlu = new[] { Milis("Milis_Avlu0", 84.5f, 26f, 70f, 22f), Milis("Milis_Avlu1", 79f, 27.2f, 66f, 24f), Milis("Milis_Avlu2", 83f, 24f, 68f, 23f), Milis("Milis_Avlu3", 80.6f, 22.6f, 67f, 23f) };
         var bodrum = new[] { Milis("Milis_Bodrum0", 72.2f, 16.4f, 72f, 22f, true), Milis("Milis_Bodrum1", 77.8f, 17.2f, 72f, 16.5f, true), Milis("Milis_Bodrum2", 78.6f, 15.0f, 72f, 16f, true) };
         var ekip = new System.Collections.Generic.List<GameObject>();
         if (avatarlar.Length > 0)
@@ -142,7 +142,8 @@ public static class PrologAkisKur
         var lider = Arac("Assets/Fab/Baskin/arac/bearcat_g3/bearcat_g3.glb", "Konvoy_Zirhli", new Vector3(17.5f, 0, 20.6f), -76f, kok, null);
         var ikinci = Arac("Assets/Fab/Vanta/arac/koruma_suv/koruma_suv.glb", "Konvoy_SUV", new Vector3(27f, 0, 18.5f), -76f, kok, new Color(0.26f, 0.26f, 0.25f));   // koyu gri yardım konvoyu
         var takviye = new[] { Milis("Milis_Takviye0", 2f, 33f, 6f, 24f, false, false), Milis("Milis_Takviye1", -11f, 40f, -6f, 30f, false, false),
-                              Milis("Milis_Takviye2", -19f, 45f, -16f, 37f, false, false), Milis("Milis_Takviye3", -27f, 53f, -26f, 44f, false, false), Milis("Milis_Takviye4", -13f, 26f, -8f, 30f, false, false) };
+                              Milis("Milis_Takviye2", -19f, 45f, -16f, 37f, false, false), Milis("Milis_Takviye3", -27f, 53f, -26f, 44f, false, false), Milis("Milis_Takviye4", -13f, 26f, -8f, 30f, false, false),
+                              Milis("Milis_Takviye5", -2f, 30f, 6f, 24f, false, false), Milis("Milis_Takviye6", -16f, 42f, -8f, 32f, false, false), Milis("Milis_Takviye7", -24f, 48f, -18f, 40f, false, false) };
 
         // ---- akış yöneticisi
         var akis = new GameObject("PrologAkisi").AddComponent<PrologAkisi>(); akis.transform.SetParent(kok, true);

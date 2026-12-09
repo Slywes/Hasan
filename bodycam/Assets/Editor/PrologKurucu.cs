@@ -263,7 +263,7 @@ public static class PrologKurucu
         var oy = A.OyuncuKur(U(76f, -47f, 9f), Mathf.Atan2(40f - 76f, -18f + 47f) * Mathf.Rad2Deg, "Assets/Bodycam/Settings/VantaIcProfil.asset");   // bodycam kamera efektleri
         {   // kamera profili: hareket bulanıklığı ve film greni kapalı (klasik FPS, net görüntü)
             var ic = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Bodycam/Settings/VantaIcProfil.asset");
-            if (ic) { if (ic.TryGet<MotionBlur>(out var hb)) hb.active = false; if (ic.TryGet<FilmGrain>(out var fg)) fg.active = false; if (ic.TryGet<ChromaticAberration>(out var ca)) ca.active = false; EditorUtility.SetDirty(ic); AssetDatabase.SaveAssets(); }
+            if (ic) { if (ic.TryGet<MotionBlur>(out var hb)) hb.active = false; if (ic.TryGet<FilmGrain>(out var fg2)) fg2.active = false; if (ic.TryGet<ChromaticAberration>(out var ca)) ca.active = false; EditorUtility.SetDirty(ic); AssetDatabase.SaveAssets(); }
         }
         foreach (var hd in oy.GetComponentsInChildren<HDAdditionalCameraData>(true)) { hd.stopNaNs = true; hd.volumeLayerMask |= 1 << 2; }   // bodrum pozlama hacmi Ignore Raycast katmanında: kamera onu da okusun (yoksa bodrum zifiri kalıyordu)
         // tam donanım (bütün bölümlerde ortak): ACR + Glock 17 + karambit, 3 yedek şarjör, 3 zırh plakası; VantaHUD kendiliğinden kurulur
