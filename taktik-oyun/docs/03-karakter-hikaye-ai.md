@@ -19,7 +19,7 @@ Bu çerçeve sayesinde karakterlerin becerileri **mesleklerinden değil, savaşt
 
 ## 1. Ana Kadro
 
-### 🟧 Rıza — "Yüzbaşı" · *Lider / Öncü*
+### 🟧 Haldun — "Yüzbaşı" · *Lider / Öncü*
 
 | | |
 |---|---|
@@ -28,7 +28,7 @@ Bu çerçeve sayesinde karakterlerin becerileri **mesleklerinden değil, savaşt
 | **Yeteneklerinin kaynağı** | Yakın dövüş, baskın ve komuta tecrübesi. Gençliğinde yağlı güreş, bu yüzden kaba kuvvet. Hamal kancası paravan işinin aleti, ama onun elinde silaha dönüşüyor. |
 | **Kişiliği** | Az ve net konuşur. Plan yapar, sorumluluk alır, emir vermekten çekinmez. Altında sıcak bir yürek ama kontrol takıntısı var. |
 | **Yarası** | Son baskınında bir emri yüzünden **müfrezesinin yarısını kaybetti**. O günden beri "kimseyi geride bırakmam" diye yaşıyor. |
-| **Kişisel bağı** | Küçük kardeşi **Selim**'i Şebeke'ye kendisi soktu. Prologda Selim yakalanıyor, Rıza yetişemiyor. |
+| **Kişisel bağı** | Küçük kardeşi **Selim**'i Şebeke'ye kendisi soktu. Prologda Selim yakalanıyor, Haldun yetişemiyor. |
 | **İç çatışması** | Koruyuculuk mu, görev mi? Her şeyi tek başına taşımaya çalışıyor, ekibine güvenmeyi öğrenmesi gerekiyor. |
 | **Yolculuğu** | Suçluluk ve kontrol → güven ve **bağışlama** (önce Selim'i, sonra kendini). |
 | **Konuşma tonu** | Kısa cümleler, asker disiplini. *"Plan basit. Kimse kahramanlık yapmayacak."* |
@@ -47,7 +47,7 @@ Bu çerçeve sayesinde karakterlerin becerileri **mesleklerinden değil, savaşt
 | **Kişiliği** | Esprili, hazırcevap, hırçın, sabırsız. **Attığı adımı bilir**, kimsenin onun adına karar vermesine izin vermez. Korkusunu alayla örter. |
 | **Yarası** | Gazeteci babası, birinin ihbarı yüzünden **Malta'ya sürgün edildi**. Cephede ölenleri tek tek gördü. Bir daha kimsenin elinin kolunun bağlı kalmasını istemiyor. |
 | **Kişisel bağı** | Babasını ihbar edenin **Sadık Bey** olduğundan şüpheleniyor. Bunu kimseye söylemedi. |
-| **İç çatışması** | İntikam mı, görev mi? Rıza'nın korumacılığı onu deli ediyor. İkisi sürekli sürtüşüyor ama birbirlerine derin bir saygı duyuyorlar. |
+| **İç çatışması** | İntikam mı, görev mi? Haldun'un korumacılığı onu deli ediyor. İkisi sürekli sürtüşüyor ama birbirlerine derin bir saygı duyuyorlar. |
 | **Yolculuğu** | Tek başına savaşan → ekibe güvenen biri. Finalde intikamı ile görev arasında **seçim** yapıyor (bkz. Hikâye, Bölüm 6). |
 | **Konuşma tonu** | Keskin ve alaycı. *"Yüzbaşım, ben sizin askeriniz değilim. Ama planınız iyi, kabul ediyorum."* |
 
@@ -55,7 +55,7 @@ Bu çerçeve sayesinde karakterlerin becerileri **mesleklerinden değil, savaşt
 
 ---
 
-### 🟦 Kâmil Usta — *Nişancı / Teknisyen*
+### 🟦 Hilmi Usta — *Nişancı / Teknisyen*
 
 | | |
 |---|---|
@@ -77,11 +77,11 @@ Bu çerçeve sayesinde karakterlerin becerileri **mesleklerinden değil, savaşt
 
 | | |
 |---|---|
-| **Kimdir** | Rıza'nın 19 yaşındaki kardeşi. Galata'nın sokaklarında büyümüş, **çatı çatı koşan** bir Şebeke **kuryesi**. Gazete dağıtıcısı kılığında haber taşıyor. |
+| **Kimdir** | Haldun'un 19 yaşındaki kardeşi. Galata'nın sokaklarında büyümüş, **çatı çatı koşan** bir Şebeke **kuryesi**. Gazete dağıtıcısı kılığında haber taşıyor. |
 | **Kişiliği** | Neşeli, cesur, düşüncesiz. Abisine tapıyor, onun gözünde büyümek istiyor. |
 | **Hikâyedeki rolü** | **Büyük dram:** Prologda yakalanıyor. Sorguda **dayanamıyor ve birkaç isim veriyor**. Şebeke'deki "sızıntı" o. Sadık Bey listeyi bu itiraflarla tamamladı. Bölüm 7'de kurtarılıyor, gerçek ortaya çıkıyor. |
 | **Oynanış** | Sadece belirli bölümlerde: çatılarda hızlı hareket, **yankesicilik** (anahtar ya da kıyafet çalar, Leyla'nın kılığını hazırlar), sapan (dikkat dağıtma, öldürmez), öldürücü yeteneği yok. |
-| **Duygusal ağırlık** | Rıza'nın "kimseyi geride bırakmam"ı, kardeşinin ihanetiyle sınanıyor. Oyunun en güçlü sahnesi burada. |
+| **Duygusal ağırlık** | Haldun'un "kimseyi geride bırakmam"ı, kardeşinin ihanetiyle sınanıyor. Oyunun en güçlü sahnesi burada. |
 
 > **Alternatif 4. karakter:** *Kayıkçı Yorgo*. İstanbul Rumu bir kaçakçı, Boğaz'ın her koyunu bilir. Su yolları, kayık ve gece kaçışları sunar, şehrin çok kültürlü yüzünü gösterir. Selim'in yerine ya da **5. misafir karakter** olarak (Bölüm 6) düşünülebilir.
 
@@ -99,20 +99,20 @@ Bu çerçeve sayesinde karakterlerin becerileri **mesleklerinden değil, savaşt
 ## 2. Hikâye ve Sinematikler
 
 **Ana soru:** *"Bir insan, sevdiklerini korumak için neyi feda eder?"*
-Her karakter bu soruya farklı cevap veriyor. Rıza kontrolünü, Leyla intikamını, Kâmil kendini feda ediyor. Sadık Bey ise başkalarını feda ediyor.
+Her karakter bu soruya farklı cevap veriyor. Haldun kontrolünü, Leyla intikamını, Hilmi kendini feda ediyor. Sadık Bey ise başkalarını feda ediyor.
 
 | # | Bölüm | Hikâye vuruşu | Ana sinematik / ara sahne |
 |---|---|---|---|
-| — | **Prolog sinematiği** | 16 Mart 1920 sabahı. Şehir işgal edilirken Galata'da bir kaçak sevkiyat yapılıyor. Selim yakalanıyor. Rıza'nın gözü önünde götürülüyor. | Yağmur, sirenler, vapur düdüğü. Rıza'nın çaresiz yumrukları. |
-| 1 | **Galata Rıhtımı** | Rıza tek başına sevkiyattan kalan cephaneyi kurtarıyor. | Sonunda kâhya odasında Selim'in boş yatağı. |
-| 2 | **Pera'da Bir Gece** | Rıza, Selim'in nerede tutulduğunu öğrenmek için Leyla'ya gidiyor. İlk sürtüşme. Leyla bir **listenin** varlığını açıklıyor. | Pera Palas'ta balo. Leyla'nın girişi, dans eden bir subaydan bilgi alması. |
-| 3 | **Bekirağa Bölüğü** | Selim'in yerine hapiste **Kâmil Usta** bulunuyor. Selim başka yere nakledilmiş. Kâmil "Biri konuştu" diyor. | Hücrede Kâmil'in sakin karşılaması: *"Geç kaldın, Yüzbaşı."* |
-| 4 | **Kapalıçarşı** | Kâmil'in dükkânına dönülüyor, aletler alınıyor. Bir buluşmada pusuya düşülüyor. **Sızıntı kesinleşiyor**, ekip birbirinden şüpheleniyor. | Kâmil'in oğlunun fotoğrafı. Leyla ile Rıza'nın güven tartışması. |
-| 5 | **Tophane Cephaneliği** | Anadolu'ya gidecek büyük silah sevkiyatı çalınıyor. Kâmil kendi yaptığı tüfekleri buluyor. | Kâmil oğluna yaptığı tüfeğin eşini eline alıyor. Sessiz bir sahne. |
+| — | **Prolog sinematiği** | 16 Mart 1920 sabahı. Şehir işgal edilirken Galata'da bir kaçak sevkiyat yapılıyor. Selim yakalanıyor. Haldun'un gözü önünde götürülüyor. | Yağmur, sirenler, vapur düdüğü. Haldun'un çaresiz yumrukları. |
+| 1 | **Galata Rıhtımı** | Haldun tek başına sevkiyattan kalan cephaneyi kurtarıyor. | Sonunda kâhya odasında Selim'in boş yatağı. |
+| 2 | **Pera'da Bir Gece** | Haldun, Selim'in nerede tutulduğunu öğrenmek için Leyla'ya gidiyor. İlk sürtüşme. Leyla bir **listenin** varlığını açıklıyor. | Pera Palas'ta balo. Leyla'nın girişi, dans eden bir subaydan bilgi alması. |
+| 3 | **Bekirağa Bölüğü** | Selim'in yerine hapiste **Hilmi Usta** bulunuyor. Selim başka yere nakledilmiş. Hilmi "Biri konuştu" diyor. | Hücrede Hilmi'nin sakin karşılaması: *"Geç kaldın, Yüzbaşı."* |
+| 4 | **Kapalıçarşı** | Hilmi'nin dükkânına dönülüyor, aletler alınıyor. Bir buluşmada pusuya düşülüyor. **Sızıntı kesinleşiyor**, ekip birbirinden şüpheleniyor. | Hilmi'nin oğlunun fotoğrafı. Leyla ile Haldun'un güven tartışması. |
+| 5 | **Tophane Cephaneliği** | Anadolu'ya gidecek büyük silah sevkiyatı çalınıyor. Hilmi kendi yaptığı tüfekleri buluyor. | Hilmi oğluna yaptığı tüfeğin eşini eline alıyor. Sessiz bir sahne. |
 | 6 | **Boğaz Yalısı** | Sadık Bey'in yalısına sızılıyor. Leyla babasının ihbar mektubunu buluyor. **Seçim:** Sadık Bey'i öldürmek mi, listenin yerini öğrenmek için yaşatmak mı? | Leyla silahı Sadık Bey'e doğrultuyor. Oyuncu karar veriyor, sonuç finale yansıyor. |
-| 7 | **Sirkeci'den Kalkan Tren** | Selim, Malta'ya gidecek gemiye götürülmek üzere trende. Kurtarılıyor. **Gerçek ortaya çıkıyor:** sızıntı Selim. | Vagonda iki kardeş. Rıza'nın öfkesi, Selim'in gözyaşları, sonra Rıza'nın sarılması: *"Ben de olsam konuşurdum."* |
-| 8 | **Haydarpaşa (final)** | Liste ve silahlar Anadolu treniyle gönderilmeli. Crane gar'ı kuşatıyor. Kâmil treni çıkarmak için geride kalıyor. | Kâmil son mermisini sayıyor: *"Bir, iki... şimdi."* Tren uzaklaşıyor. |
-| — | **Epilog (Ekim 1923)** | İşgal sona eriyor. Rıza, Leyla ve Selim rıhtımda. Kâmil'in dükkânının vitrininde saat yeniden çalışıyor. *(Kâmil hayatta mı? Açık uç ya da Bölüm 6–8 seçimlerine bağlı.)* | Sessiz, umutlu kapanış. |
+| 7 | **Sirkeci'den Kalkan Tren** | Selim, Malta'ya gidecek gemiye götürülmek üzere trende. Kurtarılıyor. **Gerçek ortaya çıkıyor:** sızıntı Selim. | Vagonda iki kardeş. Haldun'un öfkesi, Selim'in gözyaşları, sonra Haldun'un sarılması: *"Ben de olsam konuşurdum."* |
+| 8 | **Haydarpaşa (final)** | Liste ve silahlar Anadolu treniyle gönderilmeli. Crane gar'ı kuşatıyor. Hilmi treni çıkarmak için geride kalıyor. | Hilmi son mermisini sayıyor: *"Bir, iki... şimdi."* Tren uzaklaşıyor. |
+| — | **Epilog (Ekim 1923)** | İşgal sona eriyor. Haldun, Leyla ve Selim rıhtımda. Hilmi'nin dükkânının vitrininde saat yeniden çalışıyor. *(Hilmi hayatta mı? Açık uç ya da Bölüm 6–8 seçimlerine bağlı.)* | Sessiz, umutlu kapanış. |
 
 **Ara sahne türleri:**
 1. **Tam sinematik** (kamera, müzik, seslendirme): prolog, bölüm sonları, final.
@@ -129,10 +129,10 @@ Her karakter bu soruya farklı cevap veriyor. Rıza kontrolünü, Leyla intikam�
 **Neden XP olmasın?** Bu türde her bölüm bir bulmaca kutusu. Tasarımcının oyuncunun **tam olarak** neler yapabildiğini bilmesi gerekir. XP ile güçlenen karakter dengeyi bozar ve tekrar oynanabilirliği düşürür. Desperados III ve Shadow Tactics de bilinçli olarak gelişim koymadı.
 
 **Ne olsun?**
-1. **Hikâyeyle açılan yetenekler:** Leyla'nın kılık değiştirmesi Bölüm 2'de, Kâmil'in çalar saati Bölüm 4'te dükkânına dönünce açılır. Rıza'nın liderlik pasifi Bölüm 3'te ekip toplanınca, Selim'in yankesiciliği Bölüm 7'de gelir. Gelişim **anlatının parçası** olur.
-2. **Sığınakta teçhizat seçimi:** Her karakter bölüm öncesi **iki yuvadan birini** seçer. Örnek: Kâmil için dürbün (koni bilgisi uzakta da görünür) ya da +1 mermi. Leyla için ikinci kılık ya da 2 kolonya. Rıza için çifte tüfek ya da ip (bağlama hızı ×2). Böylece aynı bölüm farklı yaklaşımlarla oynanır.
+1. **Hikâyeyle açılan yetenekler:** Leyla'nın kılık değiştirmesi Bölüm 2'de, Hilmi'nin çalar saati Bölüm 4'te dükkânına dönünce açılır. Haldun'un liderlik pasifi Bölüm 3'te ekip toplanınca, Selim'in yankesiciliği Bölüm 7'de gelir. Gelişim **anlatının parçası** olur.
+2. **Sığınakta teçhizat seçimi:** Her karakter bölüm öncesi **iki yuvadan birini** seçer. Örnek: Hilmi için dürbün (koni bilgisi uzakta da görünür) ya da +1 mermi. Leyla için ikinci kılık ya da 2 kolonya. Haldun için çifte tüfek ya da ip (bağlama hızı ×2). Böylece aynı bölüm farklı yaklaşımlarla oynanır.
 3. **Şebeke kaynakları:** Bölümlerdeki **gizli belgeler / rozetler** yeni teçhizat seçeneklerini açar. Keşif ve tekrar oynamanın ödülü olur, ama güç enflasyonu yaratmaz.
-4. **İlişki gelişimi:** Sığınak diyaloglarında seçilen cevaplar karakterler arası bağı etkiler. Bu küçük oynanış bonusları açar. Örnek: Rıza ile Leyla bağı yüksekse Plan Modu'nda ikisinin **ortak hamlesi** açılır.
+4. **İlişki gelişimi:** Sığınak diyaloglarında seçilen cevaplar karakterler arası bağı etkiler. Bu küçük oynanış bonusları açar. Örnek: Haldun ile Leyla bağı yüksekse Plan Modu'nda ikisinin **ortak hamlesi** açılır.
 
 ---
 
@@ -176,7 +176,7 @@ Her karakter bu soruya farklı cevap veriyor. Rıza kontrolünü, Leyla intikam�
 ### 4.4 Arama ve çatışma
 - **Bölgesel arama:** Alarmda son bilinen konum etrafındaki alan dilimlere bölünür ve her muhafız bir dilimi alır. Herkes aynı yere koşmaz.
 - **Saklanma noktası kontrolü:** Aramada çalı, dolap ve kuyu gibi yerlere bakarlar. Hangisine bakılacağı **tohumlu ve kişiliğe bağlı**.
-- **Haber yayma:** Görülen muhafız bağırır, yakındakiler duyar. Uzaktakilere ya **düdük**, ya **haberci** koşar, ya da **telefonla** karakola haber verilir → takviye. Kâmil hattı kestiyse takviye gelmez. Haberciyi yolda durdurmak alarmı engeller (*"felaketi aktif olarak durdurmak"*).
+- **Haber yayma:** Görülen muhafız bağırır, yakındakiler duyar. Uzaktakilere ya **düdük**, ya **haberci** koşar, ya da **telefonla** karakola haber verilir → takviye. Hilmi hattı kestiyse takviye gelmez. Haberciyi yolda durdurmak alarmı engeller (*"felaketi aktif olarak durdurmak"*).
 - **Çatışma:** Siper alma, kuşatma ve geri çekilme. Kalabalık hâlinde cesur, yalnızken temkinli davranırlar.
 
 ### 4.5 Kişilik özellikleri (her muhafız 1–2 tane)
@@ -256,6 +256,6 @@ Amaç: **az sayıda güçlü sistem**. Yeni düşman, yetenek ya da bölüm ekle
 
 ## 8. Senin kararını bekleyenler
 1. **4. karakter:** Selim mi (önerim, en güçlü dram), Kayıkçı Yorgo mu, ikisi de mi?
-2. **Kâmil'in sonu:** Kesin fedakârlık mı, seçimlere bağlı mı, açık uç mu?
+2. **Hilmi'nin sonu:** Kesin fedakârlık mı, seçimlere bağlı mı, açık uç mu?
 3. **Leyla'nın seçimi (Bölüm 6):** Oyuncu seçsin mi, yoksa hikâye sabit mi?
 4. **Gelişim modeli** (§3) ve **zorluk modeli** (§6) uygun mu?

@@ -1,0 +1,26 @@
+{
+ "kisiler": [
+  {
+   "tur": "swat",
+   "ad": "VANTA_gece",
+   "konum": [
+    7.25,
+    5.8,
+    0
+   ],
+   "rotz": 160,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_12",
+   "konum": [
+    1.0,
+    5.0,
+    0
+   ],
+   "rotz": 90,
+   "kip": "dur"
+  }
+ ]
+}

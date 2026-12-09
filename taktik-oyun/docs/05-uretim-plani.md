@@ -40,7 +40,7 @@ URP · Input System · AI Navigation (NavMesh) · Cinemachine · Timeline · Pro
 - **Mixamo** (ücretsiz): otomatik rig + yüzlerce animasyon (yürüme, çömelme, taşıma, saldırı)
 - **AI üretim** (bu oturuma bağlı Higgsfield; kredi harcar): konsept çizimler, portreler, 3D model taslakları, ses efektleri, müzik, AI seslendirme
 - **Prosedürel:** binaları, sokakları ve rıhtımı Blender ya da Unity betikleriyle üretiriz (modüler kit)
-- **Opsiyonel satın alma:** bir low-poly şehir paketi (yaklaşık 50–150 $). Zaman kazandırır, şart değil. Kararı grafik aşamasında veririz
+- **Gerçekçi stil için satın alma ve ücretsiz kaynaklar:** dönem mimarisine uygun gerçekçi asset paketleri (Unity Asset Store / Fab), ücretsiz Quixel Megascans dokuları ve taramaları (taş, ahşap, kumaş), Poly Haven (ücretsiz doku ve HDRI). Stil kararı gerçekçi olduğu için **asset bütçesi düşük-poly plana göre daha yüksek** olacak. Bütçe dikey kesitte ölçülüp kesinleşecek
 
 ---
 
@@ -108,8 +108,8 @@ Her madde ayrı ayrı test edilebilir küçük bir teslim:
 
 ### FAZ 4: Gri Kutu Prolog · ~3–4 hafta → 🏁 **KİLOMETRE TAŞI 1**
 - [ ] 4.1 Leyla bölümü: Pera bürosu (sosyal gizlilik)
-- [ ] 4.2 Kâmil bölümü: atölye + çatı (nişancılık)
-- [ ] 4.3 Rıza + Selim bölümü: Galata baskını (temel gizlilik, Selim'in yakalanması)
+- [ ] 4.2 Hilmi bölümü: atölye + çatı (nişancılık)
+- [ ] 4.3 Haldun + Selim bölümü: Galata baskını (temel gizlilik, Selim'in yakalanması)
 - [ ] 4.4 Sinematikler, kaba hâlleriyle (kutu karakterler + altyazı + geçici ses)
 - [ ] 4.5 Test → ayar → test
 - **Çıktı:** Baştan sona oynanan, grafiksiz ama **hissi doğru** bir Prolog
@@ -148,7 +148,7 @@ Her chapter için aynı döngü:
 | 7.4 | Ch5 Tophane | Nöbet programı, patlama riski |
 | 7.5 | Ch6 Boğaz Yalısı | Su, kayık, Leyla'nın seçimi |
 | 7.6 | Ch7 Tren | Hareketli ortam, Selim |
-| 7.7 | Ch8 Haydarpaşa | Final, Kâmil'in seçimi, sonlar |
+| 7.7 | Ch8 Haydarpaşa | Final, Hilmi'nin seçimi, sonlar |
 
 ### FAZ 8: Ses, Seslendirme, Dil · Faz 7 ile paralel
 - [ ] Tüm repliklerin seslendirilmesi
@@ -183,7 +183,7 @@ Her chapter için aynı döngü:
 ## 6. Kapsamı korumak için kurallar
 1. **Her şey önce gri kutuda eğlenceli olmalı.** Eğlenceli değilse grafiğe geçilmez.
 2. **Sinematikler hibrit:** büyük anlar oyun motorunda ve animasyonlu. Ara anlar **resimli panel + ses** (çizgi roman tarzı). Bu, maliyeti üçte bire indirir.
-3. **Low-poly stil** yüz animasyonu yükünü hafifletir: dudak senkronu basit tutulur.
+3. **Yüksek izometrik kamera** yüz detayı yükünü hafifletir: oynanışta yüzler küçük görünür. Yakın plan yüzler sadece sinematiklerde ve portrelerde gerekir, dudak senkronu sinematiklerle sınırlı tutulur.
 4. **Modüler kit:** bir kez yapılan cumba ve duvar parçalarıyla bütün İstanbul kurulur.
 5. Bir chapter gecikirse **kesilecekler listesi** önceden belli: opsiyonel yan hedefler, ekstra rozetler.
 

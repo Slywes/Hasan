@@ -1,0 +1,24 @@
+{
+ "liste": [
+  {
+   "ad": "mat0",
+   "renk": "mat0_renk.png",
+   "normal": ""
+  },
+  {
+   "ad": "mat0.001",
+   "renk": "mat0_001_renk.png",
+   "normal": ""
+  },
+  {
+   "ad": "mat0.002",
+   "renk": "mat0_002_renk.png",
+   "normal": ""
+  },
+  {
+   "ad": "mat0.003",
+   "renk": "mat0_002_renk.png",
+   "normal": ""
+  }
+ ]
+}

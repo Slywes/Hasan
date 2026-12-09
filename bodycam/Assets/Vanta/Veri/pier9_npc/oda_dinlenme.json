@@ -1,0 +1,26 @@
+{
+ "kisiler": [
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_06",
+   "konum": [
+    6.0,
+    3.8,
+    0
+   ],
+   "rotz": 90,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Female_Adult_04",
+   "konum": [
+    2.6,
+    6.6,
+    0
+   ],
+   "rotz": 180,
+   "kip": "dur"
+  }
+ ]
+}

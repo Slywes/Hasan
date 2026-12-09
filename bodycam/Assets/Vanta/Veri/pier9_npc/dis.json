@@ -1,0 +1,422 @@
+{
+ "kisiler": [
+  {
+   "tur": "swat",
+   "ad": "Siyah",
+   "konum": [
+    30.0,
+    -6.4,
+    0
+   ],
+   "rotz": 0,
+   "kip": "dur"
+  },
+  {
+   "tur": "swat",
+   "ad": "Siyah",
+   "konum": [
+    34.6,
+    -7.3,
+    0
+   ],
+   "rotz": -25,
+   "kip": "dur"
+  },
+  {
+   "tur": "swat",
+   "ad": "Siyah",
+   "konum": [
+    8.1,
+    -7.4,
+    0
+   ],
+   "rotz": 10,
+   "kip": "dur"
+  },
+  {
+   "tur": "swat",
+   "ad": "Siyah",
+   "konum": [
+    16.0,
+    -7.4,
+    0
+   ],
+   "rotz": -10,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Business_Male_02",
+   "konum": [
+    11.2,
+    -9.6,
+    0
+   ],
+   "rotz": 180,
+   "kip": "yuru"
+  },
+  {
+   "tur": "rb",
+   "ad": "Business_Female_02",
+   "konum": [
+    13.0,
+    -7.7,
+    0
+   ],
+   "rotz": 160,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_01",
+   "konum": [
+    -3.0,
+    -5.4,
+    0
+   ],
+   "rotz": 90,
+   "kip": "yuru"
+  },
+  {
+   "tur": "rb",
+   "ad": "Female_Adult_03",
+   "konum": [
+    2.5,
+    -4.9,
+    0
+   ],
+   "rotz": -90,
+   "kip": "yuru"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_02",
+   "konum": [
+    19.5,
+    -5.0,
+    0
+   ],
+   "rotz": 90,
+   "kip": "yuru"
+  },
+  {
+   "tur": "rb",
+   "ad": "Female_Adult_01",
+   "konum": [
+    38.5,
+    -6.0,
+    0
+   ],
+   "rotz": -90,
+   "kip": "yuru"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_04",
+   "konum": [
+    6.0,
+    0.3,
+    8.46
+   ],
+   "rotz": 0,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_06",
+   "konum": [
+    24.0,
+    -2.6,
+    4.2
+   ],
+   "rotz": 0,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Female_Adult_04",
+   "konum": [
+    27.5,
+    -2.2,
+    8.4
+   ],
+   "rotz": 20,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_09",
+   "konum": [
+    9.8,
+    -9.2,
+    0
+   ],
+   "rotz": 200,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Female_Adult_11",
+   "konum": [
+    10.6,
+    -9.6,
+    0
+   ],
+   "rotz": 150,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_12",
+   "konum": [
+    10.3,
+    -8.6,
+    0
+   ],
+   "rotz": 10,
+   "kip": "dur"
+  },
+  {
+   "tur": "swat",
+   "ad": "Siyah",
+   "konum": [
+    -6.8,
+    6.0,
+    0
+   ],
+   "rotz": 90,
+   "kip": "dur"
+  },
+  {
+   "tur": "swat",
+   "ad": "Siyah",
+   "konum": [
+    46.8,
+    15.0,
+    0
+   ],
+   "rotz": -90,
+   "kip": "dur"
+  },
+  {
+   "tur": "swat",
+   "ad": "Siyah",
+   "konum": [
+    46.8,
+    -2.0,
+    0
+   ],
+   "rotz": -100,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_17",
+   "konum": [
+    42.5,
+    1.5,
+    0
+   ],
+   "rotz": 0,
+   "kip": "yuru"
+  },
+  {
+   "tur": "rb",
+   "ad": "Female_Adult_12",
+   "konum": [
+    43.4,
+    6.5,
+    0
+   ],
+   "rotz": 180,
+   "kip": "yuru"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_18",
+   "konum": [
+    37.6,
+    -1.6,
+    0
+   ],
+   "rotz": 60,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Female_Adult_17",
+   "konum": [
+    38.4,
+    -1.0,
+    0
+   ],
+   "rotz": 230,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Business_Male_02",
+   "konum": [
+    3.0,
+    1.2,
+    8.46
+   ],
+   "rotz": 200,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Female_Adult_03",
+   "konum": [
+    14.0,
+    0.8,
+    8.46
+   ],
+   "rotz": 160,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_01",
+   "konum": [
+    20.0,
+    32.0,
+    0
+   ],
+   "rotz": 90,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_01",
+   "konum": [
+    23.0,
+    32.0,
+    0
+   ],
+   "rotz": -90,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_04",
+   "konum": [
+    58,
+    36.0,
+    0
+   ],
+   "rotz": 30,
+   "kip": "yuru"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_02",
+   "konum": [
+    61,
+    37.0,
+    0
+   ],
+   "rotz": 200,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_02",
+   "konum": [
+    88,
+    33.0,
+    0
+   ],
+   "rotz": 90,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_09",
+   "konum": [
+    105,
+    38.0,
+    0
+   ],
+   "rotz": -60,
+   "kip": "yuru"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_06",
+   "konum": [
+    46,
+    42.0,
+    0
+   ],
+   "rotz": 10,
+   "kip": "yuru"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_12",
+   "konum": [
+    -35.5,
+    -2.0,
+    0
+   ],
+   "rotz": 80,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Male_Adult_17",
+   "konum": [
+    -36.0,
+    -5.5,
+    0
+   ],
+   "rotz": 20,
+   "kip": "dur"
+  },
+  {
+   "tur": "swat",
+   "ad": "Siyah",
+   "konum": [
+    -22.0,
+    -1.5,
+    0
+   ],
+   "rotz": 0,
+   "kip": "dur"
+  },
+  {
+   "tur": "swat",
+   "ad": "Siyah",
+   "konum": [
+    -28.0,
+    -1.0,
+    0
+   ],
+   "rotz": 15,
+   "kip": "dur"
+  },
+  {
+   "tur": "swat",
+   "ad": "Siyah",
+   "konum": [
+    62.0,
+    -1.4,
+    0
+   ],
+   "rotz": 0,
+   "kip": "dur"
+  },
+  {
+   "tur": "rb",
+   "ad": "Female_Adult_04",
+   "konum": [
+    66.0,
+    -2.0,
+    0
+   ],
+   "rotz": 160,
+   "kip": "yuru"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "kisiler": [
+  {
+   "tur": "swat",
+   "ad": "VANTA_gece",
+   "konum": [
+    5.2,
+    1.4,
+    0
+   ],
+   "rotz": 10,
+   "kip": "dur"
+  }
+ ]
+}
