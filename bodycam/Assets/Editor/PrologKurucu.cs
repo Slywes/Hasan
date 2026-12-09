@@ -180,6 +180,7 @@ public static class PrologKurucu
             LK(kanat, "Panel", new Vector3(w / 2 + 0.015f, h / 2 + 0.01f, 0), new Vector3(w, h, 0.05f), ahsap);
             LK(kanat, "Kol", new Vector3(w - 0.1f, 1.0f, 0.05f), new Vector3(0.1f, 0.03f, 0.04f), kasa, false);
             var k = m.gameObject.AddComponent<Kapi>(); k.kanat = kanat; k.genislik = gen; k.kirilabilir = true;
+            k.zorunluYon = ad == "RehineOdasi" ? -1 : 1;   // kanat odanın içine açılır (rehine odası batıda, depo doğuda); koridoru kapatmaz
         }
         foreach (var (p, lm) in new[] { (new Vector3(72f, zb + 1.1f, 15.5f), 380f), (new Vector3(66.5f, zb + 2.2f, 17f), 260f), (new Vector3(77f, zb + 2.2f, 17f), 220f) })
         {

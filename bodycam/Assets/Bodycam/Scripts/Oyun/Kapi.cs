@@ -19,6 +19,8 @@ public class Kapi : MonoBehaviour, IEtkilesim
     void OnEnable() { Hepsi.Add(this); Etkilesim.Ekle(this); }
     void OnDisable() { Hepsi.Remove(this); Etkilesim.Cikar(this); }
 
+    /// <summary>0: iki yöne de açılır; ±1: yalnız bu yöne (örn. odanın içine — kanat koridoru kapatmasın).</summary>
+    public int zorunluYon;
     public bool Acik => kirik || Mathf.Abs(aci) > 80f;   // yarı aralık (45–80°) kanat 1,1 m boşluğun yarısını kapatıyordu
     public Vector3 Orta => Merkez;
 
@@ -30,7 +32,7 @@ public class Kapi : MonoBehaviour, IEtkilesim
     public void Ac(Vector3 kimden, float derece, float donusHizi)
     {
         if (kirik) return;
-        float y = Mathf.Abs(aci) > 5f ? Mathf.Sign(aci) : Yon(kimden);
+        float y = zorunluYon != 0 ? zorunluYon : (Mathf.Abs(aci) > 5f ? Mathf.Sign(aci) : Yon(kimden));
         hedef = y * Mathf.Clamp(derece, 0, enCokAci); hiz = donusHizi;
     }
 
@@ -43,7 +45,7 @@ public class Kapi : MonoBehaviour, IEtkilesim
         if (s && s.kapiTekme != null && s.kapiTekme.Length > 0) s.Cal3B(s.kapiTekme[Random.Range(0, s.kapiTekme.Length)], Merkez, 1f, Random.Range(0.95f, 1.05f), 3f, 50f);
         OyunSes.SilahSesiYay(Merkez);
         foreach (var u in Uyum.Hepsi) if (u && (u.transform.position - Merkez).sqrMagnitude < 8f * 8f) u.MoralDus(0.08f, 0.2f);
-        float y = Mathf.Abs(aci) > 5f ? Mathf.Sign(aci) : Yon(kim.position);
+        float y = zorunluYon != 0 ? zorunluYon : (Mathf.Abs(aci) > 5f ? Mathf.Sign(aci) : Yon(kim.position));
         // arkasındakiler sendeler
         var arka = Merkez - transform.forward * y * -0.8f;
         foreach (var b in Bot.Hepsi.ToArray())
