@@ -205,6 +205,14 @@ public static class PrologAkisKur
         // uzun eksen +Z (ileri) olsun
         if (b.size.x > b.size.z) g.transform.localRotation = Quaternion.Euler(0, 90f, 0) * g.transform.localRotation;
         b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+        // gerçek boy: glb ölçeği yanlış (oyuncu testi: "köyün ortasındaki araba çok büyük") → uzunluk SUV 4,9 m, zırhlı 6,2 m
+        float hedefBoy = yol.Contains("bearcat") ? 6.2f : 4.9f, uzun = Mathf.Max(b.size.x, b.size.z);
+        if (uzun > 0.5f && Mathf.Abs(uzun - hedefBoy) > 0.3f)
+        {
+            g.transform.localScale *= hedefBoy / uzun;
+            Debug.Log($"PROLOGAKIS araç ölçeği {ad}: {uzun:F1} m → {hedefBoy} m");
+            b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+        }
         g.transform.localPosition -= new Vector3(b.center.x, b.min.y, b.center.z);
         // zemin: yalnız arazi (tente, tezgâh, dam üstüne oturmasın — terk edilmiş SUV pazar tentesinin üstünde havada duruyordu)
         var p = Zemin(xz.x, xz.z);

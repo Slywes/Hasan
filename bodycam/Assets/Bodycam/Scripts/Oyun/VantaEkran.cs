@@ -29,13 +29,15 @@ public static class VantaEkran
         return new Rect(ox + x * u, y * u, w * u, h * u);
     }
 
-    public static void Kutu(Rect r, Color c) { Hazirla(); var o = GUI.color; GUI.color = c; GUI.DrawTexture(r, beyaz); GUI.color = o; }
+    /// <summary>Doğrusal (linear) renk alanında IMGUI rengi doğrusal sayıp açıyor: koyu kırmızı pembe görünüyordu (oyuncu testi). Tasarım renkleri gamma: çevir.</summary>
+    public static Color G(Color c) => QualitySettings.activeColorSpace == ColorSpace.Linear ? new Color(Mathf.GammaToLinearSpace(c.r), Mathf.GammaToLinearSpace(c.g), Mathf.GammaToLinearSpace(c.b), c.a) : c;
+    public static void Kutu(Rect r, Color c) { Hazirla(); var o = GUI.color; GUI.color = G(c); GUI.DrawTexture(r, beyaz); GUI.color = o; }
     public static void Siyah(float a) { Kutu(new Rect(-2, -2, Screen.width + 4, Screen.height + 4), new Color(0.024f, 0.024f, 0.027f, a)); }
 
     public static void Metin(Rect r, string s, Yazi y, float boy, Color c, TextAnchor hiza = TextAnchor.UpperLeft, bool sar = false, float satir = 1f)
     {
         if (string.IsNullOrEmpty(s) || c.a <= 0.001f) return;
-        stil.font = Al(y); stil.fontSize = Mathf.Max(6, Mathf.RoundToInt(boy * U)); stil.normal.textColor = c; stil.alignment = hiza; stil.wordWrap = sar; stil.richText = false;
+        stil.font = Al(y); stil.fontSize = Mathf.Max(6, Mathf.RoundToInt(boy * U)); stil.normal.textColor = G(c); stil.alignment = hiza; stil.wordWrap = sar; stil.richText = false;
         stil.clipping = TextClipping.Overflow;
         GUI.Label(r, s, stil);
     }

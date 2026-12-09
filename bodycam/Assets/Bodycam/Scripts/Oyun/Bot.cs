@@ -343,7 +343,7 @@ public class Bot : MonoBehaviour
             }
         }
         // algı + tepki: zorluğa göre (kolay 1,6×, zor 0,7×); uzak ve hareketsiz hedef daha geç fark edilir
-        float zt = Zorluk == 0 ? 1.6f : (Zorluk == 2 ? 0.7f : 1f);
+        float zt = (Zorluk == 0 ? 1.6f : (Zorluk == 2 ? 0.7f : 1f)) * (Balistik.HikayeModu ? 1.35f : 1f);   // hikâyede düşman biraz geç tepki verir
         float algi = tepki * zt * (1f + Mathf.Clamp01((m - 10f) / 30f) * 0.8f);
         if (gorSure <= algi) return;
         seriBekle -= dt; atesT -= dt;
@@ -593,7 +593,7 @@ public class Bot : MonoBehaviour
     void Ates(float mesafe, bool hareket, bool comel)
     {
         var uc = a.NamluUcu; var hedefP = hedefT.position + Random.insideUnitSphere * 0.05f;
-        float sp = (1.2f + mesafe * 0.07f) * (hareket ? 1.8f : 1f) * (comel ? 0.7f : 1f) * (gorSure < tepki + 0.6f ? 1.6f : 1f) * (a.kolYarasi > 0 ? 2.2f : 1f) * (Zorluk == 0 ? 1.45f : (Zorluk == 2 ? 0.78f : 1f)) * (1f + Baski * 0.9f);
+        float sp = (1.2f + mesafe * 0.07f) * (hareket ? 1.8f : 1f) * (comel ? 0.7f : 1f) * (gorSure < tepki + 0.6f ? 1.6f : 1f) * (a.kolYarasi > 0 ? 2.2f : 1f) * (Zorluk == 0 ? 1.45f : (Zorluk == 2 ? 0.78f : 1f)) * (1f + Baski * 0.9f) * (Balistik.HikayeModu ? 1.5f : 1f);   // hikâyede düşman isabeti düşük
         var yon = Quaternion.Euler(Random.Range(-sp, sp), Random.Range(-sp, sp), 0) * (hedefP - uc).normalized;
         if (Rehine.Ornek && !Rehine.Ornek.Olu && Physics.Raycast(uc, (hedefP - uc).normalized, out var on, Vector3.Distance(uc, hedefP), ~0, QueryTriggerInteraction.Ignore) && on.collider.GetComponentInParent<Rehine>()) return;   // rehine arada: ateş etme
         a.AtesTepme(); SonAtes = Time.time;

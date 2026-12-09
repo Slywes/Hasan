@@ -147,7 +147,13 @@ public class PrologAkisi : MonoBehaviour
         yield return new WaitForSecondsRealtime(1.2f);
         VantaHUD.Baslik(Dil.D("PROLOG", "PROLOGUE"), "", 5.5f);
         yield return new WaitForSecondsRealtime(6.2f);
+        // siyah ekran yerine helikopterden yaklaşma çekimi (oyuncu testi: "kapkaranlık ekran, oraya sahne eklememişiz")
+        var hava = StartCoroutine(HavadanYaklasma());
+        for (float t = 0; t < 1.5f; t += Time.unscaledDeltaTime) { VantaHUD.Karartma = 1f - t / 1.5f; yield return null; }
+        VantaHUD.Karartma = 0f;
         foreach (var id in new[] { "p1_01", "p1_02", "p1_03", "p1_04", "p1_05", "p1_06", "p1_07", "p1_08" }) yield return Soyle(id, id == "p1_05" ? 0.9f : 0.45f);
+        for (float t = 0; t < 1.2f; t += Time.unscaledDeltaTime) { VantaHUD.Karartma = t / 1.2f; yield return null; }
+        VantaHUD.Karartma = 1f; havaBitti = true; yield return hava;
         // kapı açılır: kum ve ışık içeri dolar
         if (kapiAcilis) konus.PlayOneShot(kapiAcilis, 0.9f);
         for (float t = 0; t < 1.6f; t += Time.unscaledDeltaTime) { VantaHUD.Karartma = 1f - t / 1.6f; ortam.volume = Mathf.Lerp(0.55f, 0.25f, t / 1.6f); yield return null; }
@@ -157,6 +163,27 @@ public class PrologAkisi : MonoBehaviour
         VantaHUD.Baslik("STOPPED CLOCK", Dil.D("KAL'AT SEFİD · 18:12 · 6 YIL ÖNCE", "KAL'AT SEFID · 18:12 · SIX YEARS AGO"), 8f, null, Dil.En ? null : "Duran Saat");
         for (float t = 0; t < 6f; t += Time.unscaledDeltaTime) { ortam.volume = Mathf.Lerp(0.25f, 0f, t / 6f); yield return null; }
         ortam.Stop();
+    }
+
+    bool havaBitti;
+    /// <summary>Helikopter yaklaşma çekimi: çölün üzerinden alçalarak köye süzülen geçici kamera (oyuncu kamerası bu sırada kapalı).</summary>
+    IEnumerator HavadanYaklasma()
+    {
+        var g = new GameObject("HelikopterKamera"); var k = g.AddComponent<Camera>(); k.fieldOfView = 55f; k.nearClipPlane = 0.3f; k.farClipPlane = 3000f; k.depth = 60;
+        var hd = g.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>(); hd.volumeLayerMask = ~0;
+        var oyKam = oyuncu ? oyuncu.GetComponentInChildren<Camera>() : null; if (oyKam) oyKam.enabled = false;
+        var bas = new Vector3(260f, 75f, -190f); var son = new Vector3(96f, 26f, -64f); var bak = new Vector3(48f, 4f, 8f);
+        float t = 0f, sure = 42f;
+        while (!havaBitti)
+        {
+            t += Time.unscaledDeltaTime; float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / sure));
+            var p = Vector3.Lerp(bas, son, u) + new Vector3(Mathf.Sin(t * 0.7f) * 1.2f, Mathf.Sin(t * 1.1f) * 0.6f, 0f);   // helikopter salınımı
+            g.transform.position = p;
+            g.transform.rotation = Quaternion.LookRotation(bak - p) * Quaternion.Euler(Mathf.Sin(t * 0.9f) * 0.8f, 0f, Mathf.Sin(t * 0.5f) * 2.5f);
+            yield return null;
+        }
+        if (oyKam) oyKam.enabled = true;
+        Destroy(g);
     }
 
     void GirisBitti()

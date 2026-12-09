@@ -255,11 +255,16 @@ public static class PrologKurucu
         rk.saturation.Override(6f); rk.contrast.Override(14f);
         // derinlik: hacimsel pus ışığı huzme olarak taşır, uzaklar soluklaşır (atmosferik perspektif)
         sis.anisotropy.Override(0.72f); sis.depthExtent.Override(220f);
-        var gren = IsikGercekci.Bilesen<FilmGrain>(prof); gren.type.Override(FilmGrainLookup.Thin1); gren.intensity.Override(0.12f); gren.response.Override(0.85f);
+        var gren = IsikGercekci.Bilesen<FilmGrain>(prof); gren.intensity.Override(0f); gren.active = false;   // temiz FPS görüntüsü (oyuncu testi: bulanık/kalitesiz görünüyordu)
+        if (prof.TryGet<MotionBlur>(out var hb0)) hb0.active = false;
         EditorUtility.SetDirty(prof); AssetDatabase.SaveAssets(); vol.sharedProfile = prof;
 
         // oyuncu: iniş tepesi (A), köy kapısına (B) bakar
         var oy = A.OyuncuKur(U(76f, -47f, 9f), Mathf.Atan2(40f - 76f, -18f + 47f) * Mathf.Rad2Deg, "Assets/Bodycam/Settings/VantaIcProfil.asset");   // bodycam kamera efektleri
+        {   // kamera profili: hareket bulanıklığı ve film greni kapalı (klasik FPS, net görüntü)
+            var ic = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Bodycam/Settings/VantaIcProfil.asset");
+            if (ic) { if (ic.TryGet<MotionBlur>(out var hb)) hb.active = false; if (ic.TryGet<FilmGrain>(out var fg)) fg.active = false; if (ic.TryGet<ChromaticAberration>(out var ca)) ca.active = false; EditorUtility.SetDirty(ic); AssetDatabase.SaveAssets(); }
+        }
         foreach (var hd in oy.GetComponentsInChildren<HDAdditionalCameraData>(true)) { hd.stopNaNs = true; hd.volumeLayerMask |= 1 << 2; }   // bodrum pozlama hacmi Ignore Raycast katmanında: kamera onu da okusun (yoksa bodrum zifiri kalıyordu)
         // tam donanım (bütün bölümlerde ortak): ACR + Glock 17 + karambit, 3 yedek şarjör, 3 zırh plakası; VantaHUD kendiliğinden kurulur
         OyunKur.Donat(oy, 0, 3, 100f);

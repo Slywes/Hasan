@@ -143,13 +143,13 @@ public class VantaAnaMenu : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- ayarlar
-    const int AYAR_SAYI = 10;
+    const int AYAR_SAYI = 11;
     string AyarAd(int i) => i switch
     {
         0 => Dil.D("Dil", "Language"), 1 => Dil.D("Zorluk", "Difficulty"), 2 => Dil.D("Fare hassasiyeti", "Mouse sensitivity"),
         3 => Dil.D("Görüş açısı", "Field of view"), 4 => Dil.D("Ana ses", "Master volume"), 5 => Dil.D("Müzik", "Music"),
         6 => Dil.D("Parlaklık", "Brightness"), 7 => Dil.D("Altyazılar", "Subtitles"), 8 => Dil.D("Altyazı boyu", "Subtitle size"),
-        _ => Dil.D("İçerik uyarıları", "Content warnings")
+        9 => Dil.D("İçerik uyarıları", "Content warnings"), _ => Dil.D("Grafik kalitesi", "Graphics quality")
     };
     // (değer metni, kaydırıcı oranı; -1 = seçenek)
     (string, float) AyarDeger(int i)
@@ -165,7 +165,8 @@ public class VantaAnaMenu : MonoBehaviour
             case 6: { float f = PlayerPrefs.GetFloat("parlaklik", 0.5f); return ("%" + Mathf.RoundToInt(f * 100), f); }
             case 7: return (VantaHUD.AltyaziAcik ? Dil.D("AÇIK", "ON") : Dil.D("KAPALI", "OFF"), -1);
             case 8: return (VantaHUD.AltyaziBoy == 0 ? Dil.D("KÜÇÜK", "SMALL") : VantaHUD.AltyaziBoy == 1 ? Dil.D("ORTA", "MEDIUM") : Dil.D("BÜYÜK", "LARGE"), -1);
-            default: return (PlayerPrefs.GetInt("icerik_uyari", 1) == 1 ? Dil.D("AÇIK", "ON") : Dil.D("KAPALI", "OFF"), -1);
+            case 9: return (PlayerPrefs.GetInt("icerik_uyari", 1) == 1 ? Dil.D("AÇIK", "ON") : Dil.D("KAPALI", "OFF"), -1);
+            default: return (Dil.En ? new[] { "LOW", "MEDIUM", "HIGH", "ULTRA" }[GrafikAyar.OnAyar] : GrafikAyar.ON_AYAR[GrafikAyar.OnAyar], -1);
         }
     }
     void AyarDegistir(int i, int x)
@@ -181,7 +182,8 @@ public class VantaAnaMenu : MonoBehaviour
             case 6: { float f = Mathf.Clamp01(PlayerPrefs.GetFloat("parlaklik", 0.5f) + x * 0.05f); PlayerPrefs.SetFloat("parlaklik", f); VantaAcilis.ParlaklikUygula(f); break; }
             case 7: VantaHUD.AltyaziAcik = !VantaHUD.AltyaziAcik; break;
             case 8: VantaHUD.AltyaziBoy = Mathf.Clamp(VantaHUD.AltyaziBoy + x, 0, 2); break;
-            default: PlayerPrefs.SetInt("icerik_uyari", PlayerPrefs.GetInt("icerik_uyari", 1) == 1 ? 0 : 1); break;
+            case 9: PlayerPrefs.SetInt("icerik_uyari", PlayerPrefs.GetInt("icerik_uyari", 1) == 1 ? 0 : 1); break;
+            default: GrafikAyar.OnAyar = (GrafikAyar.OnAyar + (x < 0 ? 3 : 1)) % 4; GrafikAyar.Uygula(); break;
         }
     }
 

@@ -15,8 +15,8 @@ public static class GrafikAyar
     public static readonly int[] FPS_SINIR = { 0, 30, 60, 90, 120, 144 };
     public static readonly string[] EKRAN_KIP = { "TAM EKRAN (PENCERELİ)", "TAM EKRAN", "PENCERE" };
 
-    public static int OnAyar { get => PlayerPrefs.GetInt("onayar", 2); set { PlayerPrefs.SetInt("onayar", Mathf.Clamp(value, 0, 3)); PlayerPrefs.DeleteKey("olcek"); } }
-    static readonly float[] OLCEK = { 0.67f, 0.8f, 0.9f, 1f };
+    public static int OnAyar { get => PlayerPrefs.GetInt("onayar", 1); set { PlayerPrefs.SetInt("onayar", Mathf.Clamp(value, 0, 3)); PlayerPrefs.DeleteKey("olcek"); } }
+    static readonly float[] OLCEK = { 0.8f, 1f, 1f, 1f };   // iç çözünürlük tam (bulanıklık yok); hız ekran çözünürlüğü sınırından gelir
     /// <summary>İç çözünürlük ölçeği 0,5–1 (ön ayardan gelir; kaydırıcıyla ayrıca değiştirilebilir).</summary>
     public static float Olcek { get => PlayerPrefs.GetFloat("olcek", OLCEK[OnAyar]); set => PlayerPrefs.SetFloat("olcek", Mathf.Clamp(value, 0.5f, 1f)); }
     public static bool DikeyEsitleme { get => PlayerPrefs.GetInt("vsync", 1) == 1; set => PlayerPrefs.SetInt("vsync", value ? 1 : 0); }
@@ -31,6 +31,12 @@ public static class GrafikAyar
         if (kuruldu) return; kuruldu = true;
         DynamicResolutionHandler.SetDynamicResScaler(() => Olcek * 100f, DynamicResScalePolicyType.ReturnsPercentage);
         SceneManager.sceneLoaded += (s, m) => Uygula();
+        // ilk açılış: Retina/4K ekranda tam çözünürlük çizmek FPS'i 10-20'ye düşürüyordu → genişlik en çok 1920 (keskin, hızlı)
+        if (PlayerPrefs.GetInt("ilk_cozunurluk", 0) == 0 && Screen.currentResolution.width > 1920)
+        {
+            var r = Screen.currentResolution; int h = Mathf.RoundToInt(1920f * r.height / r.width);
+            Screen.SetResolution(1920, h, FullScreenMode.FullScreenWindow); PlayerPrefs.SetInt("ilk_cozunurluk", 1);
+        }
         Uygula();
     }
 
@@ -64,7 +70,7 @@ public static class GrafikAyar
             Ac(FrameSettingsField.SSR, o >= 2);
             Ac(FrameSettingsField.SSAO, o >= 1);
             Ac(FrameSettingsField.ContactShadows, o >= 2);
-            Ac(FrameSettingsField.Volumetrics, o >= 1);
+            Ac(FrameSettingsField.Volumetrics, o >= 2);   // hacimsel sis pahalı: Orta'da kapalı
             Ac(FrameSettingsField.ReprojectionForVolumetrics, o >= 2);
             Ac(FrameSettingsField.SubsurfaceScattering, o >= 1);
             Ac(FrameSettingsField.Transmission, o >= 1);

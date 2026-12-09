@@ -87,7 +87,7 @@ public static class PrologCevreKur
         var demir = new Material(Shader.Find("HDRP/Lit")); demir.SetColor("_BaseColor", new Color(0.08f, 0.07f, 0.06f)); demir.SetFloat("_Metallic", 0.8f); demir.SetFloat("_Smoothness", 0.35f);
         HDMaterial.ValidateMaterial(demir); AssetDatabase.CreateAsset(demir, "Assets/Vanta/Prolog_LambaDemir.mat");
         var konan = new System.Collections.Generic.List<Vector3>(); int n = 0;
-        for (int i = 0; i < 900 && n < 34; i++)
+        for (int i = 0; i < 900 && n < 22; i++)   // 34 lamba Mac'te FPS'i düşürüyordu
         {
             var o = new Vector3(Rf(-15f, 95f), 0f, Rf(-22f, 45f));
             if (!Physics.Raycast(new Vector3(o.x, 80f, o.z), Vector3.down, out var z, 200f, ~0, QueryTriggerInteraction.Ignore)) continue;
@@ -107,6 +107,7 @@ public static class PrologCevreKur
             { var hd = isik.GetComponent<HDAdditionalLightData>(); hd.fadeDistance = 45f; hd.volumetricDimmer = 0.25f; }   // FPS: 45 m'den sonra söner, sise az katkı
         }
         // ateş varilleri: meydan, sokak, avlu, köy dışı (milislerin ısındığı yerler). Kapı ağzına konmaz: (43,-14) köy girişini tıkıyordu
+        int golgeSay = 0;
         foreach (var (x, zz) in new[] { (38f, 4f), (57f, 19f), (74f, 21f), (35f, -21f), (28f, 18f), (64f, 28f) })
         {
             if (!Physics.Raycast(new Vector3(x, 80f, zz), Vector3.down, out var z, 200f, ~0, QueryTriggerInteraction.Ignore)) continue;
@@ -115,7 +116,7 @@ public static class PrologCevreKur
             var ic = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.DestroyImmediate(ic.GetComponent<Collider>()); ic.transform.SetParent(v.transform, false);
             ic.transform.localPosition = Vector3.up * 0.98f; ic.transform.localScale = new Vector3(0.9f, 0.02f, 0.9f); ic.GetComponent<Renderer>().sharedMaterial = cam;
             var isik = new GameObject("AtesIsigi").AddComponent<Light>(); isik.gameObject.AddComponent<HDAdditionalLightData>(); isik.transform.SetParent(s, true); isik.transform.position = z.point + Vector3.up * 1.4f;
-            isik.type = LightType.Point; isik.lightUnit = LightUnit.Lumen; isik.intensity = 2600f; isik.useColorTemperature = true; isik.colorTemperature = 1800f; isik.range = 15f; isik.shadows = LightShadows.Soft;
+            isik.type = LightType.Point; isik.lightUnit = LightUnit.Lumen; isik.intensity = 2600f; isik.useColorTemperature = true; isik.colorTemperature = 1800f; isik.range = 15f; isik.shadows = golgeSay++ < 2 ? LightShadows.Soft : LightShadows.None;   // gölge yalnız 2 varilde (FPS)
             isik.gameObject.AddComponent<IsikTitreme>().ates = true;
             { var hd = isik.GetComponent<HDAdditionalLightData>(); hd.fadeDistance = 80f; hd.shadowFadeDistance = 35f; hd.volumetricDimmer = 0.6f; }
         }

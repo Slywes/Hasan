@@ -69,7 +69,10 @@ public static class Balistik
         return hasar >= 60f || (SonTip == Tip.Pompali && hasar >= 11f && SonMesafe < 3.5f);
     }
 
-    public static float Zorluk => Mathf.Clamp(PlayerPrefs.GetInt("zorluk", 1), 0, 2) switch { 0 => 0.6f, 2 => 1.4f, _ => 1f };
+    public static float Zorluk => HikayeModu
+        ? Mathf.Clamp(PlayerPrefs.GetInt("zorluk", 1), 0, 2) switch { 0 => 0.28f, 2 => 0.7f, _ => 0.42f }   // hikâye (CoD tarzı): oyuncu testinde düşman "hemen öldürüyordu"
+        : Mathf.Clamp(PlayerPrefs.GetInt("zorluk", 1), 0, 2) switch { 0 => 0.6f, 2 => 1.4f, _ => 1f };
+    public static bool HikayeModu => PrologAkisi.Ornek;
 
     /// <summary>Gerçekçi ve üstünde can kendiliğinden ancak bu orana kadar dolar (gerisi bandaj/tıbbi çanta).</summary>
     public static float CanDolmaSiniri => PlayerPrefs.GetInt("zorluk", 1) == 0 ? 100f : 60f;

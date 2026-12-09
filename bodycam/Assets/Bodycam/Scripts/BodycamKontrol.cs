@@ -142,7 +142,8 @@ public class BodycamKontrol : MonoBehaviour
         // --- M3: yüzüstü (Z), engel aşma (Boşluk) ---
         if (YurumeAktif && Tuslar.Basildi("yuzustu") && !KalkmaKilidi) YuzustuDegistir();
         if (asmaT >= 0) { AsmaIlerle(dt); KameraGuncelle(dt, 1.2f, false); return; }
-        if (YurumeAktif && Tuslar.Basildi("atla") && !Yuzustu) EngelAs();
+        bool zipla = false;
+        if (YurumeAktif && Tuslar.Basildi("atla") && !Yuzustu && !EngelAs() && cc && cc.isGrounded && comelOran < 0.5f) zipla = true;   // klasik FPS: engel yoksa zıpla
 
         // --- hareket: ivmeli; koşu dayanıklılık harcar ---
         Vector2 g = Vector2.zero; bool kos = false, comel = false;
@@ -176,6 +177,7 @@ public class BodycamKontrol : MonoBehaviour
         }
         oncekiYerde = cc.isGrounded;
         if (cc.isGrounded) dikeyHiz = -1f; else dikeyHiz -= yercekimi * dt;
+        if (zipla) dikeyHiz = 4.4f;   // ~1 m zıplama
         var itme = Ruzgar * (Yuzustu ? 0.05f : (comel ? 0.12f : 0.22f));   // rüzgâr gövdeyi iter (çömelince az)
         itme = Vector3.ClampMagnitude(itme, 1.1f);                                 // fırtına darbesi en çok ~1,1 m/s iter
         if (yatayHizV.sqrMagnitude > 0.04f)
@@ -207,22 +209,22 @@ public class BodycamKontrol : MonoBehaviour
     }
 
     /// <summary>Önde 0,35–1,15 m yüksekliğinde, üstü boş bir engel varsa üstünden atlar (~0,5 sn).</summary>
-    void EngelAs()
+    bool EngelAs()
     {
-        if (!cc || !cc.isGrounded) return;
+        if (!cc || !cc.isGrounded) return false;
         var ileri = transform.forward; var ayak = transform.position;
         // engel: diz-bel hizasında önde bir şey var
-        if (!Physics.Raycast(ayak + Vector3.up * 0.5f, ileri, out var on, 0.9f, ~0, QueryTriggerInteraction.Ignore)) return;
+        if (!Physics.Raycast(ayak + Vector3.up * 0.5f, ileri, out var on, 0.9f, ~0, QueryTriggerInteraction.Ignore)) return false;
         // engelin üstü: önün biraz ilerisinden aşağı ışın
         var ust = on.point + ileri * 0.25f; ust.y = ayak.y + 1.4f;
-        if (!Physics.Raycast(ust, Vector3.down, out var tepe, 1.4f, ~0, QueryTriggerInteraction.Ignore)) return;
-        float yuk = tepe.point.y - ayak.y; if (yuk < 0.35f || yuk > 1.15f) return;
+        if (!Physics.Raycast(ust, Vector3.down, out var tepe, 1.4f, ~0, QueryTriggerInteraction.Ignore)) return false;
+        float yuk = tepe.point.y - ayak.y; if (yuk < 0.35f || yuk > 1.15f) return false;
         // karşı taraf: engelin ötesine yer var mı (en fazla 1 m kalınlık)
         Vector3 son = Vector3.zero; bool bulundu = false;
         for (float d = 0.5f; d <= 1.3f; d += 0.2f)
         {
             var p = on.point + ileri * d; p.y = tepe.point.y + 0.3f;
-            if (Physics.CheckSphere(p + Vector3.up * 0.3f, 0.25f, ~0, QueryTriggerInteraction.Ignore)) return;   // üstte kafa çarpar
+            if (Physics.CheckSphere(p + Vector3.up * 0.3f, 0.25f, ~0, QueryTriggerInteraction.Ignore)) return false;   // üstte kafa çarpar
             if (Physics.Raycast(p, Vector3.down, out var yer, 2.2f, ~0, QueryTriggerInteraction.Ignore) && yer.point.y < tepe.point.y - 0.3f)
             { son = yer.point + ileri * 0.35f; bulundu = true; break; }
         }
@@ -230,6 +232,7 @@ public class BodycamKontrol : MonoBehaviour
         asmaBas = ayak; asmaTepe = new Vector3(tepe.point.x, tepe.point.y + 0.05f, tepe.point.z); asmaSon = son;
         asmaSure = Mathf.Lerp(0.42f, 0.62f, Mathf.InverseLerp(0.35f, 1.15f, yuk)); asmaT = 0; cc.enabled = false; Sars(3f);
         var ses = OyunSes.Ornek; if (ses && ses.dusme) ses.Cal3B(ses.dusme, transform.position, 0.35f, 1.3f, 1f, 12f);
+        return true;
     }
 
     void AsmaIlerle(float dt)

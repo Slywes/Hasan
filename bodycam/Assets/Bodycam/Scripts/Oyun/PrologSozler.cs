@@ -58,9 +58,12 @@ public class PrologSozler : MonoBehaviour
         var kim = l[0].kim;
         if (konusanSon.TryGetValue(kim, out var t) && Time.time - t < bekleme) return false;
         if (akis && akis.Konusuyor && kim != "MILIS") return false;     // hikâye diyaloğunun üstüne konuşma
+        // oyun testi: sesler üst üste biniyordu, Marcus durmadan konuşuyordu → her söz arasında genel boşluk (milis 2,5 sn, diğerleri 7 sn)
+        float bosluk = kim == "MILIS" ? 2.5f : 7f;
+        if (Time.time - sonHerhangi < bosluk && bekleme > 0f) return false;
         Soz s = l[Random.Range(0, l.Count)];
         if (l.Count > 1 && sonSecilen.TryGetValue(id, out var son) && son == s) s = l[(l.IndexOf(s) + 1) % l.Count];   // milis: iki ses sırayla karışık
-        sonSecilen[id] = s; konusanSon[kim] = Time.time;
+        sonSecilen[id] = s; konusanSon[kim] = Time.time; sonHerhangi = Time.time;
         var g = new GameObject("Soz_" + id); g.transform.position = p;
         var a = g.AddComponent<AudioSource>(); a.clip = s.ses; a.volume = ses; a.pitch = Random.Range(0.97f, 1.03f);
         bool ben = kim == "DENIZ" || oyuncuSesi;
@@ -76,7 +79,8 @@ public class PrologSozler : MonoBehaviour
     Vector3 Agiz(Transform t) { var a = t ? t.GetComponentInChildren<Animator>() : null; var b = a && a.isHuman ? a.GetBoneTransform(HumanBodyBones.Head) : null; return b ? b.position : (t ? t.position + Vector3.up * 1.6f : Vector3.zero); }
     Vector3 Ben => Camera.main ? Camera.main.transform.position : (oyuncu ? oyuncu.position + Vector3.up * 1.6f : Vector3.zero);
     Vector3 MarcusAgiz => akis && akis.marcus ? Agiz(akis.marcus) : Ben;
-    bool MarcusSoyle(string id, float bekleme = 4f, bool altyazi = true) { if (Time.time - sonMarcusSoz < bekleme) return false; if (Cal(id, MarcusAgiz, 1f, bekleme, altyazi)) { sonMarcusSoz = Time.time; return true; } return false; }
+    float sonHerhangi = -99f;
+    bool MarcusSoyle(string id, float bekleme = 4f, bool altyazi = true) { bekleme = Mathf.Max(bekleme, 18f); if (Time.time - sonMarcusSoz < bekleme) return false;   // Marcus en çok 18 sn'de bir if (Cal(id, MarcusAgiz, 1f, bekleme, altyazi)) { sonMarcusSoz = Time.time; return true; } return false; }
 
     // ---------------------------------------------------------------- olaylar
     void SilahOlay(string o)
@@ -162,7 +166,7 @@ public class PrologSozler : MonoBehaviour
         // oyuncu oyalanıyor (çatışma yokken aynı yerde 30 sn): Marcus çağırır
         if (faz != sonFaz) { sonFaz = faz; durgunT = 0; durgunNokta = oyuncu.position; }
         if ((oyuncu.position - durgunNokta).sqrMagnitude > 4f) { durgunT = 0; durgunNokta = oyuncu.position; } else durgunT += 0.3f;
-        if (durgunT > 30f && !catisma && faz != 11) { durgunT = 0; MarcusSoyle(Sec("b_m14", "b_m11", "b_m13"), 20f); }
+        if (durgunT > 75f && !catisma && faz != 11) { durgunT = 0; MarcusSoyle(Sec("b_m14", "b_m11", "b_m13"), 20f); }
     }
 
     readonly HashSet<string> soylendi = new HashSet<string>();

@@ -16,6 +16,7 @@ public class VantaVideoSinematik : MonoBehaviour
     /// <summary>İçerik uyarısında "SAHNEYİ KARART" seçildi: görüntü gizlenir, ses sürer.</summary>
     public bool karart;
     VideoPlayer vp; RenderTexture rt; Action bitince; float t; bool hazir;
+    readonly System.Collections.Generic.List<Camera> kapali = new System.Collections.Generic.List<Camera>();
 
     public static bool Var(string dosya) => File.Exists(Path.Combine(Application.streamingAssetsPath, dosya));
 
@@ -23,7 +24,7 @@ public class VantaVideoSinematik : MonoBehaviour
     {
         bitince = bitinceCagri;
         if (!Var(dosya)) { Debug.LogWarning("[VANTA] sinematik video yok: " + dosya); Bitir(); return; }
-        rt = new RenderTexture(1920, 1080, 0) { name = "SinematikVideo" };
+        rt = new RenderTexture(1920, 1080, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "SinematikVideo", filterMode = FilterMode.Bilinear };
         vp = gameObject.AddComponent<VideoPlayer>();
         vp.source = VideoSource.Url; vp.url = Path.Combine(Application.streamingAssetsPath, dosya);
         vp.renderMode = VideoRenderMode.RenderTexture; vp.targetTexture = rt; vp.isLooping = false; vp.playOnAwake = false;
@@ -34,6 +35,8 @@ public class VantaVideoSinematik : MonoBehaviour
         vp.errorReceived += (_, m) => { Debug.LogWarning("[VANTA] video hatası: " + m); Bitir(); };
         vp.Prepare();
         Oynuyor = true; t = 0; BodycamKontrol.Duraklatildi = true;
+        // video oynarken arkadaki 3B sahne çizilmesin: ekran kartı videoya kalsın (oyuncu testi: açılış "144p gibi", takılarak oynuyordu)
+        kapali.Clear(); foreach (var c in Camera.allCameras) if (c.enabled) { c.enabled = false; kapali.Add(c); }
     }
 
     void Update()
@@ -50,6 +53,7 @@ public class VantaVideoSinematik : MonoBehaviour
         Oynuyor = false;
         if (vp) { vp.Stop(); Destroy(vp); }
         if (rt) { rt.Release(); Destroy(rt); }
+        foreach (var k in kapali) if (k) k.enabled = true; kapali.Clear();
         var c = bitince; bitince = null; c?.Invoke();
     }
 

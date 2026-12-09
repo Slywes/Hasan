@@ -10,6 +10,7 @@ public class PrologTest : MonoBehaviour
     public static bool Calisiyor;
     float t; int adim; string klasor = "Logs/prologtest";
     bool bakisModu = System.Environment.GetEnvironmentVariable("PROLOG_BAKIS") == "1";
+    bool silahModu = System.Environment.GetEnvironmentVariable("PROLOG_BAKIS") == "2";   // yalnız silah: kalça + nişan kareleri (hızlı)
     bool parcaModu = System.Environment.GetEnvironmentVariable("PROLOG_PARCA") == "1";   // parçalanma gösterisi: kol, bacak, kafa (pompalı yakın) → Logs/parcala/*.png   // yalnız köy bakışları, sahne açılır açılmaz (lavapipe belleği zamanla şişiyor)
     OyuncuCan can; SilahYonetici yon;
 
@@ -54,7 +55,10 @@ public class PrologTest : MonoBehaviour
             (21.6f, () => Bitir()),
         };
         if (parcaModu) { ParcaGosteri(); return; }
-        if (bakisModu) plan = new (float, System.Action)[] {
+        if (silahModu) plan = new (float, System.Action)[] {
+            (6.0f, () => Cek("20_kalca")),
+            (6.5f, () => { var s = yon ? yon.Aktif : null; if (s) s.NisanAyarla(1f); }), (7.5f, () => Cek("21_nisan")), (8.5f, () => Bitir()) };
+        else if (bakisModu) plan = new (float, System.Action)[] {
             (6.0f, () => Bak("13_meydan", 40f, -9f, 42f, 15f)), (7.0f, () => Bak("8_pazar_milis", 39f, -4f, 44f, 13.5f)),
             (8.0f, () => Bak("12_sokak_koylu", 52f, 16f, 58.5f, 22.5f)), (9.0f, () => Bak("14_avlu", 67f, 25.8f, 80f, 23.5f)),
             (10.0f, () => Bak("10_bodrum_ekip", 68.6f, 18.6f, 64.9f, 16.2f, true)), (11.0f, () => Bak("11_konvoy", 30f, 12f, 17.5f, 20.6f)),
