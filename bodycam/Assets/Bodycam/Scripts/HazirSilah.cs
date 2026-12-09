@@ -49,10 +49,16 @@ public class HazirSilah : MonoBehaviour
     /// <summary>Nişangâh gövdesinin alt ağı (SilahKur ayırır): CoD tarzı tam nişanda gizlenir, hedef görünür kalır.</summary>
     public int govdeAlt = -1; public Renderer govdeR; public Material gizliMat;
     Material govdeAsil; bool govdeGizli;
+    Renderer isaretR; bool isaretArandi;
     void GovdeGuncelle(float n)
     {
+        if (Application.isPlaying && BodycamKontrol.FPSProfil)
+        {
+            if (!isaretArandi) { isaretArandi = true; var t = transform.GetComponentsInChildren<Transform>(true); foreach (var x in t) if (x.name == "NisangahIsareti") { isaretR = x.GetComponent<Renderer>(); break; } }
+            if (isaretR && isaretR.enabled) isaretR.enabled = false;   // nişan noktası HUD'da (silah nişanda aşağı indiği için model işareti ortada kalmaz)
+        }
         if (!Application.isPlaying || govdeAlt < 0 || !govdeR || !gizliMat) return;
-        bool gizle = BodycamKontrol.FPSProfil && n > 0.85f;
+        bool gizle = false;   // nişangâh gizleme kapalı: görüşü kapatan tüfeğin arka kısmıydı → nişanda silah aşağı iner (aşağıda)
         if (gizle == govdeGizli) return;
         var m = govdeR.sharedMaterials; if (govdeAlt >= m.Length) return;
         if (!govdeAsil) govdeAsil = m[govdeAlt];
@@ -301,6 +307,8 @@ public class HazirSilah : MonoBehaviour
         if (BodycamKontrol.FPSProfil) durusKonum += kalcaEk * Mathf.Clamp01(1f - Mathf.Abs(n - KALCA) / KALCA);   // kalçada silah sağa-aşağı açılır (nişanda ortaya gelir)
         // CoD "silah görüş açısı (geniş)": kalçada silah biraz uzakta ve sağ altta durur (ekranın ~üçte biri), nişanda tam yerine gelir
         if (BodycamKontrol.FPSProfil) durusKonum += SilahUzaklik * (1f - n);
+        // CoD nişan: tam nişanda silah ekran ortasının altına iner, orta tamamen açık; nişan noktası HUD'daki kırmızı nokta
+        if (BodycamKontrol.FPSProfil && !yakin) durusKonum += Vector3.down * 0.045f * n;
         Vector3 durusAci = Vector3.Lerp(alcakAci, nisanAci, n);
         Vector3 ataletKonum = new Vector3(atalet.y * 0.0016f, -atalet.x * 0.0012f, 0);
         // serbest nişan (silah ekranda dolaşır) + serbest bakışın tersi (baş dönerken silah gövdeyle kalır) + yorgunluk sallantısı
