@@ -127,7 +127,9 @@ public class PrologOto : MonoBehaviour
             var ccS = o.GetComponent<CharacterController>(); var sb3 = new System.Text.StringBuilder();
             if (ccS) foreach (var c in Physics.OverlapCapsule(sonKareKonum.Value + Vector3.up * ccS.radius, sonKareKonum.Value + Vector3.up * (ccS.height - ccS.radius), ccS.radius + 0.05f, ~0, QueryTriggerInteraction.Ignore))
                 if (c != ccS && !c.transform.IsChildOf(o)) sb3.Append(Yol(c.transform)).Append(' ');
-            Log($"SICRAMA {sonKareKonum.Value:F1} → {o.position:F1} faz={faz} cc={(ccS ? ccS.enabled : false)} içinde={sb3}");
+            string alt = Physics.Raycast(o.position + Vector3.up * 0.3f, Vector3.down, out var ah, 3f, ~0, QueryTriggerInteraction.Ignore) ? $"{Yol(ah.collider.transform)}@{ah.distance:F2}" : "-";
+            var bk = o.GetComponent<BodycamKontrol>();
+            Log($"SICRAMA {sonKareKonum.Value:F1} → {o.position:F1} faz={faz} dt={Time.deltaTime:F3} cc={(ccS ? ccS.enabled : false)} asma={(bk ? bk.EngelAsiyor : false)} altında={alt} içinde={sb3}");
         }
         sonKareKonum = o.position;
         if ((yT -= Time.deltaTime) <= 0f) { if (Mathf.Abs(o.position.y - yOnce) > 1.0f) Log($"YUKSEKLIK {yOnce:F1} → {o.position.y:F1} konum={o.position:F1} faz={faz}"); yOnce = o.position.y; yT = 1f; }
