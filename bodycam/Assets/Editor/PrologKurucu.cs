@@ -173,8 +173,10 @@ public static class PrologKurucu
         var kasa = new Material(Shader.Find("HDRP/Lit")); kasa.SetColor("_BaseColor", new Color(0.12f, 0.09f, 0.06f)); kasa.SetFloat("_Smoothness", 0.2f);
         void LK(Transform eb, string ad, Vector3 m, Vector3 b, Material mt, bool carp = true)
         { var g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.name = ad; g.transform.SetParent(eb, false); g.transform.localPosition = m; g.transform.localScale = b; g.GetComponent<Renderer>().sharedMaterial = mt; if (!carp) Object.DestroyImmediate(g.GetComponent<Collider>()); }
+        const bool BODRUM_KAPILARI = false;   // kanatlar ya koridoru kapatıyor ya da odadaki eşyaya takılıp açılmıyordu → kapı boşluğu açık (CoD akışı)
         foreach (var (ad, x) in new[] { ("RehineOdasi", 70.2f), ("Depo", 73.8f) })
         {
+            if (!BODRUM_KAPILARI) continue;
             var m = new GameObject("Kapi_" + ad).transform; m.SetParent(kok, false); m.position = new Vector3(x, zb, 16.0f); m.rotation = Quaternion.Euler(0, -90, 0);
             var kanat = new GameObject("Kanat").transform; kanat.SetParent(m, false); float h = 2.05f, gen = 1.1f, w = gen - 0.03f;
             LK(kanat, "Panel", new Vector3(w / 2 + 0.015f, h / 2 + 0.01f, 0), new Vector3(w, h, 0.05f), ahsap);
@@ -268,7 +270,7 @@ public static class PrologKurucu
         }
         foreach (var hd in oy.GetComponentsInChildren<HDAdditionalCameraData>(true)) { hd.stopNaNs = true; hd.volumeLayerMask |= 1 << 2; }   // bodrum pozlama hacmi Ignore Raycast katmanında: kamera onu da okusun (yoksa bodrum zifiri kalıyordu)
         // tam donanım (bütün bölümlerde ortak): ACR + Glock 17 + karambit, 3 yedek şarjör, 3 zırh plakası; VantaHUD kendiliğinden kurulur
-        OyunKur.Donat(oy, 0, 3, 100f);
+        OyunKur.Donat(oy, 0, 6, 100f);   // CoD: 6 yedek şarjör + ölen düşmandan cephane
         HudDokulari();
         // kum fırtınası: bölge bazlı şiddet (A sakin → B → C → batı sokakları → konvoy yolu tam fırtına)
         var fg = new GameObject("KumFirtinasi"); var kf = fg.AddComponent<KumFirtinasi>(); kf.hacim = vol; kf.oyuncu = oy.transform; kf.kumVFX = AssetDatabase.LoadAssetAtPath<UnityEngine.VFX.VisualEffectAsset>("Assets/Vanta/VFX/Ornek/VFX/Smoke.vfx");

@@ -197,9 +197,31 @@ public class PrologAkisi : MonoBehaviour
 
     // ------------------------------------------------------------------ akış
     int sonMermi = -1;
+    // CoD: ölen düşmanın üstünden geçince cephane alınır (bir kez)
+    readonly System.Collections.Generic.List<Asker> yagma = new System.Collections.Generic.List<Asker>();
+    void OlenDusman(Asker a) { if (a && a.takim != 0) yagma.Add(a); }
+    void OnEnable() { Asker.OlduOlay += OlenDusman; }
+    void OnDisable() { Asker.OlduOlay -= OlenDusman; }
+    void CephaneTopla()
+    {
+        if (yagma.Count == 0 || !yon || yon.silahlar == null) return;
+        var p = oyuncu.transform.position;
+        for (int i = yagma.Count - 1; i >= 0; i--)
+        {
+            var a = yagma[i]; if (!a) { yagma.RemoveAt(i); continue; }
+            var ap = a.Gogus ? a.Gogus.position : a.transform.position;
+            if (new Vector2(ap.x - p.x, ap.z - p.z).sqrMagnitude > 2.4f * 2.4f || Mathf.Abs(ap.y - p.y) > 2.2f) continue;
+            yagma.RemoveAt(i);
+            int toplam = 0;
+            foreach (var s in yon.silahlar) if (s && !s.yakin && s.yedek >= 0) { s.MermiEkle(s.sarjorKapasite); toplam += s.sarjorKapasite; }
+            if (toplam > 0) { VantaHUD.Ipucu("", Dil.D("+ Şarjör", "+ Magazine"), 1.4f); if (OyunSes.Ornek) OyunSes.Ornek.Cal(OyunSes.Ornek.isabetTik, 0.35f); }
+        }
+    }
+
     void Update()
     {
         if (!oyuncu || bitti) return;
+        CephaneTopla();
         VantaHUD.BolumIlerleme = Mathf.Clamp01(faz / 15f);
         if (muzik && faz != sonMuzikFaz)
         {   // aşamaya göre müzik: köy keşfi (çatışma kendiliğinden), bodrum, konvoy/fırtına

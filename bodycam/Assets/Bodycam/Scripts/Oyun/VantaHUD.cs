@@ -400,9 +400,9 @@ public class VantaHUD : MonoBehaviour
         // CoD: tam nişanda ekranın ortasında küçük kırmızı nokta (holografik işaretle çakışır; nişangâh gövdesi görüşü kapatsa da nişan noktası hep görünür)
         if (BodycamKontrol.FPSProfil && ads > 0.9f && !s.yakin)
         {
-            float d = Mathf.Max(3f, 4f * u), cx = W * 0.5f, cy = H * 0.5f;
-            VantaEkran.Kutu(new Rect(cx - d * 0.5f - 1f, cy - d * 0.5f - 1f, d + 2f, d + 2f), new Color(0f, 0f, 0f, 0.35f));
-            VantaEkran.Kutu(new Rect(cx - d * 0.5f, cy - d * 0.5f, d, d), new Color(1f, 0.12f, 0.08f, 0.95f));
+            float kd = Mathf.Max(3f, 4f * u), kx = W * 0.5f, ky = H * 0.5f;
+            VantaEkran.Kutu(new Rect(kx - kd * 0.5f - 1f, ky - kd * 0.5f - 1f, kd + 2f, kd + 2f), new Color(0f, 0f, 0f, 0.35f));
+            VantaEkran.Kutu(new Rect(kx - kd * 0.5f, ky - kd * 0.5f, kd, kd), new Color(1f, 0.12f, 0.08f, 0.95f));
         }
         float a = 1f - ads; if (a < 0.02f) return;
         // açılma: silahın sapması (derece) → piksel; hareket, koşu ve seri ateş büyütür
