@@ -284,6 +284,7 @@ public static class PrologKurucu
         PrologCevreKur.Sinir(A.kok);
         PrologCevreKur.Lambalar(A.kok);            // akşam: gaz lambaları ve ateş varilleri               // oynanabilir alan: görünmez duvarlar + düşme koruması
         PrologSavasKur.Kur(A.kok, U(40f, -21f));   // savaş alanı dekoru: NavMesh pişirilmeden önce (kum torbaları engel)
+        PrologDolgu.Kur(A.kok);   // köy dolgusu (eşya, araç, barikat) — yol ağı pişirilmeden önce
         PrologAkisKur.Kur(oy);   // Marcus, milisler, köylü, yardım ekibi, konvoy, replikler, akış (patlama kurulduktan sonra)
         new GameObject("PrologTest").AddComponent<PrologTest>();   // yalnız oynatma testinde çalışır
         Directory.CreateDirectory(Path.GetDirectoryName(SAHNE));

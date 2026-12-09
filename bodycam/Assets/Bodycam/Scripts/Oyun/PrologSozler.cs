@@ -80,7 +80,8 @@ public class PrologSozler : MonoBehaviour
     Vector3 Ben => Camera.main ? Camera.main.transform.position : (oyuncu ? oyuncu.position + Vector3.up * 1.6f : Vector3.zero);
     Vector3 MarcusAgiz => akis && akis.marcus ? Agiz(akis.marcus) : Ben;
     float sonHerhangi = -99f;
-    bool MarcusSoyle(string id, float bekleme = 4f, bool altyazi = true) { bekleme = Mathf.Max(bekleme, 18f); if (Time.time - sonMarcusSoz < bekleme) return false;   // Marcus en çok 18 sn'de bir if (Cal(id, MarcusAgiz, 1f, bekleme, altyazi)) { sonMarcusSoz = Time.time; return true; } return false; }
+    // Marcus en çok 18 sn'de bir konuşur (oyuncu testi: "Marcus sürekli konuşuyor")
+    bool MarcusSoyle(string id, float bekleme = 4f, bool altyazi = true) { bekleme = Mathf.Max(bekleme, 18f); if (Time.time - sonMarcusSoz < bekleme) return false; if (Cal(id, MarcusAgiz, 1f, bekleme, altyazi)) { sonMarcusSoz = Time.time; return true; } return false; }
 
     // ---------------------------------------------------------------- olaylar
     void SilahOlay(string o)
