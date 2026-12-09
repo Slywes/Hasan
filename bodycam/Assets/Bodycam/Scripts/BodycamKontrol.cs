@@ -92,6 +92,13 @@ public class BodycamKontrol : MonoBehaviour
 
     // Unity: bir collider kapatılıp açılınca IgnoreCollision sıfırlanır → tırmanma/ışınlama sonrası askerler, cesetler ve siviller
     // oyuncuyu yeniden iterek tepelerine çıkarıyordu ("havaya uçma"). Denetleyici her açıldığında yok sayma yeniden uygulanır.
+    Vector3? sonGecKonum; Vector3 guncellemeSonu;
+    void LateUpdate()
+    {
+        if (sonGecKonum.HasValue && transform.position.y - guncellemeSonu.y > 0.6f && Time.time - firlamaLogT > 1f)
+        { firlamaLogT = Time.time; Debug.Log($"[FIRLAMA_BASKA_BETIK] dy={transform.position.y - guncellemeSonu.y:F2} konum={transform.position:F1}"); }
+        sonGecKonum = transform.position;
+    }
     bool ccAcikti; float firlamaLogT; string sonCarpan = "-";
     void OnControllerColliderHit(ControllerColliderHit h) { if (h.collider) sonCarpan = h.collider.name + (h.collider.transform.parent ? "/" + h.collider.transform.parent.name : "") + $" n.y={h.normal.y:F2}"; }
     void CarpismaYenile()
@@ -104,6 +111,10 @@ public class BodycamKontrol : MonoBehaviour
     void Update()
     {
         if (cc) { if (cc.enabled && !ccAcikti) CarpismaYenile(); ccAcikti = cc.enabled; }
+        guncellemeSonu = transform.position;
+        // teşhis: önceki karenin sonundan bu yana (fizik adımı / başka betik) oyuncu yukarı taşındıysa yaz
+        if (sonGecKonum.HasValue && transform.position.y - sonGecKonum.Value.y > 0.6f && Time.time - firlamaLogT > 1f)
+        { firlamaLogT = Time.time; Debug.Log($"[FIRLAMA_KARE_ARASI] dy={transform.position.y - sonGecKonum.Value.y:F2} konum={transform.position:F1} cc={cc && cc.enabled} son çarpan={sonCarpan}"); }
         var k = Keyboard.current; var m = Mouse.current;
         float dt = Time.deltaTime;
         if (m == null && !fareUyarisi) { fareUyarisi = true; Debug.LogWarning("GIRDI fare bulunamadı (Mouse.current boş)"); }
@@ -210,6 +221,7 @@ public class BodycamKontrol : MonoBehaviour
             Physics.SyncTransforms();
             if (Time.time - firlamaLogT > 1f) { firlamaLogT = Time.time; Debug.Log($"[FIRLAMA] engellendi dy={dy:F2} konum={transform.position:F1} son çarpan={sonCarpan}"); }
         }
+        guncellemeSonu = transform.position;
         KameraGuncelle(dt, new Vector3(cc.velocity.x, 0, cc.velocity.z).magnitude, comel);
     }
 
