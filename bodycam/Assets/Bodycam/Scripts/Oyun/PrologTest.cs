@@ -92,6 +92,30 @@ public class PrologTest : MonoBehaviour
         RenderTexture.active = on; RenderTexture.ReleaseTemporary(rt);
         File.WriteAllBytes(Path.Combine(klasor, ad + ".png"), tx.EncodeToPNG()); Destroy(tx);
         Debug.Log("PROLOGTEST kare " + ad);
+        if (ad.Contains("nisan")) NisanTani(k);
+    }
+
+    /// <summary>Nişan karesinde ekranın ortasını kaplayan çiziciler + nişangâh gövdesi gizleme durumu (teşhis).</summary>
+    void NisanTani(Camera k)
+    {
+        var s = yon ? yon.Aktif : null;
+        if (s) { var gm = s.govdeR ? s.govdeR.sharedMaterials : null; Debug.Log($"PROLOGTANI silah={s.name} nisan={s.NisanOran:F2} govdeAlt={s.govdeAlt} govdeR={(s.govdeR ? s.govdeR.name : "-")} gizliMat={(s.gizliMat ? s.gizliMat.name : "-")} altMat={(gm != null && s.govdeAlt >= 0 && s.govdeAlt < gm.Length && gm[s.govdeAlt] ? gm[s.govdeAlt].name : "-")} malzemeSay={(gm != null ? gm.Length : 0)}"); }
+        foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+        {
+            if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+            var b = r.bounds; if ((b.center - k.transform.position).magnitude > 1.5f) continue;   // yalnız göze yakın (görüş modeli)
+            bool orta = false; var c = b.center; var e = b.extents;
+            float x0 = 2, x1 = -1, y0 = 2, y1 = -1; bool onde = false;
+            for (int i = 0; i < 8; i++)
+            {
+                var p = c + new Vector3((i & 1) == 0 ? -e.x : e.x, (i & 2) == 0 ? -e.y : e.y, (i & 4) == 0 ? -e.z : e.z);
+                var v = k.WorldToViewportPoint(p); if (v.z > 0) onde = true;
+                x0 = Mathf.Min(x0, v.x); x1 = Mathf.Max(x1, v.x); y0 = Mathf.Min(y0, v.y); y1 = Mathf.Max(y1, v.y);
+            }
+            orta = onde && x0 < 0.5f && x1 > 0.5f && y0 < 0.5f && y1 > 0.5f;
+            var mats = string.Join(",", System.Array.ConvertAll(r.sharedMaterials, m => m ? m.name : "null"));
+            Debug.Log($"PROLOGTANI çizici {r.name} ({r.GetType().Name}) orta={orta} katman={r.gameObject.layer} ust={(r.transform.parent ? r.transform.parent.name : "-")} malzeme=[{mats}]");
+        }
     }
 
     /// <summary>Sahne denetimi: verilen noktadan hedefe bakan geçici kamerayla kare (HUD yok).</summary>
