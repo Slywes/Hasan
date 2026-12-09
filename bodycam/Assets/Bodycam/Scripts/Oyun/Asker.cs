@@ -14,6 +14,8 @@ public partial class Asker : MonoBehaviour, IVurulabilir
     public float namluBoyu = 0.45f;
     public string ad = "Asker";
     public bool Olu { get; private set; }
+    /// <summary>Hikâye müttefiki (Marcus): vurulunca sendeler ama ölmez/yaralanmaz.</summary>
+    public bool olumsuz;
     public int Takim => takim;
     public System.Action<Asker, int> oldu;  // (ölen, öldüren takım)
 
@@ -267,6 +269,7 @@ public partial class Asker : MonoBehaviour, IVurulabilir
         if (BodycamEfekt.Ornek) { BodycamEfekt.Ornek.Kan(nokta, yon); if (uzuv == Uzuv.Kafa) BodycamEfekt.Ornek.Kan(nokta + yon * 0.1f, yon); }
         EtSesi(nokta, uzuv == Uzuv.Kafa);
         irkilme = 0; irkilmeYon = yon; irkilmeKemik = kemik; irkilmeGuc = uzuv == Uzuv.Kafa ? 1.6f : 1f;
+        if (olumsuz) { can = Mathf.Max(can, 40f); var bt = GetComponent<Bot>(); if (bt) bt.Vuruldu(yon); return; }   // hikâye müttefiki ölmez
         if (uzuv != Uzuv.Govde && kemik && Balistik.Parcalar(hasar)) { Parcala(kemik, nokta, yon); if (uzuv != Uzuv.Kafa) can -= 35f; }   // pompalı yakın / keskin: uzuv kopar (kan kaybı)
         if (YaralanmaliMi(uzuv, onceki)) { Yaralan(nokta, yon, vuranTakim); return; }
         if (can <= 0) Ol(nokta, yon * (uzuv == Uzuv.Kafa ? 1.3f : 1f), vuranTakim);
@@ -278,7 +281,7 @@ public partial class Asker : MonoBehaviour, IVurulabilir
     {
         if (Olu) return;
         sendeleme = 0.6f; sendelemeYon = Duz(yon); irkilme = 0; irkilmeYon = yon; irkilmeKemik = gogus; irkilmeGuc = 1.2f;
-        if (hasar > 0) { float onceki = can; can -= hasar; Istatistik.Hasar(ad, onceki - Mathf.Max(0, can)); if (can <= 0) Ol(transform.position + Vector3.up, yon, -1); }
+        if (hasar > 0 && !olumsuz) { float onceki = can; can -= hasar; Istatistik.Hasar(ad, onceki - Mathf.Max(0, can)); if (can <= 0) Ol(transform.position + Vector3.up, yon, -1); }
     }
 
     static Vector3 Duz(Vector3 v) { v.y = 0; return v.sqrMagnitude > 1e-4f ? v.normalized : Vector3.zero; }

@@ -51,6 +51,7 @@ public class PrologAkisi : MonoBehaviour
         oyuncu = FindFirstObjectByType<BodycamKontrol>(); can = oyuncu ? oyuncu.GetComponent<OyuncuCan>() : null; yon = oyuncu ? oyuncu.GetComponent<SilahYonetici>() : null;
         konus = Kaynak(false); konus2 = Kaynak(false); telsiz = Kaynak(true); ortam = Kaynak(false); ortam.loop = true;
         VantaGorev.Temizle();
+        if (marcus && marcus.GetComponent<Asker>()) marcus.GetComponent<Asker>().olumsuz = true;   // Marcus hikâye boyunca ölmez
         Bot.Baskin = false;
         Bot.Aktif = true;
         Etkilesim.BagirmaAcik = true;          // sivile "F Bağır" (ipucu yalnız bakınca)

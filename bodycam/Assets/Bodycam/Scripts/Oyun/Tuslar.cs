@@ -69,6 +69,7 @@ public static class Tuslar
     }
     public static bool Ates => (Mouse.current != null && Mouse.current.leftButton.isPressed) || (Gamepad.current != null && Gamepad.current.rightTrigger.isPressed);
     public static bool AtesBasildi => (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) || (Gamepad.current != null && Gamepad.current.rightTrigger.wasPressedThisFrame);
-    public static bool Nisan => (Mouse.current != null && Mouse.current.rightButton.isPressed) || (Gamepad.current != null && Gamepad.current.leftTrigger.isPressed);
+    public static bool TestNisan;   // otomatik test: sağ tık basılı say
+    public static bool Nisan => TestNisan || (Mouse.current != null && Mouse.current.rightButton.isPressed) || (Gamepad.current != null && Gamepad.current.leftTrigger.isPressed);
     public static bool KolVar => Gamepad.current != null;
 }
