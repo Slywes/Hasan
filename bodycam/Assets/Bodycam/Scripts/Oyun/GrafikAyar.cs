@@ -16,9 +16,11 @@ public static class GrafikAyar
     public static readonly string[] EKRAN_KIP = { "TAM EKRAN (PENCERELİ)", "TAM EKRAN", "PENCERE" };
 
     public static int OnAyar { get => PlayerPrefs.GetInt("onayar", 1); set { PlayerPrefs.SetInt("onayar", Mathf.Clamp(value, 0, 3)); PlayerPrefs.DeleteKey("olcek"); } }
-    static readonly float[] OLCEK = { 0.8f, 1f, 1f, 1f };   // iç çözünürlük tam (bulanıklık yok); hız ekran çözünürlüğü sınırından gelir
+    // 3B iç çözünürlük hedef genişliği (piksel; arayüz hep tam çözünürlük): Düşük 1100, Orta 1440, Yüksek 1920, Ultra tam ekran
+    static readonly float[] HEDEF_GENISLIK = { 1100f, 1440f, 1920f, 99999f };
+    static float VarsayilanOlcek => Mathf.Clamp(HEDEF_GENISLIK[OnAyar] / Mathf.Max(1f, Screen.width), 0.3f, 1f);
     /// <summary>İç çözünürlük ölçeği 0,5–1 (ön ayardan gelir; kaydırıcıyla ayrıca değiştirilebilir).</summary>
-    public static float Olcek { get => PlayerPrefs.GetFloat("olcek", OLCEK[OnAyar]); set => PlayerPrefs.SetFloat("olcek", Mathf.Clamp(value, 0.5f, 1f)); }
+    public static float Olcek { get => PlayerPrefs.GetFloat("olcek", VarsayilanOlcek); set => PlayerPrefs.SetFloat("olcek", Mathf.Clamp(value, 0.3f, 1f)); }
     public static bool DikeyEsitleme { get => PlayerPrefs.GetInt("vsync", 1) == 1; set => PlayerPrefs.SetInt("vsync", value ? 1 : 0); }
     public static int FpsSinirI { get => Mathf.Clamp(PlayerPrefs.GetInt("fpssinir", 0), 0, FPS_SINIR.Length - 1); set => PlayerPrefs.SetInt("fpssinir", value); }
     public static int Gosterge { get => PlayerPrefs.GetInt("gosterge", 0); set => PlayerPrefs.SetInt("gosterge", ((value % 3) + 3) % 3); }   // 0 kapalı, 1 FPS, 2 ayrıntılı
@@ -53,14 +55,16 @@ public static class GrafikAyar
     static void Baslat()
     {
         if (kuruldu) return; kuruldu = true;
-        DynamicResolutionHandler.SetDynamicResScaler(() => Mathf.Min(Olcek, OtoCozunurluk ? otoOlcek : 1f) * 100f, DynamicResScalePolicyType.ReturnsPercentage);
+        DynamicResolutionHandler.SetDynamicResScaler(() => Mathf.Max(0.3f, Olcek * (OtoCozunurluk ? otoOlcek : 1f)) * 100f, DynamicResScalePolicyType.ReturnsPercentage);
         var go = new GameObject("GrafikAyar_OtoOlcek") { hideFlags = HideFlags.HideAndDontSave }; Object.DontDestroyOnLoad(go); go.AddComponent<OtoOlcekci>();
         SceneManager.sceneLoaded += (s, m) => Uygula();
-        // ilk açılış: Retina/4K ekranda tam çözünürlük çizmek FPS'i 10-20'ye düşürüyordu → genişlik en çok 1920 (keskin, hızlı)
-        if (PlayerPrefs.GetInt("ilk_cozunurluk", 0) == 0 && Screen.currentResolution.width > 1920)
+        // ekran her zaman kendi (native) çözünürlüğünde: menü ve arayüz keskin. Eski sürüm Retina'da pencereyi 1920'ye zorluyordu
+        // (her şey büyütülüp bulanıklaşıyordu). Hız artık yalnız 3B sahnenin iç çözünürlüğünden (TAAU ile büyütülür) gelir.
+        if (PlayerPrefs.GetInt("cozunurluk_v2", 0) == 0)
         {
-            var r = Screen.currentResolution; int h = Mathf.RoundToInt(1920f * r.height / r.width);
-            Screen.SetResolution(1920, h, FullScreenMode.FullScreenWindow); PlayerPrefs.SetInt("ilk_cozunurluk", 1);
+            PlayerPrefs.SetInt("cozunurluk_v2", 1); PlayerPrefs.DeleteKey("olcek");
+            int nw = Display.main.systemWidth, nh = Display.main.systemHeight;
+            if (nw > 0 && nh > 0) Screen.SetResolution(nw, nh, FullScreenMode.FullScreenWindow);
         }
         Uygula();
     }

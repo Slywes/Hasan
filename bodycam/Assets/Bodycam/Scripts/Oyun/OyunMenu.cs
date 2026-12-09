@@ -177,7 +177,7 @@ public class OyunMenu : MonoBehaviour
         // GÖRÜNTÜ
         var gr = sekmeler[1].transform;
         onAyarYazi = SecenekIki(gr, "ÖN AYAR", 0.71f, y => { GrafikAyar.OnAyar = (GrafikAyar.OnAyar + y + 4) % 4; GrafikAyar.Uygula(); if (olcekKaydirici) olcekKaydirici.value = GrafikAyar.Olcek * 100f; Yaz(); });
-        olcekKaydirici = Kaydirici(gr, "İÇ ÇÖZÜNÜRLÜK (%)", 0.63f, 50f, 100f, GrafikAyar.Olcek * 100f, d => GrafikAyar.Olcek = Mathf.Round(d) / 100f);
+        olcekKaydirici = Kaydirici(gr, "İÇ ÇÖZÜNÜRLÜK (%)", 0.63f, 30f, 100f, GrafikAyar.Olcek * 100f, d => GrafikAyar.Olcek = Mathf.Round(d) / 100f);
         cozYazi = SecenekIki(gr, "ÇÖZÜNÜRLÜK", 0.55f, y =>
         {
             var l = GrafikAyar.Cozunurlukler(); if (cozI < 0) cozI = MevcutCoz(l);
