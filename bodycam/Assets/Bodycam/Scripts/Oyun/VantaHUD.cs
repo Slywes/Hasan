@@ -378,7 +378,7 @@ public class VantaHUD : MonoBehaviour
         RenkMat().SetPass(0);
         int n = Mathf.Max(6, Mathf.CeilToInt(64 * oran));
         float r0 = r - kal * 0.5f, r1 = r + kal * 0.5f;
-        GL.Begin(GL.TRIANGLES); GL.Color(c);
+        GL.Begin(GL.TRIANGLES); GL.Color(VantaEkran.G(c));
         for (int i = 0; i < n; i++)
         {
             float a0 = (-90f + 360f * oran * i / n) * Mathf.Deg2Rad, a1 = (-90f + 360f * oran * (i + 1) / n) * Mathf.Deg2Rad;
@@ -735,7 +735,7 @@ public class VantaHUD : MonoBehaviour
     void Resim(Rect r, Texture t, Color c, Rect? uv = null)
     {
         if (!t) return;
-        Graphics.DrawTexture(r, t, uv ?? new Rect(0, 0, 1, 1), 0, 0, 0, 0, c * 0.5f);   // DrawTexture'da nötr renk 0,5
+        Graphics.DrawTexture(r, t, uv ?? new Rect(0, 0, 1, 1), 0, 0, 0, 0, VantaEkran.G(c) * 0.5f);   // DrawTexture'da nötr renk 0,5
     }
 
     static readonly List<Vector2> kenar = new List<Vector2>(64);
@@ -743,6 +743,7 @@ public class VantaHUD : MonoBehaviour
     void Kutu(Rect r, Color c, float yaricap)
     {
         if (r.width <= 0f || r.height <= 0f || c.a <= 0.001f) return;
+        c = VantaEkran.G(c);   // doğrusal renk uzayı: IMGUI/GL renkleri soluk (kırmızı pembe) çıkmasın
         float y = Mathf.Clamp(yaricap, 0f, Mathf.Min(r.width, r.height) * 0.5f);
         kenar.Clear();
         int n = y > 0.5f ? Mathf.Clamp(Mathf.CeilToInt(y * 0.8f), 3, 12) : 1;
@@ -803,7 +804,7 @@ public class VantaHUD : MonoBehaviour
     {
         st.f.RequestCharactersInTexture(s, st.boy);
         st.f.material.SetPass(0);
-        GL.Begin(GL.QUADS); GL.Color(c);
+        GL.Begin(GL.QUADS); GL.Color(VantaEkran.G(c));
         foreach (var ch in s)
         {
             if (!st.f.GetCharacterInfo(ch, out var ci, st.boy)) { x += aralik; continue; }
