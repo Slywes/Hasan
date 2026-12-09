@@ -92,7 +92,8 @@ public class BodycamKontrol : MonoBehaviour
 
     // Unity: bir collider kapatılıp açılınca IgnoreCollision sıfırlanır → tırmanma/ışınlama sonrası askerler, cesetler ve siviller
     // oyuncuyu yeniden iterek tepelerine çıkarıyordu ("havaya uçma"). Denetleyici her açıldığında yok sayma yeniden uygulanır.
-    bool ccAcikti;
+    bool ccAcikti; float firlamaLogT; string sonCarpan = "-";
+    void OnControllerColliderHit(ControllerColliderHit h) { if (h.collider) sonCarpan = h.collider.name + (h.collider.transform.parent ? "/" + h.collider.transform.parent.name : "") + $" n.y={h.normal.y:F2}"; }
     void CarpismaYenile()
     {
         if (!cc) return;
@@ -197,7 +198,18 @@ public class BodycamKontrol : MonoBehaviour
             var ileri = yatayHizV.normalized; float karsi = -Vector3.Dot(itme, ileri), sinir = yatayHizV.magnitude * 0.55f;
             if (karsi > sinir) itme += ileri * (karsi - sinir);
         }
+        var hareketOnce = transform.position;
         cc.Move((yatayHizV + itme + Vector3.up * dikeyHiz) * dt);
+        // fırlama kilidi: tek karede zıplama + basamak payının ötesinde yukarı kayma fizik çözücüsünün itmesidir (oyuncu bir şeyin
+        // içine girince tepesine fırlatılıyordu, "havaya uçma") → geri alınır, kaynağı loga yazılır
+        float dy = transform.position.y - hareketOnce.y, yatayYol = new Vector2(transform.position.x - hareketOnce.x, transform.position.z - hareketOnce.z).magnitude;
+        float izin = Mathf.Max(0f, dikeyHiz * dt) + cc.stepOffset + 0.12f + yatayYol * 1.05f;   // rampa/merdiven: 45°'ye kadar serbest (düşük FPS'te de)
+        if (dy > izin && asmaT < 0f)
+        {
+            transform.position = new Vector3(transform.position.x, hareketOnce.y + Mathf.Max(0f, dikeyHiz * dt), transform.position.z);
+            Physics.SyncTransforms();
+            if (Time.time - firlamaLogT > 1f) { firlamaLogT = Time.time; Debug.Log($"[FIRLAMA] engellendi dy={dy:F2} konum={transform.position:F1} son çarpan={sonCarpan}"); }
+        }
         KameraGuncelle(dt, new Vector3(cc.velocity.x, 0, cc.velocity.z).magnitude, comel);
     }
 
