@@ -16,3 +16,5 @@ Lisans metinleri `_lisanslar/` klasöründe.
 **Güncelleme:** Kaynak repo yeni sürüm çıkardığında, ilgili klasör yeniden incelenip değiştirilir ve bu tablodaki commit güncellenir.
 
 **Kendi skill'lerimiz** (karakter sesleri, diyalog kuralları, kod standartları, seviye tasarım şablonu) ayrıca bu klasöre eklenecek.
+
+**Eklenenler (oyun testi sonrası, `npx skills`):** find-skills (vercel-labs/skills) · fps-shooter, physics-tuning (gamedev-skills/awesome-gamedev-agent-skills; klasik FPS'e dönüldüğü için tür paketi artık uygun) · scenario-unity-performance, scenario-unity-rendering-lighting (scenario-labs/skills). Konum: `.agents/skills/` (Claude Code için `.claude/skills/` altına bağlantı). İncelendi: betikler yalnız yerel Unity/oyun derlemesini çalıştırır, dış sunucuya veri göndermez.
