@@ -143,13 +143,13 @@ public class VantaAnaMenu : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- ayarlar
-    const int AYAR_SAYI = 11;
+    const int AYAR_SAYI = 12;
     string AyarAd(int i) => i switch
     {
         0 => Dil.D("Dil", "Language"), 1 => Dil.D("Zorluk", "Difficulty"), 2 => Dil.D("Fare hassasiyeti", "Mouse sensitivity"),
         3 => Dil.D("Görüş açısı", "Field of view"), 4 => Dil.D("Ana ses", "Master volume"), 5 => Dil.D("Müzik", "Music"),
         6 => Dil.D("Parlaklık", "Brightness"), 7 => Dil.D("Altyazılar", "Subtitles"), 8 => Dil.D("Altyazı boyu", "Subtitle size"),
-        9 => Dil.D("İçerik uyarıları", "Content warnings"), _ => Dil.D("Grafik kalitesi", "Graphics quality")
+        9 => Dil.D("İçerik uyarıları", "Content warnings"), 11 => Dil.D("Silah boyutu", "Weapon FOV"), _ => Dil.D("Grafik kalitesi", "Graphics quality")
     };
     // (değer metni, kaydırıcı oranı; -1 = seçenek)
     (string, float) AyarDeger(int i)
@@ -159,13 +159,14 @@ public class VantaAnaMenu : MonoBehaviour
             case 0: return (Dil.En ? "ENGLISH" : "TÜRKÇE", -1);
             case 1: { int z = Mathf.Clamp(PlayerPrefs.GetInt("zorluk", 1), 0, 2); return (z == 0 ? Dil.D("HİKÂYE", "STORY") : z == 1 ? Dil.D("GERÇEKÇİ", "REALISTIC") : Dil.D("VANTA", "VANTA"), -1); }
             case 2: { float f = PlayerPrefs.GetFloat("fare", 1f); return (f.ToString("0.00"), Mathf.InverseLerp(0.2f, 3f, f)); }
-            case 3: { float f = PlayerPrefs.GetFloat("fov", 72f); return (f.ToString("0") + "°", Mathf.InverseLerp(60f, 95f, f)); }
+            case 3: { float f = PlayerPrefs.GetFloat("fov", 78f); return (f.ToString("0") + "°", Mathf.InverseLerp(60f, 95f, f)); }
             case 4: { float f = PlayerPrefs.GetFloat("ses", 0.9f); return ("%" + Mathf.RoundToInt(f * 100), f); }
             case 5: { float f = PlayerPrefs.GetFloat("muzik", 0.8f); return ("%" + Mathf.RoundToInt(f * 100), f); }
             case 6: { float f = PlayerPrefs.GetFloat("parlaklik", 0.5f); return ("%" + Mathf.RoundToInt(f * 100), f); }
             case 7: return (VantaHUD.AltyaziAcik ? Dil.D("AÇIK", "ON") : Dil.D("KAPALI", "OFF"), -1);
             case 8: return (VantaHUD.AltyaziBoy == 0 ? Dil.D("KÜÇÜK", "SMALL") : VantaHUD.AltyaziBoy == 1 ? Dil.D("ORTA", "MEDIUM") : Dil.D("BÜYÜK", "LARGE"), -1);
             case 9: return (PlayerPrefs.GetInt("icerik_uyari", 1) == 1 ? Dil.D("AÇIK", "ON") : Dil.D("KAPALI", "OFF"), -1);
+            case 11: return (HazirSilah.SilahBoyu == 0 ? Dil.D("BÜYÜK", "NARROW") : HazirSilah.SilahBoyu == 1 ? Dil.D("NORMAL", "DEFAULT") : Dil.D("KÜÇÜK", "WIDE"), -1);
             default: return (Dil.En ? new[] { "LOW", "MEDIUM", "HIGH", "ULTRA" }[GrafikAyar.OnAyar] : GrafikAyar.ON_AYAR[GrafikAyar.OnAyar], -1);
         }
     }
@@ -176,13 +177,14 @@ public class VantaAnaMenu : MonoBehaviour
             case 0: Dil.En = !Dil.En; break;
             case 1: PlayerPrefs.SetInt("zorluk", Mathf.Clamp(PlayerPrefs.GetInt("zorluk", 1) + x, 0, 2)); Bot.Zorluk = PlayerPrefs.GetInt("zorluk", 1); break;
             case 2: PlayerPrefs.SetFloat("fare", Mathf.Clamp(PlayerPrefs.GetFloat("fare", 1f) + x * 0.05f, 0.2f, 3f)); break;
-            case 3: PlayerPrefs.SetFloat("fov", Mathf.Clamp(PlayerPrefs.GetFloat("fov", 72f) + x, 60f, 95f)); break;
+            case 3: PlayerPrefs.SetFloat("fov", Mathf.Clamp(PlayerPrefs.GetFloat("fov", 78f) + x, 60f, 95f)); break;
             case 4: { float f = Mathf.Clamp01(PlayerPrefs.GetFloat("ses", 0.9f) + x * 0.05f); PlayerPrefs.SetFloat("ses", f); AudioListener.volume = f; break; }
             case 5: PlayerPrefs.SetFloat("muzik", Mathf.Clamp01(PlayerPrefs.GetFloat("muzik", 0.8f) + x * 0.05f)); break;
             case 6: { float f = Mathf.Clamp01(PlayerPrefs.GetFloat("parlaklik", 0.5f) + x * 0.05f); PlayerPrefs.SetFloat("parlaklik", f); VantaAcilis.ParlaklikUygula(f); break; }
             case 7: VantaHUD.AltyaziAcik = !VantaHUD.AltyaziAcik; break;
             case 8: VantaHUD.AltyaziBoy = Mathf.Clamp(VantaHUD.AltyaziBoy + x, 0, 2); break;
             case 9: PlayerPrefs.SetInt("icerik_uyari", PlayerPrefs.GetInt("icerik_uyari", 1) == 1 ? 0 : 1); break;
+            case 11: HazirSilah.SilahBoyu = (HazirSilah.SilahBoyu + (x < 0 ? 2 : 1)) % 3; break;
             default: GrafikAyar.OnAyar = (GrafikAyar.OnAyar + (x < 0 ? 3 : 1)) % 4; GrafikAyar.Uygula(); break;
         }
     }

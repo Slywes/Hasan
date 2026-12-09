@@ -55,7 +55,7 @@ public class OyunMenu : MonoBehaviour
         if (bodycam != null) bodycam.lens.value = PlayerPrefs.GetFloat("lens2", 0f);
         Zorluk = PlayerPrefs.GetInt("zorluk", 1); Hedef = PlayerPrefs.GetInt("hedef", 50); SureDk = PlayerPrefs.GetInt("sure", 10);
         Mod = Mathf.Clamp(PlayerPrefs.GetInt("mod", 1), 0, 2); RauntHedef = PlayerPrefs.GetInt("raunthedef", 7);
-        var kam = Camera.main; if (kam) kam.fieldOfView = PlayerPrefs.GetFloat("fov", kam.fieldOfView);
+        var kam = Camera.main; if (kam) kam.fieldOfView = PlayerPrefs.GetFloat("fov", 78f);
         BulaniklikUygula(PlayerPrefs.GetFloat("bulaniklik", 0f));
         Harita = Mathf.Max(0, System.Array.FindIndex(HARITALAR, h => h.sahne == SceneManager.GetActiveScene().name));
         Kur();

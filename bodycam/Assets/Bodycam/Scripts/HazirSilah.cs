@@ -46,6 +46,10 @@ public class HazirSilah : MonoBehaviour
     [Range(0, 1)] public float nisan = 0.3f;
     /// <summary>FPS kalça pozisyonu: alçak tutuş ile nişan arasındaki oran (silah ekranda, namlu ileri) + ek kaydırma.</summary>
     public const float KALCA = 0.5f;
+    /// <summary>Silah boyutu (menü: 0 Dar = büyük silah, 1 Normal, 2 Geniş = küçük silah; varsayılan Geniş).</summary>
+    public static int SilahBoyu { get => Mathf.Clamp(PlayerPrefs.GetInt("silahfov", 2), 0, 2); set => PlayerPrefs.SetInt("silahfov", value); }
+    static readonly Vector3[] SILAH_UZAK = { Vector3.zero, new Vector3(0.006f, -0.006f, 0.035f), new Vector3(0.012f, -0.012f, 0.07f) };
+    static Vector3 SilahUzaklik => SILAH_UZAK[SilahBoyu];
     float duvarK;   // 0..1: önündeki duvara yakınlık (namlu kalkar)
     public Vector3 kalcaEk = new Vector3(0.05f, -0.035f, -0.03f);    // 0: alçak tutuş (namlu aşağı, sağ alt), 1: nişan (kollar uzanır, silah ortaya)
     float nisanYumusak = 0.3f;
@@ -217,7 +221,7 @@ public class HazirSilah : MonoBehaviour
             Vector3 hedefAtalet = Vector3.ClampMagnitude(new Vector3(-hizAci.x * 0.028f, -hizAci.y * 0.032f, -hizAci.y * 0.02f), 6f);
             ataletHiz += ((hedefAtalet - atalet) * 230f - ataletHiz * 24f) * dt; atalet += ataletHiz * dt;   // hafif, çabuk toparlanan atalet
         }
-        nisanYumusak = Mathf.MoveTowards(nisanYumusak, nisan, dt * (BodycamKontrol.FPSProfil ? 6.5f : 5f));   // nişana ~0,15 sn (CoD)
+        nisanYumusak = Mathf.MoveTowards(nisanYumusak, nisan, dt * (BodycamKontrol.FPSProfil ? 4f : 5f));   // nişana ~0,25 sn (CoD tüfek: 250–350 ms)
         Uygula();
     }
 
@@ -282,6 +286,8 @@ public class HazirSilah : MonoBehaviour
         // alçak tutuş ↔ nişan
         Vector3 durusKonum = Vector3.Lerp(alcakKonum, nisanKonum, n);
         if (BodycamKontrol.FPSProfil) durusKonum += kalcaEk * Mathf.Clamp01(1f - Mathf.Abs(n - KALCA) / KALCA);   // kalçada silah sağa-aşağı açılır (nişanda ortaya gelir)
+        // CoD "silah görüş açısı (geniş)": kalçada silah biraz uzakta ve sağ altta durur (ekranın ~üçte biri), nişanda tam yerine gelir
+        if (BodycamKontrol.FPSProfil) durusKonum += SilahUzaklik * (1f - n);
         Vector3 durusAci = Vector3.Lerp(alcakAci, nisanAci, n);
         Vector3 ataletKonum = new Vector3(atalet.y * 0.0016f, -atalet.x * 0.0012f, 0);
         // serbest nişan (silah ekranda dolaşır) + serbest bakışın tersi (baş dönerken silah gövdeyle kalır) + yorgunluk sallantısı

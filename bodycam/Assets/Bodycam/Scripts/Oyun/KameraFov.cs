@@ -15,7 +15,7 @@ public class KameraFov : MonoBehaviour
     {
         kam = GetComponentInChildren<Camera>(); k = GetComponent<BodycamKontrol>();
         if (!kam) { enabled = false; return; }
-        temel = PlayerPrefs.GetFloat("fov", kam.fieldOfView);
+        temel = PlayerPrefs.GetFloat("fov", 78f);
     }
 
     void LateUpdate()
