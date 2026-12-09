@@ -71,6 +71,8 @@ public class PrologAkisi : MonoBehaviour
         konus = Kaynak(false); konus2 = Kaynak(false); telsiz = Kaynak(true); ortam = Kaynak(false); ortam.loop = true;
         VantaGorev.Temizle();
         if (marcus && marcus.GetComponent<Asker>()) marcus.GetComponent<Asker>().olumsuz = true;   // Marcus hikâye boyunca ölmez
+        // CoD kampanyası: bol cephane (12 yedek şarjör; ölen düşmandan da şarjör alınır)
+        if (yon && yon.silahlar != null) foreach (var sl in yon.silahlar) if (sl && !sl.yakin && sl.yedek >= 0 && sl.yedek < sl.sarjorKapasite * 12) { sl.sarjorlar = null; sl.yedek = sl.sarjorKapasite * 12; }
         Bot.Baskin = false;
         Bot.Aktif = true;
         Etkilesim.BagirmaAcik = true;          // sivile "F Bağır" (ipucu yalnız bakınca)
