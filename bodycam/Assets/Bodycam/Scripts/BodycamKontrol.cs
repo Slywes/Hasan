@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 // Kamera üst göğüste (1,56 m; 1,80 m boyda göz ~1,66 m), hafif sağda; yürüyüşte adım ritminde sallanır, nefesle kıpırdar,
 // ateşte ve darbede "travma" sarsıntısı (travma², kare hızından bağımsız) alır. Fare bakışı gövdeyi döndürür, eğim kamerada.
 [RequireComponent(typeof(CharacterController))]
+[DefaultExecutionOrder(900)]   // kare sonu fırlama kilidi diğer betiklerden sonra çalışsın
 public class BodycamKontrol : MonoBehaviour
 {
     [Header("Hareket (m/s)")]
@@ -93,10 +94,21 @@ public class BodycamKontrol : MonoBehaviour
     // Unity: bir collider kapatılıp açılınca IgnoreCollision sıfırlanır → tırmanma/ışınlama sonrası askerler, cesetler ve siviller
     // oyuncuyu yeniden iterek tepelerine çıkarıyordu ("havaya uçma"). Denetleyici her açıldığında yok sayma yeniden uygulanır.
     Vector3? sonGecKonum; Vector3 guncellemeSonu;
+    bool bilesenYazildi;
     void LateUpdate()
     {
-        if (sonGecKonum.HasValue && transform.position.y - guncellemeSonu.y > 0.6f && Time.time - firlamaLogT > 1f)
-        { firlamaLogT = Time.time; Debug.Log($"[FIRLAMA_BASKA_BETIK] dy={transform.position.y - guncellemeSonu.y:F2} konum={transform.position:F1}"); }
+        // fırlama kilidi (kare sonu): güncellemeden sonra başka bir şey oyuncuyu yatayda kıpırdatmadan >0,6 m yukarı taşıdıysa geri al
+        float dyB = transform.position.y - guncellemeSonu.y;
+        float dxB = new Vector2(transform.position.x - guncellemeSonu.x, transform.position.z - guncellemeSonu.z).magnitude;
+        if (sonGecKonum.HasValue && dyB > 0.6f && dxB < 1f && asmaT < 0f)
+        {
+            if (Time.time - firlamaLogT > 1f)
+            {
+                firlamaLogT = Time.time; Debug.Log($"[FIRLAMA_BASKA_BETIK] engellendi dy={dyB:F2} konum={transform.position:F1}");
+                if (!bilesenYazildi) { bilesenYazildi = true; var sb = new System.Text.StringBuilder(); foreach (var c in GetComponents<Component>()) sb.Append(c.GetType().Name).Append(' '); Debug.Log("[FIRLAMA_BASKA_BETIK] bileşenler: " + sb); }
+            }
+            transform.position = new Vector3(transform.position.x, guncellemeSonu.y, transform.position.z); Physics.SyncTransforms();
+        }
         sonGecKonum = transform.position;
     }
     bool ccAcikti; float firlamaLogT; string sonCarpan = "-";
@@ -113,8 +125,12 @@ public class BodycamKontrol : MonoBehaviour
         if (cc) { if (cc.enabled && !ccAcikti) CarpismaYenile(); ccAcikti = cc.enabled; }
         guncellemeSonu = transform.position;
         // teşhis: önceki karenin sonundan bu yana (fizik adımı / başka betik) oyuncu yukarı taşındıysa yaz
-        if (sonGecKonum.HasValue && transform.position.y - sonGecKonum.Value.y > 0.6f && Time.time - firlamaLogT > 1f)
-        { firlamaLogT = Time.time; Debug.Log($"[FIRLAMA_KARE_ARASI] dy={transform.position.y - sonGecKonum.Value.y:F2} konum={transform.position:F1} cc={cc && cc.enabled} son çarpan={sonCarpan}"); }
+        if (sonGecKonum.HasValue && transform.position.y - sonGecKonum.Value.y > 0.6f && asmaT < 0f
+            && new Vector2(transform.position.x - sonGecKonum.Value.x, transform.position.z - sonGecKonum.Value.z).magnitude < 1f)
+        {
+            if (Time.time - firlamaLogT > 1f) { firlamaLogT = Time.time; Debug.Log($"[FIRLAMA_KARE_ARASI] engellendi dy={transform.position.y - sonGecKonum.Value.y:F2} konum={transform.position:F1} cc={cc && cc.enabled} son çarpan={sonCarpan}"); }
+            transform.position = new Vector3(transform.position.x, sonGecKonum.Value.y, transform.position.z); Physics.SyncTransforms();
+        }
         var k = Keyboard.current; var m = Mouse.current;
         float dt = Time.deltaTime;
         if (m == null && !fareUyarisi) { fareUyarisi = true; Debug.LogWarning("GIRDI fare bulunamadı (Mouse.current boş)"); }
