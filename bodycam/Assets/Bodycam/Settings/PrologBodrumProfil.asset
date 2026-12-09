@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: PrologBodrumProfil
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
   components:
-  - {fileID: 2656131021816625835}
---- !u!114 &2656131021816625835
+  - {fileID: 1110393825193977101}
+--- !u!114 &1110393825193977101
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
