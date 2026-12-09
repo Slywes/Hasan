@@ -57,7 +57,7 @@ public class PrologTest : MonoBehaviour
         if (parcaModu) { ParcaGosteri(); return; }
         if (silahModu) plan = new (float, System.Action)[] {
             (6.0f, () => Cek("20_kalca")),
-            (6.5f, () => { var s = yon ? yon.Aktif : null; if (s) s.NisanAyarla(1f); Tuslar.TestNisan = true; }), (7.5f, () => Cek("21_nisan")), (8.5f, () => Bitir()) };
+            (6.5f, () => { var s = yon ? yon.Aktif : null; if (s) s.NisanAyarla(1f); Tuslar.TestNisan = true; }), (8.3f, () => Cek("21_nisan")), (9.2f, () => Bitir()) };
         else if (bakisModu) plan = new (float, System.Action)[] {
             (6.0f, () => Bak("13_meydan", 40f, -9f, 42f, 15f)), (7.0f, () => Bak("8_pazar_milis", 39f, -4f, 44f, 13.5f)),
             (8.0f, () => Bak("12_sokak_koylu", 52f, 16f, 58.5f, 22.5f)), (9.0f, () => Bak("14_avlu", 67f, 25.8f, 80f, 23.5f)),

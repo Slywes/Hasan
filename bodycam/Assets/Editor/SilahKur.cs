@@ -268,6 +268,31 @@ public static class SilahKur
         var cam = new HashSet<int>();
         foreach (var i in aday) { Vector3 a = v[tri[i]], b = v[tri[i + 1]], c = v[tri[i + 2]]; var n = Vector3.Cross(b - a, c - a).normalized; if (Mathf.Abs(n[eks]) > 0.95f) cam.Add(i); }
         if (cam.Count == 0) { Debug.LogWarning("NISANGAH cam üçgeni bulunamadı"); return; }
+        // ikinci geçiş: camın kesitinde kalan (namluya dik) bütün yüzeyler de cam sayılır — arka cam, ön cam, iç plakalar.
+        // yoksa nişan alınca göz opak bir bloğa bakıyor ("nişangâh kayboluyor")
+        {
+            var cb = new Bounds(v[tri[cam.First()]], Vector3.zero); foreach (var i in cam) { cb.Encapsulate(v[tri[i]]); cb.Encapsulate(v[tri[i + 1]]); cb.Encapsulate(v[tri[i + 2]]); }
+            int ek = 0;
+            for (int i = 0; i < tri.Length; i += 3)
+            {
+                if (cam.Contains(i)) continue;
+                Vector3 a = v[tri[i]], b = v[tri[i + 1]], c = v[tri[i + 2]]; var n = Vector3.Cross(b - a, c - a); if (n.sqrMagnitude < 1e-12f) continue; n.Normalize();
+                if (Mathf.Abs(n[eks]) < 0.9f) continue;
+                var o = (a + b + c) / 3f; bool icinde = true;
+                for (int k = 0; k < 3; k++)
+                {
+                    if (k == eks) { if (Mathf.Abs(o[k] - cb.center[k]) > 0.09f) icinde = false; }
+                    else
+                    {
+                        float yari = Mathf.Max(cb.extents[k] * 0.92f, 0.004f);
+                        // üçgenin üç köşesi de kesitin içinde olmalı (çerçeveyi kesmeyelim)
+                        if (Mathf.Abs(a[k] - cb.center[k]) > yari || Mathf.Abs(b[k] - cb.center[k]) > yari || Mathf.Abs(c[k] - cb.center[k]) > yari) icinde = false;
+                    }
+                }
+                if (icinde) { cam.Add(i); ek++; }
+            }
+            Debug.Log($"NISANGAH ek cam üçgeni={ek} kesit={cb.size}");
+        }
         var kalan = new List<int>(); var camT = new List<int>(); Vector3 merkez = Vector3.zero; int sayi = 0;
         for (int i = 0; i < tri.Length; i += 3)
         {
