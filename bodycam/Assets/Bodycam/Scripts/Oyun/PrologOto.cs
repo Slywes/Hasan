@@ -79,7 +79,7 @@ public class PrologOto : MonoBehaviour
             case 4: return akis.pazarBakis;
             case 5: return akis.koylu && akis.koylu.isActiveAndEnabled ? akis.koylu.transform.position : akis.sokakNokta;
             case 6: case 7: return akis.koylu && akis.koylu.isActiveAndEnabled && (akis.koylu.transform.position - o.position).magnitude > 6f ? akis.koylu.transform.position : (Vector3?)null;
-            case 8: return EnYakin(akis.milisAvlu) ?? akis.avluNokta;
+            case 8: return akis.avluNokta;                                 // aşama avluya varınca ilerler; çatıdaki milisleri görünce vurur
             case 9: return akis.merdivenNokta;
             case 10: return EnYakin(akis.milisBodrum) ?? akis.rehineNokta;
             case 11: return null;
@@ -205,7 +205,7 @@ public class PrologOto : MonoBehaviour
                 var h = Hedef(faz);
                 // hedef düşmansa ve 10 sn'dir görünmüyorsa: etrafından dolaşacak bir NavMesh noktası seç (siper arkasını gör)
                 gorunmezT = dusman ? 0f : gorunmezT + Time.deltaTime;
-                var grup = faz == 3 ? akis.milisPazar : faz == 8 ? akis.milisAvlu : faz == 10 ? akis.milisBodrum : faz >= 13 ? akis.milisTakviye : null;
+                var grup = faz == 3 ? akis.milisPazar : faz == 10 ? akis.milisBodrum : faz >= 13 ? akis.milisTakviye : null;
                 bool dusmanHedef = grup != null && EnYakin(grup).HasValue;   // hedef gerçekten canlı bir düşmansa dolaş (hepsi ölünce eski dolaşma noktasında takılıyordu)
                 if (!dusmanHedef) dolas = null;
                 if (dusmanHedef && h.HasValue && gorunmezT > 10f && (h.Value - o.position).magnitude < 32f)   // çatıdaki milis: yol yetişmez, etrafında görüş noktası ara

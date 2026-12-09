@@ -79,6 +79,7 @@ public static class PrologDolgu
             if (Physics.Raycast(tab + Vector3.up * 0.6f, n, 2.4f, ~0, QueryTriggerInteraction.Ignore)) continue;
             if (koru.Any(k => new Vector2(k.x - tab.x, k.z - tab.z).sqrMagnitude < 9f)) continue;
             if (konan.Any(k => (k - tab).sqrMagnitude < 4f)) continue;
+            if (new Vector2(tab.x - 16f, tab.z - 21f).sqrMagnitude < 64f) continue;   // konvoy alanı (araçlar burada durur) açık kalsın
             // küme: aynı türden 1..n parça, duvar boyunca dizili
             float sec = Rf(r, 0, topW); var e = esya[0]; foreach (var ee in esya) { if (sec < ee.agirlik) { e = ee; break; } sec -= ee.agirlik; }
             int say = 1 + r.Next(e.kume); var yan = Vector3.Cross(Vector3.up, n);
@@ -96,7 +97,7 @@ public static class PrologDolgu
         var araba = Yukle("covered_car"); var suv = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Fab/Vanta/arac/koruma_suv/koruma_suv.glb");
         var bariyer = Yukle("concrete_road_barrier"); var bariyer2 = Yukle("concrete_road_barrier_02");
         int arac = 0;
-        foreach (var (x, z, yaw, tur) in new[] { (33f, -2f, 20f, 0), (48f, -28f, 100f, 0), (22f, 30f, 170f, 1), (6f, 16f, 60f, 0), (88f, 8f, -30f, 1), (60f, 34f, 95f, 0) })
+        foreach (var (x, z, yaw, tur) in new[] { (33f, -2f, 20f, 0), (48f, -28f, 100f, 0), (88f, 8f, -30f, 1), (60f, 34f, 95f, 0) })
         {
             if (!Zemin(x, z, out var p)) continue;
             var kaynak = tur == 0 ? araba : suv; if (!kaynak) continue;
@@ -109,7 +110,7 @@ public static class PrologDolgu
             if (t) arac++;
         }
         int bar = 0;
-        foreach (var (x, z, yaw) in new[] { (36f, -25f, 15f), (44f, -26f, -10f), (12f, 24f, 80f), (14f, 18f, 75f), (30f, 10f, 0f) })
+        foreach (var (x, z, yaw) in new[] { (34f, -27f, 15f), (46f, -27f, -10f), (30f, 10f, 0f) })
         {
             if (!Zemin(x, z, out var p)) continue;
             var k = (bar % 2 == 0 ? bariyer : bariyer2) ?? bariyer; if (!k) continue;

@@ -272,7 +272,9 @@ public static class PrologKurucu
         // kum fırtınası: bölge bazlı şiddet (A sakin → B → C → batı sokakları → konvoy yolu tam fırtına)
         var fg = new GameObject("KumFirtinasi"); var kf = fg.AddComponent<KumFirtinasi>(); kf.hacim = vol; kf.oyuncu = oy.transform; kf.kumVFX = AssetDatabase.LoadAssetAtPath<UnityEngine.VFX.VisualEffectAsset>("Assets/Vanta/VFX/Ornek/VFX/Smoke.vfx");
         string S = "Assets/Vanta/Ses/Prolog/";
-        kf.kumAdim = Enumerable.Range(0, 4).Select(i => AssetDatabase.LoadAssetAtPath<AudioClip>($"{S}adim_kum_{i}.ogg")).Where(c => c).ToArray();
+        // adım: sıkışmış toprak üstünde bot (8 çeşit, tekrar hissi yok); paket yoksa eski 4 kum sesi
+        kf.kumAdim = Enumerable.Range(1, 8).Select(i => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Essential_Footsteps_SFX_SK/Dirt/Footsteps/Footstep_Dirt_Boots_Walk_{i}.wav")).Where(c => c).ToArray();
+        if (kf.kumAdim.Length < 4) kf.kumAdim = Enumerable.Range(0, 4).Select(i => AssetDatabase.LoadAssetAtPath<AudioClip>($"{S}adim_kum_{i}.ogg")).Where(c => c).ToArray();
         kf.firtinaDongu = AssetDatabase.LoadAssetAtPath<AudioClip>(S + "firtina_dongu.ogg"); kf.hafifRuzgar = AssetDatabase.LoadAssetAtPath<AudioClip>(S + "ruzgar_hafif.ogg");
         kf.kumCarpma = AssetDatabase.LoadAssetAtPath<AudioClip>(S + "kum_carpma.ogg");
         kf.bolgeMerkez = new[] { U(78, -52), U(40, -22), U(40, 5), U(0, 25), U(-30, 40) };

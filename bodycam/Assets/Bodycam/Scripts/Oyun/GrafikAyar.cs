@@ -24,12 +24,37 @@ public static class GrafikAyar
     public static int Gosterge { get => PlayerPrefs.GetInt("gosterge", 0); set => PlayerPrefs.SetInt("gosterge", ((value % 3) + 3) % 3); }   // 0 kapalı, 1 FPS, 2 ayrıntılı
 
     static bool kuruldu;
+    /// <summary>Uyarlanır çözünürlük: FPS hedefin altına düşünce iç çözünürlük %60'a kadar iner (TAAU ile büyütülür), pay olunca geri çıkar.</summary>
+    public static bool OtoCozunurluk { get => PlayerPrefs.GetInt("otoolcek", 1) == 1; set => PlayerPrefs.SetInt("otoolcek", value ? 1 : 0); }
+    static float otoOlcek = 1f;
+    public static float OtoOlcek => otoOlcek;
+
+    class OtoOlcekci : MonoBehaviour
+    {
+        float ort = 1f / 60f, t;
+        readonly FrameTiming[] ft = new FrameTiming[1];
+        void Update()
+        {
+            float dt = Time.unscaledDeltaTime; if (dt <= 0f || dt > 0.5f) return;   // yükleme takılmalarını sayma
+            ort = Mathf.Lerp(ort, dt, 0.08f); t += dt; if (t < 0.5f) return; t = 0f;
+            if (!OtoCozunurluk) { otoOlcek = 1f; return; }
+            float fps = 1f / ort;
+            // işlemci sınırlıysa çözünürlüğü düşürmek işe yaramaz (yalnız bulanıklaştırır)
+            bool cpuSinirli = false;
+            FrameTimingManager.CaptureFrameTimings();
+            if (FrameTimingManager.GetLatestTimings(1, ft) > 0 && ft[0].gpuFrameTime > 0.1)
+                cpuSinirli = ft[0].cpuMainThreadFrameTime > ft[0].gpuFrameTime * 1.15;
+            if (fps < 50f && !cpuSinirli) otoOlcek = Mathf.Max(0.6f, otoOlcek - (fps < 35f ? 0.08f : 0.04f));
+            else if (fps > 58f || cpuSinirli) otoOlcek = Mathf.Min(1f, otoOlcek + 0.02f);
+        }
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Baslat()
     {
         if (kuruldu) return; kuruldu = true;
-        DynamicResolutionHandler.SetDynamicResScaler(() => Olcek * 100f, DynamicResScalePolicyType.ReturnsPercentage);
+        DynamicResolutionHandler.SetDynamicResScaler(() => Mathf.Min(Olcek, OtoCozunurluk ? otoOlcek : 1f) * 100f, DynamicResScalePolicyType.ReturnsPercentage);
+        var go = new GameObject("GrafikAyar_OtoOlcek") { hideFlags = HideFlags.HideAndDontSave }; Object.DontDestroyOnLoad(go); go.AddComponent<OtoOlcekci>();
         SceneManager.sceneLoaded += (s, m) => Uygula();
         // ilk açılış: Retina/4K ekranda tam çözünürlük çizmek FPS'i 10-20'ye düşürüyordu → genişlik en çok 1920 (keskin, hızlı)
         if (PlayerPrefs.GetInt("ilk_cozunurluk", 0) == 0 && Screen.currentResolution.width > 1920)
