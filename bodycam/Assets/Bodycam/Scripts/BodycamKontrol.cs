@@ -36,7 +36,8 @@ public class BodycamKontrol : MonoBehaviour
         if (FPSProfil)
         {
             gogusKonumu = new Vector3(0f, 1.66f, 0.04f); gogusEgimi = 0f;
-            dikeySallanti = 0.0085f; yanSallanti = 0.0055f; yuvarlanma = 0.32f;
+            dikeySallanti = 0.0085f; yanSallanti = 0.0055f; yuvarlanma = 0.15f;
+            yuruyus = 4.6f; kosu = 6.9f; comelme = 2.6f;   // CoD: temel ~4,8 m/s, koşu ~7 m/s (bodycam taktik yürüyüşü 2,9 idi)
             nisanAlaniYatay = 0f; nisanAlaniDikey = 0f;
         }
         cc = GetComponent<CharacterController>();
@@ -195,7 +196,7 @@ public class BodycamKontrol : MonoBehaviour
         Kosuyor = kos;
         Dayaniklilik = Mathf.Clamp01(Dayaniklilik + (kos ? -0.17f * ZeminYorgunluk : 0.10f / Mathf.Max(1f, ZeminYorgunluk * 0.8f)) * dt);
         if (Yuzustu) { kos = false; Kosuyor = false; }
-        float hiz = comel ? comelme : (kos ? kosu : (NisanAliyor ? yuruyus * 0.62f : yuruyus));
+        float hiz = comel ? comelme : (kos ? kosu : (NisanAliyor ? yuruyus * (FPSProfil ? 0.55f : 0.62f) : yuruyus));
         if (Mathf.Abs(Yatma) > 0.3f) hiz = Mathf.Min(hiz, yuruyus * 0.75f);
         if (Yuzustu) hiz = NisanAliyor ? 0.35f : 0.75f;                                 // sürünme
         Topal = can ? Mathf.Max(Mathf.Clamp01((55f - can.can) / 40f), can.BacakYarasi > 0f ? 0.8f : 0f) : 0f;   // can 55'in altında ya da bacaktan vurulunca topallar
@@ -203,10 +204,10 @@ public class BodycamKontrol : MonoBehaviour
         if (Topal > 0) { hiz *= Mathf.Lerp(1f, 0.62f, Topal); if (kos) hiz = Mathf.Min(hiz, kosu * Mathf.Lerp(1f, 0.6f, Topal)); }
         Vector3 yon = (transform.right * g.x + transform.forward * g.y);
         if (yon.sqrMagnitude > 1) yon.Normalize();
-        hiz *= ZeminHiz;
+        if (!FPSProfil) hiz *= ZeminHiz;   // CoD: kum/zemin yavaşlatmaz
         // rüzgâra karşı yürümek yavaşlatır, rüzgârla birlikte hafif hızlandırır
         if (!FPSProfil && Ruzgar.sqrMagnitude > 0.01f && yon.sqrMagnitude > 0.01f) hiz *= Mathf.Clamp(1f + Vector3.Dot(yon.normalized, Ruzgar) * 0.06f, 0.6f, 1.15f);
-        float ivme = (yon.sqrMagnitude > 0.01f ? 24f : 30f) * ZeminIvme;   // çevik: ~0,2 sn'de tam hız; kumda ağır
+        float ivme = (yon.sqrMagnitude > 0.01f ? (FPSProfil ? 34f : 24f) : (FPSProfil ? 40f : 30f)) * (FPSProfil ? 1f : ZeminIvme);   // CoD: anında kalkış/duruş   // çevik: ~0,2 sn'de tam hız; kumda ağır
         yatayHizV = Vector3.MoveTowards(yatayHizV, yon * hiz, ivme * dt);
         // iniş: düşüş hızına göre kamera çöker (diz kırılır) ve yayla toparlanır; sert düşüşte sarsıntı + iniş sesi
         if (cc.isGrounded && !oncekiYerde && dikeyHiz < -3.5f)
@@ -328,7 +329,7 @@ public class BodycamKontrol : MonoBehaviour
         // adım ritmi: koşuda adım uzar (kadans çılgınca artmasın)
         float kosuEk = Mathf.Clamp01((yatayHiz - yuruyus) / (kosu - yuruyus));
         KosuOran = Yay.Yaklas(KosuOran, kosuEk, 0.12f, dt);
-        adimFazi += yatayHiz / (Mathf.Lerp(adimBoyu, adimBoyu * 1.45f, KosuOran) * (1f - AdimAgirlik * 0.25f)) * Mathf.PI * dt;   // kumda adım kısalır
+        adimFazi += yatayHiz / (Mathf.Lerp(adimBoyu, adimBoyu * 1.45f, KosuOran) * (1f - (FPSProfil ? 0f : AdimAgirlik) * 0.25f)) * Mathf.PI * dt;   // kumda adım kısalır
         float hareket = Mathf.Clamp01(yatayHiz / yuruyus); Hareket = hareket;
         // yan adım: gövde adım yönüne hafif yatar
         float yanHiz = Vector3.Dot(cc ? cc.velocity : Vector3.zero, transform.right);
@@ -356,7 +357,7 @@ public class BodycamKontrol : MonoBehaviour
         // yumuşak adım eğrisi: sin² (ayak basınca keskin kırılma yok), yan salınım yarım frekansta (sekiz çizer)
         float s = Mathf.Sin(adimFazi), c = Mathf.Cos(adimFazi * 0.5f), s2 = s * s;
         float adimG = hareket + KosuOran * 1.5f;
-        Vector3 bob = new Vector3(c * yanSallanti * (1f + KosuOran * 0.6f + AdimAgirlik * 0.8f), -s2 * dikeySallanti * (2f + AdimAgirlik * 2.2f) + dikeySallanti, 0) * adimG;   // kumda ağır, derin adım
+        Vector3 bob = new Vector3(c * yanSallanti * (1f + KosuOran * 0.6f + AdimAgirlik * 0.8f), -s2 * dikeySallanti * (2f + (FPSProfil ? 0f : AdimAgirlik) * 2.2f) + dikeySallanti, 0) * adimG;   // kumda ağır, derin adım
         bob *= 1f + merdiven * 0.7f;
         float basamak = -Mathf.Pow(s2, 5f) * 0.018f * merdiven;                 // ayak basamağa vurunca kısa sarsıntı
         nefes *= 1f + (1f - Dayaniklilik) * 2.5f; nx *= 1f + (1f - Dayaniklilik) * 1.8f; ny *= 1f + (1f - Dayaniklilik) * 1.8f;

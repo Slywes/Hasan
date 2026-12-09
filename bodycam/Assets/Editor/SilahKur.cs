@@ -29,7 +29,7 @@ public static class SilahKur
     {
         ad = "Tufek", klasor = "Tufek", fbx = "Tufek.fbx", kolMalzemeleri = new[] { "arms" }, uzunluk = 0.95f,
         bekle = "Anim_Idle", yuru = "Anim_Walk", kos = "Anim_Run", ates = "Anim_Shoot", kolay = "Reload_Fast", tam = "Reload_Fast", cek = "Anim_Draw",
-        otomatik = true, kap = 30, aralik = 0.085f, hasar = 30, sapma = 1.1f, tepme = 0.45f, sarsinti = 1.8f, sesler = new[] { "susturuculu_0" }, sarjorSes = "sarjor", kamTepme = 0.9f, kamYatay = 0.25f, kamToparlanma = 0.07f
+        otomatik = true, kap = 30, aralik = 0.085f, hasar = 30, sapma = 1.1f, tepme = 0.6f, sarsinti = 2.3f, sesler = new[] { "tufek_seri_0", "tufek_seri_1", "tufek_0" }, sarjorSes = "sarjor", kamTepme = 1.25f, kamYatay = 0.3f, kamToparlanma = 0.07f
     };
     public static readonly Tanim AK = new Tanim
     {

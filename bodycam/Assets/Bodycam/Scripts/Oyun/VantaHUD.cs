@@ -209,12 +209,40 @@ public class VantaHUD : MonoBehaviour
             Kume(W, H);
             SilahKarti(W, H);
             GorevBildirimi(W, H);
+            HedefIsareti(W, H);
         }
         if (Karartma > 0.001f) Kutu(new Rect(-2, -2, W + 4, H + 4), new Color(0, 0, 0, Mathf.Clamp01(Karartma)), 0);
         BaslikKarti(W, H);
         AltyaziCiz(W, H);
         KayitCiz(W, H);
         if (oyun) IpucuCiz(W, H);
+    }
+
+    // ---- CoD tarzı hedef işareti: bir sonraki görev noktası (elmas + metre); ekran dışındaysa kenarda yön gösterir
+    void HedefIsareti(float W, float H)
+    {
+        var akis = PrologAkisi.Ornek; if (!akis || akis.Bitti) return;
+        var h = akis.HedefNokta; var kam = Camera.main; if (!h.HasValue || !kam) return;
+        var hedef = h.Value + Vector3.up * 1.0f; float m = Vector3.Distance(kam.transform.position, hedef);
+        if (m < 3f) return;
+        var v = kam.WorldToViewportPoint(hedef); bool arkada = v.z < 0f;
+        if (arkada) { v.x = 1f - v.x; v.y = 1f - v.y; }
+        float x = v.x * W, y = (1f - v.y) * H, kenar = 60f * u;
+        bool disarida = arkada || x < kenar || x > W - kenar || y < kenar || y > H - kenar;
+        if (disarida)
+        {   // ekranın merkezinden hedef yönüne, kenarda dur
+            var yon = new Vector2(x - W * 0.5f, y - H * 0.5f); if (arkada && yon.sqrMagnitude < 1f) yon = new Vector2(0, H);
+            yon.Normalize(); float sx = (W * 0.5f - kenar) / Mathf.Max(0.001f, Mathf.Abs(yon.x)), sy = (H * 0.5f - kenar) / Mathf.Max(0.001f, Mathf.Abs(yon.y));
+            float t = Mathf.Min(sx, sy); x = W * 0.5f + yon.x * t; y = H * 0.5f + yon.y * t;
+        }
+        // nişan alırken ortadaysa saydamlaşır (görüşü kapatmasın)
+        float a = 0.9f; var s = Aktif; if (s && s.NisanOran > 0.5f && Mathf.Abs(x - W * 0.5f) < 90f * u && Mathf.Abs(y - H * 0.5f) < 90f * u) a = 0.25f;
+        var renk = new Color(1f, 0.82f, 0.25f, a); float d = 9f * u;
+        // elmas: 45° döndürülmüş iki üçgen yerine küçük kare + gölge
+        Kutu(new Rect(x - d - 1.5f * u, y - d - 1.5f * u, 2 * d + 3f * u, 2 * d + 3f * u), new Color(0, 0, 0, 0.35f * a), 3f * u);
+        Kutu(new Rect(x - d, y - d, 2 * d, 2 * d), renk, 3f * u);
+        Kutu(new Rect(x - d * 0.4f, y - d * 0.4f, d * 0.8f, d * 0.8f), new Color(0.1f, 0.08f, 0.02f, a), 1.5f * u);
+        Yazi(new Rect(x - 60f * u, y + d + 4f * u, 120f * u, 26f * u), Mathf.RoundToInt(m) + " m", sAd, new Color(1f, 1f, 1f, a), TextAnchor.UpperCenter);
     }
 
     // ---- bölüm başlığı: büyük harf aralıklı başlık + sol altta daktilo

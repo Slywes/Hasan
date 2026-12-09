@@ -35,6 +35,25 @@ public class PrologAkisi : MonoBehaviour
     public static PrologAkisi Ornek;
     /// <summary>Otomatik oynanış testi ve kayıt için: o anki aşama ve bölümün bitip bitmediği.</summary>
     public int Faz => faz; public bool Bitti => bitti;
+    /// <summary>CoD tarzı hedef işareti: aşamanın gidilecek noktası (yoksa null).</summary>
+    public Vector3? HedefNokta
+    {
+        get
+        {
+            switch (faz)
+            {
+                case 1: case 2: return kapiNokta;
+                case 3: case 4: return pazarBakis;
+                case 5: case 6: case 7: return koylu && koylu.isActiveAndEnabled && !koylu.Olu ? koylu.transform.position + Vector3.up * 1.2f : sokakNokta;
+                case 8: return avluNokta;
+                case 9: return merdivenNokta;
+                case 10: return rehineNokta;
+                case 12: return konvoyNokta;
+                case 13: case 14: case 15: return heliNokta;
+                default: return null;
+            }
+        }
+    }
     /// <summary>Konuşma/telsiz çalıyor mu (müzik kısılır).</summary>
     public bool Konusuyor => (konus && konus.isPlaying) || (konus2 && konus2.isPlaying) || (telsiz && telsiz.isPlaying);
     public PrologMuzik muzik;
