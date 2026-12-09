@@ -30,7 +30,7 @@ public class OyuncuCan : MonoBehaviour
     public int Bandaj = 3; float bandajT; const float BANDAJ_SURE = 3f;
     public bool BandajSariyor => bandajT > 0f;
     /// <summary>Ağır gövde isabeti kanatır: hasar 18+ → ~0,5-1,2 can/sn (üst üste binerse artar, en çok 2,5).</summary>
-    public void KanamaBaslat(float hasar) { if (PlayerPrefs.GetInt("zorluk", 1) == 0) return; Kanama = Mathf.Min(2.5f, Kanama + Mathf.Lerp(0.5f, 1.2f, Mathf.InverseLerp(18f, 50f, hasar))); }
+    public void KanamaBaslat(float hasar) { if (BodycamKontrol.FPSProfil || PlayerPrefs.GetInt("zorluk", 1) == 0) return; Kanama = Mathf.Min(2.5f, Kanama + Mathf.Lerp(0.5f, 1.2f, Mathf.InverseLerp(18f, 50f, hasar))); }
     public Vector3 SonHasarYonu { get; private set; }
     public float SonHasarZamani => sonHasar;
     public static bool CanYenilenir = true;   // raunt kiplerinde can dolmaz
@@ -82,8 +82,8 @@ public class OyuncuCan : MonoBehaviour
     void Update()
     {
         koruma -= Time.deltaTime;
-        float sinir = Kanama > 0f ? 0f : Balistik.CanDolmaSiniri;                                 // kanarken dolmaz; Gerçekçi'de %60'a kadar
-        if (CanYenilenir && !olu && can < sinir && Time.time - sonHasar > 5f) can = Mathf.Min(sinir, can + 12f * Time.deltaTime);   // 5 sn hasarsız: can yavaşça dolar
+        float sinir = BodycamKontrol.FPSProfil ? 100f : (Kanama > 0f ? 0f : Balistik.CanDolmaSiniri);   // CoD: can tamamen dolar                                 // kanarken dolmaz; Gerçekçi'de %60'a kadar
+        if (CanYenilenir && !olu && can < sinir && Time.time - sonHasar > (BodycamKontrol.FPSProfil ? 4f : 5f)) can = Mathf.Min(sinir, can + (BodycamKontrol.FPSProfil ? 30f : 12f) * Time.deltaTime);   // 5 sn hasarsız: can yavaşça dolar
         if (!olu)
         {
             BacakYarasi = Mathf.Max(0f, BacakYarasi - Time.deltaTime);

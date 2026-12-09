@@ -217,7 +217,7 @@ public class HazirSilah : MonoBehaviour
             Vector3 hedefAtalet = Vector3.ClampMagnitude(new Vector3(-hizAci.x * 0.028f, -hizAci.y * 0.032f, -hizAci.y * 0.02f), 6f);
             ataletHiz += ((hedefAtalet - atalet) * 230f - ataletHiz * 24f) * dt; atalet += ataletHiz * dt;   // hafif, çabuk toparlanan atalet
         }
-        nisanYumusak = Mathf.MoveTowards(nisanYumusak, nisan, dt * 5f);   // nişana ~0,2 sn
+        nisanYumusak = Mathf.MoveTowards(nisanYumusak, nisan, dt * (BodycamKontrol.FPSProfil ? 6.5f : 5f));   // nişana ~0,15 sn (CoD)
         Uygula();
     }
 
@@ -260,7 +260,7 @@ public class HazirSilah : MonoBehaviour
         float n = Mathf.SmoothStep(0, 1, nisanYumusak), al = 1 - n;
         // adım: kollar gövdeyle birlikte sallanır (nişandayken daha az)
         float kosu = govdeKontrol ? govdeKontrol.KosuOran : 0f, nfs = govdeKontrol ? govdeKontrol.NefesDalga : 0f;
-        float bobG = hz * (1f - 0.55f * n) * (1f + kosu * 0.8f);
+        float bobG = hz * (1f - (BodycamKontrol.FPSProfil ? 0.9f : 0.55f) * n) * (1f + kosu * 0.8f);   // CoD: nişanda silah neredeyse sabit
         float sn = Mathf.Sin(faz), sn2 = sn * sn, cy = Mathf.Cos(faz * 0.5f);
         // yumuşak sekiz: yatayda yarım frekans, dikeyde sin² (adım vuruşunda kırılma yok), hafif gecikmeli (eller gövdeyi izler)
         Vector3 bob = new Vector3(cy * 0.014f, -sn2 * 0.012f + 0.005f, -sn2 * 0.004f) * bobG;
@@ -274,7 +274,7 @@ public class HazirSilah : MonoBehaviour
         if (Application.isPlaying && Camera.main)
         {
             var ck = Camera.main.transform; float boy = yakin ? 0.4f : (sarjorKapasite <= 17 ? 0.5f : 0.8f);
-            float hd = boy;
+            float hd = boy; if (BodycamKontrol.FPSProfil) boy = 0.01f;   // CoD: duvara yaklaşınca namlu kalkmaz
             if (Physics.SphereCast(ck.position, 0.07f, ck.forward, out var dh, boy, ~0, QueryTriggerInteraction.Ignore) && !dh.collider.transform.IsChildOf(transform.root)) hd = dh.distance;
             duvarK = Mathf.MoveTowards(duvarK, Mathf.Clamp01(1f - hd / boy), Time.deltaTime * 4f);
         }
@@ -290,9 +290,9 @@ public class HazirSilah : MonoBehaviour
         {
             var nk = govdeKontrol.NisanKayma; var bk = govdeKontrol.BasKayma;
             float yorgun = 1f - govdeKontrol.Dayaniklilik, tz = Time.time;
-            var sallanti = new Vector3((Mathf.PerlinNoise(tz * 0.7f, 3.1f) - 0.5f), (Mathf.PerlinNoise(5.3f, tz * 0.6f) - 0.5f), 0) * (0.35f + yorgun * 3f);
+            var sallanti = new Vector3((Mathf.PerlinNoise(tz * 0.7f, 3.1f) - 0.5f), (Mathf.PerlinNoise(5.3f, tz * 0.6f) - 0.5f), 0) * (BodycamKontrol.FPSProfil ? 0f : 0.35f + yorgun * 3f);   // CoD: yorgunluk sallantısı yok
             // yaralıyken nişan titrer (hızlı, düzensiz)
-            float tit = Application.isPlaying ? OyuncuYara.Titreme : 0f;
+            float tit = Application.isPlaying && !BodycamKontrol.FPSProfil ? OyuncuYara.Titreme : 0f;
             if (tit > 0.001f) sallanti += new Vector3(Mathf.PerlinNoise(tz * 6.5f, 1.7f) - 0.5f, Mathf.PerlinNoise(2.9f, tz * 7.3f) - 0.5f, 0) * tit * 2f;
             ek = Quaternion.Euler(0, -bk.x, 0) * Quaternion.Euler(-bk.y, 0, 0) * Quaternion.Euler(-nk.y + sallanti.y, nk.x + sallanti.x, 0);
         }
@@ -357,7 +357,7 @@ public class HazirSilah : MonoBehaviour
         }
         var c = Camera.main.transform;
         var anaYon = Application.isPlaying ? NamluYonu : c.forward;
-        float sp = sapma * (nisanYumusak > 0.8f ? 0.35f : 1f) * (govdeKontrol ? 1f + govdeKontrol.Hareket * 0.8f : 1f) * (1f + Mathf.Min(Seri - 1, 8) * 0.07f) * Bastirma.SapmaCarpani;   // bastırma altında nişan dağılır
+        float sp = sapma * (nisanYumusak > 0.8f ? (BodycamKontrol.FPSProfil ? 0.08f : 0.35f) : 1f) * (govdeKontrol ? 1f + govdeKontrol.Hareket * 0.8f : 1f) * (1f + Mathf.Min(Seri - 1, 8) * 0.07f) * (BodycamKontrol.FPSProfil ? 1f : Bastirma.SapmaCarpani);   // bastırma altında nişan dağılır
         for (int sc = 0; sc < Mathf.Max(1, sacma); sc++)
         {
         var atisYon = Quaternion.AngleAxis(Random.Range(0f, sp), Quaternion.LookRotation(anaYon) * Quaternion.Euler(0, 0, Random.Range(0, 360f)) * Vector3.up) * anaYon;

@@ -105,7 +105,7 @@ public class BodycamKontrol : MonoBehaviour
         else if (Pointer.current != null) ham = Pointer.current.delta.ReadValue();
         ham += Tuslar.KolBakis(Time.unscaledDeltaTime);   // kumanda sağ çubuk
         fareYumusak = Yay.Yaklas(fareYumusak, ham, 0.012f, dt);   // çok hafif: gecikme hissettirmeden titreşimi alır
-        Vector2 d = fareYumusak * 0.09f * fareCarpani;
+        Vector2 d = fareYumusak * 0.09f * fareCarpani * (FPSProfil && NisanAliyor ? 0.8f : 1f);   // nişanda hassasiyet biraz düşer (CoD)
         bool serbestBakis = k != null && (Tuslar.Basili("serbest") || k.rightAltKey.isPressed);
         float donusOnce = transform.eulerAngles.y;
         if (serbestBakis)
@@ -160,12 +160,13 @@ public class BodycamKontrol : MonoBehaviour
         if (Mathf.Abs(Yatma) > 0.3f) hiz = Mathf.Min(hiz, yuruyus * 0.75f);
         if (Yuzustu) hiz = NisanAliyor ? 0.35f : 0.75f;                                 // sürünme
         Topal = can ? Mathf.Max(Mathf.Clamp01((55f - can.can) / 40f), can.BacakYarasi > 0f ? 0.8f : 0f) : 0f;   // can 55'in altında ya da bacaktan vurulunca topallar
+        if (FPSProfil) Topal = 0f;   // CoD: topallama yok
         if (Topal > 0) { hiz *= Mathf.Lerp(1f, 0.62f, Topal); if (kos) hiz = Mathf.Min(hiz, kosu * Mathf.Lerp(1f, 0.6f, Topal)); }
         Vector3 yon = (transform.right * g.x + transform.forward * g.y);
         if (yon.sqrMagnitude > 1) yon.Normalize();
         hiz *= ZeminHiz;
         // rüzgâra karşı yürümek yavaşlatır, rüzgârla birlikte hafif hızlandırır
-        if (Ruzgar.sqrMagnitude > 0.01f && yon.sqrMagnitude > 0.01f) hiz *= Mathf.Clamp(1f + Vector3.Dot(yon.normalized, Ruzgar) * 0.06f, 0.6f, 1.15f);
+        if (!FPSProfil && Ruzgar.sqrMagnitude > 0.01f && yon.sqrMagnitude > 0.01f) hiz *= Mathf.Clamp(1f + Vector3.Dot(yon.normalized, Ruzgar) * 0.06f, 0.6f, 1.15f);
         float ivme = (yon.sqrMagnitude > 0.01f ? 24f : 30f) * ZeminIvme;   // çevik: ~0,2 sn'de tam hız; kumda ağır
         yatayHizV = Vector3.MoveTowards(yatayHizV, yon * hiz, ivme * dt);
         // iniş: düşüş hızına göre kamera çöker (diz kırılır) ve yayla toparlanır; sert düşüşte sarsıntı + iniş sesi
@@ -178,7 +179,7 @@ public class BodycamKontrol : MonoBehaviour
         oncekiYerde = cc.isGrounded;
         if (cc.isGrounded) dikeyHiz = -1f; else dikeyHiz -= yercekimi * dt;
         if (zipla) dikeyHiz = 4.4f;   // ~1 m zıplama
-        var itme = Ruzgar * (Yuzustu ? 0.05f : (comel ? 0.12f : 0.22f));   // rüzgâr gövdeyi iter (çömelince az)
+        var itme = FPSProfil ? Vector3.zero : Ruzgar * (Yuzustu ? 0.05f : (comel ? 0.12f : 0.22f));   // rüzgâr gövdeyi iter (çömelince az)
         itme = Vector3.ClampMagnitude(itme, 1.1f);                                 // fırtına darbesi en çok ~1,1 m/s iter
         if (yatayHizV.sqrMagnitude > 0.04f)
         {   // yürürken rüzgâr yavaşlatır ama geri sürüklemez: karşı bileşen yürüyüş hızının en çok %55'i (oyuncu fırtınada ilerleyemiyordu)

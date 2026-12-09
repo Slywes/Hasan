@@ -18,7 +18,7 @@ public class OyuncuYara : MonoBehaviour
     /// <summary>0..1: ağır yara düzeyi (can 60'ın altında başlar, 15'te tam).</summary>
     public float Yara => can && !can.olu ? Mathf.Clamp01((60f - can.can) / 45f) : 0f;
     /// <summary>Nişan titremesi (derece): ağır yara + taze darbe.</summary>
-    public static float Titreme => Ornek ? Ornek.Yara * 0.9f + Ornek.darbe * 1.4f : 0f;
+    public static float Titreme => Ornek && !BodycamKontrol.FPSProfil ? Ornek.Yara * 0.9f + Ornek.darbe * 1.4f : 0f;
     /// <summary>OyunSes nefes döngüsü için (0..1).</summary>
     public static float Nefes => Ornek ? Mathf.Max(Ornek.Yara * 0.8f, Ornek.darbe * 0.6f) : 0f;
 
@@ -70,7 +70,7 @@ public class OyuncuYara : MonoBehaviour
         if (hacim)
         {
             hacim.weight = w; hacim.enabled = w > 0.01f;
-            if (odak != null) { odak.farFocusStart.value = Mathf.Lerp(8f, 0.6f, darbe); odak.farFocusEnd.value = Mathf.Lerp(30f, 3f, darbe); odak.active = darbe > 0.05f; }
+            if (odak != null) { odak.farFocusStart.value = Mathf.Lerp(8f, 0.6f, darbe); odak.farFocusEnd.value = Mathf.Lerp(30f, 3f, darbe); odak.active = darbe > 0.05f && !BodycamKontrol.FPSProfil; }   // CoD: vurulunca bulanıklık yok
         }
         // kalp atışı: can 45'in altında, yara arttıkça hızlı ve gür
         if (!olu && can && can.can < 45f)
