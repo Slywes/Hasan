@@ -46,6 +46,18 @@ public class HazirSilah : MonoBehaviour
     [Range(0, 1)] public float nisan = 0.3f;
     /// <summary>FPS kalça pozisyonu: alçak tutuş ile nişan arasındaki oran (silah ekranda, namlu ileri) + ek kaydırma.</summary>
     public const float KALCA = 0.5f;
+    /// <summary>Nişangâh gövdesinin alt ağı (SilahKur ayırır): CoD tarzı tam nişanda gizlenir, hedef görünür kalır.</summary>
+    public int govdeAlt = -1; public Renderer govdeR; public Material gizliMat;
+    Material govdeAsil; bool govdeGizli;
+    void GovdeGuncelle(float n)
+    {
+        if (!Application.isPlaying || govdeAlt < 0 || !govdeR || !gizliMat) return;
+        bool gizle = BodycamKontrol.FPSProfil && n > 0.85f;
+        if (gizle == govdeGizli) return;
+        var m = govdeR.sharedMaterials; if (govdeAlt >= m.Length) return;
+        if (!govdeAsil) govdeAsil = m[govdeAlt];
+        m[govdeAlt] = gizle ? gizliMat : govdeAsil; govdeR.sharedMaterials = m; govdeGizli = gizle;
+    }
     /// <summary>Silah boyutu (menü: 0 Dar = büyük silah, 1 Normal, 2 Geniş = küçük silah; varsayılan Geniş).</summary>
     public static int SilahBoyu { get => Mathf.Clamp(PlayerPrefs.GetInt("silahfov", 2), 0, 2); set => PlayerPrefs.SetInt("silahfov", value); }
     static readonly Vector3[] SILAH_UZAK = { Vector3.zero, new Vector3(0.006f, -0.006f, 0.035f), new Vector3(0.012f, -0.012f, 0.07f) };
@@ -262,6 +274,7 @@ public class HazirSilah : MonoBehaviour
     {
         float faz = govdeKontrol ? govdeKontrol.AdimFazi : 0, hz = govdeKontrol ? govdeKontrol.Hareket : 0;
         float n = Mathf.SmoothStep(0, 1, nisanYumusak), al = 1 - n;
+        GovdeGuncelle(n);
         // adım: kollar gövdeyle birlikte sallanır (nişandayken daha az)
         float kosu = govdeKontrol ? govdeKontrol.KosuOran : 0f, nfs = govdeKontrol ? govdeKontrol.NefesDalga : 0f;
         float bobG = hz * (1f - (BodycamKontrol.FPSProfil ? 0.9f : 0.55f) * n) * (1f + kosu * 0.8f);   // CoD: nişanda silah neredeyse sabit

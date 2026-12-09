@@ -265,7 +265,7 @@ public static class SilahKur
         }
         // eksen = namlu ekseni (silah ağının en uzun kenarı): cam namluya diktir
         var sb = kaynak.bounds.size; int eks = sb.x > sb.y ? (sb.x > sb.z ? 0 : 2) : (sb.y > sb.z ? 1 : 2);
-        var cam = new HashSet<int>();
+        var cam = new HashSet<int>(); var govde = new HashSet<int>();
         foreach (var i in aday) { Vector3 a = v[tri[i]], b = v[tri[i + 1]], c = v[tri[i + 2]]; var n = Vector3.Cross(b - a, c - a).normalized; if (Mathf.Abs(n[eks]) > 0.95f) cam.Add(i); }
         if (cam.Count == 0) { Debug.LogWarning("NISANGAH cam üçgeni bulunamadı"); return; }
         // ikinci geçiş: camın kesitinde kalan (namluya dik) bütün yüzeyler de cam sayılır — arka cam, ön cam, iç plakalar.
@@ -293,26 +293,39 @@ public static class SilahKur
                 if (icinde) { cam.Add(i); ek++; }
             }
             Debug.Log($"NISANGAH ek cam üçgeni={ek} kesit={cb.size}");
+            // nişangâh gövdesi: kesit kutusundaki kalan her şey ayrı alt ağa → tam nişanda gizlenir (CoD: hedef gövdenin arkasında kalmasın)
+            for (int i = 0; i < tri.Length; i += 3)
+            {
+                if (cam.Contains(i)) continue;
+                var o = (v[tri[i]] + v[tri[i + 1]] + v[tri[i + 2]]) / 3f; bool icinde = true;
+                for (int k = 0; k < 3; k++)
+                    if (Mathf.Abs(o[k] - cb.center[k]) > (k == eks ? 0.12f : cb.extents[k] * 1.7f + 0.008f)) icinde = false;
+                if (icinde) govde.Add(i);
+            }
+            Debug.Log($"NISANGAH gövde üçgeni={govde.Count}");
         }
-        var kalan = new List<int>(); var camT = new List<int>(); Vector3 merkez = Vector3.zero; int sayi = 0;
+        var kalan = new List<int>(); var camT = new List<int>(); var govdeT = new List<int>(); Vector3 merkez = Vector3.zero; int sayi = 0;
         for (int i = 0; i < tri.Length; i += 3)
         {
             if (cam.Contains(i)) { camT.Add(tri[i]); camT.Add(tri[i + 1]); camT.Add(tri[i + 2]); merkez += v[tri[i]] + v[tri[i + 1]] + v[tri[i + 2]]; sayi += 3; }
+            else if (govde.Contains(i)) { govdeT.Add(tri[i]); govdeT.Add(tri[i + 1]); govdeT.Add(tri[i + 2]); }
             else { kalan.Add(tri[i]); kalan.Add(tri[i + 1]); kalan.Add(tri[i + 2]); }
         }
         merkez /= Mathf.Max(1, sayi);
         string my = AssetDatabase.GetAssetPath(kaynak); my = Path.Combine(Path.GetDirectoryName(my), Path.GetFileNameWithoutExtension(my) + "_cam.asset").Replace("\\", "/");
         var yeni = Object.Instantiate(kaynak); yeni.name = kaynak.name + "_cam";
-        yeni.subMeshCount = kaynak.subMeshCount + 1;
+        yeni.subMeshCount = kaynak.subMeshCount + 2;
         for (int k = 0; k < kaynak.subMeshCount; k++) yeni.SetTriangles(k == si ? kalan.ToArray() : kaynak.GetTriangles(k), k);
         yeni.SetTriangles(camT.ToArray(), kaynak.subMeshCount);
+        yeni.SetTriangles(govdeT.ToArray(), kaynak.subMeshCount + 1);
         AssetDatabase.DeleteAsset(my); AssetDatabase.CreateAsset(yeni, my);
         string cy = "Assets/Bodycam/Malzemeler/M_NisangahCam.mat";
         var cm = AssetDatabase.LoadAssetAtPath<Material>(cy); if (!cm) { cm = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(cm, cy); }
         cm.SetFloat("_SurfaceType", 1); cm.SetFloat("_BlendMode", 0); cm.SetColor("_BaseColor", new Color(0.55f, 0.7f, 0.75f, 0.0f));   // CoD: holografik cam görünmez (yalnız hafif yansıma)
         cm.SetFloat("_Metallic", 0f); cm.SetFloat("_Smoothness", 0.96f); cm.SetFloat("_EnableBlendModePreserveSpecularLighting", 0); cm.SetFloat("_DoubleSidedEnable", 1);
         HDMaterial.ValidateMaterial(cm); EditorUtility.SetDirty(cm);
-        smr.sharedMesh = yeni; var ms = smr.sharedMaterials.ToList(); ms.Add(cm); smr.sharedMaterials = ms.ToArray();
+        smr.sharedMesh = yeni; var ms = smr.sharedMaterials.ToList(); var govdeMat = ms[si]; ms.Add(cm); ms.Add(govdeMat); smr.sharedMaterials = ms.ToArray();
+        h.govdeAlt = kaynak.subMeshCount + 1; h.govdeR = smr; h.gizliMat = cm;
         // nişangâh işareti: cam merkezinde, cama paralel küçük ışıyan dörtgen (65 MOA halka + 1 MOA nokta)
         int en = 0; float enW = -1; var bw = kaynak.boneWeights;
         var agirlik = new Dictionary<int, float>();
