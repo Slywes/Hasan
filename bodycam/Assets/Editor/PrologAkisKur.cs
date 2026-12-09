@@ -125,7 +125,7 @@ public static class PrologAkisKur
         Debug.Log($"PROLOGAKIS köylü {sivilSay}");
         // ---- P-4 cami avlusu + bodrum
         var avlu = new[] { Milis("Milis_Avlu0", 84.5f, 26f, 70f, 22f), Milis("Milis_Avlu1", 79f, 27.2f, 66f, 24f), Milis("Milis_Avlu2", 83f, 24f, 68f, 23f), Milis("Milis_Avlu3", 80.6f, 22.6f, 67f, 23f) };
-        var bodrum = new[] { Milis("Milis_Bodrum0", 72.2f, 16.4f, 72f, 22f, true), Milis("Milis_Bodrum1", 77.8f, 17.2f, 72f, 16.5f, true), Milis("Milis_Bodrum2", 78.6f, 15.0f, 72f, 16f, true) };
+        var bodrum = new[] { Milis("Milis_Bodrum0", 72.2f, 16.4f, 72f, 22f, true), Milis("Milis_Bodrum1", 76.0f, 16.3f, 72f, 16.5f, true), Milis("Milis_Bodrum2", 78.6f, 15.0f, 72f, 16f, true) };
         var ekip = new System.Collections.Generic.List<GameObject>();
         if (avatarlar.Length > 0)
         {
