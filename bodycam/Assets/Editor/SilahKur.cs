@@ -281,12 +281,12 @@ public static class SilahKur
                 var o = (a + b + c) / 3f; bool icinde = true;
                 for (int k = 0; k < 3; k++)
                 {
-                    if (k == eks) { if (Mathf.Abs(o[k] - cb.center[k]) > 0.09f) icinde = false; }
+                    if (k == eks) { if (Mathf.Abs(o[k] - cb.center[k]) > 0.12f) icinde = false; }
                     else
                     {
                         // ağırlık merkezi camın kesitindeyse kes (arka kapak/plaka büyük üçgenlerle kaplıysa köşeleri taşar);
                         // kenar yüzeyleri (normali namluya dik olmayan) kalır → nişangâh gövdesi çerçeve olarak görünür
-                        float yari = Mathf.Max(cb.extents[k] * 1.05f, 0.004f);
+                        float yari = Mathf.Max(cb.extents[k] * 1.3f, 0.004f);
                         if (Mathf.Abs(o[k] - cb.center[k]) > yari) icinde = false;
                     }
                 }
@@ -309,8 +309,8 @@ public static class SilahKur
         AssetDatabase.DeleteAsset(my); AssetDatabase.CreateAsset(yeni, my);
         string cy = "Assets/Bodycam/Malzemeler/M_NisangahCam.mat";
         var cm = AssetDatabase.LoadAssetAtPath<Material>(cy); if (!cm) { cm = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(cm, cy); }
-        cm.SetFloat("_SurfaceType", 1); cm.SetFloat("_BlendMode", 0); cm.SetColor("_BaseColor", new Color(0.55f, 0.7f, 0.75f, 0.10f));
-        cm.SetFloat("_Metallic", 0f); cm.SetFloat("_Smoothness", 0.96f); cm.SetFloat("_EnableBlendModePreserveSpecularLighting", 1); cm.SetFloat("_DoubleSidedEnable", 1);
+        cm.SetFloat("_SurfaceType", 1); cm.SetFloat("_BlendMode", 0); cm.SetColor("_BaseColor", new Color(0.55f, 0.7f, 0.75f, 0.0f));   // CoD: holografik cam görünmez (yalnız hafif yansıma)
+        cm.SetFloat("_Metallic", 0f); cm.SetFloat("_Smoothness", 0.96f); cm.SetFloat("_EnableBlendModePreserveSpecularLighting", 0); cm.SetFloat("_DoubleSidedEnable", 1);
         HDMaterial.ValidateMaterial(cm); EditorUtility.SetDirty(cm);
         smr.sharedMesh = yeni; var ms = smr.sharedMaterials.ToList(); ms.Add(cm); smr.sharedMaterials = ms.ToArray();
         // nişangâh işareti: cam merkezinde, cama paralel küçük ışıyan dörtgen (65 MOA halka + 1 MOA nokta)
